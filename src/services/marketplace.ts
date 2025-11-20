@@ -75,8 +75,15 @@ export const createMarketplaceListing = async (payload: {
   return apiPost<MarketplaceListing>('/api/marketplace/listings', payload);
 };
 
-export const purchaseMarketplaceListing = async (listingId: string) => {
-  return apiPost('/api/marketplace/purchase', { listingId });
+const generateIdempotencyKey = (): string => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `idemp_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+};
+
+export const purchaseMarketplaceListing = async (listingId: string, idempotencyKey?: string) => {
+  return apiPost('/api/marketplace/purchase', { listingId, idempotencyKey: idempotencyKey || generateIdempotencyKey() });
 };
 
 export const getWalletSummary = async (): Promise<WalletSummary> => {

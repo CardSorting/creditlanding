@@ -41,8 +41,8 @@ export class MarketplaceController {
       throw new UnauthorizedError('Authentication required');
     }
 
-    const { listingId } = req.body;
-    const result = await MarketplaceService.purchaseListing(listingId, req.user.id);
+    const { listingId, idempotencyKey } = req.body;
+    const result = await MarketplaceService.purchaseListing(listingId, req.user.id, idempotencyKey);
     ApiResponseHelper.success(res, result, 'Purchase completed');
   });
 

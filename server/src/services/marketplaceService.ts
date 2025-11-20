@@ -122,6 +122,7 @@ export class MarketplaceService {
           buyer_id VARCHAR(255) NOT NULL,
           seller_id VARCHAR(255) NOT NULL,
           credits_spent INTEGER NOT NULL CHECK (credits_spent > 0),
+          idempotency_key TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -131,6 +132,7 @@ export class MarketplaceService {
         CREATE INDEX IF NOT EXISTS idx_design_purchases_buyer ON design_set_purchases(buyer_id, created_at DESC);
         CREATE UNIQUE INDEX IF NOT EXISTS ux_design_purchases_unique ON design_set_purchases(listing_id, buyer_id);
         CREATE UNIQUE INDEX IF NOT EXISTS ux_active_listing_once ON marketplace_listings(design_set_id, seller_id) WHERE status = 'active';
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_purchases_idempotency ON design_set_purchases(buyer_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
       `);
 
       logger.info('Marketplace tables initialized');
@@ -506,7 +508,11 @@ export class MarketplaceService {
   /**
    * Purchase a listing using credits.
    */
-  static async purchaseListing(listingId: string, buyerId: string) {
+  static async purchaseListing(
+    listingId: string,
+    buyerId: string,
+    idempotencyKey?: string
+  ) {
     const pool = neonDatabase.getPool();
     if (!pool) {
       throw new InternalServerError('Database connection not available');
@@ -554,6 +560,29 @@ export class MarketplaceService {
 
       const price = listing.price_credits;
 
+      // Idempotency / dedupe
+      if (idempotencyKey) {
+        const existing = await client.query<MarketplacePurchase>(
+          `
+            SELECT * FROM design_set_purchases 
+            WHERE buyer_id = $1 AND idempotency_key = $2
+            LIMIT 1
+            FOR SHARE
+          `,
+          [buyerId, idempotencyKey]
+        );
+        if (existing.rows.length > 0) {
+          const currentBuyer = await this.ensureWallet(buyerId, client);
+          const currentSeller = await this.ensureWallet(listing.seller_id, client);
+          await client.query('COMMIT');
+          return {
+            buyerWallet: currentBuyer,
+            sellerWallet: currentSeller,
+            purchase: existing.rows[0],
+          };
+        }
+      }
+
       // Double-check unique purchase violation earlier than commit
       const dupCheck = await client.query(
         `SELECT 1 FROM design_set_purchases WHERE listing_id = $1 AND buyer_id = $2 LIMIT 1 FOR SHARE`,
@@ -585,11 +614,11 @@ export class MarketplaceService {
       const purchase = await client.query<MarketplacePurchase>(
         `
           INSERT INTO design_set_purchases (
-            listing_id, design_set_id, buyer_id, seller_id, credits_spent
-          ) VALUES ($1, $2, $3, $4, $5)
+            listing_id, design_set_id, buyer_id, seller_id, credits_spent, idempotency_key
+          ) VALUES ($1, $2, $3, $4, $5, $6)
           RETURNING *
         `,
-        [listingId, listing.design_set_id, buyerId, listing.seller_id, price]
+        [listingId, listing.design_set_id, buyerId, listing.seller_id, price, idempotencyKey || null]
       );
 
       await client.query(

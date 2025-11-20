@@ -126,4 +126,5 @@ export const marketplaceListingCreateSchema = z.object({
 
 export const marketplacePurchaseSchema = z.object({
   listingId: z.string().uuid('Listing ID must be a valid UUID'),
+  idempotencyKey: z.string().min(8).max(64).optional(),
 });
