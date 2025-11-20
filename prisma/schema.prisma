@@ -18,6 +18,8 @@ generator client {
   binaryTargets   = ["native"]
   // Enables better type safety and autocomplete
   previewFeatures = ["fullTextSearchPostgres"]
+  // Ensure ES module compatibility
+  output          = "../node_modules/.prisma/client"
 }
 
 datasource db {

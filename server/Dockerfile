@@ -38,12 +38,18 @@ COPY prisma ./prisma/
 COPY server ./server/
 
 # Generate Prisma Client (cached if schema unchanged)
-RUN npx prisma generate
+# Ensure Prisma Client is generated before building TypeScript
+RUN npx prisma generate --schema=./prisma/schema.prisma
+
+# Verify Prisma Client was generated successfully
+RUN test -d node_modules/.prisma/client || (echo "Prisma Client generation failed" && exit 1)
 
 # Build TypeScript with source maps for production debugging
 RUN npm run server:build
+
 # Fix ES module imports (add .js extensions)
-RUN node server/scripts/fix-imports.cjs || true
+# The script is already included in server/ directory, so we can run it directly
+RUN node server/scripts/fix-imports.cjs
 
 # Production image - minimal and secure
 FROM base AS runner
@@ -61,10 +67,19 @@ RUN addgroup --system --gid 1001 nodejs && \
     chown -R nodejs:nodejs /app
 
 # Copy only production dependencies and built files
-COPY --from=deps --chown=nodejs:nodejs /app/node_modules ./node_modules
+# Note: Copy node_modules from builder (which has Prisma Client generated) instead of deps
+COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nodejs:nodejs /app/server/dist ./server/dist
 COPY --from=builder --chown=nodejs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nodejs:nodejs /app/package.json ./package.json
+
+# Regenerate Prisma Client in production image to ensure proper ES module compatibility
+# This needs to run as root before switching to nodejs user
+# Use explicit schema path to avoid path resolution issues
+RUN npx prisma generate --schema=./prisma/schema.prisma
+
+# Verify Prisma Client exists before switching users
+RUN test -d node_modules/.prisma/client || (echo "Prisma Client not found after generation" && exit 1)
 
 # Switch to non-root user
 USER nodejs

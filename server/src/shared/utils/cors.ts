@@ -15,7 +15,8 @@ import type {
   CorsOriginCallback,
 } from '../types/cors';
 import { config } from '../../infrastructure/config';
-import logger from './logger';
+// Note: Using console instead of logger to avoid circular dependency
+// (logger imports config, config imports parseCorsOrigins, parseCorsOrigins would import logger)
 
 /**
  * CORS metrics for monitoring
@@ -245,25 +246,23 @@ export function validateCorsConfiguration(
     if (nodeEnv === 'production') {
       throw new Error(message);
     }
-    logger.warn('CORS Security Warning', { message });
+    console.warn('CORS Security Warning:', message);
   }
 
   // Warn if wildcard in production
   if (nodeEnv === 'production' && origin === '*') {
-    logger.warn('CORS Security Warning', {
-      message:
-        'Wildcard origin is allowed in production. ' +
-        'Consider specifying allowed origins for better security.',
-    });
+    console.warn(
+      'CORS Security Warning: Wildcard origin is allowed in production. ' +
+        'Consider specifying allowed origins for better security.'
+    );
   }
 
   // Warn if no origins specified in production
   if (nodeEnv === 'production' && Array.isArray(origin) && origin.length === 0) {
-    logger.warn('CORS Configuration Warning', {
-      message:
-        'No CORS origins configured in production. ' +
-        'All cross-origin requests will be blocked.',
-    });
+    console.warn(
+      'CORS Configuration Warning: No CORS origins configured in production. ' +
+        'All cross-origin requests will be blocked.'
+    );
   }
 }
 
@@ -294,8 +293,9 @@ export function createCorsOriginValidator(
     corsMetrics.recordRequest(isAllowed, normalizedOrigin);
 
     // Log rejected origins for security monitoring (production)
+    // Using console.warn to avoid circular dependency with logger
     if (!isAllowed && config.nodeEnv === 'production') {
-      logger.warn('CORS request rejected', {
+      console.warn('CORS request rejected', {
         origin: normalizedOrigin,
         allowedOrigins:
           allowedOrigins === '*'
@@ -303,14 +303,12 @@ export function createCorsOriginValidator(
             : Array.isArray(allowedOrigins)
             ? allowedOrigins
             : [allowedOrigins],
-        path: 'CORS',
-        metrics: corsMetrics.getMetrics(),
       });
     }
 
     // Log allowed origins in development for debugging
     if (isAllowed && config.nodeEnv === 'development') {
-      logger.debug('CORS request allowed', {
+      console.debug('CORS request allowed', {
         origin: normalizedOrigin,
       });
     }

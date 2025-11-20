@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import { validateEnvironment, type Environment } from './environment';
-import logger from '../../shared/utils/logger';
+// Note: Using console instead of logger to avoid circular dependency
+// (logger imports config, config-loader would import logger)
 
 /**
  * Load and validate configuration
@@ -11,13 +12,13 @@ export function loadConfig(): Environment {
 
   try {
     const config = validateEnvironment(process.env);
-    logger.info('Configuration loaded successfully', {
+    console.log('Configuration loaded successfully', {
       environment: config.NODE_ENV,
       port: config.PORT,
     });
     return config;
   } catch (error) {
-    logger.error('Invalid configuration', { error });
+    console.error('Invalid configuration', { error });
     throw new Error(`Configuration validation failed: ${error}`);
   }
 }
