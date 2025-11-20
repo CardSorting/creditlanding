@@ -39,10 +39,14 @@ app.use(cors({
     'Content-Type',
     'Authorization',
     'X-Request-ID',
+    'X-API-Version',
+    'X-Client-Version',
+    'X-Client-Name',
     'x-user-id',
     'x-user-role',
     'x-user-email',
   ],
+  exposedHeaders: ['X-Request-ID', 'X-API-Version'],
 }));
 
 // Normalize and protect query params early

@@ -77,6 +77,11 @@ export class ApiError extends Error {
 export interface ApiRequestOptions extends RequestInit {
   skipAuth?: boolean;
   timeoutMs?: number;
+  /**
+   * Emit request/response lifecycle events to `window` (api:request/api:response/api:error)
+   * Defaults to true in browsers; ignored in SSR.
+   */
+  emitEvents?: boolean;
 }
 
 /**
@@ -104,6 +109,7 @@ export const apiRequest = async <T = any>(
   // Prepare headers
   const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
+    Accept: 'application/json',
     'X-Client-Version': APP_VERSION,
     'X-Client-Name': APP_NAME,
     ...(baseHeaders as Record<string, string>),
@@ -154,6 +160,19 @@ export const apiRequest = async <T = any>(
       ? setTimeout(() => controller.abort('timeout'), timeoutMs)
       : null;
 
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const emitEvents = options.emitEvents ?? typeof window !== 'undefined';
+  const emit = (name: string, detail: Record<string, unknown>) => {
+    if (!emitEvents || typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent(name, { detail }));
+  };
+
+  emit('api:request', {
+    url,
+    method: fetchOptions.method || 'GET',
+    requestId,
+  });
+
   try {
     const response = await fetch(url, {
       ...fetchOptions,
@@ -188,6 +207,14 @@ export const apiRequest = async <T = any>(
         (data && (data.message || data.error)) ||
         `API error: ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`;
 
+      emit('api:error', {
+        url,
+        method: fetchOptions.method || 'GET',
+        status: response.status,
+        requestId: responseRequestId,
+        durationMs: (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt,
+      });
+
       throw new ApiError(message, {
         status: response.status,
         requestId: responseRequestId,
@@ -202,8 +229,24 @@ export const apiRequest = async <T = any>(
 
     // Handle standardized API response format
     if (data && data.success !== undefined) {
-      return data.data ?? data;
+      const payload = data.data ?? data;
+      emit('api:response', {
+        url,
+        method: fetchOptions.method || 'GET',
+        status: response.status,
+        requestId: responseRequestId,
+        durationMs: (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt,
+      });
+      return payload;
     }
+
+    emit('api:response', {
+      url,
+      method: fetchOptions.method || 'GET',
+      status: response.status,
+      requestId: responseRequestId,
+      durationMs: (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt,
+    });
 
     return data as T;
   } catch (error: any) {
@@ -217,6 +260,14 @@ export const apiRequest = async <T = any>(
         requestId,
       });
     }
+
+    emit('api:error', {
+      url,
+      method: fetchOptions.method || 'GET',
+      status: error?.status,
+      requestId,
+      durationMs: (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt,
+    });
 
     if (error instanceof ApiError) {
       throw error;
