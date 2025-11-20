@@ -1,0 +1,56 @@
+# Files to ignore when deploying to fly.io
+# This complements .dockerignore
+
+# Development files
+.env.local
+.env.development
+.env.test
+*.log
+*.swp
+*.swo
+*~
+
+# IDE files
+.vscode/
+.idea/
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation (keep deployment docs)
+docs/
+*.md
+!README.md
+!DEPLOYMENT.md
+
+# Scripts
+scripts/
+start.sh
+stop.sh
+cleanup.sh
+
+# Test files
+**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+coverage/
+
+# Build artifacts (will be rebuilt)
+dist/
+build/
+.server/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
