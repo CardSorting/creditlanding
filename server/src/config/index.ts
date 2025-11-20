@@ -37,6 +37,16 @@ interface Config {
     apiKey?: string;
     enabled: boolean;
   };
+  storage: {
+    backblaze: {
+      enabled: boolean;
+      keyId?: string;
+      applicationKey?: string;
+      bucketId?: string;
+      bucketName?: string;
+      downloadUrl?: string;
+    };
+  };
 }
 
 const envSchema = z.object({
@@ -57,6 +67,11 @@ const envSchema = z.object({
   STACK_SECRET_SERVER_KEY: z.string().optional(),
   DATABASE_URL: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  B2_KEY_ID: z.string().optional(),
+  B2_APPLICATION_KEY: z.string().optional(),
+  B2_BUCKET_ID: z.string().optional(),
+  B2_BUCKET_NAME: z.string().optional(),
+  B2_DOWNLOAD_URL: z.string().url().optional(),
 });
 
 const parseCorsOrigin = (value?: string): string | string[] => {
@@ -113,6 +128,21 @@ const getConfig = (): Config => {
     gemini: {
       apiKey: env.data.GEMINI_API_KEY,
       enabled: Boolean(env.data.GEMINI_API_KEY),
+    },
+    storage: {
+      backblaze: {
+        enabled: Boolean(
+          env.data.B2_KEY_ID &&
+            env.data.B2_APPLICATION_KEY &&
+            env.data.B2_BUCKET_ID &&
+            env.data.B2_BUCKET_NAME
+        ),
+        keyId: env.data.B2_KEY_ID,
+        applicationKey: env.data.B2_APPLICATION_KEY,
+        bucketId: env.data.B2_BUCKET_ID,
+        bucketName: env.data.B2_BUCKET_NAME,
+        downloadUrl: env.data.B2_DOWNLOAD_URL,
+      },
     },
   };
 };

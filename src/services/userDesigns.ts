@@ -9,6 +9,7 @@ export interface UserDesign {
   user_id: string;
   name: string;
   image_data_url: string;
+  image_file_id?: string | null;
   variant_type: 'alpha' | 'beta';
   design_set_id: string; // Required: Groups alpha/beta pairs created together
   base_template_url?: string;
@@ -112,4 +113,3 @@ export const deleteUserDesign = async (
 ): Promise<void> => {
   return apiDelete(`/api/designs/my/${designId}`, options);
 };
-

@@ -4,6 +4,7 @@ import { useAuth } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
+import Marketplace from "./pages/Marketplace";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 
@@ -1118,6 +1119,7 @@ function Navbar() {
           </>
         ) : null}
         <Link to="/designer" onClick={() => setMobileMenuOpen(false)}>Designer</Link>
+        <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)}>Marketplace</Link>
       </div>
       {isAuth && user ? (
         <div className="user-menu-container">
@@ -1150,6 +1152,9 @@ function Navbar() {
               <div className="user-menu-divider"></div>
               <Link to="/designer" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
                 Designer
+              </Link>
+              <Link to="/marketplace" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
+                Marketplace
               </Link>
               <button className="user-menu-item" onClick={handleSignOutClick}>
                 Sign Out
@@ -2333,6 +2338,14 @@ function App() {
           element={
             <ProtectedRoute>
               <CardDesigner />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/marketplace"
+          element={
+            <ProtectedRoute>
+              <Marketplace />
             </ProtectedRoute>
           }
         />

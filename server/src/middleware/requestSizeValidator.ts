@@ -6,7 +6,7 @@ import { BadRequestError } from '../utils/errors';
  * This helps prevent DoS attacks and ensures we don't process oversized payloads
  */
 export const validateRequestSize = (maxSizeBytes: number) => {
-  return (req: Request, res: Response, next: NextFunction): void => {
+  return (req: Request, _res: Response, next: NextFunction): void => {
     const contentLength = req.headers['content-length'];
 
     if (contentLength) {
@@ -40,4 +40,3 @@ export const validateRequestSize = (maxSizeBytes: number) => {
     next();
   };
 };
-

@@ -14,6 +14,7 @@ import { config } from './config';
 import logger from './utils/logger';
 import { ApiResponseHelper } from './utils/response';
 import { UserDesignService } from './services/userDesignService';
+import { MarketplaceService } from './services/marketplaceService';
 
 const app = express();
 
@@ -107,6 +108,9 @@ app.use(errorHandler);
 // Initialize database tables on startup
 UserDesignService.initializeTable().catch((error) => {
   logger.warn('Failed to initialize database tables', { error: error?.message });
+});
+MarketplaceService.initializeTables().catch((error) => {
+  logger.warn('Failed to initialize marketplace tables', { error: error?.message });
 });
 
 // Start server

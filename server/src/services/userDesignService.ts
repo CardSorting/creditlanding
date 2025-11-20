@@ -1,12 +1,15 @@
 import { neonDatabase } from './neonDatabase';
 import { NotFoundError, BadRequestError, InternalServerError } from '../utils/errors';
 import logger from '../utils/logger';
+import { BackblazeService } from './backblazeService';
+import config from '../config';
 
 export interface UserDesign {
   id: string;
   user_id: string;
   name: string;
-  image_data_url: string; // Base64 data URL
+  image_data_url: string; // Backblaze file URL (or data URL fallback)
+  image_file_id?: string | null;
   variant_type: 'alpha' | 'beta';
   design_set_id: string; // Required: Groups alpha/beta pairs created together
   base_template_url?: string;
@@ -60,6 +63,9 @@ export class UserDesignService {
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
 
+        ALTER TABLE user_designs
+          ADD COLUMN IF NOT EXISTS image_file_id TEXT;
+
         CREATE INDEX IF NOT EXISTS idx_user_designs_user_id ON user_designs(user_id);
         CREATE INDEX IF NOT EXISTS idx_user_designs_created_at ON user_designs(created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_user_designs_variant_type ON user_designs(variant_type);
@@ -104,19 +110,36 @@ export class UserDesignService {
     }
 
     try {
+      // Upload image to Backblaze when configured
+      let imageUrl = input.imageDataUrl;
+      let imageFileId: string | null = null;
+
+      if (config.storage.backblaze.enabled) {
+        const uploadResult = await BackblazeService.uploadImageFromDataUrl(input.imageDataUrl, {
+          userId,
+          designSetId: input.designSetId,
+          variantType: input.variantType,
+        });
+        imageUrl = uploadResult.url;
+        imageFileId = uploadResult.fileId;
+      } else {
+        logger.warn('Backblaze storage is not configured; storing raw image data');
+      }
+
       const result = await pool.query<UserDesign>(
         `
         INSERT INTO user_designs (
-          user_id, name, image_data_url, variant_type, design_set_id,
+          user_id, name, image_data_url, image_file_id, variant_type, design_set_id,
           base_template_url, overlay_image_url, prompt
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING *
         `,
         [
           userId,
           input.name,
-          input.imageDataUrl,
+          imageUrl,
+          imageFileId,
           input.variantType,
           input.designSetId,
           input.baseTemplateUrl || null,
@@ -134,6 +157,7 @@ export class UserDesignService {
         userId,
         variantType: input.variantType,
         designSetId: input.designSetId,
+        storage: config.storage.backblaze.enabled ? 'backblaze' : 'inline',
       });
 
       return result.rows[0];
@@ -288,16 +312,34 @@ export class UserDesignService {
     }
 
     try {
-      const result = await pool.query(
+      const result = await pool.query<UserDesign>(
         `
         DELETE FROM user_designs
         WHERE id = $1 AND user_id = $2
+        RETURNING *
         `,
         [designId, userId]
       );
 
       if (result.rowCount === 0) {
         throw new NotFoundError(`Design with ID "${designId}" not found`);
+      }
+
+      const deletedDesign = result.rows[0];
+
+      if (config.storage.backblaze.enabled) {
+        const fileName = BackblazeService.extractFileNameFromUrl(deletedDesign?.image_data_url) || undefined;
+        const fileId = deletedDesign?.image_file_id || undefined;
+
+        BackblazeService.deleteFileVersion(fileId, fileName).catch(
+          (error) => {
+            logger.error('Failed to delete Backblaze file for design', {
+              error: error?.message,
+              designId,
+              userId,
+            });
+          }
+        );
       }
 
       logger.info('User design deleted', {
@@ -368,4 +410,3 @@ export class UserDesignService {
     }
   }
 }
-

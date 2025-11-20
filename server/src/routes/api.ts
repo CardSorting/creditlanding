@@ -9,6 +9,7 @@ import { ContactController } from '../controllers/contactController';
 import { HealthController } from '../controllers/healthController';
 import { GeminiController } from '../controllers/geminiController';
 import { requireRoles } from '../middleware/auth';
+import { MarketplaceController } from '../controllers/marketplaceController';
 import { AdminController } from '../controllers/adminController';
 import { validate } from '../middleware/validator';
 import {
@@ -21,6 +22,9 @@ import {
   geminiImageGenerationSchema,
   userDesignCreateSchema,
   userDesignQuerySchema,
+  marketplaceListingCreateSchema,
+  marketplacePurchaseSchema,
+  grantCreditsSchema,
 } from '../validators';
 import { ApiResponseHelper } from '../utils/response';
 import { validateRequestSize } from '../middleware/requestSizeValidator';
@@ -115,6 +119,29 @@ router.delete(
   '/designs/my/:id',
   validate({ params: idParamSchema }),
   UserDesignController.delete
+);
+
+// Marketplace (credit-based)
+router.get('/marketplace/listings', MarketplaceController.getListings);
+
+router.post(
+  '/marketplace/listings',
+  validate({ body: marketplaceListingCreateSchema }),
+  MarketplaceController.createListing
+);
+
+router.post(
+  '/marketplace/purchase',
+  validate({ body: marketplacePurchaseSchema }),
+  MarketplaceController.purchase
+);
+
+router.get('/marketplace/wallet', MarketplaceController.wallet);
+
+router.post(
+  '/marketplace/credits/grant',
+  validate({ body: grantCreditsSchema }),
+  MarketplaceController.grantCredits
 );
 
 // Content

@@ -154,6 +154,7 @@ All responses follow a consistent format:
 - **Error Sanitization**: Sensitive error details hidden in production
 - **Hardening**: Request body content-type enforcement, query normalization (prevent param pollution), version headers, `x-powered-by` disabled
 - **RBAC**: Header-driven roles (`admin`, `creator`) with protected admin diagnostics (creator is the default role on signup)
+- **Media Storage**: Optional Backblaze B2 integration for persisting generated images
 
 ## 📊 Logging
 
@@ -197,6 +198,17 @@ When those values are present, the backend exposes them in `config.neonAuth` for
 - `DATABASE_URL` should point at your Neon Postgres instance (owner or role with needed privileges).
 - The backend uses `pg` pooling (`src/services/neonDatabase.ts`) when a `DATABASE_URL` is present; otherwise DB features are disabled.
 - Use `GET /api/health?deep=true` to verify connectivity without impacting normal liveness checks.
+
+### Backblaze B2 (image storage)
+Provide Backblaze credentials to store generated images off-Datastore and return CDN-friendly URLs:
+```
+B2_KEY_ID=YOUR_KEY_ID
+B2_APPLICATION_KEY=YOUR_APPLICATION_KEY
+B2_BUCKET_ID=YOUR_BUCKET_ID
+B2_BUCKET_NAME=YOUR_BUCKET_NAME
+# Optional: override download URL (e.g., CDN/custom domain)
+# B2_DOWNLOAD_URL=https://cdn.example.com
+```
 
 ## 🔐 Authentication & RBAC (header-based placeholder)
 - Expected headers (from verified frontend/auth layer):

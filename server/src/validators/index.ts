@@ -115,3 +115,20 @@ export const userDesignQuerySchema = z.object({
   offset: z.string().regex(/^\d+$/).transform(Number).optional(),
 });
 
+// Marketplace schemas
+export const marketplaceListingCreateSchema = z.object({
+  designSetId: z.string().uuid('Design set ID must be a valid UUID'),
+  title: z.string().min(3, 'Title is required').max(255),
+  description: z.string().max(1000).optional(),
+  priceCredits: z.number().int().positive('Price must be a positive amount'),
+  sellerHandle: z.string().max(255).optional(),
+});
+
+export const marketplacePurchaseSchema = z.object({
+  listingId: z.string().uuid('Listing ID must be a valid UUID'),
+});
+
+export const grantCreditsSchema = z.object({
+  amount: z.number().int().positive('Amount must be positive').max(100000),
+  reason: z.string().max(200).optional(),
+});

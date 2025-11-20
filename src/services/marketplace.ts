@@ -1,0 +1,89 @@
+import { apiGet, apiPost } from '../utils/api';
+
+export interface ListingDesignPreview {
+  id: string;
+  name: string;
+  variant_type: 'alpha' | 'beta';
+  image_data_url: string;
+}
+
+export interface MarketplaceListing {
+  id: string;
+  design_set_id: string;
+  seller_id: string;
+  seller_handle?: string | null;
+  title: string;
+  description?: string | null;
+  price_credits: number;
+  status: 'active' | 'paused' | 'sold_out';
+  total_sales: number;
+  created_at: string;
+  updated_at: string;
+  designs?: ListingDesignPreview[];
+  purchased?: boolean;
+}
+
+export interface CreditTransaction {
+  id: string;
+  user_id: string;
+  amount: number;
+  type: 'purchase_debit' | 'sale_credit' | 'credit_grant' | 'refund';
+  description?: string | null;
+  related_listing_id?: string | null;
+  counterparty_id?: string | null;
+  created_at: string;
+}
+
+export interface MarketplacePurchase {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  design_set_id: string;
+  credits_spent: number;
+  created_at: string;
+}
+
+export interface WalletSummary {
+  balance: number;
+  transactions: CreditTransaction[];
+  purchases: MarketplacePurchase[];
+  myListings: MarketplaceListing[];
+}
+
+export const fetchMarketplaceListings = async (params?: {
+  status?: string;
+  sellerId?: string;
+  search?: string;
+}): Promise<MarketplaceListing[]> => {
+  const query = new URLSearchParams();
+  if (params?.status) query.append('status', params.status);
+  if (params?.sellerId) query.append('sellerId', params.sellerId);
+  if (params?.search) query.append('search', params.search);
+
+  const qs = query.toString();
+  return apiGet<MarketplaceListing[]>(`/api/marketplace/listings${qs ? `?${qs}` : ''}`);
+};
+
+export const createMarketplaceListing = async (payload: {
+  designSetId: string;
+  title: string;
+  description?: string;
+  priceCredits: number;
+  sellerHandle?: string;
+}): Promise<MarketplaceListing> => {
+  return apiPost<MarketplaceListing>('/api/marketplace/listings', payload);
+};
+
+export const purchaseMarketplaceListing = async (listingId: string) => {
+  return apiPost('/api/marketplace/purchase', { listingId });
+};
+
+export const getWalletSummary = async (): Promise<WalletSummary> => {
+  return apiGet<WalletSummary>('/api/marketplace/wallet');
+};
+
+export const grantCredits = async (amount: number, reason?: string) => {
+  return apiPost('/api/marketplace/credits/grant', { amount, reason });
+};
+
