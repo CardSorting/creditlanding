@@ -1,5 +1,4 @@
 import express, { Request, Response } from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
@@ -14,13 +13,13 @@ import {
   attachApiVersion,
   attachAuthenticatedUser,
 } from './shared/middleware';
+import { setupCors, corsErrorHandler } from './shared/middleware/cors';
 import { config } from './infrastructure/config';
 import logger from './shared/utils/logger';
 import { ApiResponseHelper } from './shared/utils/response';
 import { UserDesignService } from './domains/designs/services/userDesignService';
 import { MarketplaceService } from './domains/marketplace/services/marketplaceService';
 import { OrderService } from './domains/orders/services/orderService';
-import { RATE_LIMITS } from './shared/constants';
 import { setupSwagger } from './infrastructure/api-docs/swagger';
 
 const app = express();
@@ -37,25 +36,11 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 
-// CORS configuration
-app.use(cors({
-  origin: config.cors.origin,
-  credentials: config.cors.credentials,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: [
-    'Content-Type',
-    'Authorization',
-    'X-Request-ID',
-    'X-API-Version',
-    'X-Client-Version',
-    'X-Client-Name',
-    'x-user-id',
-    'x-user-role',
-    'x-user-email',
-    'Idempotency-Key',
-  ],
-  exposedHeaders: ['X-Request-ID', 'X-API-Version'],
-}));
+// Enhanced CORS configuration with validation and logging
+app.use(setupCors());
+
+// CORS error handler (must be after CORS middleware)
+app.use(corsErrorHandler);
 
 // Normalize and protect query params early
 app.use(normalizeQueryParams);

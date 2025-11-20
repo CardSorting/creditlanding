@@ -10,4 +10,5 @@ export * from './logger';
 export * from './requestContext';
 export * from './requestId';
 export * from './requestSizeValidator';
+export * from './cors';
 

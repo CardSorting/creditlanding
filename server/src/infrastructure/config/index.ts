@@ -74,12 +74,53 @@ const envSchema = z.object({
   B2_DOWNLOAD_URL: z.string().url().optional(),
 });
 
-const parseCorsOrigin = (value?: string): string | string[] => {
-  if (!value) return '*';
+/**
+ * Parses and validates CORS origin configuration
+ * Supports:
+ * - Single origin: "https://galx.ai"
+ * - Multiple origins (comma-separated): "https://galx.ai,https://www.galx.ai"
+ * - Wildcard (development only): "*"
+ */
+const parseCorsOrigin = (value?: string, nodeEnv: NodeEnv = 'development'): string | string[] => {
+  // Default to wildcard for development, empty array for production (will be handled by validation)
+  if (!value) {
+    return nodeEnv === 'production' ? [] : '*';
+  }
+
+  // Handle wildcard explicitly
+  if (value.trim() === '*') {
+    if (nodeEnv === 'production') {
+      throw new Error(
+        'CORS wildcard origin (*) is not allowed in production. ' +
+        'Please specify allowed origins explicitly via CORS_ORIGIN environment variable.'
+      );
+    }
+    return '*';
+  }
+
+  // Parse comma-separated origins
   const origins = value
     .split(',')
     .map((origin) => origin.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((origin) => {
+      // Validate URL format
+      try {
+        const url = new URL(origin);
+        // Ensure HTTPS in production (except localhost)
+        if (nodeEnv === 'production' && url.protocol !== 'https:' && !url.hostname.includes('localhost')) {
+          throw new Error(`CORS origin must use HTTPS in production: ${origin}`);
+        }
+        return origin.replace(/\/+$/, ''); // Remove trailing slashes
+      } catch (error) {
+        throw new Error(`Invalid CORS origin format: ${origin}. Must be a valid URL.`);
+      }
+    });
+
+  if (origins.length === 0) {
+    throw new Error('CORS_ORIGIN must contain at least one valid origin');
+  }
+
   return origins.length === 1 ? origins[0] : origins;
 };
 
@@ -93,6 +134,23 @@ const getConfig = (): Config => {
 
   const nodeEnv = env.data.NODE_ENV as NodeEnv;
 
+  // Parse CORS origin with environment-aware defaults
+  let corsOrigin: string | string[];
+  try {
+    corsOrigin = parseCorsOrigin(env.data.CORS_ORIGIN, nodeEnv);
+  } catch (error) {
+    // In production, fail fast on invalid CORS config
+    if (nodeEnv === 'production') {
+      throw error;
+    }
+    // In development/test, log warning and use wildcard
+    // Use console.warn to avoid circular dependency with logger
+    console.warn('Invalid CORS configuration, using wildcard for development', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    corsOrigin = '*';
+  }
+
   return {
     port: env.data.PORT,
     nodeEnv,
@@ -101,7 +159,7 @@ const getConfig = (): Config => {
       baseUrl: env.data.API_BASE_URL || `http://localhost:${env.data.PORT}`,
     },
     cors: {
-      origin: parseCorsOrigin(env.data.CORS_ORIGIN),
+      origin: corsOrigin,
       credentials: env.data.CORS_CREDENTIALS === 'true',
     },
     rateLimit: {

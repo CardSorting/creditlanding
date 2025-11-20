@@ -42,7 +42,7 @@ const commonFormats = [
 const logger = winston.createLogger({
   level: config.logging.level,
   format: combine(...commonFormats, config.logging.format === 'json' ? json() : devFormat),
-  defaultMeta: { service: 'gal-x-api', environment: config.nodeEnv },
+  defaultMeta: { service: 'galx-api', environment: config.nodeEnv },
   transports: [
     // Write all logs to console
     new winston.transports.Console({

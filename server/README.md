@@ -118,9 +118,24 @@ See `.env.example` for required environment variables:
 - `DATABASE_URL` - PostgreSQL connection string
 - `GEMINI_API_KEY` - Google Gemini API key
 - `STACK_SECRET_SERVER_KEY` - Auth server secret
-- `CORS_ORIGIN` - Allowed CORS origins (comma-separated for multiple origins, or `*` for all). Example: `https://galx.ai,https://www.galx.ai` or `http://localhost:5173` for development
+- `CORS_ORIGIN` - Allowed CORS origins (comma-separated for multiple origins, or `*` for development only)
+  - **Production**: Must specify explicit origins. Example: `https://galx.ai,https://www.galx.ai`
+  - **Development**: Can use `*` for all origins or specific origins like `http://localhost:5173`
+  - Wildcard (`*`) is **not allowed** in production for security reasons
+  - Origins are automatically validated and normalized (trailing slashes removed)
 - `CORS_CREDENTIALS` - Enable CORS credentials (set to `true` or `false`, default: `false`)
+  - **Security Note**: When `true`, wildcard origins are not allowed even in development
 - And more...
+
+### CORS Security Features
+
+The CORS implementation includes:
+- ✅ **Origin Validation**: Validates and normalizes all origins
+- ✅ **Environment-Aware**: Stricter validation in production
+- ✅ **Security Logging**: Logs rejected origins in production for monitoring
+- ✅ **Preflight Caching**: 24-hour cache for preflight requests (reduces overhead)
+- ✅ **HTTPS Enforcement**: Production origins must use HTTPS (except localhost)
+- ✅ **Wildcard Protection**: Prevents insecure wildcard usage with credentials
 
 ## Testing Structure
 
