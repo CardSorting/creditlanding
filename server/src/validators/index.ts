@@ -102,6 +102,7 @@ export const userDesignCreateSchema = z.object({
   variantType: z.enum(['alpha', 'beta'], {
     errorMap: () => ({ message: 'Variant type must be "alpha" or "beta"' }),
   }),
+  designSetId: z.string().uuid('Design set ID must be a valid UUID'),
   baseTemplateUrl: z.string().url().optional().nullable(),
   overlayImageUrl: z.string().url().optional().nullable(),
   prompt: z.string().max(5000).optional().nullable(),

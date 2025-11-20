@@ -14,10 +14,10 @@ export class UserDesignController {
       throw new UnauthorizedError('Authentication required');
     }
 
-    const { name, imageDataUrl, variantType, baseTemplateUrl, overlayImageUrl, prompt } = req.body;
+    const { name, imageDataUrl, variantType, designSetId, baseTemplateUrl, overlayImageUrl, prompt } = req.body;
 
-    if (!name || !imageDataUrl || !variantType) {
-      throw new BadRequestError('Name, imageDataUrl, and variantType are required');
+    if (!name || !imageDataUrl || !variantType || !designSetId) {
+      throw new BadRequestError('Name, imageDataUrl, variantType, and designSetId are required');
     }
 
     if (!['alpha', 'beta'].includes(variantType)) {
@@ -28,6 +28,7 @@ export class UserDesignController {
       name,
       imageDataUrl,
       variantType,
+      designSetId,
       baseTemplateUrl,
       overlayImageUrl,
       prompt,

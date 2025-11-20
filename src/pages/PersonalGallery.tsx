@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getMyDesigns, getMyDesignStats, deleteUserDesign, UserDesign, UserDesignStats } from '../services/userDesigns';
+import { getMyDesigns, getMyDesignStats, deleteUserDesign, UserDesign, UserDesignStats, DesignSet } from '../services/userDesigns';
 
 // Skeleton Card Component
 const SkeletonCard = ({ index }: { index: number }) => {
@@ -225,19 +225,123 @@ const SkeletonStatsCard = ({ delay = 0 }: { delay?: number }) => {
   );
 };
 
+// Design Set Component - Groups alpha and beta variants together
+const DesignSetCard = ({
+  set,
+  index,
+  onDelete,
+  deletingIds
+}: {
+  set: DesignSet;
+  index: number;
+  onDelete: (designId: string) => void;
+  deletingIds: Set<string>;
+}) => {
+  const alphaDesign = set.designs.find(d => d.variant_type === 'alpha');
+  const betaDesign = set.designs.find(d => d.variant_type === 'beta');
+  
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
+
+  const getSetName = () => {
+    if (alphaDesign) {
+      return alphaDesign.name.replace(' - Alpha', '').replace(' - Beta', '');
+    }
+    if (betaDesign) {
+      return betaDesign.name.replace(' - Alpha', '').replace(' - Beta', '');
+    }
+    return 'Design Set';
+  };
+
+  const getSetDate = () => {
+    const dates = set.designs.map(d => new Date(d.created_at));
+    const latestDate = new Date(Math.max(...dates.map(d => d.getTime())));
+    return formatDate(latestDate.toISOString());
+  };
+
+  return (
+    <div 
+      className="group/set animate-materialize"
+      style={{ animationDelay: `${index * 50}ms` }}
+    >
+      {/* Set Container */}
+      <div className="relative bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-5 overflow-hidden hover:border-indigo-500/30 transition-colors">
+        {/* Set Header */}
+        <div className="mb-3 sm:mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <div className="p-1.5 sm:p-2 bg-gradient-to-r from-indigo-500/20 to-fuchsia-500/20 rounded-lg border border-indigo-500/30 shrink-0">
+              <Layers className="w-3 h-3 sm:w-4 sm:h-4 text-indigo-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm sm:text-base md:text-lg font-display font-bold text-white truncate">
+                {getSetName()}
+              </h3>
+              <p className="text-[10px] sm:text-xs text-slate-400">
+                {getSetDate()}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {alphaDesign && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-[10px] sm:text-xs font-medium text-indigo-300 whitespace-nowrap">
+                ALPHA
+              </span>
+            )}
+            {betaDesign && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/30 text-[10px] sm:text-xs font-medium text-fuchsia-300 whitespace-nowrap">
+                BETA
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Set Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          {alphaDesign && (
+            <DesignCard
+              design={alphaDesign}
+              index={index * 2}
+              onDelete={() => onDelete(alphaDesign.id)}
+              isDeleting={deletingIds.has(alphaDesign.id)}
+              isInSet={true}
+            />
+          )}
+          {betaDesign && (
+            <DesignCard
+              design={betaDesign}
+              index={index * 2 + 1}
+              onDelete={() => onDelete(betaDesign.id)}
+              isDeleting={deletingIds.has(betaDesign.id)}
+              isInSet={true}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Tilt Card Component (similar to CardDesigner)
 const DesignCard = ({ 
   design, 
   index,
   onDelete,
   isDeleting,
-  isFeatured = false
+  isFeatured = false,
+  isInSet = false
 }: { 
   design: UserDesign;
   index: number;
   onDelete: () => void;
   isDeleting: boolean;
   isFeatured?: boolean;
+  isInSet?: boolean;
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -282,8 +386,8 @@ const DesignCard = ({
 
   return (
     <div 
-      className={`group/card animate-materialize h-full flex flex-col ${isFeatured ? 'sm:col-span-2' : ''}`}
-      style={{ animationDelay: `${index * 50}ms` }}
+      className={`group/card ${isInSet ? '' : 'animate-materialize'} h-full flex flex-col ${isFeatured ? 'sm:col-span-2' : ''}`}
+      style={isInSet ? {} : { animationDelay: `${index * 50}ms` }}
     >
       <div 
         ref={cardRef}
@@ -360,34 +464,36 @@ const DesignCard = ({
         </div>
       </div>
       
-      {/* Card Info */}
-      <div className={`mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 min-h-[50px] sm:min-h-[60px] flex flex-col justify-between ${isFeatured ? 'sm:min-h-[80px]' : ''}`}>
-        <h3 className={`font-display font-bold text-white truncate leading-tight ${
-          isFeatured 
-            ? 'text-base sm:text-xl md:text-2xl' 
-            : 'text-sm sm:text-base md:text-lg'
-        }`}>
-          {design.name}
-        </h3>
-        <div className="flex items-center justify-between gap-2">
-          <p className={`text-slate-400 truncate ${
+      {/* Card Info - Hidden when in a set */}
+      {!isInSet && (
+        <div className={`mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 min-h-[50px] sm:min-h-[60px] flex flex-col justify-between ${isFeatured ? 'sm:min-h-[80px]' : ''}`}>
+          <h3 className={`font-display font-bold text-white truncate leading-tight ${
             isFeatured 
-              ? 'text-xs sm:text-sm' 
-              : 'text-[10px] sm:text-xs'
+              ? 'text-base sm:text-xl md:text-2xl' 
+              : 'text-sm sm:text-base md:text-lg'
           }`}>
-            {formatDate(design.created_at)}
-          </p>
-          {isFeatured && (
-            <span className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-medium shrink-0 ${
-              design.variant_type === 'alpha' 
-                ? 'bg-indigo-500/20 text-indigo-300' 
-                : 'bg-fuchsia-500/20 text-fuchsia-300'
+            {design.name}
+          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-slate-400 truncate ${
+              isFeatured 
+                ? 'text-xs sm:text-sm' 
+                : 'text-[10px] sm:text-xs'
             }`}>
-              {design.variant_type.toUpperCase()}
-            </span>
-          )}
+              {formatDate(design.created_at)}
+            </p>
+            {isFeatured && (
+              <span className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-medium shrink-0 ${
+                design.variant_type === 'alpha' 
+                  ? 'bg-indigo-500/20 text-indigo-300' 
+                  : 'bg-fuchsia-500/20 text-fuchsia-300'
+              }`}>
+                {design.variant_type.toUpperCase()}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
@@ -395,7 +501,7 @@ const DesignCard = ({
 export default function PersonalGallery() {
   const { isAuth } = useAuth();
   const navigate = useNavigate();
-  const [designs, setDesigns] = useState<UserDesign[]>([]);
+  const [sets, setSets] = useState<DesignSet[]>([]);
   const [stats, setStats] = useState<UserDesignStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -428,7 +534,7 @@ export default function PersonalGallery() {
         variantType: filter === 'all' ? undefined : filter,
         limit: 100,
       });
-      setDesigns(result.designs);
+      setSets(result.sets || []);
     } catch (err: any) {
       console.error('Failed to load designs:', err);
       setError(err.message || 'Failed to load your designs');
@@ -458,7 +564,11 @@ export default function PersonalGallery() {
     setDeletingIds(prev => new Set(prev).add(designId));
     try {
       await deleteUserDesign(designId);
-      setDesigns(prev => prev.filter(d => d.id !== designId));
+      // Remove from sets and filter out empty sets
+      setSets(prev => prev.map(set => ({
+        ...set,
+        designs: set.designs.filter(d => d.id !== designId)
+      })).filter(set => set.designs.length > 0));
       await loadStats(); // Refresh stats
     } catch (err: any) {
       console.error('Failed to delete design:', err);
@@ -472,7 +582,18 @@ export default function PersonalGallery() {
     }
   };
 
-  const filteredDesigns = designs;
+  // Filter sets based on current filter (all designs are in sets)
+  const filteredSets: DesignSet[] = sets.filter(set => {
+    if (filter === 'all') return true;
+    return set.designs.some(d => d.variant_type === filter);
+  }).map(set => ({
+    ...set,
+    designs: filter === 'all' 
+      ? set.designs 
+      : set.designs.filter(d => d.variant_type === filter)
+  }));
+  
+  const hasAnyDesigns = filteredSets.length > 0;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans relative overflow-hidden">
@@ -623,37 +744,35 @@ export default function PersonalGallery() {
               ))}
             </div>
           </div>
-        ) : filteredDesigns.length === 0 ? (
+        ) : !hasAnyDesigns ? (
           <EmptyState filter={filter} navigate={navigate} />
         ) : filterLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
-            {Array.from({ length: Math.min(filteredDesigns.length || 4, 8) }).map((_, index) => (
+          <div className="grid grid-cols-1 gap-4 sm:gap-6">
+            {Array.from({ length: Math.min(filteredSets.length || 4, 8) }).map((_, index) => (
               <SkeletonCard key={`skeleton-${index}`} index={index} />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 md:gap-5 lg:gap-6 auto-rows-fr">
-            {filteredDesigns.map((design, index) => {
-              // Create visual variety: every 6th card could be featured (larger) for better balance
-              // Only feature if we have enough cards and not on mobile
-              const shouldFeature = filteredDesigns.length > 8 && index > 0 && index % 6 === 0;
-              const isFeatured = shouldFeature;
-              
-              return (
-                <div 
-                  key={design.id} 
-                  className={`${isFeatured ? 'sm:col-span-2 md:col-span-2 lg:col-span-2 xl:col-span-2' : ''} transition-all duration-300 hover:scale-[1.02]`}
-                >
-                  <DesignCard
-                    design={design}
+          <div className="space-y-4 sm:space-y-6">
+            {/* Design Sets */}
+            {filteredSets.length > 0 && (
+              <div className="grid grid-cols-1 gap-4 sm:gap-6">
+                {filteredSets.map((set, index) => (
+                  <DesignSetCard
+                    key={set.setId}
+                    set={set}
                     index={index}
-                    onDelete={() => handleDelete(design.id)}
-                    isDeleting={deletingIds.has(design.id)}
-                    isFeatured={isFeatured}
+                    onDelete={handleDelete}
+                    deletingIds={deletingIds}
                   />
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            )}
+
+            {/* Show message if no designs at all */}
+            {filteredSets.length === 0 && (
+              <EmptyState filter={filter} navigate={navigate} />
+            )}
           </div>
         )}
       </main>

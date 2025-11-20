@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, MouseEvent } from 'react';
-import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Fingerprint, Terminal, Save, Grid3x3 } from 'lucide-react';
+import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Fingerprint, Terminal, Grid3x3 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { FileUploader } from '../components/FileUploader';
 import { generateEditedImage } from '../services/gemini';
@@ -260,19 +260,11 @@ const SystemLog = ({ active }: { active: boolean }) => {
 const TiltCard = ({ 
   imageSrc, 
   title, 
-  index, 
-  onSave,
-  isSaving = false,
-  isSaved = false,
-  isAuthenticated = false
+  index
 }: { 
   imageSrc: string, 
   title: string, 
-  index: number,
-  onSave?: () => void,
-  isSaving?: boolean,
-  isSaved?: boolean,
-  isAuthenticated?: boolean
+  index: number
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -351,45 +343,13 @@ const TiltCard = ({
       
       <div className="flex flex-col items-center gap-3 w-full">
         <h3 className="text-xl font-display font-bold text-white tracking-wide">{title}</h3>
-        <div className="flex flex-col gap-2 w-full">
-          <MagneticButton
-              onClick={handleDownload}
-              className="w-full py-3 px-4 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-xl text-slate-300 hover:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn active:scale-[0.98]"
-          >
-              <Download className="w-4 h-4 group-hover/btn:-translate-y-1 transition-transform" />
-              Download Asset
-          </MagneticButton>
-          {isAuthenticated && onSave && (
-            <MagneticButton
-                onClick={onSave}
-                disabled={isSaving || isSaved}
-                className={`w-full py-3 px-4 rounded-xl font-medium transition-all flex items-center justify-center gap-2 group/btn active:scale-[0.98] ${
-                  isSaved
-                    ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 cursor-default'
-                    : isSaving
-                    ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 cursor-wait'
-                    : 'bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 hover:border-indigo-500/30 text-indigo-300 hover:text-indigo-200'
-                }`}
-            >
-                {isSaved ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    Saved
-                  </>
-                ) : isSaving ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 group-hover/btn:-translate-y-1 transition-transform" />
-                    Save Design
-                  </>
-                )}
-            </MagneticButton>
-          )}
-        </div>
+        <MagneticButton
+            onClick={handleDownload}
+            className="w-full py-3 px-4 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-xl text-slate-300 hover:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn active:scale-[0.98]"
+        >
+            <Download className="w-4 h-4 group-hover/btn:-translate-y-1 transition-transform" />
+            Download Asset
+        </MagneticButton>
       </div>
     </div>
   );
@@ -408,8 +368,6 @@ export default function CardDesigner() {
   const [isTemplateLoading, setIsTemplateLoading] = useState<boolean>(true);
   const [loadingMessage, setLoadingMessage] = useState<string>("Initializing...");
   const [showFlash, setShowFlash] = useState(false);
-  const [savingDesigns, setSavingDesigns] = useState<{ v1: boolean, v2: boolean }>({ v1: false, v2: false });
-  const [savedDesigns, setSavedDesigns] = useState<{ v1: boolean, v2: boolean }>({ v1: false, v2: false });
   
   useEffect(() => {
     const loadTemplates = async () => {
@@ -504,7 +462,6 @@ export default function CardDesigner() {
     setIsGenerating(true);
     setError(null);
     setGeneratedVariants({ v1: null, v2: null });
-    setSavedDesigns({ v1: false, v2: false });
 
     try {
       // Run both generations in parallel with distinct prompts
@@ -539,83 +496,45 @@ export default function CardDesigner() {
   const saveDesigns = async (variant1: string, variant2: string) => {
     if (!isAuth || !user) return;
 
-    const timestamp = new Date().toISOString();
     const designName = `Nano Design ${new Date().toLocaleDateString()}`;
+    
+    // Generate a unique set ID to group these two variants together
+    const designSetId = crypto.randomUUID();
 
     // Save variant 1 (alpha)
     if (variant1) {
-      setSavingDesigns(prev => ({ ...prev, v1: true }));
       try {
         await createUserDesign({
           name: `${designName} - Alpha`,
           imageDataUrl: variant1,
           variantType: 'alpha',
+          designSetId,
           baseTemplateUrl: TEMPLATE_1_URL,
           overlayImageUrl: overlayImage || undefined,
           prompt: DEFAULT_PROMPT,
         });
-        setSavedDesigns(prev => ({ ...prev, v1: true }));
       } catch (err) {
         console.error('Failed to save variant alpha:', err);
-        // Don't show error to user - saving is optional
-      } finally {
-        setSavingDesigns(prev => ({ ...prev, v1: false }));
+        // Don't show error to user - saving is automatic and silent
       }
     }
 
     // Save variant 2 (beta)
     if (variant2) {
-      setSavingDesigns(prev => ({ ...prev, v2: true }));
       try {
         await createUserDesign({
           name: `${designName} - Beta`,
           imageDataUrl: variant2,
           variantType: 'beta',
+          designSetId,
           baseTemplateUrl: TEMPLATE_2_URL,
           overlayImageUrl: overlayImage || undefined,
           prompt: VARIANT_PROMPT,
         });
-        setSavedDesigns(prev => ({ ...prev, v2: true }));
       } catch (err) {
         console.error('Failed to save variant beta:', err);
-        // Don't show error to user - saving is optional
-      } finally {
-        setSavingDesigns(prev => ({ ...prev, v2: false }));
+        // Don't show error to user - saving is automatic and silent
       }
-    }
-  };
-
-  const handleSaveDesign = async (variant: 'v1' | 'v2') => {
-    if (!isAuth || !user) {
-      setError("Please sign in to save your designs");
-      return;
-    }
-
-    const imageData = variant === 'v1' ? generatedVariants.v1 : generatedVariants.v2;
-    if (!imageData) return;
-
-    const variantType = variant === 'v1' ? 'alpha' : 'beta';
-    const baseTemplate = variant === 'v1' ? TEMPLATE_1_URL : TEMPLATE_2_URL;
-    const prompt = variant === 'v1' ? DEFAULT_PROMPT : VARIANT_PROMPT;
-    const designName = `Nano Design ${new Date().toLocaleDateString()} - ${variantType === 'alpha' ? 'Alpha' : 'Beta'}`;
-
-    setSavingDesigns(prev => ({ ...prev, [variant === 'v1' ? 'v1' : 'v2']: true }));
-
-    try {
-      await createUserDesign({
-        name: designName,
-        imageDataUrl: imageData,
-        variantType,
-        baseTemplateUrl: baseTemplate,
-        overlayImageUrl: overlayImage || undefined,
-        prompt,
-      });
-      setSavedDesigns(prev => ({ ...prev, [variant === 'v1' ? 'v1' : 'v2']: true }));
-    } catch (err: any) {
-      console.error('Failed to save design:', err);
-      setError(err.message || "Failed to save design. Please try again.");
-    } finally {
-      setSavingDesigns(prev => ({ ...prev, [variant === 'v1' ? 'v1' : 'v2']: false }));
     }
   };
 
@@ -625,8 +544,6 @@ export default function CardDesigner() {
     setGeneratedVariants({ v1: null, v2: null });
     setError(null);
     setProgress(0);
-    setSavedDesigns({ v1: false, v2: false });
-    setSavingDesigns({ v1: false, v2: false });
   };
 
   const steps = [
@@ -947,10 +864,6 @@ export default function CardDesigner() {
                            imageSrc={generatedVariants.v1} 
                            title="Variant Alpha" 
                            index={0}
-                           onSave={() => handleSaveDesign('v1')}
-                           isSaving={savingDesigns.v1}
-                           isSaved={savedDesigns.v1}
-                           isAuthenticated={isAuth}
                          />
                       </div>
                   )}
@@ -960,10 +873,6 @@ export default function CardDesigner() {
                             imageSrc={generatedVariants.v2} 
                             title="Variant Beta" 
                             index={1}
-                            onSave={() => handleSaveDesign('v2')}
-                            isSaving={savingDesigns.v2}
-                            isSaved={savedDesigns.v2}
-                            isAuthenticated={isAuth}
                           />
                       </div>
                   )}

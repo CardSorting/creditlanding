@@ -8,6 +8,7 @@ export interface UserDesign {
   name: string;
   image_data_url: string; // Base64 data URL
   variant_type: 'alpha' | 'beta';
+  design_set_id: string; // Required: Groups alpha/beta pairs created together
   base_template_url?: string;
   overlay_image_url?: string;
   prompt?: string;
@@ -19,6 +20,7 @@ export interface CreateUserDesignInput {
   name: string;
   imageDataUrl: string;
   variantType: 'alpha' | 'beta';
+  designSetId: string; // Required set ID to group designs
   baseTemplateUrl?: string;
   overlayImageUrl?: string;
   prompt?: string;
@@ -50,6 +52,7 @@ export class UserDesignService {
           name VARCHAR(255) NOT NULL,
           image_data_url TEXT NOT NULL,
           variant_type VARCHAR(10) NOT NULL CHECK (variant_type IN ('alpha', 'beta')),
+          design_set_id UUID NOT NULL,
           base_template_url TEXT,
           overlay_image_url TEXT,
           prompt TEXT,
@@ -60,6 +63,7 @@ export class UserDesignService {
         CREATE INDEX IF NOT EXISTS idx_user_designs_user_id ON user_designs(user_id);
         CREATE INDEX IF NOT EXISTS idx_user_designs_created_at ON user_designs(created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_user_designs_variant_type ON user_designs(variant_type);
+        CREATE INDEX IF NOT EXISTS idx_user_designs_set_id ON user_designs(design_set_id);
       `);
       logger.info('User designs table initialized');
     } catch (error: any) {
@@ -91,6 +95,10 @@ export class UserDesignService {
       throw new BadRequestError('Name and image data URL are required');
     }
 
+    if (!input.designSetId) {
+      throw new BadRequestError('Design set ID is required');
+    }
+
     if (!['alpha', 'beta'].includes(input.variantType)) {
       throw new BadRequestError('Variant type must be "alpha" or "beta"');
     }
@@ -99,10 +107,10 @@ export class UserDesignService {
       const result = await pool.query<UserDesign>(
         `
         INSERT INTO user_designs (
-          user_id, name, image_data_url, variant_type,
+          user_id, name, image_data_url, variant_type, design_set_id,
           base_template_url, overlay_image_url, prompt
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING *
         `,
         [
@@ -110,6 +118,7 @@ export class UserDesignService {
           input.name,
           input.imageDataUrl,
           input.variantType,
+          input.designSetId,
           input.baseTemplateUrl || null,
           input.overlayImageUrl || null,
           input.prompt || null,
@@ -124,6 +133,7 @@ export class UserDesignService {
         designId: result.rows[0].id,
         userId,
         variantType: input.variantType,
+        designSetId: input.designSetId,
       });
 
       return result.rows[0];
@@ -142,11 +152,11 @@ export class UserDesignService {
   }
 
   /**
-   * Get user designs with pagination
+   * Get user designs with pagination, grouped by sets
    */
   static async getUserDesigns(
     query: UserDesignQuery
-  ): Promise<{ designs: UserDesign[]; total: number }> {
+  ): Promise<{ designs: UserDesign[]; total: number; sets: Array<{ setId: string; designs: UserDesign[] }> }> {
     const pool = neonDatabase.getPool();
     if (!pool) {
       throw new InternalServerError('Database connection not available');
@@ -173,22 +183,54 @@ export class UserDesignService {
       );
       const total = parseInt(countResult.rows[0]?.count || '0', 10);
 
-      // Get designs
+      // Get designs ordered by set (grouped by set_id, then by variant type)
       const limitParam = paramIndex;
       const offsetParam = paramIndex + 1;
       const designsResult = await pool.query<UserDesign>(
         `
         SELECT * FROM user_designs
         ${whereClause}
-        ORDER BY created_at DESC
+        ORDER BY 
+          design_set_id DESC,
+          variant_type ASC,
+          created_at DESC
         LIMIT $${limitParam} OFFSET $${offsetParam}
         `,
         [...params, limit, offset]
       );
 
+      const designs = designsResult.rows || [];
+      
+      // Group designs by set_id (all designs must have a set_id)
+      const setsMap = new Map<string, UserDesign[]>();
+
+      designs.forEach(design => {
+        if (!design.design_set_id) {
+          logger.warn('Design found without set_id, skipping', { designId: design.id });
+          return;
+        }
+        
+        if (!setsMap.has(design.design_set_id)) {
+          setsMap.set(design.design_set_id, []);
+        }
+        setsMap.get(design.design_set_id)!.push(design);
+      });
+
+      // Convert map to array of sets
+      const sets = Array.from(setsMap.entries()).map(([setId, setDesigns]) => ({
+        setId,
+        designs: setDesigns.sort((a, b) => {
+          // Sort alpha first, then beta
+          if (a.variant_type === 'alpha' && b.variant_type === 'beta') return -1;
+          if (a.variant_type === 'beta' && b.variant_type === 'alpha') return 1;
+          return 0;
+        })
+      }));
+
       return {
-        designs: designsResult.rows || [],
+        designs,
         total,
+        sets,
       };
     } catch (error: any) {
       logger.error('Failed to get user designs', {

@@ -10,6 +10,7 @@ export interface UserDesign {
   name: string;
   image_data_url: string;
   variant_type: 'alpha' | 'beta';
+  design_set_id: string; // Required: Groups alpha/beta pairs created together
   base_template_url?: string;
   overlay_image_url?: string;
   prompt?: string;
@@ -21,14 +22,21 @@ export interface CreateUserDesignInput {
   name: string;
   imageDataUrl: string;
   variantType: 'alpha' | 'beta';
+  designSetId: string; // Required set ID to group designs
   baseTemplateUrl?: string;
   overlayImageUrl?: string;
   prompt?: string;
 }
 
+export interface DesignSet {
+  setId: string;
+  designs: UserDesign[];
+}
+
 export interface UserDesignsResponse {
   designs: UserDesign[];
   total: number;
+  sets: DesignSet[];
 }
 
 export interface UserDesignStats {
