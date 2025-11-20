@@ -203,7 +203,7 @@ RATE_LIMIT_WINDOW_MS=900000
 RATE_LIMIT_MAX=100
 
 # Database (PostgreSQL/Neon)
-DATABASE_URL=postgresql://user:password@host:5432/database
+DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require&sslaccept=strict
 
 # Authentication (Stack Auth)
 VITE_STACK_PROJECT_ID=your_project_id

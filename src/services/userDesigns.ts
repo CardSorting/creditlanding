@@ -113,3 +113,40 @@ export const deleteUserDesign = async (
 ): Promise<void> => {
   return apiDelete(`/api/designs/my/${designId}`, options);
 };
+
+/**
+ * Purchased design set with seller metadata
+ */
+export interface PurchasedDesignSet {
+  setId: string;
+  designs: UserDesign[];
+  purchaseInfo: {
+    purchaseId: string;
+    listingId: string;
+    sellerId: string;
+    sellerHandle: string | null;
+    listingTitle: string;
+    creditsSpent: number;
+    purchasedAt: string;
+  };
+}
+
+/**
+ * Get current user's purchased designs with seller metadata
+ */
+export const getPurchasedDesigns = async (
+  params?: {
+    variantType?: 'alpha' | 'beta';
+  },
+  options?: ApiRequestOptions
+): Promise<PurchasedDesignSet[]> => {
+  const queryParams = new URLSearchParams();
+  if (params?.variantType) {
+    queryParams.append('variantType', params.variantType);
+  }
+
+  const queryString = queryParams.toString();
+  const endpoint = `/api/designs/my/purchased${queryString ? `?${queryString}` : ''}`;
+
+  return apiGet<PurchasedDesignSet[]>(endpoint, options);
+};

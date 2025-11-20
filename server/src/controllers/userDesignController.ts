@@ -106,5 +106,28 @@ export class UserDesignController {
 
     ApiResponseHelper.success(res, null, 'Design deleted successfully');
   });
+
+  /**
+   * GET /api/designs/my/purchased
+   * Get current user's purchased designs with seller metadata
+   */
+  static getPurchasedDesigns = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const variantType = req.query.variantType as 'alpha' | 'beta' | undefined;
+
+    if (variantType && !['alpha', 'beta'].includes(variantType)) {
+      throw new BadRequestError('Invalid variant type');
+    }
+
+    const purchasedDesigns = await UserDesignService.getPurchasedDesigns(
+      req.user.id,
+      variantType
+    );
+
+    ApiResponseHelper.success(res, purchasedDesigns, 'Purchased designs retrieved successfully');
+  });
 }
 

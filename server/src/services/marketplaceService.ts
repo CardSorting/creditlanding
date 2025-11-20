@@ -15,6 +15,8 @@ export interface MarketplaceListing {
   price_credits: number;
   status: ListingStatus;
   total_sales: number;
+  stock_limit?: number | null;
+  stock_available?: number | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -111,6 +113,8 @@ export class MarketplaceService {
           price_credits INTEGER NOT NULL CHECK (price_credits > 0),
           status VARCHAR(20) NOT NULL DEFAULT 'active',
           total_sales INTEGER NOT NULL DEFAULT 0,
+          stock_limit INTEGER CHECK (stock_limit IS NULL OR stock_limit > 0),
+          stock_available INTEGER CHECK (stock_available IS NULL OR stock_available >= 0),
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
@@ -306,6 +310,7 @@ export class MarketplaceService {
       description?: string;
       priceCredits: number;
       sellerHandle?: string;
+      stockLimit?: number | null;
     }
   ): Promise<MarketplaceListingWithDesigns> {
     const pool = neonDatabase.getPool();
@@ -344,10 +349,152 @@ export class MarketplaceService {
         throw new BadRequestError('Design set not found or does not belong to the seller');
       }
 
-      // Ensure no other active listing for same set/seller (race-protected via serializable + index)
-      const activeCheck = await client.query<{ id: string }>(
+      // ATOMIC CHECK: Verify if this design set was purchased and validate reselling eligibility
+      // Check ALL purchases to handle edge case where user purchased from multiple listings
+      // Use FOR UPDATE to lock rows and prevent concurrent modifications
+      const purchasedCheck = await client.query<{ 
+        purchase_id: string;
+        listing_id: string;
+        seller_id: string;
+        stock_available: number | null;
+        status: string;
+        stock_limit: number | null;
+        listing_exists: boolean;
+      }>(
         `
-          SELECT id FROM marketplace_listings 
+          SELECT 
+            dsp.id as purchase_id,
+            dsp.listing_id,
+            dsp.seller_id,
+            COALESCE(ml.stock_available, -1) as stock_available,
+            COALESCE(ml.status, 'deleted') as status,
+            ml.stock_limit,
+            CASE WHEN ml.id IS NOT NULL THEN true ELSE false END as listing_exists
+          FROM design_set_purchases dsp
+          LEFT JOIN marketplace_listings ml ON ml.id = dsp.listing_id
+          WHERE dsp.design_set_id = $1 AND dsp.buyer_id = $2
+          ORDER BY dsp.created_at DESC
+          FOR UPDATE
+        `,
+        [input.designSetId, sellerId]
+      );
+
+      if (purchasedCheck.rows.length > 0) {
+        // Check each purchase - user can only resell if ALL original listings are out of stock
+        const blockingListings: Array<{ listingId: string; sellerId: string; reason: string }> = [];
+        
+        for (const purchase of purchasedCheck.rows) {
+          // Edge case: Original listing was deleted (CASCADE should prevent this, but handle gracefully)
+          if (!purchase.listing_exists) {
+            // If listing was deleted, we can't verify stock status - allow reselling
+            // This handles edge case where original seller deleted their listing
+            continue;
+          }
+
+          // Edge case: Listing status is not active (paused, sold_out, etc.)
+          // We still need to check stock for paused listings
+          const hasUnlimitedStock = purchase.stock_limit === null || purchase.stock_limit === undefined;
+          const isOutOfStock = purchase.stock_available !== null && 
+                              purchase.stock_available !== undefined && 
+                              purchase.stock_available <= 0;
+          
+          if (hasUnlimitedStock) {
+            blockingListings.push({
+              listingId: purchase.listing_id,
+              sellerId: purchase.seller_id,
+              reason: 'unlimited_stock'
+            });
+          } else if (!isOutOfStock) {
+            blockingListings.push({
+              listingId: purchase.listing_id,
+              sellerId: purchase.seller_id,
+              reason: 'in_stock'
+            });
+          }
+        }
+
+        // If any blocking listings exist, prevent reselling
+        if (blockingListings.length > 0) {
+          const unlimitedStockBlockers = blockingListings.filter(b => b.reason === 'unlimited_stock');
+          const inStockBlockers = blockingListings.filter(b => b.reason === 'in_stock');
+          
+          if (unlimitedStockBlockers.length > 0) {
+            throw new BadRequestError(
+              'You cannot resell items purchased from listings with unlimited stock. ' +
+              'The original seller(s) still have stock available.'
+            );
+          }
+          
+          if (inStockBlockers.length > 0) {
+            // Re-verify stock atomically right before throwing error (prevent race conditions)
+            const stockRecheck = await client.query<{ listing_id: string; stock_available: number | null }>(
+              `
+                SELECT listing_id, stock_available
+                FROM marketplace_listings
+                WHERE id = ANY($1::uuid[])
+                FOR UPDATE
+              `,
+              [inStockBlockers.map(b => b.listingId)]
+            );
+            
+            const stillInStock = stockRecheck.rows.filter(r => 
+              r.stock_available !== null && r.stock_available > 0
+            );
+            
+            if (stillInStock.length > 0) {
+              const stockInfo = stillInStock.map(r => 
+                `${r.stock_available} item(s)`
+              ).join(', ');
+              throw new BadRequestError(
+                `You cannot resell this item yet. The original seller(s) still have ${stockInfo} in stock. ` +
+                'You can only resell when all original listings are completely out of stock.'
+              );
+            }
+            // If stock changed to 0 between checks, allow reselling (fall through)
+          }
+        }
+
+        // Additional atomic check: Verify no active listings exist from original sellers
+        // This prevents edge case where original seller creates new listing after selling out
+        const originalSellerIds = [...new Set(purchasedCheck.rows
+          .filter(p => p.listing_exists)
+          .map(p => p.seller_id))];
+        
+        if (originalSellerIds.length > 0) {
+          const activeOriginalListings = await client.query<{ id: string; seller_id: string; stock_available: number | null; stock_limit: number | null }>(
+            `
+              SELECT id, seller_id, stock_available, stock_limit
+              FROM marketplace_listings
+              WHERE design_set_id = $1 
+                AND seller_id = ANY($2::varchar[])
+                AND status = 'active'
+                AND (stock_limit IS NULL OR stock_available > 0)
+            FOR UPDATE
+            `,
+            [input.designSetId, originalSellerIds]
+          );
+
+          if (activeOriginalListings.rows.length > 0) {
+            const blockers = activeOriginalListings.rows.map(r => {
+              if (r.stock_limit === null) {
+                return 'unlimited stock';
+              }
+              return `${r.stock_available} item(s) in stock`;
+            }).join(', ');
+            
+            throw new BadRequestError(
+              `You cannot resell this item. The original seller(s) have active listings with ${blockers} for this design set.`
+            );
+          }
+        }
+      }
+
+      // ATOMIC CHECK: Ensure no other active listing for same set/seller exists
+      // Use FOR UPDATE to prevent race conditions with concurrent listing creation
+      const activeCheck = await client.query<{ id: string; status: string }>(
+        `
+          SELECT id, status
+          FROM marketplace_listings 
           WHERE design_set_id = $1 AND seller_id = $2 AND status = 'active'
           LIMIT 1
           FOR UPDATE
@@ -359,6 +506,54 @@ export class MarketplaceService {
         throw new BadRequestError('An active listing for this set already exists');
       }
 
+      // Final atomic validation: Re-check purchase eligibility right before insertion
+      // This prevents race conditions where stock changes between initial check and insertion
+      // Double-check that no original listings have restocked
+      if (purchasedCheck.rows.length > 0) {
+        const existingListingIds = purchasedCheck.rows
+          .filter(p => p.listing_exists)
+          .map(p => p.listing_id);
+        
+        if (existingListingIds.length > 0) {
+          const finalStockCheck = await client.query<{
+            listing_id: string;
+            stock_available: number | null;
+            stock_limit: number | null;
+          }>(
+            `
+              SELECT 
+                id as listing_id,
+                stock_available,
+                stock_limit
+              FROM marketplace_listings
+              WHERE id = ANY($1::uuid[])
+                AND stock_limit IS NOT NULL
+                AND stock_available > 0
+              FOR UPDATE
+            `,
+            [existingListingIds]
+          );
+
+          if (finalStockCheck.rows.length > 0) {
+            const blocking = finalStockCheck.rows[0];
+            throw new BadRequestError(
+              `Stock status changed during transaction. The original seller now has ${blocking.stock_available} item(s) in stock. ` +
+              'Please try again when the original listing is out of stock.'
+            );
+          }
+        }
+      }
+
+      // Validate stock limit if provided
+      if (input.stockLimit !== undefined && input.stockLimit !== null) {
+        if (input.stockLimit < 1) {
+          throw new BadRequestError('Stock limit must be at least 1');
+        }
+      }
+
+      const stockLimit = input.stockLimit !== undefined ? input.stockLimit : null;
+      const stockAvailable = stockLimit !== null ? stockLimit : null;
+
       const result = await client.query<MarketplaceListing>(
         `
           INSERT INTO marketplace_listings (
@@ -367,9 +562,11 @@ export class MarketplaceService {
             seller_handle,
             title,
             description,
-            price_credits
+            price_credits,
+            stock_limit,
+            stock_available
           )
-          VALUES ($1, $2, $3, $4, $5, $6)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
           RETURNING *
         `,
         [
@@ -379,6 +576,8 @@ export class MarketplaceService {
           input.title,
           input.description || null,
           input.priceCredits,
+          stockLimit,
+          stockAvailable,
         ]
       );
 
@@ -389,15 +588,32 @@ export class MarketplaceService {
       return listings[0];
     } catch (error: any) {
       await client.query('ROLLBACK');
+      
+      // Handle serialization failures (transaction conflicts) - allow retry
+      if (error?.code === '40001' || error?.code === '40P01') {
+        logger.warn('Transaction serialization failure, should retry', {
+          sellerId,
+          designSetId: input.designSetId,
+          errorCode: error.code,
+        });
+        throw new BadRequestError(
+          'Transaction conflict detected. Please try again in a moment.'
+        );
+      }
+      
       if (error?.code === '23505') {
         // unique index on active listing
         throw new BadRequestError('An active listing for this set already exists');
       }
+      
       if (error instanceof BadRequestError) {
         throw error;
       }
+      
       logger.error('Failed to create listing', {
         error: error?.message,
+        errorCode: error?.code,
+        stack: error?.stack,
         sellerId,
         designSetId: input.designSetId,
       });
@@ -542,6 +758,13 @@ export class MarketplaceService {
         throw new BadRequestError('You cannot purchase your own listing');
       }
 
+      // Check stock availability if stock is limited
+      if (listing.stock_available !== null && listing.stock_available !== undefined) {
+        if (listing.stock_available <= 0) {
+          throw new BadRequestError('This listing is out of stock');
+        }
+      }
+
       const alreadyPurchased = await client.query(
         `SELECT 1 FROM design_set_purchases WHERE listing_id = $1 AND buyer_id = $2 LIMIT 1`,
         [listingId, buyerId]
@@ -621,10 +844,30 @@ export class MarketplaceService {
         [listingId, listing.design_set_id, buyerId, listing.seller_id, price, idempotencyKey || null]
       );
 
-      await client.query(
-        `UPDATE marketplace_listings SET total_sales = total_sales + 1, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-        [listingId]
-      );
+      // Update sales count and decrement stock if limited
+      if (listing.stock_available !== null && listing.stock_available !== undefined) {
+        const newStock = listing.stock_available - 1;
+        await client.query(
+          `UPDATE marketplace_listings 
+           SET total_sales = total_sales + 1, 
+               stock_available = $2,
+               updated_at = CURRENT_TIMESTAMP,
+               status = CASE 
+                 WHEN $2 <= 0 THEN 'sold_out'
+                 ELSE status
+               END
+           WHERE id = $1`,
+          [listingId, newStock]
+        );
+      } else {
+        await client.query(
+          `UPDATE marketplace_listings 
+           SET total_sales = total_sales + 1, 
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1`,
+          [listingId]
+        );
+      }
 
       await client.query('COMMIT');
 

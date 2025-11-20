@@ -13,11 +13,13 @@ import {
   Zap,
   Wand2,
   Palette,
-  ArrowRight
+  ArrowRight,
+  ShoppingBag,
+  User
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getMyDesigns, getMyDesignStats, deleteUserDesign, UserDesign, UserDesignStats, DesignSet } from '../services/userDesigns';
+import { getMyDesigns, getMyDesignStats, deleteUserDesign, getPurchasedDesigns, UserDesign, UserDesignStats, DesignSet, PurchasedDesignSet } from '../services/userDesigns';
 
 // Skeleton Card Component
 const SkeletonCard = ({ index }: { index: number }) => {
@@ -225,6 +227,109 @@ const SkeletonStatsCard = ({ delay = 0 }: { delay?: number }) => {
   );
 };
 
+// Purchased Design Set Component - Shows seller information
+const PurchasedDesignSetCard = ({
+  set,
+  index,
+}: {
+  set: PurchasedDesignSet;
+  index: number;
+}) => {
+  const alphaDesign = set.designs.find(d => d.variant_type === 'alpha');
+  const betaDesign = set.designs.find(d => d.variant_type === 'beta');
+  
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
+
+  const getSetName = () => {
+    if (alphaDesign) {
+      return alphaDesign.name.replace(' - Alpha', '').replace(' - Beta', '');
+    }
+    if (betaDesign) {
+      return betaDesign.name.replace(' - Alpha', '').replace(' - Beta', '');
+    }
+    return set.purchaseInfo.listingTitle || 'Design Set';
+  };
+
+  return (
+    <div 
+      className="group/set animate-materialize"
+      style={{ animationDelay: `${index * 50}ms` }}
+    >
+      {/* Set Container */}
+      <div className="relative bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-5 overflow-hidden hover:border-indigo-500/30 transition-colors">
+        {/* Set Header */}
+        <div className="mb-3 sm:mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <div className="p-1.5 sm:p-2 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 rounded-lg border border-emerald-500/30 shrink-0">
+              <ShoppingBag className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm sm:text-base md:text-lg font-display font-bold text-white truncate">
+                {getSetName()}
+              </h3>
+              <div className="flex items-center gap-2 text-[10px] sm:text-xs text-slate-400">
+                <span>Purchased {formatDate(set.purchaseInfo.purchasedAt)}</span>
+                <span>•</span>
+                <div className="flex items-center gap-1">
+                  <User className="w-3 h-3" />
+                  <span className="truncate">
+                    {set.purchaseInfo.sellerHandle || set.purchaseInfo.sellerId.slice(0, 8)}
+                  </span>
+                </div>
+                <span>•</span>
+                <span className="text-emerald-300">{set.purchaseInfo.creditsSpent} credits</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {alphaDesign && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-[10px] sm:text-xs font-medium text-indigo-300 whitespace-nowrap">
+                ALPHA
+              </span>
+            )}
+            {betaDesign && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/30 text-[10px] sm:text-xs font-medium text-fuchsia-300 whitespace-nowrap">
+                BETA
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Set Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          {alphaDesign && (
+            <DesignCard
+              design={alphaDesign}
+              index={index * 2}
+              onDelete={() => {}}
+              isDeleting={false}
+              isInSet={true}
+              isPurchased={true}
+            />
+          )}
+          {betaDesign && (
+            <DesignCard
+              design={betaDesign}
+              index={index * 2 + 1}
+              onDelete={() => {}}
+              isDeleting={false}
+              isInSet={true}
+              isPurchased={true}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Design Set Component - Groups alpha and beta variants together
 const DesignSetCard = ({
   set,
@@ -334,7 +439,8 @@ const DesignCard = ({
   onDelete,
   isDeleting,
   isFeatured = false,
-  isInSet = false
+  isInSet = false,
+  isPurchased = false
 }: { 
   design: UserDesign;
   index: number;
@@ -342,6 +448,7 @@ const DesignCard = ({
   isDeleting: boolean;
   isFeatured?: boolean;
   isInSet?: boolean;
+  isPurchased?: boolean;
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -438,19 +545,21 @@ const DesignCard = ({
             >
               <Download className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
-            <button
-              onClick={onDelete}
-              disabled={isDeleting}
-              className="p-2.5 sm:p-3 bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 border border-red-500/30 rounded-lg sm:rounded-xl text-red-300 transition-all hover:scale-110 active:scale-95 backdrop-blur-md disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-              title="Delete"
-              aria-label="Delete design"
-            >
-              {isDeleting ? (
-                <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-              ) : (
-                <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
-              )}
-            </button>
+            {!isPurchased && (
+              <button
+                onClick={onDelete}
+                disabled={isDeleting}
+                className="p-2.5 sm:p-3 bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 border border-red-500/30 rounded-lg sm:rounded-xl text-red-300 transition-all hover:scale-110 active:scale-95 backdrop-blur-md disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                title="Delete"
+                aria-label="Delete design"
+              >
+                {isDeleting ? (
+                  <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                )}
+              </button>
+            )}
           </div>
 
           {/* Variant Badge */}
@@ -502,10 +611,12 @@ export default function PersonalGallery() {
   const { isAuth } = useAuth();
   const navigate = useNavigate();
   const [sets, setSets] = useState<DesignSet[]>([]);
+  const [purchasedSets, setPurchasedSets] = useState<PurchasedDesignSet[]>([]);
   const [stats, setStats] = useState<UserDesignStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'alpha' | 'beta'>('all');
+  const [activeTab, setActiveTab] = useState<'my-designs' | 'purchased'>('my-designs');
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [filterLoading, setFilterLoading] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -515,12 +626,16 @@ export default function PersonalGallery() {
       navigate('/signin');
       return;
     }
-    loadDesigns(!isInitialLoad);
+    if (activeTab === 'my-designs') {
+      loadDesigns(!isInitialLoad);
+    } else {
+      loadPurchasedDesigns(!isInitialLoad);
+    }
     if (isInitialLoad) {
       loadStats();
       setIsInitialLoad(false);
     }
-  }, [isAuth, filter]);
+  }, [isAuth, filter, activeTab]);
 
   const loadDesigns = async (isFilterChange = false) => {
     try {
@@ -553,6 +668,30 @@ export default function PersonalGallery() {
       setStats(statsData);
     } catch (err) {
       console.error('Failed to load stats:', err);
+    }
+  };
+
+  const loadPurchasedDesigns = async (isFilterChange = false) => {
+    try {
+      if (isFilterChange) {
+        setFilterLoading(true);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
+      const result = await getPurchasedDesigns({
+        variantType: filter === 'all' ? undefined : filter,
+      });
+      setPurchasedSets(result || []);
+    } catch (err: any) {
+      console.error('Failed to load purchased designs:', err);
+      setError(err.message || 'Failed to load purchased designs');
+    } finally {
+      if (isFilterChange) {
+        setFilterLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
@@ -592,8 +731,21 @@ export default function PersonalGallery() {
       ? set.designs 
       : set.designs.filter(d => d.variant_type === filter)
   }));
+
+  // Filter purchased sets
+  const filteredPurchasedSets: PurchasedDesignSet[] = purchasedSets.filter(set => {
+    if (filter === 'all') return true;
+    return set.designs.some(d => d.variant_type === filter);
+  }).map(set => ({
+    ...set,
+    designs: filter === 'all' 
+      ? set.designs 
+      : set.designs.filter(d => d.variant_type === filter)
+  }));
   
-  const hasAnyDesigns = filteredSets.length > 0;
+  const hasAnyDesigns = activeTab === 'my-designs' 
+    ? filteredSets.length > 0 
+    : filteredPurchasedSets.length > 0;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans relative overflow-hidden">
@@ -682,26 +834,54 @@ export default function PersonalGallery() {
           </div>
         ) : null}
 
-        {/* Filters */}
-        <div className="mb-4 sm:mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-          <div className="flex items-center gap-2 text-slate-400">
-            <Filter className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="text-xs sm:text-sm font-medium hidden sm:inline">Filter:</span>
-          </div>
+        {/* Tabs */}
+        <div className="mb-4 sm:mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0 -mx-3 sm:mx-0 px-3 sm:px-0 scrollbar-none">
-            {(['all', 'alpha', 'beta'] as const).map((filterType) => (
-              <button
-                key={filterType}
-                onClick={() => setFilter(filterType)}
-                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all capitalize whitespace-nowrap touch-manipulation active:scale-95 ${
-                  filter === filterType
-                    ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 shadow-sm shadow-indigo-500/20'
-                    : 'bg-slate-900/50 border border-white/10 text-slate-400 hover:bg-slate-800/50 hover:text-white active:bg-slate-700/50'
-                }`}
-              >
-                {filterType}
-              </button>
-            ))}
+            <button
+              onClick={() => setActiveTab('my-designs')}
+              className={`px-4 py-2 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all whitespace-nowrap touch-manipulation active:scale-95 flex items-center gap-2 ${
+                activeTab === 'my-designs'
+                  ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 shadow-sm shadow-indigo-500/20'
+                  : 'bg-slate-900/50 border border-white/10 text-slate-400 hover:bg-slate-800/50 hover:text-white active:bg-slate-700/50'
+              }`}
+            >
+              <Palette className="w-4 h-4" />
+              My Designs
+            </button>
+            <button
+              onClick={() => setActiveTab('purchased')}
+              className={`px-4 py-2 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all whitespace-nowrap touch-manipulation active:scale-95 flex items-center gap-2 ${
+                activeTab === 'purchased'
+                  ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 shadow-sm shadow-emerald-500/20'
+                  : 'bg-slate-900/50 border border-white/10 text-slate-400 hover:bg-slate-800/50 hover:text-white active:bg-slate-700/50'
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4" />
+              Purchased
+            </button>
+          </div>
+
+          {/* Filters */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+            <div className="flex items-center gap-2 text-slate-400">
+              <Filter className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="text-xs sm:text-sm font-medium hidden sm:inline">Filter:</span>
+            </div>
+            <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0 -mx-3 sm:mx-0 px-3 sm:px-0 scrollbar-none">
+              {(['all', 'alpha', 'beta'] as const).map((filterType) => (
+                <button
+                  key={filterType}
+                  onClick={() => setFilter(filterType)}
+                  className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all capitalize whitespace-nowrap touch-manipulation active:scale-95 ${
+                    filter === filterType
+                      ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 shadow-sm shadow-indigo-500/20'
+                      : 'bg-slate-900/50 border border-white/10 text-slate-400 hover:bg-slate-800/50 hover:text-white active:bg-slate-700/50'
+                  }`}
+                >
+                  {filterType}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -754,24 +934,79 @@ export default function PersonalGallery() {
           </div>
         ) : (
           <div className="space-y-4 sm:space-y-6">
-            {/* Design Sets */}
-            {filteredSets.length > 0 && (
-              <div className="grid grid-cols-1 gap-4 sm:gap-6">
-                {filteredSets.map((set, index) => (
-                  <DesignSetCard
-                    key={set.setId}
-                    set={set}
-                    index={index}
-                    onDelete={handleDelete}
-                    deletingIds={deletingIds}
-                  />
-                ))}
-              </div>
-            )}
+            {activeTab === 'my-designs' ? (
+              <>
+                {/* Design Sets */}
+                {filteredSets.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 sm:gap-6">
+                    {filteredSets.map((set, index) => (
+                      <DesignSetCard
+                        key={set.setId}
+                        set={set}
+                        index={index}
+                        onDelete={handleDelete}
+                        deletingIds={deletingIds}
+                      />
+                    ))}
+                  </div>
+                )}
 
-            {/* Show message if no designs at all */}
-            {filteredSets.length === 0 && (
-              <EmptyState filter={filter} navigate={navigate} />
+                {/* Show message if no designs at all */}
+                {filteredSets.length === 0 && (
+                  <EmptyState filter={filter} navigate={navigate} />
+                )}
+              </>
+            ) : (
+              <>
+                {/* Purchased Design Sets */}
+                {filteredPurchasedSets.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 sm:gap-6">
+                    {filteredPurchasedSets.map((set, index) => (
+                      <PurchasedDesignSetCard
+                        key={set.setId}
+                        set={set}
+                        index={index}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Show message if no purchased designs */}
+                {filteredPurchasedSets.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20 px-4">
+                    <div className="relative w-full max-w-2xl mb-12">
+                      <div className="absolute top-0 left-1/4 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl animate-float"></div>
+                      <div className="relative z-10 flex flex-col items-center">
+                        <div className="relative mb-8">
+                          <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 rounded-full blur-2xl animate-pulse-slow"></div>
+                          <div className="relative p-8 bg-slate-900/50 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl">
+                            <ShoppingBag className="w-24 h-24 text-slate-600" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-center max-w-lg space-y-6">
+                      <h2 className="text-4xl sm:text-5xl font-display font-bold text-white">
+                        No <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
+                          Purchased Items
+                        </span> Yet
+                      </h2>
+                      <p className="text-lg text-slate-400 leading-relaxed">
+                        Browse the marketplace to discover and purchase amazing designs from other creators.
+                      </p>
+                      <button
+                        onClick={() => navigate('/marketplace')}
+                        className="group relative px-8 py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white font-semibold transition-all flex items-center gap-2 shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:scale-105 active:scale-100"
+                      >
+                        <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 opacity-0 group-hover:opacity-20 blur-xl transition-opacity"></div>
+                        <ShoppingBag className="w-5 h-5 relative z-10 group-hover:rotate-12 transition-transform" />
+                        <span className="relative z-10">Browse Marketplace</span>
+                        <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

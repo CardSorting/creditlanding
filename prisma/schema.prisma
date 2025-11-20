@@ -1,0 +1,132 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum TransactionType {
+  purchase_debit
+  sale_credit
+  credit_grant
+  refund
+
+  @@map("transaction_type")
+}
+
+enum ListingStatus {
+  active
+  sold_out
+  inactive
+  removed
+
+  @@map("listing_status")
+}
+
+enum DesignVariantType {
+  alpha
+  beta
+
+  @@map("design_variant_type")
+}
+
+// Credit Wallet Model
+model CreditWallet {
+  userId    String   @id @map("user_id") @db.VarChar(255)
+  balance   Int      @default(250) @db.Integer
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("credit_wallets")
+}
+
+// Credit Transaction Model
+model CreditTransaction {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.VarChar(255)
+  amount           Int       @db.Integer
+  type             String    @db.VarChar(32) // Note: Keep as String for backward compatibility with existing data
+  relatedListingId String?   @map("related_listing_id") @db.Uuid
+  counterpartyId   String?   @map("counterparty_id") @db.VarChar(255)
+  description      String?   @db.Text
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_credit_tx_user")
+  @@index([type], map: "idx_credit_tx_type")
+  @@map("credit_transactions")
+}
+
+// Marketplace Listing Model
+model MarketplaceListing {
+  id           String   @id @default(uuid()) @db.Uuid
+  designSetId  String   @map("design_set_id") @db.Uuid
+  sellerId     String   @map("seller_id") @db.VarChar(255)
+  sellerHandle String?  @map("seller_handle") @db.VarChar(255)
+  title        String   @db.VarChar(255)
+  description  String?  @db.Text
+  priceCredits Int      @map("price_credits") @db.Integer
+  status       String   @default("active") @db.VarChar(20) // Note: Keep as String for backward compatibility
+  totalSales   Int      @default(0) @map("total_sales") @db.Integer
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  purchases DesignSetPurchase[]
+
+  @@index([status], map: "idx_marketplace_status")
+  @@index([sellerId], map: "idx_marketplace_seller")
+  @@index([createdAt(sort: Desc)], map: "idx_marketplace_created")
+  @@index([designSetId], map: "idx_marketplace_design_set")
+  // Note: Partial unique index ux_active_listing_once needs to be created via raw SQL migration
+  @@map("marketplace_listings")
+}
+
+// Design Set Purchase Model
+model DesignSetPurchase {
+  id             String   @id @default(uuid()) @db.Uuid
+  listingId      String   @map("listing_id") @db.Uuid
+  designSetId    String   @map("design_set_id") @db.Uuid
+  buyerId        String   @map("buyer_id") @db.VarChar(255)
+  sellerId       String   @map("seller_id") @db.VarChar(255)
+  creditsSpent   Int      @map("credits_spent") @db.Integer
+  idempotencyKey String?  @map("idempotency_key") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([buyerId, createdAt(sort: Desc)], map: "idx_design_purchases_buyer")
+  @@unique([listingId, buyerId], map: "ux_design_purchases_unique")
+  // Note: Partial unique index ux_purchases_idempotency needs to be created via raw SQL migration
+  @@map("design_set_purchases")
+}
+
+// User Design Model
+model UserDesign {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.VarChar(255)
+  name            String   @db.VarChar(255)
+  imageDataUrl    String   @map("image_data_url") @db.Text
+  variantType     String   @map("variant_type") @db.VarChar(10) // Note: Keep as String for backward compatibility
+  designSetId     String   @map("design_set_id") @db.Uuid
+  baseTemplateUrl String?  @map("base_template_url") @db.Text
+  overlayImageUrl String?  @map("overlay_image_url") @db.Text
+  prompt          String?  @db.Text
+  imageFileId     String?  @map("image_file_id") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId], map: "idx_user_designs_user_id")
+  @@index([createdAt(sort: Desc)], map: "idx_user_designs_created_at")
+  @@index([variantType], map: "idx_user_designs_variant_type")
+  @@index([designSetId], map: "idx_user_designs_set_id")
+  @@index([userId, designSetId], map: "idx_user_designs_user_set")
+  @@map("user_designs")
+}

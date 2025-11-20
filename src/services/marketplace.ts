@@ -17,6 +17,8 @@ export interface MarketplaceListing {
   price_credits: number;
   status: 'active' | 'paused' | 'sold_out';
   total_sales: number;
+  stock_limit?: number | null;
+  stock_available?: number | null;
   created_at: string;
   updated_at: string;
   designs?: ListingDesignPreview[];
@@ -71,6 +73,7 @@ export const createMarketplaceListing = async (payload: {
   description?: string;
   priceCredits: number;
   sellerHandle?: string;
+  stockLimit?: number | null;
 }): Promise<MarketplaceListing> => {
   return apiPost<MarketplaceListing>('/api/marketplace/listings', payload);
 };

@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 import { config } from '../config';
 import logger from '../utils/logger';
+import { prismaHealthCheck } from './prisma';
 
 export interface DatabaseHealth {
   enabled: boolean;
@@ -25,8 +26,34 @@ class NeonDatabase {
 
   /**
    * Lightweight health check with SELECT 1.
+   * Uses Prisma if available, falls back to pg Pool.
    */
   async healthCheck(): Promise<DatabaseHealth> {
+    const dbUrl = config.neonAuth.databaseUrl;
+    
+    if (!dbUrl) {
+      return {
+        enabled: false,
+        status: 'disabled',
+      };
+    }
+
+    // Try Prisma first if DATABASE_URL is set
+    if (process.env.DATABASE_URL) {
+      try {
+        const result = await prismaHealthCheck();
+        return {
+          enabled: true,
+          ...result,
+        };
+      } catch (error: any) {
+        logger.warn('Prisma health check failed, falling back to pg Pool', {
+          error: error?.message,
+        });
+      }
+    }
+
+    // Fallback to pg Pool
     if (!this.pool) {
       return {
         enabled: false,
@@ -59,6 +86,7 @@ class NeonDatabase {
 
   /**
    * Get a pooled client for queries.
+   * @deprecated Consider using Prisma client directly via `prisma` export instead.
    */
   getPool(): Pool | null {
     return this.pool;

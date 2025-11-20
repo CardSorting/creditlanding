@@ -361,6 +361,100 @@ export class UserDesignService {
   }
 
   /**
+   * Get purchased designs with seller metadata
+   */
+  static async getPurchasedDesigns(
+    buyerId: string,
+    variantType?: 'alpha' | 'beta'
+  ): Promise<Array<{
+    setId: string;
+    designs: UserDesign[];
+    purchaseInfo: {
+      purchaseId: string;
+      listingId: string;
+      sellerId: string;
+      sellerHandle: string | null;
+      listingTitle: string;
+      creditsSpent: number;
+      purchasedAt: Date;
+    };
+  }>> {
+    const pool = neonDatabase.getPool();
+    if (!pool) {
+      throw new InternalServerError('Database connection not available');
+    }
+
+    try {
+      let variantFilter = '';
+      const params: any[] = [buyerId];
+      if (variantType) {
+        variantFilter = `AND ud.variant_type = $2`;
+        params.push(variantType);
+      }
+
+      const query = `
+        SELECT 
+          dsp.design_set_id,
+          dsp.id as purchase_id,
+          dsp.listing_id,
+          dsp.seller_id,
+          dsp.credits_spent,
+          dsp.created_at as purchased_at,
+          ml.seller_handle,
+          ml.title as listing_title,
+          json_agg(
+            jsonb_build_object(
+              'id', ud.id,
+              'user_id', ud.user_id,
+              'name', ud.name,
+              'image_data_url', ud.image_data_url,
+              'image_file_id', ud.image_file_id,
+              'variant_type', ud.variant_type,
+              'design_set_id', ud.design_set_id,
+              'base_template_url', ud.base_template_url,
+              'overlay_image_url', ud.overlay_image_url,
+              'prompt', ud.prompt,
+              'created_at', ud.created_at,
+              'updated_at', ud.updated_at
+            )
+          ) FILTER (WHERE ud.id IS NOT NULL) as designs
+        FROM design_set_purchases dsp
+        INNER JOIN marketplace_listings ml ON ml.id = dsp.listing_id
+        LEFT JOIN user_designs ud ON ud.design_set_id = dsp.design_set_id ${variantFilter}
+        WHERE dsp.buyer_id = $1
+        GROUP BY dsp.design_set_id, dsp.id, dsp.listing_id, dsp.seller_id, dsp.credits_spent, dsp.created_at, ml.seller_handle, ml.title
+        ORDER BY dsp.created_at DESC
+      `;
+
+      const result = await pool.query(query, params);
+
+      return result.rows.map((row: any) => ({
+        setId: row.design_set_id,
+        designs: (row.designs || []).map((d: any) => ({
+          ...d,
+          created_at: new Date(d.created_at),
+          updated_at: new Date(d.updated_at),
+        })),
+        purchaseInfo: {
+          purchaseId: row.purchase_id,
+          listingId: row.listing_id,
+          sellerId: row.seller_id,
+          sellerHandle: row.seller_handle,
+          listingTitle: row.listing_title,
+          creditsSpent: row.credits_spent,
+          purchasedAt: new Date(row.purchased_at),
+        },
+      }));
+    } catch (error: any) {
+      logger.error('Failed to get purchased designs', {
+        error: error?.message,
+        buyerId,
+      });
+      throw new InternalServerError('Failed to retrieve purchased designs');
+    }
+  }
+
+  /**
    * Get user design statistics
    */
   static async getUserStats(userId: string): Promise<{

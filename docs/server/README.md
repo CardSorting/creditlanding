@@ -189,7 +189,7 @@ If you're using Neon Auth for the React frontend, set:
 VITE_STACK_PROJECT_ID=YOUR_NEON_AUTH_PROJECT_ID
 VITE_STACK_PUBLISHABLE_CLIENT_KEY=YOUR_NEON_AUTH_PUBLISHABLE_KEY
 STACK_SECRET_SERVER_KEY=YOUR_NEON_AUTH_SECRET_KEY
-DATABASE_URL=YOUR_NEON_CONNECTION_STRING
+DATABASE_URL=YOUR_NEON_CONNECTION_STRING?sslmode=require&sslaccept=strict
 ```
 
 When those values are present, the backend exposes them in `config.neonAuth` for downstream integration (e.g., validating auth tokens or connecting to the Neon-managed Postgres). The server still runs without them; they're optional but recommended to enable auth-aware features.

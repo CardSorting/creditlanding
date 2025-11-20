@@ -114,6 +114,11 @@ router.get(
 );
 
 router.get(
+  '/designs/my/purchased',
+  UserDesignController.getPurchasedDesigns
+);
+
+router.get(
   '/designs/my/:id',
   validate({ params: idParamSchema }),
   UserDesignController.getById

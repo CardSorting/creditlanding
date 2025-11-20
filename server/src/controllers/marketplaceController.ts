@@ -24,13 +24,14 @@ export class MarketplaceController {
       throw new UnauthorizedError('Authentication required');
     }
 
-    const { designSetId, title, description, priceCredits, sellerHandle } = req.body;
+    const { designSetId, title, description, priceCredits, sellerHandle, stockLimit } = req.body;
     const listing = await MarketplaceService.createListing(req.user.id, {
       designSetId,
       title,
       description,
       priceCredits,
       sellerHandle,
+      stockLimit: stockLimit !== undefined ? stockLimit : null,
     });
 
     ApiResponseHelper.success(res, listing, 'Listing created', 201);

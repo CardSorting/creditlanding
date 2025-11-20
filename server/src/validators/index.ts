@@ -122,6 +122,7 @@ export const marketplaceListingCreateSchema = z.object({
   description: z.string().max(1000).optional(),
   priceCredits: z.number().int().min(10, 'Minimum price is 10 credits').max(100000, 'Maximum price is 100000 credits'),
   sellerHandle: z.string().max(255).optional(),
+  stockLimit: z.number().int().min(1, 'Stock limit must be at least 1').optional().nullable(),
 });
 
 export const marketplacePurchaseSchema = z.object({

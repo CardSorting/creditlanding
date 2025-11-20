@@ -48,6 +48,7 @@ const Marketplace = () => {
     description: '',
     priceCredits: 180,
     sellerHandle: '',
+    stockLimit: null as number | null,
   });
 
   const selectedSet = useMemo(
@@ -101,6 +102,7 @@ const Marketplace = () => {
         description: form.description,
         priceCredits: form.priceCredits,
         sellerHandle: form.sellerHandle || user?.username,
+        stockLimit: form.stockLimit || null,
       };
 
       const listing = await createMarketplaceListing(payload);
@@ -366,6 +368,27 @@ const Marketplace = () => {
                         placeholder="your-handle"
                       />
                     </div>
+                    <div>
+                      <label className="text-sm text-slate-300">
+                        Stock limit (optional - leave empty for unlimited)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={form.stockLimit || ''}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            stockLimit: e.target.value ? Number(e.target.value) : null,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                        placeholder="Unlimited"
+                      />
+                      <p className="mt-1 text-xs text-slate-400">
+                        Leave empty for unlimited stock. Set a number to limit how many can be sold.
+                      </p>
+                    </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/5 px-4 py-3 text-sm text-slate-300 ring-1 ring-white/10">
                       <div className="flex items-center gap-2">
@@ -428,22 +451,29 @@ const Marketplace = () => {
                 </div>
               </div>
               <div className="mt-4 space-y-3">
-                {(wallet?.myListings || []).map((listing) => (
-                  <div
-                    key={listing.id}
-                    className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-3 text-sm ring-1 ring-white/10"
-                  >
-                    <div>
-                      <div className="font-semibold text-white">{listing.title}</div>
-                      <div className="text-xs text-slate-400">
-                        {listing.price_credits} credits • {listing.total_sales} sales
+                {(wallet?.myListings || []).map((listing) => {
+                  const hasStockLimit = listing.stock_limit !== null && listing.stock_limit !== undefined;
+                  const stockInfo = hasStockLimit 
+                    ? `${listing.stock_available || 0} / ${listing.stock_limit}`
+                    : 'Unlimited';
+                  return (
+                    <div
+                      key={listing.id}
+                      className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-3 text-sm ring-1 ring-white/10"
+                    >
+                      <div>
+                        <div className="font-semibold text-white">{listing.title}</div>
+                        <div className="text-xs text-slate-400">
+                          {listing.price_credits} credits • {listing.total_sales} sales
+                          {hasStockLimit && ` • Stock: ${stockInfo}`}
+                        </div>
+                      </div>
+                      <div className="rounded-full bg-indigo-500/10 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40">
+                        {listing.status}
                       </div>
                     </div>
-                    <div className="rounded-full bg-indigo-500/10 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40">
-                      {listing.status}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
                 {wallet?.myListings?.length === 0 && (
                   <div className="rounded-lg bg-white/5 p-4 text-sm text-slate-400 ring-1 ring-white/10">
                     List a set to see it here.
@@ -473,7 +503,9 @@ const Marketplace = () => {
             {listings.map((listing) => {
               const isOwner = listing.seller_id === user?.id;
               const alreadyBought = listing.purchased;
-              const disabled = isOwner || !!alreadyBought || (wallet?.balance || 0) < listing.price_credits;
+              const isOutOfStock = listing.stock_available !== null && listing.stock_available !== undefined && listing.stock_available <= 0;
+              const disabled = isOwner || !!alreadyBought || isOutOfStock || (wallet?.balance || 0) < listing.price_credits;
+              const hasStockLimit = listing.stock_limit !== null && listing.stock_limit !== undefined;
               return (
                 <div
                   key={listing.id}
@@ -516,10 +548,21 @@ const Marketplace = () => {
                         {listing.total_sales} sales
                       </div>
                       <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-indigo-300" />
-                        {listing.status}
+                        {hasStockLimit && (
+                          <span className={`${isOutOfStock ? 'text-red-400' : 'text-amber-300'}`}>
+                            {isOutOfStock ? 'Out of stock' : `${listing.stock_available || 0} left`}
+                          </span>
+                        )}
+                        {!hasStockLimit && (
+                          <span className="text-emerald-300">Unlimited</span>
+                        )}
                       </div>
                     </div>
+                    {hasStockLimit && listing.stock_available !== null && listing.stock_available !== undefined && (
+                      <div className="text-xs text-slate-500">
+                        Stock: {listing.stock_available} / {listing.stock_limit}
+                      </div>
+                    )}
                     <button
                       disabled={disabled || purchaseTarget === listing.id}
                       onClick={() => handlePurchase(listing.id)}
@@ -537,6 +580,8 @@ const Marketplace = () => {
                             ? 'Listed by you'
                             : alreadyBought
                             ? 'Already purchased'
+                            : isOutOfStock
+                            ? 'Out of stock'
                             : (
                               <>
                                 Buy for <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
@@ -563,3 +608,4 @@ const Marketplace = () => {
 };
 
 export default Marketplace;
+
