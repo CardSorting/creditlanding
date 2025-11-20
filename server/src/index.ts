@@ -13,6 +13,7 @@ import { attachAuthenticatedUser } from './middleware/auth';
 import { config } from './config';
 import logger from './utils/logger';
 import { ApiResponseHelper } from './utils/response';
+import { UserDesignService } from './services/userDesignService';
 
 const app = express();
 
@@ -102,6 +103,11 @@ app.use((_req: Request, res: Response) => {
 
 // Global error handler (must be last)
 app.use(errorHandler);
+
+// Initialize database tables on startup
+UserDesignService.initializeTable().catch((error) => {
+  logger.warn('Failed to initialize database tables', { error: error?.message });
+});
 
 // Start server
 const server = app.listen(config.port, () => {

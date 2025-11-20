@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "re
 import { useAuth } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import CardDesigner from "./pages/CardDesigner";
+import PersonalGallery from "./pages/PersonalGallery";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 
@@ -1162,8 +1163,8 @@ function Navbar() {
           onClick={handleSignInClick}
           aria-label="Sign in to your account"
         >
-          Sign In
-        </button>
+        Sign In
+      </button>
       )}
     </nav>
   );
@@ -2332,6 +2333,14 @@ function App() {
           element={
             <ProtectedRoute>
               <CardDesigner />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/gallery"
+          element={
+            <ProtectedRoute>
+              <PersonalGallery />
             </ProtectedRoute>
           }
         />

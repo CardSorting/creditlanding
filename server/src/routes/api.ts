@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { CreatorController } from '../controllers/creatorController';
 import { DesignController } from '../controllers/designController';
+import { UserDesignController } from '../controllers/userDesignController';
 import { StatsController } from '../controllers/statsController';
 import { ContentController } from '../controllers/contentController';
 import { ContactController } from '../controllers/contactController';
@@ -18,6 +19,8 @@ import {
   usernameParamSchema,
   idParamSchema,
   geminiImageGenerationSchema,
+  userDesignCreateSchema,
+  userDesignQuerySchema,
 } from '../validators';
 import { ApiResponseHelper } from '../utils/response';
 import { validateRequestSize } from '../middleware/requestSizeValidator';
@@ -82,6 +85,36 @@ router.get(
   '/designs/:id',
   validate({ params: idParamSchema }),
   DesignController.getById
+);
+
+// User Designs (requires authentication)
+router.post(
+  '/designs/my',
+  validate({ body: userDesignCreateSchema }),
+  UserDesignController.create
+);
+
+router.get(
+  '/designs/my',
+  validate({ query: userDesignQuerySchema }),
+  UserDesignController.getMyDesigns
+);
+
+router.get(
+  '/designs/my/stats',
+  UserDesignController.getMyStats
+);
+
+router.get(
+  '/designs/my/:id',
+  validate({ params: idParamSchema }),
+  UserDesignController.getById
+);
+
+router.delete(
+  '/designs/my/:id',
+  validate({ params: idParamSchema }),
+  UserDesignController.delete
 );
 
 // Content
