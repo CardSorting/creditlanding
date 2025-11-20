@@ -155,7 +155,7 @@ function AdminOrderDetail() {
     },
   ];
 
-  const allTabs = tabGroups.flatMap(group => group.tabs);
+  // const allTabs = tabGroups.flatMap(group => group.tabs); // Reserved for future use
 
   if (!isAuth || user?.role !== 'admin') {
     return null;
@@ -230,7 +230,7 @@ function AdminOrderDetail() {
       <div>
           {/* Organized Tabs with Groups */}
           <div className="mb-6 space-y-3">
-            {tabGroups.map((group, groupIndex) => (
+            {tabGroups.map((group) => (
               <div key={group.group} className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-lg shadow-black/20 overflow-hidden">
                 <div className="px-4 py-2.5 bg-slate-800/40 border-b border-white/10">
                   <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{group.group}</h3>
@@ -507,6 +507,7 @@ function AdminOrderDetail() {
               <CommunicationHistoryPanel orderId={order.id} />
             )}
           </div>
+      </div>
       </div>
     </div>
   );

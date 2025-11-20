@@ -178,129 +178,6 @@ function AnimatedNumber({
   );
 }
 
-// Animated Text Component with multiple animation modes
-function AnimatedText({ 
-  text, 
-  delay = 0,
-  stagger = 0.03,
-  className = "",
-  mode = "chars",
-  wordDelay = 0.08
-}: { 
-  text: string; 
-  delay?: number;
-  stagger?: number;
-  className?: string;
-  mode?: "chars" | "words" | "lines" | "typewriter";
-  wordDelay?: number;
-}) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [typewriterIndex, setTypewriterIndex] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !isVisible) {
-            setIsVisible(true);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
-    );
-
-    if (ref.current) {
-      observer.observe(ref.current);
-    }
-
-    return () => {
-      if (ref.current) {
-        observer.unobserve(ref.current);
-      }
-    };
-  }, [isVisible]);
-
-  // Typewriter effect
-  useEffect(() => {
-    if (!isVisible || mode !== 'typewriter') return;
-    
-    if (typewriterIndex < text.length) {
-      const timer = setTimeout(() => {
-        setTypewriterIndex(prev => prev + 1);
-      }, 50 + Math.random() * 30);
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible, typewriterIndex, text, mode]);
-
-  if (mode === 'typewriter') {
-    return (
-      <div ref={ref} className={`animated-text typewriter ${className}`}>
-        <span className="typewriter-text">
-          {text.slice(0, typewriterIndex)}
-          <span className="typewriter-cursor">|</span>
-        </span>
-      </div>
-    );
-  }
-
-  if (mode === 'words') {
-    const words = text.split(' ');
-    return (
-      <div ref={ref} className={`animated-text words ${className}`}>
-        {words.map((word, index) => (
-          <span
-            key={index}
-            className={`word ${isVisible ? 'visible' : ''}`}
-            style={{
-              animationDelay: `${delay + index * wordDelay}s`
-            }}
-          >
-            {word}
-            {index < words.length - 1 && '\u00A0'}
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  if (mode === 'lines') {
-    const lines = text.split('\n');
-    return (
-      <div ref={ref} className={`animated-text lines ${className}`}>
-        {lines.map((line, index) => (
-          <div
-            key={index}
-            className={`line ${isVisible ? 'visible' : ''}`}
-            style={{
-              animationDelay: `${delay + index * wordDelay}s`
-            }}
-          >
-            {line}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  // Default: character-by-character
-  return (
-    <div ref={ref} className={`animated-text chars ${className}`}>
-      {text.split('').map((char, index) => (
-        <span
-          key={index}
-          className={`char ${isVisible ? 'visible' : ''}`}
-          style={{
-            animationDelay: `${delay + index * stagger}s`,
-            display: char === ' ' ? 'inline' : 'inline-block'
-          }}
-        >
-          {char === ' ' ? '\u00A0' : char}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 // Custom Icon Components
 function IconSparkle({ className = "", size = 20 }: { className?: string; size?: number }) {
@@ -743,39 +620,54 @@ function LandingPage() {
       document.body.classList.add('loaded');
     }, 400); // Reduced from 800ms for faster perceived load
 
-    // Enhanced Intersection Observer for scroll-based animations
+    // Enhanced Intersection Observer with ultra-smooth animations
     const observerOptions = {
-      threshold: [0, 0.05, 0.15, 0.3, 0.5],
-      rootMargin: '0px 0px -100px 0px'
+      threshold: [0, 0.05, 0.1, 0.2, 0.3, 0.5],
+      rootMargin: '0px 0px -80px 0px'
     };
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add('in-view');
-          // Stagger children animations with smoother timing
-          const children = entry.target.querySelectorAll('.scroll-reveal-child');
-          children.forEach((child, i) => {
-            setTimeout(() => {
-              (child as HTMLElement).classList.add('in-view');
-            }, i * 40); // Faster stagger for more fluid feel
+          // Use requestAnimationFrame for smoother animations
+          requestAnimationFrame(() => {
+            entry.target.classList.add('in-view');
+            
+            // Stagger children animations with ultra-smooth timing
+            const children = entry.target.querySelectorAll('.scroll-reveal-child');
+            children.forEach((child, i) => {
+              setTimeout(() => {
+                requestAnimationFrame(() => {
+                  (child as HTMLElement).classList.add('in-view');
+                });
+              }, i * 50); // Smooth stagger timing
+            });
+            
+            // Trigger section title and description animations with smooth delays
+            const sectionTitle = entry.target.querySelector('.section-title');
+            const sectionDescription = entry.target.querySelector('.section-description');
+            
+            if (sectionTitle) {
+              setTimeout(() => {
+                requestAnimationFrame(() => {
+                  sectionTitle.classList.add('in-view');
+                });
+              }, 150);
+            }
+            
+            if (sectionDescription) {
+              setTimeout(() => {
+                requestAnimationFrame(() => {
+                  sectionDescription.classList.add('in-view');
+                });
+              }, 400);
+            }
+            
+            // Add section glow effect
+            if (entry.target.tagName === 'SECTION') {
+              entry.target.classList.add('in-view');
+            }
           });
-          
-          // Trigger section title and description animations
-          const sectionTitle = entry.target.querySelector('.section-title');
-          const sectionDescription = entry.target.querySelector('.section-description');
-          
-          if (sectionTitle) {
-            setTimeout(() => {
-              sectionTitle.classList.add('in-view');
-            }, 100);
-          }
-          
-          if (sectionDescription) {
-            setTimeout(() => {
-              sectionDescription.classList.add('in-view');
-            }, 300);
-          }
         }
       });
     }, observerOptions);
@@ -783,49 +675,65 @@ function LandingPage() {
     const elements = document.querySelectorAll('.scroll-reveal');
     elements.forEach((el) => observer.observe(el));
 
-    // Advanced smooth scroll with inertia and momentum
+    // Ultra-smooth scroll with advanced inertia and momentum
     let lastScrollY = window.scrollY;
     let scrollVelocity = 0;
     let scrollAcceleration = 0;
     const velocityHistory: number[] = [];
-    const maxHistoryLength = 5;
+    const maxHistoryLength = 8; // Increased for smoother averaging
+    let lastTime = performance.now();
     
     const updateScrollProgress = () => {
+      const now = performance.now();
+      const deltaTime = Math.min((now - lastTime) / 16.67, 1); // Cap at 60fps
+      lastTime = now;
+      
       const scrolled = window.scrollY;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const progress = Math.min(100, Math.max(0, (scrolled / maxScroll) * 100));
       
-      // Calculate scroll velocity with smoothing
-      const currentVelocity = scrolled - lastScrollY;
+      // Enhanced scroll velocity calculation with time-based smoothing
+      const currentVelocity = (scrolled - lastScrollY) / Math.max(deltaTime, 0.016);
       velocityHistory.push(currentVelocity);
       if (velocityHistory.length > maxHistoryLength) {
         velocityHistory.shift();
       }
-      scrollVelocity = velocityHistory.reduce((a, b) => a + b, 0) / velocityHistory.length;
+      
+      // Weighted average for smoother velocity
+      scrollVelocity = velocityHistory.reduce((sum, vel, idx) => {
+        const weight = (idx + 1) / velocityHistory.length;
+        return sum + vel * weight;
+      }, 0) / velocityHistory.reduce((sum, _, idx) => sum + (idx + 1) / velocityHistory.length, 0);
+      
       scrollAcceleration = currentVelocity - scrollVelocity;
       lastScrollY = scrolled;
       
-      // Dynamic interpolation based on velocity and acceleration
+      // Ultra-smooth interpolation with adaptive momentum
       const currentProgress = scrollRef.current;
       const diff = progress - currentProgress;
       const absVelocity = Math.abs(scrollVelocity);
       const absAccel = Math.abs(scrollAcceleration);
       
-      // Adaptive momentum: faster when scrolling fast, smoother when slow
-      let momentum = 0.15; // Increased base momentum for more responsive feel
-      if (absVelocity > 5) {
-        momentum = 0.28; // Fast scroll - more responsive
+      // Enhanced adaptive momentum with smoother transitions
+      let momentum = 0.12; // Base momentum for ultra-smooth feel
+      if (absVelocity > 8) {
+        momentum = 0.35; // Very fast scroll
+      } else if (absVelocity > 5) {
+        momentum = 0.28; // Fast scroll
       } else if (absVelocity > 2) {
-        momentum = 0.22; // Medium scroll
+        momentum = 0.20; // Medium scroll
       } else if (absVelocity > 0.5) {
-        momentum = 0.18; // Slow scroll
+        momentum = 0.15; // Slow scroll
       }
       
-      // Add acceleration boost for more responsive feel
-      if (absAccel > 1) {
-        momentum += 0.06;
+      // Smooth acceleration boost
+      if (absAccel > 1.5) {
+        momentum += 0.08;
+      } else if (absAccel > 0.5) {
+        momentum += 0.04;
       }
       
+      // Apply smooth interpolation
       scrollRef.current = currentProgress + diff * momentum;
       setScrollProgress(scrollRef.current);
       
@@ -874,14 +782,14 @@ function LandingPage() {
       rafRef.current = requestAnimationFrame(updateScrollProgress);
     };
 
-    // Throttled mouse tracking for smoother performance
+    // Ultra-smooth mouse tracking with enhanced interpolation
     const handleMouseMove = (e: MouseEvent) => {
-      const now = Date.now();
-      if (now - lastMouseMoveRef.current < 8) return; // ~120fps throttle for smoother feel
+      const now = performance.now();
+      if (now - lastMouseMoveRef.current < 6) return; // ~166fps throttle for ultra-smooth feel
       lastMouseMoveRef.current = now;
 
       requestAnimationFrame(() => {
-        const cards = document.querySelectorAll('.feature-card, .value-card, .gallery-item, .testimonial-card, .pricing-card');
+        const cards = document.querySelectorAll('.feature-card, .value-card, .gallery-item, .testimonial-card, .pricing-card, .possibility-card, .creator-card');
         cards.forEach((card) => {
           const rect = card.getBoundingClientRect();
           const x = e.clientX - rect.left;
@@ -891,34 +799,54 @@ function LandingPage() {
           const moveX = (x - centerX) / centerX;
           const moveY = (y - centerY) / centerY;
           
-          // Enhanced smooth interpolation for mouse tracking with velocity
+          // Ultra-smooth interpolation with adaptive lerp speed
           const currentXStr = (card as HTMLElement).style.getPropertyValue('--mouse-x') || '50%';
           const currentYStr = (card as HTMLElement).style.getPropertyValue('--mouse-y') || '50%';
           const currentX = parseFloat(currentXStr);
           const currentY = parseFloat(currentYStr);
-          const targetX = 50 + moveX * 20; // Reduced range for smoother feel
-          const targetY = 50 + moveY * 20;
+          const targetX = 50 + moveX * 18; // Optimized range for smoother feel
+          const targetY = 50 + moveY * 18;
           
-          // Adaptive interpolation based on distance (faster when far, slower when close)
+          // Enhanced adaptive interpolation with smoother transitions
           const distanceX = Math.abs(targetX - currentX);
           const distanceY = Math.abs(targetY - currentY);
-          const lerpSpeedX = distanceX > 5 ? 0.3 : 0.2; // Increased for more responsive feel
-          const lerpSpeedY = distanceY > 5 ? 0.3 : 0.2;
+          
+          // Ultra-smooth lerp with distance-based adaptation
+          let lerpSpeedX = 0.25;
+          let lerpSpeedY = 0.25;
+          
+          if (distanceX > 8) {
+            lerpSpeedX = 0.35; // Fast when far
+          } else if (distanceX > 4) {
+            lerpSpeedX = 0.28; // Medium
+          } else {
+            lerpSpeedX = 0.18; // Slow when close for precision
+          }
+          
+          if (distanceY > 8) {
+            lerpSpeedY = 0.35;
+          } else if (distanceY > 4) {
+            lerpSpeedY = 0.28;
+          } else {
+            lerpSpeedY = 0.18;
+          }
           
           (card as HTMLElement).style.setProperty('--mouse-x', `${currentX + (targetX - currentX) * lerpSpeedX}%`);
           (card as HTMLElement).style.setProperty('--mouse-y', `${currentY + (targetY - currentY) * lerpSpeedY}%`);
           
-          // Enhanced parallax effect with smoother interpolation
-          if (card.classList.contains('feature-card') || card.classList.contains('value-card')) {
-            const rotateY = moveX * 1.2; // Reduced intensity
-            const rotateX = -moveY * 1.2;
+          // Enhanced 3D parallax effect with ultra-smooth interpolation
+          if (card.classList.contains('feature-card') || card.classList.contains('value-card') || card.classList.contains('gallery-item')) {
+            const rotateY = moveX * 1.0; // Optimized intensity
+            const rotateX = -moveY * 1.0;
             
-            // Smooth rotation interpolation - more responsive
+            // Ultra-smooth rotation interpolation
             const currentRotY = parseFloat((card as HTMLElement).style.getPropertyValue('--rotate-y') || '0');
             const currentRotX = parseFloat((card as HTMLElement).style.getPropertyValue('--rotate-x') || '0');
             
-            (card as HTMLElement).style.setProperty('--rotate-y', `${currentRotY + (rotateY - currentRotY) * 0.25}deg`);
-            (card as HTMLElement).style.setProperty('--rotate-x', `${currentRotX + (rotateX - currentRotX) * 0.25}deg`);
+            const rotLerpSpeed = 0.22; // Smooth rotation interpolation
+            
+            (card as HTMLElement).style.setProperty('--rotate-y', `${currentRotY + (rotateY - currentRotY) * rotLerpSpeed}deg`);
+            (card as HTMLElement).style.setProperty('--rotate-x', `${currentRotX + (rotateX - currentRotX) * rotLerpSpeed}deg`);
           }
         });
       });
@@ -1250,25 +1178,85 @@ function Navbar() {
 
 function Hero() {
   const cardRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!cardRef.current) return;
+      if (!cardRef.current || !heroRef.current) return;
+      
       const rect = cardRef.current.getBoundingClientRect();
+      const heroRect = heroRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
-      const rotateX = (y - centerY) / 18;
-      const rotateY = (centerX - x) / 18;
-      const scale = 1.03;
       
-      // Enhanced 3D transform with better perspective
-      cardRef.current.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(20px)`;
+      // Ultra-smooth 3D rotation with enhanced interpolation
+      const rotateX = (y - centerY) / 12; // Optimized for smoother feel
+      const rotateY = (centerX - x) / 12;
+      const scale = 1.06; // Enhanced scale for more immersive effect
       
-      // Add dynamic glow based on mouse position
+      // Calculate mouse position relative to hero section with smooth interpolation
+      const heroX = (e.clientX - heroRect.left) / heroRect.width;
+      const heroY = (e.clientY - heroRect.top) / heroRect.height;
+      
+      // Get current transform values for smooth interpolation
+      const currentTransform = cardRef.current.style.transform;
+      let currentRotX = 0, currentRotY = 0;
+      
+      // Extract current rotation values if they exist (for smooth interpolation)
+      const match = currentTransform.match(/rotateX\(([^)]+)\)|rotateY\(([^)]+)\)|scale3d\(([^,]+)/);
+      if (match) {
+        // Smooth interpolation for ultra-fluid motion
+        const lerpSpeed = 0.18; // Smooth interpolation speed
+        const targetRotX = rotateX;
+        const targetRotY = rotateY;
+        
+        // Apply smooth interpolation
+        const smoothRotX = currentRotX + (targetRotX - currentRotX) * lerpSpeed;
+        const smoothRotY = currentRotY + (targetRotY - currentRotY) * lerpSpeed;
+        
+        // Enhanced 3D transform with ultra-smooth perspective and depth
+        cardRef.current.style.transform = `perspective(1200px) rotateX(${smoothRotX}deg) rotateY(${smoothRotY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(35px)`;
+        
+        // Update stored values
+        currentRotX = smoothRotX;
+        currentRotY = smoothRotY;
+      } else {
+        // Initial transform
+        cardRef.current.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(35px)`;
+        currentRotX = rotateX;
+        currentRotY = rotateY;
+      }
+      
+      // Enhanced dynamic glow with smooth interpolation
       const glowIntensity = Math.abs(rotateX) + Math.abs(rotateY);
-      cardRef.current.style.setProperty('--glow-intensity', `${Math.min(glowIntensity * 0.3, 1)}`);
+      const currentGlow = parseFloat(cardRef.current.style.getPropertyValue('--glow-intensity') || '0');
+      const targetGlow = Math.min(glowIntensity * 0.45, 1);
+      const smoothGlow = currentGlow + (targetGlow - currentGlow) * 0.2;
+      
+      cardRef.current.style.setProperty('--glow-intensity', `${smoothGlow}`);
+      cardRef.current.style.setProperty('--mouse-x', `${heroX * 100}%`);
+      cardRef.current.style.setProperty('--mouse-y', `${heroY * 100}%`);
+      
+      // Ultra-smooth floating shapes movement with enhanced parallax
+      const shapes = heroRef.current.querySelectorAll('.floating-shape');
+      shapes.forEach((shape, index) => {
+        const speed = (index + 1) * 0.25; // Optimized speed
+        const offsetX = (heroX - 0.5) * 60 * speed;
+        const offsetY = (heroY - 0.5) * 60 * speed;
+        
+        // Smooth interpolation for shapes
+        const currentTransform = (shape as HTMLElement).style.transform;
+        const currentX = parseFloat(currentTransform.match(/translate\(([^,]+)px/)?.[1] || '0');
+        const currentY = parseFloat(currentTransform.match(/translate\([^,]+,([^)]+)\)/)?.[1] || '0');
+        
+        const shapeLerp = 0.15;
+        const smoothX = currentX + (offsetX - currentX) * shapeLerp;
+        const smoothY = currentY + (offsetY - currentY) * shapeLerp;
+        
+        (shape as HTMLElement).style.transform = `translate(${smoothX}px, ${smoothY}px)`;
+      });
     };
 
     const handleMouseLeave = () => {
@@ -1276,25 +1264,62 @@ function Hero() {
         cardRef.current.style.transform = 'perspective(1200px) rotateX(0) rotateY(0) scale3d(1, 1, 1) translateZ(0)';
         cardRef.current.style.setProperty('--glow-intensity', '0');
       }
+      
+      // Reset floating shapes
+      if (heroRef.current) {
+        const shapes = heroRef.current.querySelectorAll('.floating-shape');
+        shapes.forEach((shape) => {
+          (shape as HTMLElement).style.transform = '';
+        });
+      }
+    };
+
+    // Magnetic effect for buttons
+    const handleMagneticMove = (e: MouseEvent) => {
+      const magneticElements = document.querySelectorAll('.magnetic-element');
+      magneticElements.forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        const x = e.clientX - (rect.left + rect.width / 2);
+        const y = e.clientY - (rect.top + rect.height / 2);
+        const distance = Math.sqrt(x * x + y * y);
+        const maxDistance = 100;
+        
+        if (distance < maxDistance) {
+          const force = (maxDistance - distance) / maxDistance;
+          const moveX = x * force * 0.3;
+          const moveY = y * force * 0.3;
+          (element as HTMLElement).style.transform = `translate(${moveX}px, ${moveY}px)`;
+        } else {
+          (element as HTMLElement).style.transform = '';
+        }
+      });
     };
 
     const card = cardRef.current;
-    if (card) {
-      card.addEventListener('mousemove', handleMouseMove);
-      card.addEventListener('mouseleave', handleMouseLeave);
+    const hero = heroRef.current;
+    
+    if (card && hero) {
+      hero.addEventListener('mousemove', handleMouseMove);
+      hero.addEventListener('mouseleave', handleMouseLeave);
+      document.addEventListener('mousemove', handleMagneticMove);
     }
 
     return () => {
-      if (card) {
-        card.removeEventListener('mousemove', handleMouseMove);
-        card.removeEventListener('mouseleave', handleMouseLeave);
+      if (hero) {
+        hero.removeEventListener('mousemove', handleMouseMove);
+        hero.removeEventListener('mouseleave', handleMouseLeave);
       }
+      document.removeEventListener('mousemove', handleMagneticMove);
     };
   }, []);
 
   return (
-    <header className="hero">
-      <div className="hero-background" />
+    <header className="hero" ref={heroRef}>
+      <div className="hero-background">
+        <div className="floating-shape floating-shape-1" />
+        <div className="floating-shape floating-shape-2" />
+        <div className="floating-shape floating-shape-3" />
+      </div>
       <div className="hero-grid">
         <div className="hero-copy">
           <span className="eyebrow eyebrow-animate">
@@ -1311,13 +1336,13 @@ function Hero() {
             Create physical products that customers apply to their cards. Publish to a gallery tuned for conversion.
           </p>
           <div className="hero-actions">
-            <button className="btn btn-primary btn-hero-primary" aria-label="Start creating your card design">
+            <button className="btn btn-primary btn-hero-primary magnetic-element" aria-label="Start creating your card design">
               <span>Start a Drop</span>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </button>
-            <button className="btn btn-secondary btn-hero-secondary" aria-label="Preview a sample card design">
+            <button className="btn btn-secondary btn-hero-secondary magnetic-element" aria-label="Preview a sample card design">
               Preview Sample
             </button>
           </div>
@@ -1336,7 +1361,7 @@ function Hero() {
             </div>
           </div>
         </div>
-        <div className="hero-visual">
+        <div className="hero-visual parallax-layer-3">
           <div className="card-3d" ref={cardRef}>
             <div className="card-glow" />
             <div className="card-chip" />
