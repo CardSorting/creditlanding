@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+// Pagination schemas
+export const paginationSchema = z.object({
+  page: z.string().regex(/^\d+$/).transform(Number).optional(),
+  limit: z.string().regex(/^\d+$/).transform(Number).optional(),
+});
+
+// Creator query schema
+export const creatorQuerySchema = paginationSchema.extend({
+  verified: z.enum(['true', 'false']).optional(),
+  sort: z.enum(['earnings', 'designs', 'sales', 'recent']).optional(),
+  search: z.string().min(1).optional(),
+});
+
+// Design query schema
+export const designQuerySchema = paginationSchema.extend({
+  category: z.string().optional(),
+  featured: z.enum(['true', 'false']).optional(),
+  trending: z.enum(['true', 'false']).optional(),
+  creator: z.string().optional(),
+  sort: z.enum(['popular', 'sales', 'price', 'recent']).optional(),
+  search: z.string().min(1).optional(),
+});
+
+// Testimonial query schema
+export const testimonialQuerySchema = z.object({
+  limit: z.string().regex(/^\d+$/).transform(Number).optional(),
+  verified: z.enum(['true', 'false']).optional(),
+});
+
+// Contact form schema
+export const contactFormSchema = z.object({
+  name: z.string().min(1, 'Name is required').max(100),
+  email: z.string().email('Invalid email address'),
+  subject: z.string().max(200).optional(),
+  message: z.string().min(10, 'Message must be at least 10 characters').max(5000),
+});
+
+// Params schemas
+export const usernameParamSchema = z.object({
+  username: z.string().min(1),
+});
+
+export const idParamSchema = z.object({
+  id: z.string().min(1),
+});
+

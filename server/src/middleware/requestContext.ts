@@ -1,0 +1,19 @@
+import { Request, Response, NextFunction } from 'express';
+import { requestContext } from '../utils/requestContext';
+
+/**
+ * Propagate request metadata through async calls for richer logging.
+ */
+export const requestContextMiddleware = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const context = {
+    requestId: req.id || 'unknown',
+    method: req.method,
+    path: req.path,
+  };
+
+  requestContext.run(context, () => next());
+};

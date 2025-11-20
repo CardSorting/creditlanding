@@ -1,36 +1,5 @@
 // Mock data matching the frontend structure
-
-export interface Creator {
-  username: string;
-  fullName: string;
-  avatar: string;
-  bio: string;
-  totalEarnings: number;
-  totalDesigns: number;
-  totalSales: number;
-  joinedDate: string;
-  specialty: string;
-  verified?: boolean;
-}
-
-export interface SkinDesign {
-  id: string;
-  name: string;
-  creator: string;
-  creatorAvatar?: string;
-  creatorFullName?: string;
-  creatorEarnings?: number;
-  mood: string;
-  colors: string[];
-  likes: number;
-  sales?: number;
-  remixes?: number;
-  featured?: boolean;
-  trending?: boolean;
-  price?: number;
-  category?: string;
-  description?: string;
-}
+import type { Creator, SkinDesign } from '../src/types/index.js';
 
 export const creators: Creator[] = [
   {
