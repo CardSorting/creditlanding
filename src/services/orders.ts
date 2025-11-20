@@ -433,6 +433,56 @@ export const getOrderInvoicePDF = async (
   return response.blob();
 };
 
+export const getOrderPackingListHTML = async (
+  orderId: string,
+  options?: ApiRequestOptions
+): Promise<string> => {
+  return apiGet<string>(`/api/v1/orders/${orderId}/packing-list/html`, options);
+};
+
+export const getOrderPackingListPDF = async (
+  orderId: string,
+  options?: ApiRequestOptions
+): Promise<Blob> => {
+  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/packing-list/pdf`, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+    },
+  });
+  
+  if (!response.ok) {
+    throw new Error('Failed to get packing list PDF');
+  }
+  
+  return response.blob();
+};
+
+export const getOrderReceiptHTML = async (
+  orderId: string,
+  options?: ApiRequestOptions
+): Promise<string> => {
+  return apiGet<string>(`/api/v1/orders/${orderId}/receipt/html`, options);
+};
+
+export const getOrderReceiptPDF = async (
+  orderId: string,
+  options?: ApiRequestOptions
+): Promise<Blob> => {
+  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/receipt/pdf`, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+    },
+  });
+  
+  if (!response.ok) {
+    throw new Error('Failed to get receipt PDF');
+  }
+  
+  return response.blob();
+};
+
 export interface GenerateShippingLabelInput {
   carrier: string;
   service: string;

@@ -14,6 +14,8 @@ export { OrderTrackingTimeline } from './OrderTrackingTimeline';
 export { OrderReturnsPanel } from './OrderReturnsPanel';
 export { ShippingLabelGenerator } from './ShippingLabelGenerator';
 export { InvoiceViewer } from './InvoiceViewer';
+export { PackingListViewer } from './PackingListViewer';
+export { ReceiptViewer } from './ReceiptViewer';
 export { OrderMetadataPanel } from './OrderMetadataPanel';
 export { GiftMessagePanel } from './GiftMessagePanel';
 export { CommunicationHistoryPanel } from './CommunicationHistoryPanel';

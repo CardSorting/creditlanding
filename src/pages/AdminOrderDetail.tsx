@@ -5,8 +5,9 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileText, MessageSquare, Clock, RotateCcw, Package, Truck, Tag, Gift, Mail, ChevronRight } from 'lucide-react';
+import { ArrowLeft, FileText, MessageSquare, Clock, RotateCcw, Package, Truck, Tag, Gift, Mail, ChevronRight, Receipt, ClipboardList } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { ProtectedRoute } from '../components/ProtectedRoute';
 import {
   PrintOrder,
   OrderStatus,
@@ -23,8 +24,10 @@ import { InvoiceViewer } from '../components/admin/InvoiceViewer';
 import { OrderMetadataPanel } from '../components/admin/OrderMetadataPanel';
 import { GiftMessagePanel } from '../components/admin/GiftMessagePanel';
 import { CommunicationHistoryPanel } from '../components/admin/CommunicationHistoryPanel';
+import { PackingListViewer } from '../components/admin/PackingListViewer';
+import { ReceiptViewer } from '../components/admin/ReceiptViewer';
 
-type Tab = 'details' | 'notes' | 'history' | 'returns' | 'shipping' | 'invoice' | 'metadata' | 'gift' | 'communication';
+type Tab = 'details' | 'notes' | 'history' | 'returns' | 'shipping' | 'invoice' | 'packing' | 'receipt' | 'metadata' | 'gift' | 'communication';
 
 function AdminOrderDetail() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -139,6 +142,8 @@ function AdminOrderDetail() {
       tabs: [
         { id: 'shipping' as Tab, label: 'Shipping', icon: <Truck className="w-4 h-4" />, description: 'Labels and tracking' },
         { id: 'invoice' as Tab, label: 'Invoice', icon: <FileText className="w-4 h-4" />, description: 'Order invoice and documents' },
+        { id: 'packing' as Tab, label: 'Packing List', icon: <ClipboardList className="w-4 h-4" />, description: 'Warehouse packing list' },
+        { id: 'receipt' as Tab, label: 'Receipt', icon: <Receipt className="w-4 h-4" />, description: 'Customer receipt with thank you note' },
       ],
     },
     {
@@ -480,6 +485,14 @@ function AdminOrderDetail() {
 
             {activeTab === 'invoice' && (
               <InvoiceViewer orderId={order.id} />
+            )}
+
+            {activeTab === 'packing' && (
+              <PackingListViewer orderId={order.id} />
+            )}
+
+            {activeTab === 'receipt' && (
+              <ReceiptViewer orderId={order.id} />
             )}
 
             {activeTab === 'metadata' && (

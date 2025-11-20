@@ -10,6 +10,8 @@ import { OrderDiscountController } from '../controllers/orderDiscountController'
 import { OrderReturnController } from '../controllers/orderReturnController';
 import { OrderSearchController } from '../controllers/orderSearchController';
 import { OrderInvoiceController } from '../controllers/orderInvoiceController';
+import { OrderPackingListController } from '../controllers/orderPackingListController';
+import { OrderReceiptController } from '../controllers/orderReceiptController';
 import { OrderShippingLabelController } from '../controllers/orderShippingLabelController';
 import { OrderMetadataController } from '../controllers/orderMetadataController';
 import { OrderGiftMessageController } from '../controllers/orderGiftMessageController';
@@ -694,6 +696,70 @@ router.get('/orders/:id/invoice/html', OrderInvoiceController.getHTMLInvoice);
  *         description: PDF invoice generated successfully
  */
 router.get('/orders/:id/invoice/pdf', OrderInvoiceController.getPDFInvoice);
+
+/**
+ * Order Packing List Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/packing-list/html:
+ *   get:
+ *     summary: Get HTML packing list
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: HTML packing list generated successfully
+ */
+router.get('/orders/:id/packing-list/html', OrderPackingListController.getHTMLPackingList);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/packing-list/pdf:
+ *   get:
+ *     summary: Get PDF packing list
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: PDF packing list generated successfully
+ */
+router.get('/orders/:id/packing-list/pdf', OrderPackingListController.getPDFPackingList);
+
+/**
+ * Order Receipt Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/receipt/html:
+ *   get:
+ *     summary: Get HTML receipt
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: HTML receipt generated successfully
+ */
+router.get('/orders/:id/receipt/html', OrderReceiptController.getHTMLReceipt);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/receipt/pdf:
+ *   get:
+ *     summary: Get PDF receipt
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: PDF receipt generated successfully
+ */
+router.get('/orders/:id/receipt/pdf', OrderReceiptController.getPDFReceipt);
 
 /**
  * Order Shipping Label Routes
