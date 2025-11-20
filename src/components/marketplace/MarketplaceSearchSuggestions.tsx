@@ -1,7 +1,6 @@
-import { Clock, X, TrendingUp } from 'lucide-react';
-import { getRecentSearches, getPopularSearches } from '../../utils/marketplace';
+import { Clock, X, TrendingUp, Tag as TagIcon, FileText } from 'lucide-react';
+import { getRecentSearches, getPopularSearches, generateSearchSuggestions } from '../../utils/marketplace';
 import { MarketplaceListing, Tag } from '../../services/marketplace';
-import { generateSearchSuggestions } from '../../utils/marketplace';
 
 interface MarketplaceSearchSuggestionsProps {
   query: string;
@@ -22,7 +21,7 @@ export function MarketplaceSearchSuggestions({
 }: MarketplaceSearchSuggestionsProps) {
   const recentSearches = getRecentSearches(5);
   const popularSearches = getPopularSearches(5);
-  const suggestions = generateSearchSuggestions(query, listings, tags, 5);
+  const suggestions = generateSearchSuggestions(query, listings, tags, recentSearches, 5);
 
   if (!query.trim() && recentSearches.length === 0 && popularSearches.length === 0) {
     return null;
@@ -40,15 +39,23 @@ export function MarketplaceSearchSuggestions({
             </span>
           </div>
           <div className="space-y-1">
-            {suggestions.map((suggestion, index) => (
-              <button
-                key={index}
-                onClick={() => onSelect(suggestion)}
-                className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-indigo-500/10 hover:text-indigo-200 transition-colors"
-              >
-                {suggestion}
-              </button>
-            ))}
+            {suggestions.map((suggestion, index) => {
+              const Icon = suggestion.type === 'tag' ? TagIcon : FileText;
+              return (
+                <button
+                  key={`${suggestion.text}-${index}`}
+                  onClick={() => onSelect(suggestion.text)}
+                  className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-indigo-500/10 hover:text-indigo-200 transition-colors flex items-center gap-2"
+                  aria-label={`Search for ${suggestion.text}`}
+                >
+                  <Icon className="h-3.5 w-3.5 text-slate-500 flex-shrink-0" />
+                  <span className="flex-1">{suggestion.text}</span>
+                  {suggestion.type === 'recent' && (
+                    <span className="text-xs text-slate-500">Recent</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

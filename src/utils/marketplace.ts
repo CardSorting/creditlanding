@@ -83,45 +83,93 @@ export const trackSearch = (query: string): void => {
 };
 
 /**
- * Generate search suggestions from listings and tags
+ * Generate search suggestions from listings and tags with improved ranking
  */
+export interface SearchSuggestion {
+  text: string;
+  score: number;
+  type: 'title' | 'tag' | 'recent' | 'popular';
+}
+
 export const generateSearchSuggestions = (
   query: string,
-  listings: Array<{ title: string; tags?: Array<{ name: string; displayName: string }> }>,
-  tags: Array<{ name: string; displayName: string }>,
+  listings: Array<{ title: string; tags?: Array<{ name: string; displayName: string }>; total_sales?: number }>,
+  tags: Array<{ name: string; displayName: string; usageCount?: number }>,
+  recentSearches: string[] = [],
   limit: number = 5
-): string[] => {
+): SearchSuggestion[] => {
   if (!query.trim()) return [];
   
-  const normalizedQuery = query.toLowerCase();
-  const suggestions = new Set<string>();
+  const normalizedQuery = query.toLowerCase().trim();
+  const suggestions: SearchSuggestion[] = [];
   
-  // Match listing titles
+  // Score and collect title matches
   for (const listing of listings) {
-    if (listing.title.toLowerCase().includes(normalizedQuery)) {
+    const title = listing.title.toLowerCase();
+    if (title.includes(normalizedQuery)) {
       const words = listing.title.split(/\s+/);
       for (const word of words) {
-        if (word.toLowerCase().startsWith(normalizedQuery) && word.length > normalizedQuery.length) {
-          suggestions.add(word);
-          if (suggestions.size >= limit) break;
+        const wordLower = word.toLowerCase();
+        if (wordLower.startsWith(normalizedQuery) && wordLower.length > normalizedQuery.length) {
+          // Higher score for exact prefix matches
+          let score = wordLower === normalizedQuery ? 100 : 80;
+          // Boost score based on sales (popularity)
+          if (listing.total_sales) {
+            score += Math.min(listing.total_sales / 10, 20);
+          }
+          suggestions.push({
+            text: word,
+            score,
+            type: 'title',
+          });
         }
       }
     }
-    if (suggestions.size >= limit) break;
   }
   
-  // Match tags
-  if (suggestions.size < limit) {
-    for (const tag of tags) {
-      const tagName = tag.displayName || tag.name;
-      if (tagName.toLowerCase().includes(normalizedQuery) && !suggestions.has(tagName)) {
-        suggestions.add(tagName);
-        if (suggestions.size >= limit) break;
+  // Score and collect tag matches
+  for (const tag of tags) {
+    const tagName = tag.displayName || tag.name;
+    const tagLower = tagName.toLowerCase();
+    if (tagLower.includes(normalizedQuery)) {
+      let score = tagLower.startsWith(normalizedQuery) ? 70 : 50;
+      // Boost score based on usage count
+      if (tag.usageCount) {
+        score += Math.min(tag.usageCount / 5, 15);
       }
+      suggestions.push({
+        text: tagName,
+        score,
+        type: 'tag',
+      });
     }
   }
   
-  return Array.from(suggestions).slice(0, limit);
+  // Add recent searches that match
+  for (const recent of recentSearches) {
+    const recentLower = recent.toLowerCase();
+    if (recentLower.includes(normalizedQuery) && recentLower !== normalizedQuery) {
+      suggestions.push({
+        text: recent,
+        score: 60,
+        type: 'recent',
+      });
+    }
+  }
+  
+  // Remove duplicates and sort by score
+  const unique = new Map<string, SearchSuggestion>();
+  for (const suggestion of suggestions) {
+    const key = suggestion.text.toLowerCase();
+    const existing = unique.get(key);
+    if (!existing || suggestion.score > existing.score) {
+      unique.set(key, suggestion);
+    }
+  }
+  
+  return Array.from(unique.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
 };
 
 /**

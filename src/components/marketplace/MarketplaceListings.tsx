@@ -3,6 +3,12 @@ import { MarketplaceListing } from '../../services/marketplace';
 import { ListingCard } from '../ListingCard';
 import { ListingSkeleton } from '../ListingSkeleton';
 
+interface SearchMetadata {
+  totalResults?: number;
+  searchTime?: number;
+  cached?: boolean;
+}
+
 interface MarketplaceListingsProps {
   listings: MarketplaceListing[];
   loading: boolean;
@@ -13,6 +19,7 @@ interface MarketplaceListingsProps {
   walletBalance: number;
   purchaseTarget: string | null;
   searchQuery?: string;
+  searchMetadata?: SearchMetadata | null;
   onViewModeChange: (mode: 'grid' | 'list') => void;
   onToggleFilters: () => void;
   onRefresh: () => void;
@@ -32,6 +39,7 @@ export function MarketplaceListings({
   walletBalance,
   purchaseTarget,
   searchQuery = '',
+  searchMetadata,
   onViewModeChange,
   onToggleFilters,
   onRefresh,
@@ -47,9 +55,25 @@ export function MarketplaceListings({
           <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
           <h2 className="text-3xl font-bold text-white">Browse credit-priced listings</h2>
           {listings.length > 0 && (
-            <p className="text-sm text-slate-400 mt-1">
-              {listings.length} {listings.length === 1 ? 'listing' : 'listings'} available
-            </p>
+            <div className="flex items-center gap-3 mt-1">
+              <p className="text-sm text-slate-400">
+                {listings.length} {listings.length === 1 ? 'listing' : 'listings'} available
+              </p>
+              {searchMetadata && (
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  {searchMetadata.cached && (
+                    <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300">
+                      Cached
+                    </span>
+                  )}
+                  {searchMetadata.searchTime && (
+                    <span>
+                      {searchMetadata.searchTime}ms
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
         <div className="flex items-center gap-3">

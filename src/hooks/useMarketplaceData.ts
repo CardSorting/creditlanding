@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   fetchMarketplaceListings,
   getWalletSummary,
@@ -9,6 +9,9 @@ import {
   Tag,
 } from '../services/marketplace';
 import { DesignSet, getMyDesigns } from '../services/userDesigns';
+import { marketplaceSearchCache } from '../utils/searchCache';
+import { validateSearchQuery } from '../utils/searchValidation';
+import { trackSearchQuery } from '../utils/searchAnalytics';
 
 export interface MarketplaceFilters {
   search: string;
@@ -19,6 +22,12 @@ export interface MarketplaceFilters {
   sortOrder: 'asc' | 'desc';
 }
 
+export interface SearchMetadata {
+  totalResults?: number;
+  searchTime?: number;
+  cached?: boolean;
+}
+
 export interface UseMarketplaceDataReturn {
   listings: MarketplaceListing[];
   wallet: WalletSummary | null;
@@ -27,6 +36,7 @@ export interface UseMarketplaceDataReturn {
   loading: boolean;
   loadingListings: boolean;
   error: string | null;
+  searchMetadata: SearchMetadata | null;
   refreshListings: () => Promise<void>;
   refreshWallet: () => Promise<void>;
   claimCredits: () => Promise<void>;
@@ -40,6 +50,9 @@ export function useMarketplaceData(filters: MarketplaceFilters): UseMarketplaceD
   const [loading, setLoading] = useState(true);
   const [loadingListings, setLoadingListings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchMetadata, setSearchMetadata] = useState<SearchMetadata | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const retryCountRef = useRef(0);
 
   const loadInitialData = async () => {
     try {
@@ -62,10 +75,57 @@ export function useMarketplaceData(filters: MarketplaceFilters): UseMarketplaceD
     }
   };
 
-  const loadListings = async () => {
+  const loadListings = useCallback(async (retryAttempt = 0) => {
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Create new abort controller
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
     try {
       setLoadingListings(true);
       setError(null);
+      retryCountRef.current = retryAttempt;
+
+      // Validate search query
+      if (filters.search) {
+        const validation = validateSearchQuery(filters.search);
+        if (!validation.isValid) {
+          setError(validation.errors.join(', '));
+          setLoadingListings(false);
+          return;
+        }
+      }
+
+      // Build cache key
+      const cacheParams = {
+        search: filters.search || '',
+        tags: filters.selectedTags.join(','),
+        minPrice: filters.minPrice || '',
+        maxPrice: filters.maxPrice || '',
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      };
+
+      // Check cache first
+      const cachedResult = marketplaceSearchCache.get(cacheParams);
+      if (cachedResult && !abortController.signal.aborted) {
+        setListings(cachedResult);
+        setSearchMetadata({ cached: true });
+        setLoadingListings(false);
+        return;
+      }
+
+      // Clear expired cache entries periodically
+      if (Math.random() < 0.1) {
+        marketplaceSearchCache.clearExpired();
+      }
+
+      // Fetch from API
+      const startTime = performance.now();
       const listingData = await fetchMarketplaceListings({
         search: filters.search || undefined,
         tags: filters.selectedTags.length > 0 ? filters.selectedTags : undefined,
@@ -74,13 +134,46 @@ export function useMarketplaceData(filters: MarketplaceFilters): UseMarketplaceD
         sortBy: filters.sortBy,
         sortOrder: filters.sortOrder,
       });
+
+      if (abortController.signal.aborted) {
+        return;
+      }
+
+      const searchTime = performance.now() - startTime;
+
+      // Cache the result
+      marketplaceSearchCache.set(cacheParams, listingData);
+
+      // Track search analytics
+      if (filters.search) {
+        trackSearchQuery(filters.search, listingData.length, Math.round(searchTime));
+      }
+
       setListings(listingData);
+      setSearchMetadata({
+        totalResults: listingData.length,
+        searchTime: Math.round(searchTime),
+        cached: false,
+      });
     } catch (err: any) {
+      if (abortController.signal.aborted) {
+        return;
+      }
+
+      // Retry logic for network errors
+      if (retryAttempt < 2 && (err?.message?.includes('network') || err?.message?.includes('fetch'))) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * (retryAttempt + 1)));
+        return loadListings(retryAttempt + 1);
+      }
+
       setError(err?.message || 'Unable to load listings');
+      setSearchMetadata(null);
     } finally {
-      setLoadingListings(false);
+      if (!abortController.signal.aborted) {
+        setLoadingListings(false);
+      }
     }
-  };
+  }, [filters]);
 
   const refreshWallet = async () => {
     try {
@@ -110,7 +203,14 @@ export function useMarketplaceData(filters: MarketplaceFilters): UseMarketplaceD
     if (!loading) {
       loadListings();
     }
-  }, [filters]);
+
+    // Cleanup: cancel request on unmount
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [filters, loadListings]);
 
   return {
     listings,
@@ -120,7 +220,8 @@ export function useMarketplaceData(filters: MarketplaceFilters): UseMarketplaceD
     loading,
     loadingListings,
     error,
-    refreshListings: loadListings,
+    searchMetadata,
+    refreshListings: () => loadListings(0),
     refreshWallet,
     claimCredits,
   };

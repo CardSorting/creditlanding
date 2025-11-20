@@ -248,6 +248,7 @@ const Marketplace = () => {
           walletBalance={marketplaceData.wallet?.balance || 0}
           purchaseTarget={purchaseListing.purchaseTarget}
           searchQuery={filters.filters.search}
+          searchMetadata={marketplaceData.searchMetadata}
           onViewModeChange={setViewMode}
           onToggleFilters={() => filters.setShowFilters(!filters.showFilters)}
           onRefresh={marketplaceData.refreshListings}

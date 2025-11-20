@@ -3,6 +3,7 @@ import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2 } from 'l
 import { MarketplaceListing, Tag } from '../services/marketplace';
 import { CreditDisplayInline } from './CreditDisplay';
 import { SearchHighlight } from './SearchHighlight';
+import { trackSearchClick } from '../utils/searchAnalytics';
 
 interface ListingCardProps {
   listing: MarketplaceListing;
@@ -229,7 +230,14 @@ export function ListingCard({
           {/* Purchase Button */}
           <button
             disabled={disabled || purchaseTarget === listing.id}
-            onClick={() => onPurchase(listing.id)}
+            onClick={() => {
+              if (searchQuery) {
+                // Track search result click
+                const position = 0; // Would need to be passed as prop for accurate tracking
+                trackSearchClick(searchQuery, listing.id, listing.title, position);
+              }
+              onPurchase(listing.id);
+            }}
             className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 transition-all hover:from-indigo-600 hover:to-fuchsia-600 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:from-indigo-500 disabled:hover:to-fuchsia-500 disabled:hover:translate-y-0"
           >
             {purchaseTarget === listing.id ? (

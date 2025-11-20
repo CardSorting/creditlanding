@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { Search, X, SlidersHorizontal, AlertCircle } from 'lucide-react';
 import { MarketplaceFilters as FiltersType } from '../../hooks/useMarketplaceData';
 import { Tag, MarketplaceListing } from '../../services/marketplace';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MarketplaceSearchSuggestions } from './MarketplaceSearchSuggestions';
 import { addRecentSearch, clearRecentSearches, trackSearch } from '../../utils/marketplace';
+import { validateSearchQuery, isQueryTooShort, isLikelyTypo } from '../../utils/searchValidation';
 
 interface MarketplaceFiltersProps {
   filters: FiltersType;
@@ -35,6 +36,7 @@ export function MarketplaceFilters({
 }: MarketplaceFiltersProps) {
   const [localSearch, setLocalSearch] = useState(filters.search);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const internalRef = useRef<HTMLInputElement>(null);
   const searchInputRef = externalRef || internalRef;
   const debouncedSearch = useDebounce(localSearch, 300);
@@ -57,6 +59,17 @@ export function MarketplaceFilters({
   const handleSearchChange = (value: string) => {
     setLocalSearch(value);
     setShowSuggestions(true);
+    setValidationError(null);
+
+    // Real-time validation feedback
+    if (value.trim()) {
+      const validation = validateSearchQuery(value);
+      if (!validation.isValid && validation.errors.length > 0) {
+        setValidationError(validation.errors[0]);
+      } else if (isLikelyTypo(value)) {
+        setValidationError('Did you mean to search for more characters?');
+      }
+    }
   };
 
   const handleSearchSelect = (query: string) => {
@@ -106,9 +119,26 @@ export function MarketplaceFilters({
           onBlur={handleSearchBlur}
           onKeyDown={handleKeyDown}
           placeholder="Search listings by title, description, or tags... (Press Cmd/Ctrl+K)"
-          className="w-full rounded-xl border border-white/10 bg-slate-900/80 backdrop-blur-sm pl-14 pr-5 py-4 text-base text-white placeholder-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 transition-all"
+          aria-label="Search marketplace listings"
+          aria-describedby={validationError ? "search-error" : undefined}
+          aria-invalid={!!validationError}
+          className={`w-full rounded-xl border backdrop-blur-sm pl-14 pr-5 py-4 text-base text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
+            validationError
+              ? 'border-red-400/50 bg-slate-900/80 focus:border-red-400 focus:ring-red-400/30'
+              : 'border-white/10 bg-slate-900/80 focus:border-indigo-400 focus:ring-indigo-400/30'
+          }`}
         />
-        {showSuggestions && (
+        {validationError && (
+          <div
+            id="search-error"
+            role="alert"
+            className="absolute left-5 top-full mt-2 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300 ring-1 ring-red-400/30"
+          >
+            <AlertCircle className="h-4 w-4" />
+            <span>{validationError}</span>
+          </div>
+        )}
+        {showSuggestions && !validationError && (
           <MarketplaceSearchSuggestions
             query={localSearch}
             listings={listings}
