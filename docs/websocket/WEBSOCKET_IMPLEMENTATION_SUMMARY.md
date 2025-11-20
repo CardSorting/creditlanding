@@ -502,11 +502,11 @@ Potential improvements for future versions:
 
 ## Quick Links
 
-- 📖 [Full Configuration Guide](WEBSOCKET_CONFIGURATION.md)
-- 🔧 [Technical Details](WEBSOCKET_FIXES.md)
-- 🚀 [Quick Start Guide](QUICK_START_WEBSOCKET.md)
-- 💻 [HMR Handler Code](src/utils/hmrConnectionHandler.ts)
-- ⚙️ [Vite Config](vite.config.ts)
+- 📖 [Full Configuration Guide](./WEBSOCKET_CONFIGURATION.md)
+- 🔧 [Technical Details](./WEBSOCKET_FIXES.md)
+- 🚀 [Quick Start Guide](../getting-started/QUICK_START_WEBSOCKET.md)
+- 💻 [HMR Handler Code](../../src/utils/hmrConnectionHandler.ts)
+- ⚙️ [Vite Config](../../vite.config.ts)
 
 ---
 

@@ -167,8 +167,8 @@ window.location.reload();
 ## 📚 Full Documentation
 
 For detailed information, see:
-- **WEBSOCKET_CONFIGURATION.md** - Complete configuration guide
-- **WEBSOCKET_FIXES.md** - Technical implementation details
+- **[WebSocket Configuration](../websocket/WEBSOCKET_CONFIGURATION.md)** - Complete configuration guide
+- **[WebSocket Fixes](../websocket/WEBSOCKET_FIXES.md)** - Technical implementation details
 
 ---
 
@@ -300,7 +300,7 @@ Your React App
 
 If you're still having issues:
 
-1. Check full docs: `WEBSOCKET_CONFIGURATION.md`
+1. Check full docs: [WebSocket Configuration](../websocket/WEBSOCKET_CONFIGURATION.md)
 2. Enable debug mode
 3. Check browser console
 4. Check dev server output

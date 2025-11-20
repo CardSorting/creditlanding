@@ -14,10 +14,10 @@ Successfully identified and implemented comprehensive fixes for websocket connec
 
 ### Files Created: 5
 1. ✅ `src/utils/hmrConnectionHandler.ts` - Client-side reconnection handler
-2. ✅ `WEBSOCKET_CONFIGURATION.md` - Comprehensive configuration guide
-3. ✅ `WEBSOCKET_FIXES.md` - Technical implementation details
-4. ✅ `QUICK_START_WEBSOCKET.md` - Quick reference guide
-5. ✅ `WEBSOCKET_IMPLEMENTATION_SUMMARY.md` - Complete summary
+2. ✅ `docs/websocket/WEBSOCKET_CONFIGURATION.md` - Comprehensive configuration guide
+3. ✅ `docs/websocket/WEBSOCKET_FIXES.md` - Technical implementation details
+4. ✅ `docs/getting-started/QUICK_START_WEBSOCKET.md` - Quick reference guide
+5. ✅ `docs/websocket/WEBSOCKET_IMPLEMENTATION_SUMMARY.md` - Complete summary
 
 **Total Lines Added**: ~1,600 lines
 **Documentation Created**: ~1,100 lines
@@ -140,24 +140,24 @@ VITE_HMR_PROTOCOL=wss
 
 ### 📖 Available Guides
 
-1. **QUICK_START_WEBSOCKET.md** (250 lines)
+1. **[Quick Start Guide](../getting-started/QUICK_START_WEBSOCKET.md)** (250 lines)
    - Quick reference for common scenarios
    - Copy-paste configurations
    - Troubleshooting table
 
-2. **WEBSOCKET_CONFIGURATION.md** (500 lines)
+2. **[WebSocket Configuration](../websocket/WEBSOCKET_CONFIGURATION.md)** (500 lines)
    - Comprehensive configuration guide
    - Environment-specific setups
    - Advanced configuration
    - Performance tuning
 
-3. **WEBSOCKET_FIXES.md** (350 lines)
+3. **[WebSocket Fixes](../websocket/WEBSOCKET_FIXES.md)** (350 lines)
    - Technical implementation details
    - Problems and solutions
    - Architecture diagrams
    - Future improvements
 
-4. **WEBSOCKET_IMPLEMENTATION_SUMMARY.md** (450 lines)
+4. **[WebSocket Implementation Summary](../websocket/WEBSOCKET_IMPLEMENTATION_SUMMARY.md)** (450 lines)
    - Complete implementation overview
    - All features listed
    - Statistics and metrics
@@ -176,10 +176,10 @@ modified:   src/main.tsx
 ### New Files
 ```
 src/utils/hmrConnectionHandler.ts
-WEBSOCKET_CONFIGURATION.md
-WEBSOCKET_FIXES.md
-WEBSOCKET_IMPLEMENTATION_SUMMARY.md
-QUICK_START_WEBSOCKET.md
+docs/websocket/WEBSOCKET_CONFIGURATION.md
+docs/websocket/WEBSOCKET_FIXES.md
+docs/websocket/WEBSOCKET_IMPLEMENTATION_SUMMARY.md
+docs/getting-started/QUICK_START_WEBSOCKET.md
 ```
 
 **Ready to commit**: Yes ✅
@@ -243,9 +243,9 @@ Fixes websocket connection issues across all environments."
    - HTTPS? Use `VITE_HMR_PROTOCOL=wss`
 
 5. **Check documentation**
-   - QUICK_START_WEBSOCKET.md for quick fixes
-   - WEBSOCKET_CONFIGURATION.md for detailed config
-   - WEBSOCKET_FIXES.md for technical details
+   - [Quick Start Guide](../getting-started/QUICK_START_WEBSOCKET.md) for quick fixes
+   - [WebSocket Configuration](../websocket/WEBSOCKET_CONFIGURATION.md) for detailed config
+   - [WebSocket Fixes](../websocket/WEBSOCKET_FIXES.md) for technical details
 
 ---
 
@@ -436,10 +436,10 @@ The implementation is complete, tested, and ready for use. No further action req
 ## Contact & Support
 
 For questions or issues:
-1. Check `QUICK_START_WEBSOCKET.md` for quick fixes
-2. Review `WEBSOCKET_CONFIGURATION.md` for detailed config
+1. Check [Quick Start Guide](../getting-started/QUICK_START_WEBSOCKET.md) for quick fixes
+2. Review [WebSocket Configuration](../websocket/WEBSOCKET_CONFIGURATION.md) for detailed config
 3. Enable debug mode for troubleshooting
-4. Consult `WEBSOCKET_FIXES.md` for technical details
+4. Consult [WebSocket Fixes](../websocket/WEBSOCKET_FIXES.md) for technical details
 
 ---
 
