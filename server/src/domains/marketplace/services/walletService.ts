@@ -1,5 +1,5 @@
 import { PoolClient } from 'pg';
-import { neonDatabase } from './neonDatabase';
+import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { ListingQueryService } from './listingQueryService';
@@ -123,7 +123,7 @@ export class WalletService {
         [userId]
       );
 
-      const listings = await ListingQueryService.getListings(
+      const listingsResult = await ListingQueryService.getListings(
         { sellerId: userId, includeInactive: true, buyerId: userId },
         client
       );
@@ -132,9 +132,9 @@ export class WalletService {
 
       return {
         balance: wallet.balance,
-        transactions: txResult.rows,
+        transactions: txResult,
         purchases: purchaseResult.rows,
-        myListings: listings,
+        myListings: listingsResult.listings,
       };
     } catch (error: any) {
       await client.query('ROLLBACK');
@@ -159,12 +159,13 @@ export class WalletService {
       includeInactive?: boolean;
     }
   ): Promise<MarketplaceListingWithDesigns[]> {
-    return ListingQueryService.getListings({
+    const result = await ListingQueryService.getListings({
       sellerId: userId,
       status: options?.status,
       includeInactive: options?.includeInactive,
       buyerId: userId,
     });
+    return result.listings;
   }
 
   /**

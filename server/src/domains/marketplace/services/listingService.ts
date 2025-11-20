@@ -23,6 +23,7 @@ export class ListingService {
   /**
    * Get marketplace listings with optional filters
    * Delegates to ListingQueryService
+   * @deprecated For pagination metadata, use ListingQueryService.getListings directly
    */
   static async getListings(
     params: {
@@ -42,7 +43,8 @@ export class ListingService {
     } = {},
     clientOrPool?: PoolClient
   ): Promise<MarketplaceListingWithDesigns[]> {
-    return ListingQueryService.getListings(params, clientOrPool);
+    // Use backward-compatible method that returns array
+    return ListingQueryService.getListingsArray(params, clientOrPool);
   }
 
   /**
@@ -159,6 +161,13 @@ export class ListingService {
       await client.query('COMMIT');
 
       const listing = result.rows[0];
+      
+      // Invalidate cache for the new listing and related queries
+      await ListingQueryService.invalidateListingCache(listing.id);
+      
+      // Also invalidate query caches since we added a new listing
+      await ListingQueryService.invalidateAllQueryCache();
+      
       const listings = await this.getListings({ listingId: listing.id });
       return listings[0];
     } catch (error: any) {
