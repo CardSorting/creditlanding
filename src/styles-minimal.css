@@ -270,6 +270,20 @@ button[aria-busy="true"]::before {
   border-radius: inherit;
 }
 
+/* Animations */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s linear infinite;
+}
+
 /* Media Queries */
 @media (prefers-reduced-motion: reduce) {
   *,

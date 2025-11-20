@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Check, Sparkles, Zap, Layers, Cpu } from "lucide-react";
+import { Check, Sparkles, Zap, Layers, Cpu, Play, Pause, RotateCcw, Eye, Download } from "lucide-react";
 
 type Step = 1 | 2 | 3;
 
@@ -11,42 +11,80 @@ export function DesignerDemo() {
   const [loadingMessage, setLoadingMessage] = useState("Initializing...");
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [overlayVisible, setOverlayVisible] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<number | null>(null);
+  const [currentFeature, setCurrentFeature] = useState(0);
   const intervalRef = useRef<number | null>(null);
   const timeoutRef = useRef<number | null>(null);
   const phraseIntervalRef = useRef<number | null>(null);
+  const allTimeoutsRef = useRef<number[]>([]);
 
-  // Demo overlay image - using a gradient pattern
+  // Demo overlay image - using a more sophisticated pattern
   const demoOverlay = "data:image/svg+xml," + encodeURIComponent(`
     <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" style="stop-color:#5ad1f5;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#7ce7c6;stop-opacity:1" />
+          <stop offset="50%" style="stop-color:#7ce7c6;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#5ad1f5;stop-opacity:1" />
         </linearGradient>
-        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+        <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1" fill="rgba(255,255,255,0.15)"/>
         </pattern>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+          <feMerge>
+            <feMergeNode in="coloredBlur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
       </defs>
       <rect width="400" height="300" fill="url(#grad)"/>
-      <rect width="400" height="300" fill="url(#grid)"/>
-      <circle cx="200" cy="150" r="80" fill="rgba(255,255,255,0.2)"/>
-      <text x="200" y="160" font-family="Arial" font-size="48" font-weight="bold" fill="white" text-anchor="middle">GALX</text>
+      <rect width="400" height="300" fill="url(#dots)" opacity="0.5"/>
+      <g filter="url(#glow)">
+        <circle cx="200" cy="150" r="60" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+        <circle cx="200" cy="150" r="80" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <path d="M200,90 L210,130 L250,140 L210,150 L200,190 L190,150 L150,140 L190,130 Z" fill="white" opacity="0.9"/>
+      </g>
+      <text x="200" y="240" font-family="Arial" font-size="14" font-weight="bold" fill="white" text-anchor="middle" opacity="0.8">AI Design Asset</text>
     </svg>
   `);
 
-  // Mock result images - using gradients that match the design system
+  // Enhanced mock result images with more realistic card designs
   const mockResult1 = "data:image/svg+xml," + encodeURIComponent(`
     <svg width="400" height="250" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="card1" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" style="stop-color:#0fffc7;stop-opacity:1" />
+          <stop offset="50%" style="stop-color:#3d9dff;stop-opacity:1" />
           <stop offset="100%" style="stop-color:#5918df;stop-opacity:1" />
         </linearGradient>
+        <pattern id="texture1" width="3" height="3" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.5" fill="rgba(255,255,255,0.08)"/>
+        </pattern>
+        <filter id="shimmer1">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
       </defs>
       <rect width="400" height="250" rx="20" fill="url(#card1)"/>
-      <rect x="20" y="20" width="60" height="40" rx="4" fill="rgba(255,255,255,0.3)"/>
-      <text x="200" y="130" font-family="Arial" font-size="24" fill="white" text-anchor="middle">4920 •••• •••• 8291</text>
-      <text x="200" y="180" font-family="Arial" font-size="16" fill="rgba(255,255,255,0.8)" text-anchor="middle">GALX</text>
+      <rect width="400" height="250" rx="20" fill="url(#texture1)"/>
+      <rect x="20" y="20" width="65" height="45" rx="6" fill="rgba(255,255,255,0.25)" filter="url(#shimmer1)"/>
+      <rect x="22" y="22" width="61" height="41" rx="5" fill="rgba(255,255,255,0.15)"/>
+      <path d="M30,35 L35,45 L45,35 L40,30 Z" fill="rgba(255,255,255,0.6)"/>
+      <text x="35" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="white" letter-spacing="2">4920</text>
+      <text x="100" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="rgba(255,255,255,0.7)" letter-spacing="2">••••</text>
+      <text x="165" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="rgba(255,255,255,0.7)" letter-spacing="2">••••</text>
+      <text x="230" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="white" letter-spacing="2">8291</text>
+      <text x="35" y="220" font-family="Arial" font-size="12" fill="rgba(255,255,255,0.9)" font-weight="bold">JANE SMITH</text>
+      <text x="340" y="220" font-family="Arial" font-size="12" fill="rgba(255,255,255,0.9)" font-weight="bold" text-anchor="end">12/28</text>
+      <g transform="translate(340, 25)">
+        <circle cx="0" cy="0" r="20" fill="rgba(255,255,255,0.3)"/>
+        <circle cx="15" cy="0" r="20" fill="rgba(255,255,255,0.4)"/>
+      </g>
     </svg>
   `);
 
@@ -54,126 +92,233 @@ export function DesignerDemo() {
     <svg width="400" height="250" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="card2" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style="stop-color:#67e8f9;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#a855f7;stop-opacity:1" />
+          <stop offset="0%" style="stop-color:#f093fb;stop-opacity:1" />
+          <stop offset="50%" style="stop-color:#f5576c;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#ffa726;stop-opacity:1" />
         </linearGradient>
+        <pattern id="texture2" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="1" height="1" fill="rgba(255,255,255,0.05)"/>
+        </pattern>
+        <filter id="shimmer2">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
       </defs>
       <rect width="400" height="250" rx="20" fill="url(#card2)"/>
-      <rect x="20" y="20" width="60" height="40" rx="4" fill="rgba(255,255,255,0.3)"/>
-      <text x="200" y="130" font-family="Arial" font-size="24" fill="white" text-anchor="middle">4920 •••• •••• 8291</text>
-      <text x="200" y="180" font-family="Arial" font-size="16" fill="rgba(255,255,255,0.8)" text-anchor="middle">GALX</text>
+      <rect width="400" height="250" rx="20" fill="url(#texture2)"/>
+      <rect x="20" y="20" width="65" height="45" rx="6" fill="rgba(255,255,255,0.25)" filter="url(#shimmer2)"/>
+      <rect x="22" y="22" width="61" height="41" rx="5" fill="rgba(255,255,255,0.15)"/>
+      <circle cx="38" cy="42" r="8" fill="rgba(255,255,255,0.5)"/>
+      <circle cx="52" cy="42" r="8" fill="rgba(255,255,255,0.6)"/>
+      <text x="35" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="white" letter-spacing="2">4920</text>
+      <text x="100" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="rgba(255,255,255,0.7)" letter-spacing="2">••••</text>
+      <text x="165" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="rgba(255,255,255,0.7)" letter-spacing="2">••••</text>
+      <text x="230" y="190" font-family="'Courier New', monospace" font-size="22" font-weight="bold" fill="white" letter-spacing="2">8291</text>
+      <text x="35" y="220" font-family="Arial" font-size="12" fill="rgba(255,255,255,0.9)" font-weight="bold">JANE SMITH</text>
+      <text x="340" y="220" font-family="Arial" font-size="12" fill="rgba(255,255,255,0.9)" font-weight="bold" text-anchor="end">12/28</text>
+      <g transform="translate(340, 25)">
+        <circle cx="0" cy="0" r="20" fill="rgba(255,255,255,0.3)"/>
+        <circle cx="15" cy="0" r="20" fill="rgba(255,255,255,0.4)"/>
+      </g>
     </svg>
   `);
 
-  useEffect(() => {
-    // Auto-start the demo
-    const startDemo = () => {
-      // Step 1: Show upload (3 seconds with smooth transitions)
-      setStep(1);
-      setIsTransitioning(false);
-      setOverlayVisible(false);
-      setProgress(0);
-      setShowResults(false);
+  const features = [
+    {
+      icon: <Sparkles className="w-4 h-4" />,
+      title: "AI Pattern Recognition",
+      description: "Neural network analyzes design elements and composition"
+    },
+    {
+      icon: <Layers className="w-4 h-4" />,
+      title: "Smart Layering",
+      description: "Automatically optimizes layer hierarchy for print quality"
+    },
+    {
+      icon: <Cpu className="w-4 h-4" />,
+      title: "Dual Variant Generation",
+      description: "Creates two unique variations from your source design"
+    },
+    {
+      icon: <Zap className="w-4 h-4" />,
+      title: "Instant Render",
+      description: "Real-time preview with production-ready output"
+    }
+  ];
+
+  const handlePause = () => {
+    setIsPaused(true);
+    if (intervalRef.current !== null) window.cancelAnimationFrame(intervalRef.current);
+    if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+    if (phraseIntervalRef.current) window.clearInterval(phraseIntervalRef.current);
+    allTimeoutsRef.current.forEach(t => window.clearTimeout(t));
+    allTimeoutsRef.current = [];
+  };
+
+  const handlePlay = () => {
+    setIsPaused(false);
+    startDemo();
+  };
+
+  const handleRestart = () => {
+    handlePause();
+    setStep(1);
+    setProgress(0);
+    setIsGenerating(false);
+    setShowResults(false);
+    setIsTransitioning(false);
+    setOverlayVisible(false);
+    setSelectedCard(null);
+    setIsPaused(false);
+    const timeout = window.setTimeout(() => startDemo(), 300);
+    allTimeoutsRef.current.push(timeout);
+  };
+
+  const startDemo = () => {
+    if (isPaused) return;
+    
+    // Step 1: Show upload (3 seconds with smooth transitions)
+    setStep(1);
+    setIsTransitioning(false);
+    setOverlayVisible(false);
+    setProgress(0);
+    setShowResults(false);
+    setCurrentFeature(0);
+    
+    const t1 = window.setTimeout(() => {
+      if (isPaused) return;
+      // Smooth transition to step 2
+      setIsTransitioning(true);
+      setCurrentFeature(1);
       
-      window.setTimeout(() => {
-        // Smooth transition to step 2
-        setIsTransitioning(true);
-        window.setTimeout(() => {
-          setStep(2);
-          setIsTransitioning(false);
-          setOverlayVisible(true);
+      const t2 = window.setTimeout(() => {
+        if (isPaused) return;
+        setStep(2);
+        setIsTransitioning(false);
+        setOverlayVisible(true);
+        
+        // Small delay before starting generation
+        const t3 = window.setTimeout(() => {
+          if (isPaused) return;
+          setIsGenerating(true);
+          setProgress(0);
+          setCurrentFeature(2);
           
-          // Small delay before starting generation
-          window.setTimeout(() => {
-            setIsGenerating(true);
-            setProgress(0);
-            
-            // Simulate generation progress with smoother phrase changes
-            const phrases = [
-              "Analyzing Geometry",
-              "Initiating Dual Fabrication",
-              "Calibrating Variant Alpha",
-              "Synthesizing Variant Beta",
-              "Finalizing Composites"
-            ];
-            
-            let phraseIndex = 0;
-            setLoadingMessage(phrases[0]);
-            
-            phraseIntervalRef.current = window.setInterval(() => {
-              phraseIndex = (phraseIndex + 1) % phrases.length;
-              setLoadingMessage(phrases[phraseIndex]);
-            }, 1800);
+          // Simulate generation progress with smoother phrase changes
+          const phrases = [
+            "Analyzing Geometry",
+            "Initiating Dual Fabrication",
+            "Calibrating Variant Alpha",
+            "Synthesizing Variant Beta",
+            "Finalizing Composites"
+          ];
+          
+          let phraseIndex = 0;
+          setLoadingMessage(phrases[0]);
+          
+          phraseIntervalRef.current = window.setInterval(() => {
+            if (isPaused) return;
+            phraseIndex = (phraseIndex + 1) % phrases.length;
+            setLoadingMessage(phrases[phraseIndex]);
+          }, 1800);
 
-            // Smoother progress bar animation with easing
-            let currentProgress = 0;
-            const targetProgress = 100;
-            const duration = 6500; // 6.5 seconds
-            const startTime = Date.now();
+          // Smoother progress bar animation with easing
+          let currentProgress = 0;
+          const targetProgress = 100;
+          const duration = 6500; // 6.5 seconds
+          const startTime = Date.now();
+          
+          const updateProgress = () => {
+            if (isPaused) return;
+            const elapsed = Date.now() - startTime;
+            const progressRatio = Math.min(elapsed / duration, 1);
             
-            const updateProgress = () => {
-              const elapsed = Date.now() - startTime;
-              const progressRatio = Math.min(elapsed / duration, 1);
-              
-              // Easing function (ease-out cubic)
-              const eased = 1 - Math.pow(1 - progressRatio, 3);
-              currentProgress = eased * targetProgress;
-              
-              setProgress(Math.min(currentProgress, 99));
-              
-              if (progressRatio < 1) {
-                intervalRef.current = window.requestAnimationFrame(updateProgress);
-              } else {
-                setProgress(100);
-              }
-            };
+            // Easing function (ease-out cubic)
+            const eased = 1 - Math.pow(1 - progressRatio, 3);
+            currentProgress = eased * targetProgress;
             
-            intervalRef.current = window.requestAnimationFrame(updateProgress);
-
-            // Complete after 6.5 seconds
-            timeoutRef.current = window.setTimeout(() => {
-              if (intervalRef.current !== null) window.cancelAnimationFrame(intervalRef.current);
-              if (phraseIntervalRef.current) window.clearInterval(phraseIntervalRef.current);
+            setProgress(Math.min(currentProgress, 99));
+            
+            if (progressRatio < 1) {
+              intervalRef.current = window.requestAnimationFrame(updateProgress);
+            } else {
               setProgress(100);
-              
-              // Smooth transition to results
-              window.setTimeout(() => {
-                setIsGenerating(false);
-                setIsTransitioning(true);
-                window.setTimeout(() => {
-                  setStep(3);
-                  setIsTransitioning(false);
-                  setShowResults(true);
-                  
-                  // Reset after showing results for 6 seconds
-                  window.setTimeout(() => {
-                    setIsTransitioning(true);
-                    window.setTimeout(() => {
-                      setShowResults(false);
-                      setProgress(0);
-                      setOverlayVisible(false);
-                      setStep(1);
-                      setIsTransitioning(false);
-                      // Restart demo after a brief pause
-                      window.setTimeout(startDemo, 800);
-                    }, 300);
-                  }, 6000);
-                }, 300);
-              }, 200);
-            }, 6500);
-          }, 400);
-        }, 300);
-      }, 3000);
-    };
+            }
+          };
+          
+          intervalRef.current = window.requestAnimationFrame(updateProgress);
 
+          // Complete after 6.5 seconds
+          timeoutRef.current = window.setTimeout(() => {
+            if (isPaused) return;
+            if (intervalRef.current !== null) window.cancelAnimationFrame(intervalRef.current);
+            if (phraseIntervalRef.current) window.clearInterval(phraseIntervalRef.current);
+            setProgress(100);
+            setCurrentFeature(3);
+            
+            // Smooth transition to results
+            const t4 = window.setTimeout(() => {
+              if (isPaused) return;
+              setIsGenerating(false);
+              setIsTransitioning(true);
+              
+              const t5 = window.setTimeout(() => {
+                if (isPaused) return;
+                setStep(3);
+                setIsTransitioning(false);
+                setShowResults(true);
+                
+                // Reset after showing results for 6 seconds
+                const t6 = window.setTimeout(() => {
+                  if (isPaused) return;
+                  setIsTransitioning(true);
+                  
+                  const t7 = window.setTimeout(() => {
+                    if (isPaused) return;
+                    setShowResults(false);
+                    setProgress(0);
+                    setOverlayVisible(false);
+                    setStep(1);
+                    setIsTransitioning(false);
+                    setSelectedCard(null);
+                    // Restart demo after a brief pause
+                    const t8 = window.setTimeout(() => {
+                      if (!isPaused) startDemo();
+                    }, 800);
+                    allTimeoutsRef.current.push(t8);
+                  }, 300);
+                  allTimeoutsRef.current.push(t7);
+                }, 6000);
+                allTimeoutsRef.current.push(t6);
+              }, 300);
+              allTimeoutsRef.current.push(t5);
+            }, 200);
+            allTimeoutsRef.current.push(t4);
+          }, 6500);
+        }, 400);
+        allTimeoutsRef.current.push(t3);
+      }, 300);
+      allTimeoutsRef.current.push(t2);
+    }, 3000);
+    allTimeoutsRef.current.push(t1);
+  };
+
+  useEffect(() => {
     // Initial delay before starting
-    const initialTimeout = window.setTimeout(startDemo, 500);
+    const initialTimeout = window.setTimeout(() => {
+      if (!isPaused) startDemo();
+    }, 500);
+    allTimeoutsRef.current.push(initialTimeout);
 
     return () => {
       if (intervalRef.current !== null) window.cancelAnimationFrame(intervalRef.current);
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
       if (phraseIntervalRef.current) window.clearInterval(phraseIntervalRef.current);
-      window.clearTimeout(initialTimeout);
+      allTimeoutsRef.current.forEach(t => window.clearTimeout(t));
+      allTimeoutsRef.current = [];
     };
   }, []);
 
@@ -188,7 +333,66 @@ export function DesignerDemo() {
         </div>
 
         {/* Demo Container */}
-        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-sm border border-[rgba(255,255,255,0.12)] rounded-2xl p-6 md:p-8 overflow-hidden">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-sm border border-[rgba(255,255,255,0.12)] rounded-2xl p-6 md:p-8 overflow-hidden relative">
+          {/* Interactive Controls */}
+          <div className="absolute top-6 right-6 z-30 flex gap-2">
+            {isPaused ? (
+              <button
+                onClick={handlePlay}
+                className="p-2.5 rounded-lg bg-[rgba(124,231,198,0.15)] border border-[rgba(124,231,198,0.3)] hover:bg-[rgba(124,231,198,0.25)] hover:border-[rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(124,231,198,0.3)] group"
+                aria-label="Play demo"
+              >
+                <Play className="w-4 h-4 text-[#7ce7c6] group-hover:scale-110 transition-transform" />
+              </button>
+            ) : (
+              <button
+                onClick={handlePause}
+                className="p-2.5 rounded-lg bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.25)] transition-all duration-300 hover:scale-110 group"
+                aria-label="Pause demo"
+              >
+                <Pause className="w-4 h-4 text-[#9fb3c9] group-hover:text-[#f2f5ff] group-hover:scale-110 transition-all" />
+              </button>
+            )}
+            <button
+              onClick={handleRestart}
+              className="p-2.5 rounded-lg bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.25)] transition-all duration-300 hover:scale-110 group"
+              aria-label="Restart demo"
+            >
+              <RotateCcw className="w-4 h-4 text-[#9fb3c9] group-hover:text-[#f2f5ff] group-hover:rotate-180 transition-all duration-500" />
+            </button>
+          </div>
+          {/* Features Panel */}
+          <div className="mb-8 grid grid-cols-2 md:grid-cols-4 gap-3">
+            {features.map((feature, index) => (
+              <div
+                key={index}
+                className={`
+                  p-4 rounded-xl border transition-all duration-500 backdrop-blur-sm
+                  ${currentFeature === index
+                    ? 'bg-[rgba(124,231,198,0.12)] border-[rgba(124,231,198,0.4)] shadow-[0_0_20px_rgba(124,231,198,0.2)] scale-105'
+                    : 'bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.1)] scale-100'
+                  }
+                `}
+              >
+                <div className={`
+                  flex items-center gap-2 mb-2 transition-colors duration-500
+                  ${currentFeature === index ? 'text-[#7ce7c6]' : 'text-[#9fb3c9]'}
+                `}>
+                  {feature.icon}
+                  <span className="text-xs font-bold uppercase tracking-wider">
+                    {feature.title}
+                  </span>
+                </div>
+                <p className={`
+                  text-[10px] leading-relaxed transition-colors duration-500
+                  ${currentFeature === index ? 'text-[rgba(255,255,255,0.9)]' : 'text-[rgba(255,255,255,0.5)]'}
+                `}>
+                  {feature.description}
+                </p>
+              </div>
+            ))}
+          </div>
+
           {/* Progress Stepper */}
           <div className="mb-8 relative max-w-2xl mx-auto">
             <div className="absolute left-12 right-12 top-1/2 -translate-y-1/2 h-[1px] bg-[rgba(255,255,255,0.1)] -z-10"></div>
@@ -383,38 +587,102 @@ export function DesignerDemo() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className={`transition-all duration-700 ease-out delay-75 ${
-                  isTransitioning ? 'opacity-0 -translate-x-8 scale-95' : 'opacity-100 translate-x-0 scale-100'
-                }`}>
-                  <div className="relative rounded-xl overflow-hidden border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] aspect-video group hover:border-[rgba(124,231,198,0.4)] transition-all duration-500 hover:shadow-[0_0_40px_rgba(124,231,198,0.2)]">
-                    <div className="absolute inset-0 bg-gradient-to-br from-[rgba(15,255,199,0.1)] to-[rgba(89,24,223,0.1)] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                    <img src={mockResult1} alt="Variant Alpha" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute bottom-4 left-4 right-4 transform transition-all duration-500 group-hover:translate-y-[-4px]">
-                      <div className="bg-[rgba(3,5,16,0.9)] backdrop-blur-md rounded-lg px-4 py-2.5 border border-[rgba(124,231,198,0.2)]">
-                        <div className="text-sm font-bold text-white flex items-center gap-2">
-                          <Sparkles className="w-3 h-3 text-[#7ce7c6]" />
-                          Variant Alpha
+                {[
+                  { img: mockResult1, name: "Variant Alpha", id: 1, colors: ["#0fffc7", "#5918df"] },
+                  { img: mockResult2, name: "Variant Beta", id: 2, colors: ["#f093fb", "#ffa726"] }
+                ].map((card, index) => (
+                  <div
+                    key={card.id}
+                    className={`transition-all duration-700 ease-out ${
+                      index === 0 ? 'delay-75' : 'delay-150'
+                    } ${
+                      isTransitioning
+                        ? `opacity-0 ${index === 0 ? '-translate-x-8' : 'translate-x-8'} scale-95`
+                        : 'opacity-100 translate-x-0 scale-100'
+                    }`}
+                  >
+                    <div
+                      onClick={() => setSelectedCard(selectedCard === card.id ? null : card.id)}
+                      className={`
+                        relative rounded-xl overflow-hidden border bg-[rgba(255,255,255,0.05)] aspect-video group cursor-pointer
+                        transition-all duration-500
+                        ${selectedCard === card.id
+                          ? 'border-[rgba(124,231,198,0.6)] shadow-[0_0_50px_rgba(124,231,198,0.3)] scale-[1.02] ring-2 ring-[rgba(124,231,198,0.3)]'
+                          : 'border-[rgba(255,255,255,0.12)] hover:border-[rgba(124,231,198,0.4)] hover:shadow-[0_0_40px_rgba(124,231,198,0.2)] hover:scale-[1.01]'
+                        }
+                      `}
+                    >
+                      <div className={`
+                        absolute inset-0 bg-gradient-to-br transition-opacity duration-500
+                        ${index === 0 ? 'from-[rgba(15,255,199,0.1)] to-[rgba(89,24,223,0.1)]' : 'from-[rgba(240,147,251,0.1)] to-[rgba(255,167,38,0.1)]'}
+                        ${selectedCard === card.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}
+                      `}></div>
+                      
+                      <img
+                        src={card.img}
+                        alt={card.name}
+                        className={`w-full h-full object-cover transition-all duration-700 ${
+                          selectedCard === card.id ? 'scale-105' : 'group-hover:scale-105'
+                        }`}
+                      />
+                      
+                      {/* Action Buttons */}
+                      <div className={`
+                        absolute top-4 right-4 flex gap-2 transition-all duration-300
+                        ${selectedCard === card.id ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 group-hover:opacity-100 group-hover:translate-x-0'}
+                      `}>
+                        <button
+                          className="p-2 rounded-lg bg-[rgba(3,5,16,0.95)] backdrop-blur-md border border-[rgba(124,231,198,0.3)] hover:bg-[rgba(124,231,198,0.2)] hover:border-[rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-110"
+                          aria-label="View card"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#7ce7c6]" />
+                        </button>
+                        <button
+                          className="p-2 rounded-lg bg-[rgba(3,5,16,0.95)] backdrop-blur-md border border-[rgba(124,231,198,0.3)] hover:bg-[rgba(124,231,198,0.2)] hover:border-[rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-110"
+                          aria-label="Download card"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#7ce7c6]" />
+                        </button>
+                      </div>
+                      
+                      {/* Card Info */}
+                      <div className={`
+                        absolute bottom-4 left-4 right-4 transform transition-all duration-500
+                        ${selectedCard === card.id ? 'translate-y-0' : 'group-hover:translate-y-[-4px]'}
+                      `}>
+                        <div className="bg-[rgba(3,5,16,0.95)] backdrop-blur-xl rounded-xl px-4 py-3 border border-[rgba(124,231,198,0.25)]">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Sparkles className="w-3.5 h-3.5 text-[#7ce7c6] animate-pulse" />
+                              <span className="text-sm font-bold text-white">{card.name}</span>
+                            </div>
+                            {selectedCard === card.id && (
+                              <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[rgba(124,231,198,0.15)] border border-[rgba(124,231,198,0.3)]">
+                                <Check className="w-3 h-3 text-[#7ce7c6]" />
+                                <span className="text-[10px] font-bold text-[#7ce7c6] uppercase tracking-wider">Selected</span>
+                              </div>
+                            )}
+                          </div>
+                          {selectedCard === card.id && (
+                            <div className="mt-2 pt-2 border-t border-[rgba(255,255,255,0.1)] flex items-center justify-between text-[10px] text-[rgba(255,255,255,0.7)]">
+                              <span>Resolution: 3000x1875px</span>
+                              <span>Format: PNG</span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  </div>
-                </div>
-                <div className={`transition-all duration-700 ease-out delay-150 ${
-                  isTransitioning ? 'opacity-0 translate-x-8 scale-95' : 'opacity-100 translate-x-0 scale-100'
-                }`}>
-                  <div className="relative rounded-xl overflow-hidden border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] aspect-video group hover:border-[rgba(124,231,198,0.4)] transition-all duration-500 hover:shadow-[0_0_40px_rgba(124,231,198,0.2)]">
-                    <div className="absolute inset-0 bg-gradient-to-br from-[rgba(103,232,249,0.1)] to-[rgba(168,85,247,0.1)] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                    <img src={mockResult2} alt="Variant Beta" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute bottom-4 left-4 right-4 transform transition-all duration-500 group-hover:translate-y-[-4px]">
-                      <div className="bg-[rgba(3,5,16,0.9)] backdrop-blur-md rounded-lg px-4 py-2.5 border border-[rgba(124,231,198,0.2)]">
-                        <div className="text-sm font-bold text-white flex items-center gap-2">
-                          <Sparkles className="w-3 h-3 text-[#7ce7c6]" />
-                          Variant Beta
+                      
+                      {/* Selection Indicator */}
+                      {selectedCard === card.id && (
+                        <div className="absolute inset-0 pointer-events-none">
+                          <div className="absolute inset-0 bg-gradient-to-br from-[rgba(124,231,198,0.1)] to-transparent animate-pulse"></div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   </div>
-                </div>
+                ))}
               </div>
             </div>
           )}
