@@ -9,17 +9,37 @@ export default {
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
         display: ['Space Grotesk', 'sans-serif'],
+        sora: ['Sora', 'sans-serif'],
       },
       colors: {
         slate: {
           850: '#1e293b',
           900: '#0f172a',
           950: '#020617',
-        }
+        },
+        bg: '#030510',
+        surface: 'rgba(255, 255, 255, 0.04)',
+        'surface-strong': 'rgba(255, 255, 255, 0.08)',
+        text: '#f2f5ff',
+        muted: '#9fb3c9',
+        accent: '#7ce7c6',
+        'accent-2': '#f6c27b',
+        'accent-3': '#8fa7ff',
+        border: 'rgba(255, 255, 255, 0.12)',
+        grid: 'rgba(255, 255, 255, 0.06)',
+        panel: 'rgba(255, 255, 255, 0.04)',
+        'panel-strong': 'rgba(255, 255, 255, 0.08)',
+      },
+      boxShadow: {
+        'custom': '0 28px 120px rgba(0, 0, 0, 0.5)',
+        'glow': '0 20px 85px rgba(124, 231, 198, 0.14)',
       },
       backgroundImage: {
         'grid-white': "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(255 255 255 / 0.03)'%3e%3cpath d='M0 .5H31.5V32'/%3e%3c/svg%3e\")",
         'noise': "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
+        'gradient-primary': 'linear-gradient(135deg, #5ad1f5 0%, #66d9f0 25%, #7ce7c6 50%, #87e5d0 65%, #8fa7ff 100%)',
+        'gradient-secondary': 'linear-gradient(135deg, #7ce7c6 0%, #82e4c8 25%, #8fa7ff 50%, #9ab0ff 65%, #f6c27b 100%)',
+        'gradient-accent': 'linear-gradient(135deg, rgba(124, 231, 198, 0.2) 0%, rgba(124, 231, 198, 0.15) 35%, rgba(143, 167, 255, 0.2) 50%, rgba(143, 167, 255, 0.15) 75%, rgba(246, 194, 123, 0.15) 100%)',
       },
       animation: {
         'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',

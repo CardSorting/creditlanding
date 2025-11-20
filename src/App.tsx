@@ -944,14 +944,14 @@ function LandingPage() {
 
 function LoadingScreen() {
   return (
-    <div className="loading-screen">
-      <div className="loading-content">
+    <div className="fixed inset-0 bg-bg z-[10000] flex items-center justify-center animate-[fadeOut_0.5s_cubic-bezier(0.25,0.46,0.45,0.94)_0.4s_forwards] will-change-[opacity,transform] backface-hidden transform translate-z-0 overflow-hidden loading-screen">
+      <div className="text-center flex flex-col items-center gap-7 relative z-10 loading-content">
         <div className="loading-logo">
           <div className="logo-glyph" />
         </div>
-        <div className="loading-text">GALX</div>
-        <div className="loading-bar">
-          <div className="loading-progress" />
+        <div className="text-2xl font-bold bg-gradient-to-r from-accent via-accent-3 to-accent-2 bg-clip-text text-transparent bg-[length:200%_200%] tracking-[-0.5px] animate-[loadingTextGradient_3s_ease-in-out_infinite,loadingTextReveal_1s_cubic-bezier(0.34,1.56,0.64,1)_0.2s_both,loadingTextPulse_2s_ease-in-out_infinite] drop-shadow-[0_2px_16px_rgba(124,231,198,0.35)] relative transition-[filter] duration-300 hover:drop-shadow-[0_4px_28px_rgba(124,231,198,0.5)] loading-text">GALX</div>
+        <div className="w-60 h-1.5 bg-white/10 rounded overflow-hidden relative shadow-[inset_0_2px_6px_rgba(0,0,0,0.18),0_0_24px_rgba(124,231,198,0.08)] transition-shadow duration-300 hover:shadow-[inset_0_2px_6px_rgba(0,0,0,0.18),0_0_32px_rgba(124,231,198,0.15)] loading-bar">
+          <div className="h-full bg-gradient-to-r from-accent via-accent-3 to-accent-2 bg-[length:200%_100%] rounded-[3px] animate-[loadingProgress_0.8s_cubic-bezier(0.34,1.56,0.64,1)_forwards,loadingProgressGradient_2s_ease-in-out_infinite] shadow-[0_0_28px_rgba(124,231,198,0.5),0_0_50px_rgba(143,167,255,0.35),inset_0_0_12px_rgba(124,231,198,0.25)] will-change-[width,background-position] transform translate-z-0 relative overflow-hidden transition-shadow duration-300 loading-progress" />
         </div>
       </div>
     </div>
@@ -960,9 +960,9 @@ function LoadingScreen() {
 
 function ScrollProgress({ progress }: { progress: number }) {
   return (
-    <div className="scroll-progress-container">
+    <div className="fixed top-0 left-0 w-full h-0.5 bg-white/5 z-[9999] pointer-events-none scroll-progress-container">
       <div 
-        className="scroll-progress-bar" 
+        className="h-full bg-gradient-to-r from-accent via-accent-3 to-accent-2 shadow-[0_0_14px_rgba(124,231,198,0.4)] transition-[width] duration-100 will-change-[width] transform translate-z-0 relative overflow-hidden scroll-progress-bar" 
         style={{ width: `${progress}%` }}
         role="progressbar"
         aria-valuenow={Math.round(progress)}
@@ -992,11 +992,11 @@ function BackToTop() {
 
   return (
     <button 
-      className="back-to-top"
+      className="fixed bottom-8 right-8 w-14 h-14 rounded-full bg-surface border border-border flex items-center justify-center hover:bg-surface-strong hover:border-accent/50 transition-all duration-400 hover:scale-110 hover:shadow-glow focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 back-to-top"
       onClick={scrollToTop}
       aria-label="Back to top"
     >
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="transition-transform duration-300">
         <path d="M10 15V5M5 10L10 5L15 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     </button>
@@ -1060,22 +1060,22 @@ function Navbar() {
   };
 
   return (
-    <nav className={`nav ${scrolled ? 'nav-scrolled' : ''}`} role="navigation" aria-label="Main navigation">
-      <Link to="/" className="nav-logo">
+    <nav className={`fixed top-0 left-0 right-0 z-50 px-6 py-4 backdrop-blur-md bg-surface/80 border-b border-border transition-all duration-300 ${scrolled ? 'bg-surface-strong shadow-lg' : ''} nav`} role="navigation" aria-label="Main navigation">
+      <Link to="/" className="flex items-center gap-3 text-xl font-bold text-text hover:text-accent transition-colors duration-300 nav-logo">
         <div className="logo-glyph" aria-hidden="true" />
         <span>GALX</span>
       </Link>
       <button 
-        className="mobile-menu-toggle"
+        className="md:hidden flex flex-col gap-1.5 w-6 h-6 justify-center items-center cursor-pointer bg-transparent border-none p-0 z-50 mobile-menu-toggle"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         aria-label="Toggle menu"
         aria-expanded={mobileMenuOpen}
       >
-        <span></span>
-        <span></span>
-        <span></span>
+        <span className={`block w-full h-0.5 bg-text transition-all duration-300 ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></span>
+        <span className={`block w-full h-0.5 bg-text transition-all duration-300 ${mobileMenuOpen ? 'opacity-0' : ''}`}></span>
+        <span className={`block w-full h-0.5 bg-text transition-all duration-300 ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`}></span>
       </button>
-      <div className={`nav-links ${mobileMenuOpen ? 'nav-links-open' : ''}`}>
+      <div className={`flex items-center gap-3 text-[13px] nav-links ${mobileMenuOpen ? 'nav-links-open' : ''}`}>
         {location.pathname === '/' ? (
           <>
             <a href="#gallery" onClick={() => setMobileMenuOpen(false)}>Gallery</a>
@@ -1098,7 +1098,7 @@ function Navbar() {
           {creditBalance !== null && (
             <Link 
               to="/credits" 
-              className="nav-credits"
+              className="flex items-center mr-3 no-underline transition-all duration-200 hover:scale-105 hover:opacity-90 active:scale-95 nav-credits"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="View credit wallet"
             >
@@ -1373,29 +1373,29 @@ function Hero() {
   }, []);
 
   return (
-    <header className="hero" ref={heroRef}>
+    <header className="flex flex-col gap-12 relative mt-15 mb-20 min-h-[90vh] items-center justify-center transform translate-z-0 will-change-transform isolate overflow-hidden hero" ref={heroRef}>
       <div className="hero-background">
         <div className="floating-shape floating-shape-1" />
         <div className="floating-shape floating-shape-2" />
         <div className="floating-shape floating-shape-3" />
       </div>
-      <div className="hero-grid">
+      <div className="grid grid-cols-[minmax(400px,1.1fr)_minmax(380px,0.9fr)] gap-15 items-center perspective-[1200px] relative isolate w-full hero-grid">
         <div className="hero-copy">
-          <span className="eyebrow eyebrow-animate">
+          <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow eyebrow-animate">
             <span className="eyebrow-dot" />
             Premium Vinyl Decals
           </span>
-          <h1 className="hero-title">
+          <h1 className="text-[clamp(48px,7.5vw,84px)] leading-[1.02] my-6 tracking-[-1.5px] font-bold flex flex-col gap-1.5 relative z-10 hero-title">
             <span className="title-line">Premium vinyl decals.</span>
             <span className="title-line">Design that transforms</span>
             <span className="title-line">any credit card.</span>
           </h1>
-          <p className="hero-subtitle">
+          <p className="text-[clamp(17px,2vw,22px)] leading-[1.75] text-muted max-w-[600px] mb-9 font-normal tracking-[0.01em] will-change-[transform,opacity] backface-hidden transform translate-z-0 relative transition-[color,transform] duration-300 hover:text-[rgba(242,245,255,0.9)] hover:translate-x-1 hover:drop-shadow-[0_2px_10px_rgba(124,231,198,0.2)] hero-subtitle">
             Design custom vinyl decals with holographic foils, matte textures, and precision patterns. 
             Create physical products that customers apply to their cards. Publish to a gallery tuned for conversion.
           </p>
-          <div className="hero-actions">
-            <button className="btn btn-primary btn-hero-primary magnetic-element" aria-label="Start creating your card design">
+          <div className="flex gap-[18px] my-9 flex-wrap hero-actions">
+            <button className="btn btn-primary bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] shadow-[0_8px_32px_rgba(90,209,245,0.3)] px-8 py-4 text-base font-semibold btn-hero-primary magnetic-element" aria-label="Start creating your card design">
               <span>Start a Drop</span>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -1405,22 +1405,22 @@ function Hero() {
               Preview Sample
             </button>
           </div>
-          <div className="hero-stats">
-            <div className="stat-item scroll-reveal-child">
+          <div className="flex gap-12 mt-13 pt-9 border-t border-border hero-stats">
+            <div className="flex-1 min-w-[120px] text-center stat-item scroll-reveal-child">
               <AnimatedNumber value={12000} suffix="+" className="stat-value" duration={1800} />
-              <div className="stat-label">Active Creators</div>
+              <div className="text-sm text-muted font-medium stat-label">Active Creators</div>
             </div>
-            <div className="stat-item scroll-reveal-child">
+            <div className="flex-1 min-w-[120px] text-center stat-item scroll-reveal-child">
               <AnimatedNumber value={48000} suffix="+" className="stat-value" duration={2000} />
-              <div className="stat-label">Skins Designed</div>
+              <div className="text-sm text-muted font-medium stat-label">Skins Designed</div>
             </div>
-            <div className="stat-item scroll-reveal-child">
+            <div className="flex-1 min-w-[120px] text-center stat-item scroll-reveal-child">
               <AnimatedNumber value={98} suffix="%" className="stat-value" duration={1600} />
-              <div className="stat-label">Satisfaction</div>
+              <div className="text-sm text-muted font-medium stat-label">Satisfaction</div>
             </div>
           </div>
         </div>
-        <div className="hero-visual parallax-layer-3">
+        <div className="relative flex items-center justify-center hero-visual parallax-layer-3">
           <div className="card-3d" ref={cardRef}>
             <div className="card-glow" />
             <div className="card-chip" />
@@ -1433,7 +1433,7 @@ function Hero() {
             </div>
             <div className="card-shine" />
           </div>
-          <div className="hero-badge">
+          <div className="absolute bottom-[-24px] right-6 p-4 px-5 rounded-[18px] bg-gradient-to-br from-white/[0.14] to-white/[0.08] border border-accent/50 shadow-[0_10px_36px_rgba(0,0,0,0.3),0_0_24px_rgba(124,231,198,0.18)] flex gap-3 items-center hero-badge">
             <div className="badge-icon">
               <IconSparkle size={20} />
             </div>
@@ -1450,55 +1450,55 @@ function Hero() {
 
 function SocialProof() {
   return (
-    <section className="social-proof scroll-reveal">
-      <div className="social-proof-content">
-        <div className="proof-item">
-          <div className="proof-icon">
+    <section className="mt-30 scroll-reveal social-proof">
+      <div className="flex flex-wrap items-center justify-center gap-8 px-6 py-8 rounded-2xl bg-surface/50 border border-border backdrop-blur-sm max-w-7xl mx-auto social-proof-content">
+        <div className="flex items-center gap-4 proof-item">
+          <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-accent/10 border border-accent/20 proof-icon">
             <IconTrophy size={32} />
           </div>
-          <div className="proof-text">
-            <strong>Design Award 2024</strong>
-            <span>Best Creative Tool</span>
+          <div className="flex flex-col proof-text">
+            <strong className="text-base font-bold text-text">Design Award 2024</strong>
+            <span className="text-sm text-muted">Best Creative Tool</span>
           </div>
         </div>
-        <div className="proof-divider" />
-        <div className="proof-item">
-          <div className="proof-icon">
+        <div className="w-px h-12 bg-border proof-divider" />
+        <div className="flex items-center gap-4 proof-item">
+          <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-accent/10 border border-accent/20 proof-icon">
             <IconStar size={32} filled />
           </div>
-          <div className="proof-text">
-            <strong>4.9/5 Rating</strong>
-            <span>2,400+ Reviews</span>
+          <div className="flex flex-col proof-text">
+            <strong className="text-base font-bold text-text">4.9/5 Rating</strong>
+            <span className="text-sm text-muted">2,400+ Reviews</span>
           </div>
         </div>
-        <div className="proof-divider" />
-        <div className="proof-item">
-          <div className="proof-icon">
+        <div className="w-px h-12 bg-border proof-divider" />
+        <div className="flex items-center gap-4 proof-item">
+          <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-accent/10 border border-accent/20 proof-icon">
             <IconRocket size={32} />
           </div>
-          <div className="proof-text">
-            <strong>Trusted by 500+</strong>
-            <span>Leading Brands</span>
+          <div className="flex flex-col proof-text">
+            <strong className="text-base font-bold text-text">Trusted by 500+</strong>
+            <span className="text-sm text-muted">Leading Brands</span>
           </div>
         </div>
-        <div className="proof-divider" />
-        <div className="proof-item">
-          <div className="proof-icon">
+        <div className="w-px h-12 bg-border proof-divider" />
+        <div className="flex items-center gap-4 proof-item">
+          <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-accent/10 border border-accent/20 proof-icon">
             <IconPalette size={32} />
           </div>
-          <div className="proof-text">
-            <strong>12K+ Creators</strong>
-            <span>Active Community</span>
+          <div className="flex flex-col proof-text">
+            <strong className="text-base font-bold text-text">12K+ Creators</strong>
+            <span className="text-sm text-muted">Active Community</span>
           </div>
         </div>
-        <div className="proof-divider" />
-        <div className="proof-item">
-          <div className="proof-icon">
+        <div className="w-px h-12 bg-border proof-divider" />
+        <div className="flex items-center gap-4 proof-item">
+          <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-accent/10 border border-accent/20 proof-icon">
             <IconMoney size={32} />
           </div>
-          <div className="proof-text">
-            <strong>$2.4M+ Earned</strong>
-            <span>By Creators</span>
+          <div className="flex flex-col proof-text">
+            <strong className="text-base font-bold text-text">$2.4M+ Earned</strong>
+            <span className="text-sm text-muted">By Creators</span>
           </div>
         </div>
       </div>
@@ -1508,15 +1508,15 @@ function SocialProof() {
 
 function ValueProposition() {
   return (
-    <section className="value-prop scroll-reveal">
-      <div className="value-prop-content">
-        <div className="value-prop-header">
-          <span className="eyebrow">Why Choose GALX</span>
-          <h2 className="section-title">
+    <section className="mt-30 scroll-reveal value-prop">
+      <div className="max-w-7xl mx-auto value-prop-content">
+        <div className="text-center mb-16 value-prop-header">
+          <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Why Choose GALX</span>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
             Everything you need to create<br />
             <span className="title-accent">stunning card designs.</span>
           </h2>
-          <p className="section-description" style={{ marginTop: '20px' }}>
+          <p className="text-lg text-muted max-w-2xl mx-auto mt-5 section-description">
             Join a thriving community of 12,000+ creators. Share designs, remix templates, 
             and earn together. Built for creators, by creators.
           </p>
@@ -1602,19 +1602,19 @@ function ValueProposition() {
 
 function Features() {
   return (
-    <section id="features" className="section scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">Design Tools</span>
-        <h2 className="section-title">
+    <section id="features" className="mt-30 scroll-reveal section">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Design Tools</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           Premium vinyl decals.<br />
           <span className="title-accent">Precision-cut results.</span>
         </h2>
-        <p className="section-description">
+        <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           Design vinyl decals with precision. Choose from premium materials, create custom patterns, 
           and preview your designs before production. Every decal is precision-cut and ready to ship.
         </p>
       </div>
-      <div className="grid-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 grid-3">
         <FeatureCard 
           number="01"
           iconType="sparkle"
@@ -1662,12 +1662,14 @@ function FeatureCard({ number, iconType, title, desc, gradient }: {
   };
 
   return (
-    <div className={`feature-card ${gradient}`}>
-      <div className="feature-number">{number}</div>
-      <div className="feature-icon">{renderIcon()}</div>
-      <h3>{title}</h3>
-      <p>{desc}</p>
-      <div className="feature-arrow">
+    <div className={`p-8 rounded-[20px] border border-border bg-gradient-to-br from-white/[0.08] to-white/[0.03] relative overflow-hidden transition-all duration-600 grid gap-4 backdrop-blur-[10px] transform translate-z-0 will-change-[transform,box-shadow,filter] isolate backface-hidden preserve-3d feature-card ${gradient}`}>
+      <div className="absolute top-5 right-5 text-sm font-bold text-accent-3 opacity-40 tracking-[1px] feature-number">{number}</div>
+      <div className="flex items-center justify-center text-accent mb-2 drop-shadow-[0_0_12px_rgba(124,231,198,0.3)] transition-all duration-700 will-change-[transform,filter] feature-icon">
+        {renderIcon()}
+      </div>
+      <h3 className="m-0 text-2xl font-bold tracking-[-0.3px]">{title}</h3>
+      <p className="m-0 text-muted leading-[1.7] text-[15px]">{desc}</p>
+      <div className="mt-2 text-accent opacity-0 transform -translate-x-3 scale-90 transition-all duration-500 drop-shadow-[0_0_6px_rgba(124,231,198,0.25)] group-hover:opacity-100 group-hover:translate-x-1 group-hover:scale-110 group-hover:drop-shadow-[0_0_12px_rgba(124,231,198,0.4)] feature-arrow">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
           <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
@@ -1678,9 +1680,9 @@ function FeatureCard({ number, iconType, title, desc, gradient }: {
 
 function WhatYouDesign() {
   return (
-    <section className="what-you-design scroll-reveal">
-      <div className="what-you-design-content">
-        <div className="what-you-design-visual">
+    <section className="mt-30 scroll-reveal what-you-design">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center what-you-design-content">
+        <div className="relative what-you-design-visual">
           <div className="design-showcase-card">
             <div className="showcase-card-glow" />
             <div className="showcase-card-chip" />
@@ -1694,47 +1696,47 @@ function WhatYouDesign() {
               <div className="decal-pattern" />
             </div>
           </div>
-          <div className="design-showcase-badge">
+          <div className="absolute -bottom-6 -right-6 flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-accent/30 backdrop-blur-md design-showcase-badge">
             <IconSparkle size={16} />
-            <span>Premium Vinyl Decal</span>
+            <span className="text-sm font-semibold text-accent">Premium Vinyl Decal</span>
           </div>
         </div>
         <div className="what-you-design-copy">
-          <span className="eyebrow">What You're Designing</span>
-          <h2 className="section-title">
+          <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">What You're Designing</span>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 section-title">
             Premium vinyl decals.<br />
             <span className="title-accent">Infinite possibilities.</span>
           </h2>
-          <p className="section-description">
+          <p className="text-lg text-muted max-w-2xl section-description">
             Design custom vinyl decals that transform any credit card into a work of art. 
             Your designs are precision-cut from premium materials and shipped directly to customers. 
             Every decal is a physical product that customers apply to their cards—no printing, no hassle, just pure design.
           </p>
-          <div className="what-you-design-features">
-            <div className="design-feature">
-              <IconCheck size={24} />
+          <div className="space-y-4 mt-8 what-you-design-features">
+            <div className="flex items-start gap-4 p-4 rounded-xl bg-surface/50 border border-border/50 transition-all duration-300 hover:border-accent/30 design-feature">
+              <IconCheck size={24} className="flex-shrink-0 text-accent mt-0.5" />
               <div>
-                <h4>Premium Vinyl Materials</h4>
-                <p>Holographic, matte, gloss, and textured finishes. Professional-grade vinyl that lasts</p>
+                <h4 className="text-lg font-bold mb-1">Premium Vinyl Materials</h4>
+                <p className="text-sm text-muted m-0">Holographic, matte, gloss, and textured finishes. Professional-grade vinyl that lasts</p>
               </div>
             </div>
-            <div className="design-feature">
-              <IconCheck size={24} />
+            <div className="flex items-start gap-4 p-4 rounded-xl bg-surface/50 border border-border/50 transition-all duration-300 hover:border-accent/30 design-feature">
+              <IconCheck size={24} className="flex-shrink-0 text-accent mt-0.5" />
               <div>
-                <h4>Precision Cut & Apply</h4>
-                <p>Laser-precise cuts that fit perfectly. Easy application with no bubbles or wrinkles</p>
+                <h4 className="text-lg font-bold mb-1">Precision Cut & Apply</h4>
+                <p className="text-sm text-muted m-0">Laser-precise cuts that fit perfectly. Easy application with no bubbles or wrinkles</p>
               </div>
             </div>
-            <div className="design-feature">
-              <IconCheck size={24} />
+            <div className="flex items-start gap-4 p-4 rounded-xl bg-surface/50 border border-border/50 transition-all duration-300 hover:border-accent/30 design-feature">
+              <IconCheck size={24} className="flex-shrink-0 text-accent mt-0.5" />
               <div>
-                <h4>Designer Freedom</h4>
-                <p>Create gradients, patterns, textures, and effects. Your creativity is the only limit</p>
+                <h4 className="text-lg font-bold mb-1">Designer Freedom</h4>
+                <p className="text-sm text-muted m-0">Create gradients, patterns, textures, and effects. Your creativity is the only limit</p>
               </div>
             </div>
           </div>
-          <div className="what-you-design-cta">
-            <button className="btn btn-primary btn-large">
+          <div className="mt-8 what-you-design-cta">
+            <button className="btn btn-primary px-8 py-4 text-base btn-large">
               <span>Start Designing Decals</span>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -1788,24 +1790,26 @@ function DecalPossibilities() {
   ];
 
   return (
-    <section className="decal-possibilities scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">What's Possible</span>
-        <h2 className="section-title">
+    <section className="mt-30 scroll-reveal decal-possibilities">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">What's Possible</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           Premium vinyl decals.<br />
           <span className="title-accent">Infinite creative freedom.</span>
         </h2>
-        <p className="section-description">
+        <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           Design with premium vinyl materials that offer endless possibilities. From holographic foils to matte textures, 
           your creativity is the only limit. Every decal is precision-cut and professionally finished.
         </p>
       </div>
-      <div className="possibilities-grid">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-16 possibilities-grid">
         {possibilities.map((item, index) => (
-          <div key={index} className={`possibility-card ${item.gradient} scroll-reveal`} style={{ animationDelay: `${index * 0.1}s` }}>
-            <div className="possibility-icon">{item.icon}</div>
-            <h3>{item.title}</h3>
-            <p>{item.desc}</p>
+          <div key={index} className={`relative p-6 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 hover:border-accent/50 hover:shadow-glow possibility-card ${item.gradient} scroll-reveal`} style={{ animationDelay: `${index * 0.1}s` }}>
+            <div className="flex items-center justify-center w-16 h-16 rounded-xl bg-accent/10 border border-accent/20 mb-4 text-accent possibility-icon">
+              {item.icon}
+            </div>
+            <h3 className="text-xl font-bold mb-2">{item.title}</h3>
+            <p className="text-muted leading-[1.7] m-0">{item.desc}</p>
           </div>
         ))}
       </div>
@@ -1842,39 +1846,31 @@ function DesignerJourney() {
   ];
 
   return (
-    <section className="designer-journey scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">The Designer Journey</span>
-        <h2 className="section-title">
+    <section className="mt-30 scroll-reveal designer-journey">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">The Designer Journey</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           From concept to decal.<br />
           <span className="title-accent">Your creative process.</span>
         </h2>
-        <p className="section-description">
+        <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           See how designers go from idea to physical product. Every step is designed to give you maximum creative freedom 
           while we handle the technical complexity of production and fulfillment.
         </p>
       </div>
-      <div className="journey-steps">
+      <div className="flex flex-col gap-8 relative journey-steps">
         {steps.map((step, index) => (
-          <div key={index} className="journey-step scroll-reveal" style={{ animationDelay: `${index * 0.15}s` }}>
-            <div className="journey-step-number">{step.number}</div>
-            <div className="journey-step-icon">{step.icon}</div>
-            <div className="journey-step-content">
-              <h3>{step.title}</h3>
-              <p>{step.desc}</p>
+          <div key={index} className="relative flex items-start gap-6 p-6 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 hover:border-accent/50 hover:shadow-glow journey-step scroll-reveal" style={{ animationDelay: `${index * 0.15}s` }}>
+            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-accent/10 border border-accent/30 flex items-center justify-center text-lg font-bold text-accent journey-step-number">{step.number}</div>
+            <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent journey-step-icon">
+              {step.icon}
+            </div>
+            <div className="flex-1 journey-step-content">
+              <h3 className="text-xl font-bold mb-2">{step.title}</h3>
+              <p className="text-muted leading-[1.7] m-0">{step.desc}</p>
             </div>
             {index < steps.length - 1 && (
-              <div className="journey-connector">
-                <svg width="2" height="60" viewBox="0 0 2 60" fill="none">
-                  <path d="M1 0L1 60" stroke="url(#gradient)" strokeWidth="2" strokeLinecap="round"/>
-                  <defs>
-                    <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#7ce7c6" />
-                      <stop offset="100%" stopColor="#8fa7ff" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              </div>
+              <div className="absolute left-[46px] top-[72px] w-0.5 h-16 bg-gradient-to-b from-accent to-accent-3 journey-connector" />
             )}
           </div>
         ))}
@@ -1889,42 +1885,42 @@ function Gallery() {
   const totalEarnings = gallery.reduce((sum, item) => sum + ((item.price || 0) * (item.sales || 0) * 0.7), 0);
 
   return (
-    <section id="gallery" className="section scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">Community Gallery</span>
-        <h2 className="section-title">
+    <section id="gallery" className="mt-30 scroll-reveal section">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Community Gallery</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           Credit card designs that sell.<br />
           <span className="title-accent">Created by artists, for artists.</span>
         </h2>
-        <p className="section-description">
+        <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           Every design in our gallery is a real vinyl decal created by our community. 
           These are actual premium decals that customers receive and apply to their cards. 
           Browse designs, remix templates, or create your own. Each decal is precision-cut and ready to ship.
         </p>
-        <div className="gallery-stats">
-          <div className="gallery-stat-item scroll-reveal-child">
+        <div className="flex flex-wrap items-center justify-center gap-8 mt-12 mb-8 gallery-stats">
+          <div className="text-center gallery-stat-item scroll-reveal-child">
             <AnimatedNumber value={gallery.length} suffix="+" className="gallery-stat-value" duration={1500} />
-            <div className="gallery-stat-label">Decal Designs</div>
+            <div className="text-sm text-muted mt-1 gallery-stat-label">Decal Designs</div>
           </div>
-          <div className="gallery-stat-item scroll-reveal-child">
+          <div className="text-center gallery-stat-item scroll-reveal-child">
             <AnimatedNumber value={totalSales} suffix="+" className="gallery-stat-value" duration={1800} />
-            <div className="gallery-stat-label">Decals Sold</div>
+            <div className="text-sm text-muted mt-1 gallery-stat-label">Decals Sold</div>
           </div>
-          <div className="gallery-stat-item scroll-reveal-child">
+          <div className="text-center gallery-stat-item scroll-reveal-child">
             <AnimatedNumber value={totalRemixes} suffix="+" className="gallery-stat-value" duration={1700} />
-            <div className="gallery-stat-label">Remixes</div>
+            <div className="text-sm text-muted mt-1 gallery-stat-label">Remixes</div>
           </div>
-          <div className="gallery-stat-item scroll-reveal-child">
+          <div className="text-center gallery-stat-item scroll-reveal-child">
             <AnimatedNumber value={totalEarnings / 1000} prefix="$" suffix="K+" className="gallery-stat-value" duration={2000} decimals={0} />
-            <div className="gallery-stat-label">Creator Earnings</div>
+            <div className="text-sm text-muted mt-1 gallery-stat-label">Creator Earnings</div>
           </div>
-          <div className="gallery-stat-item scroll-reveal-child">
+          <div className="text-center gallery-stat-item scroll-reveal-child">
             <AnimatedNumber value={12} suffix="+" className="gallery-stat-value" duration={1400} />
-            <div className="gallery-stat-label">Vinyl Types</div>
+            <div className="text-sm text-muted mt-1 gallery-stat-label">Vinyl Types</div>
           </div>
         </div>
       </div>
-      <div className="gallery-grid">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 gallery-grid">
         {gallery.map((item, index) => (
           <GalleryItem key={item.id} item={item} index={index} />
         ))}
@@ -1936,28 +1932,28 @@ function Gallery() {
 function GalleryItem({ item, index }: { item: SkinDesign, index: number }) {
   return (
     <div 
-      className={`gallery-item scroll-reveal ${item.featured ? 'gallery-item-featured' : ''} ${item.trending ? 'gallery-item-trending' : ''}`}
+      className={`rounded-[20px] overflow-hidden bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-border transition-all duration-600 backdrop-blur-[10px] transform translate-z-0 will-change-[transform,box-shadow,filter] relative cursor-pointer isolate backface-hidden gallery-item scroll-reveal ${item.featured ? 'border-accent/40 shadow-[0_0_0_1px_rgba(124,231,198,0.2)]' : ''} ${item.trending ? 'border-[rgba(246,194,123,0.3)]' : ''}`}
       style={{ animationDelay: `${index * 0.1}s` }}
     >
       {(item.featured || item.trending) && (
-        <div className="gallery-badges">
+        <div className="absolute top-3 left-3 flex gap-2 z-10 flex-wrap gallery-badges">
           {item.featured && (
-            <span className="gallery-badge gallery-badge-featured">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[20px] text-[11px] font-bold uppercase tracking-wide backdrop-blur-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.18)] bg-gradient-to-r from-accent/20 to-accent-3/15 border border-accent/40 text-accent gallery-badge gallery-badge-featured">
               <IconSparkle size={12} />
               Featured
             </span>
           )}
           {item.trending && (
-            <span className="gallery-badge gallery-badge-trending">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[20px] text-[11px] font-bold uppercase tracking-wide backdrop-blur-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.18)] bg-gradient-to-r from-[rgba(246,194,123,0.2)] to-[rgba(245,158,11,0.15)] border border-[rgba(246,194,123,0.4)] text-[#f6c27b] gallery-badge gallery-badge-trending">
               <IconRocket size={12} />
               Trending
             </span>
           )}
         </div>
       )}
-      <div className="gallery-preview">
+      <div className="relative aspect-[4/3] overflow-hidden gallery-preview">
         <div 
-          className="gallery-card-visual"
+          className="absolute inset-0 gallery-card-visual"
           style={{
             background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})`,
           }}
@@ -1965,75 +1961,75 @@ function GalleryItem({ item, index }: { item: SkinDesign, index: number }) {
           <div className="card-chip-mini" />
           <div className="card-shimmer" />
         </div>
-        <div className="gallery-overlay-content">
-          <button className="btn-gallery-action" aria-label="View details">
+        <div className="absolute inset-0 flex items-center justify-center gap-3 opacity-0 transition-opacity duration-300 hover:opacity-100 bg-black/20 backdrop-blur-sm gallery-overlay-content">
+          <button className="flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-border text-text transition-all duration-300 hover:bg-surface-strong hover:scale-110 btn-gallery-action" aria-label="View details">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
               <path d="M9 1V17M1 9H17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           </button>
-          <button className="btn-gallery-action" aria-label="Add to favorites">
+          <button className="flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-border text-text transition-all duration-300 hover:bg-surface-strong hover:scale-110 btn-gallery-action" aria-label="Add to favorites">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
               <path d="M3 9L7 13L15 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
         </div>
       </div>
-      <div className="gallery-details">
-        <div className="gallery-header">
+      <div className="p-6 gallery-details">
+        <div className="flex items-start justify-between mb-4 gallery-header">
           <div>
-            <h4>{item.name}</h4>
+            <h4 className="text-lg font-bold mb-1">{item.name}</h4>
             {item.category && (
-              <span className="gallery-category">{item.category}</span>
+              <span className="inline-block px-2 py-1 rounded text-xs text-muted bg-surface border border-border gallery-category">{item.category}</span>
             )}
           </div>
-          <span className="gallery-mood">{item.mood}</span>
+          <span className="px-2 py-1 rounded text-xs font-semibold text-accent-2 bg-accent-2/10 border border-accent-2/20 gallery-mood">{item.mood}</span>
         </div>
-        <div className="gallery-creator-section">
-          <div className="gallery-creator-avatar">
+        <div className="flex items-center gap-3 mb-4 gallery-creator-section">
+          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-accent/20 to-accent-3/20 border border-accent/30 flex items-center justify-center text-sm font-bold text-accent gallery-creator-avatar">
             {item.creatorAvatar || item.creator.charAt(1).toUpperCase()}
           </div>
-          <div className="gallery-creator-info">
-            <span className="gallery-creator">{item.creator}</span>
+          <div className="flex flex-col gap-0.5 flex-1 min-w-0 gallery-creator-info">
+            <span className="font-semibold text-text truncate gallery-creator">{item.creator}</span>
             {item.creatorFullName && (
-              <span className="gallery-creator-name">{item.creatorFullName}</span>
+              <span className="text-xs text-muted truncate gallery-creator-name">{item.creatorFullName}</span>
             )}
             {item.creatorEarnings && (
-              <span className="gallery-creator-earnings">${(item.creatorEarnings / 1000).toFixed(0)}K earned</span>
+              <span className="text-xs text-accent font-semibold gallery-creator-earnings">${(item.creatorEarnings / 1000).toFixed(0)}K earned</span>
             )}
           </div>
         </div>
         {item.description && (
-          <p className="gallery-description">{item.description}</p>
+          <p className="m-0 mb-4 text-sm text-muted line-clamp-2 gallery-description">{item.description}</p>
         )}
-        <div className="gallery-metrics">
-          <div className="gallery-metric">
+        <div className="flex items-center gap-4 mb-4 gallery-metrics">
+          <div className="flex items-center gap-1.5 text-muted text-sm gallery-metric">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path d="M7 12L3.08 7.5C1.5 5.5 1.5 2.5 3.5 1C4.5 0.5 5.5 0.75 6.5 1.5L7 2L7.5 1.5C8.5 0.75 9.5 0.5 10.5 1C12.5 2.5 12.5 5.5 10.92 7.5L7 12Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             <span>{item.likes.toLocaleString()}</span>
           </div>
           {item.sales !== undefined && (
-            <div className="gallery-metric">
+            <div className="flex items-center gap-1.5 text-muted text-sm gallery-metric">
               <IconMoney size={14} />
               <span>{item.sales.toLocaleString()}</span>
             </div>
           )}
           {item.remixes !== undefined && (
-            <div className="gallery-metric">
+            <div className="flex items-center gap-1.5 text-muted text-sm gallery-metric">
               <IconPalette size={14} />
               <span>{item.remixes}</span>
             </div>
           )}
         </div>
         {item.price !== undefined && (
-          <div className="gallery-price">
-            <span className="gallery-price-amount">${item.price}</span>
-            <span className="gallery-price-label">per design</span>
+          <div className="mb-4 gallery-price">
+            <span className="text-2xl font-bold text-text gallery-price-amount">${item.price}</span>
+            <span className="text-sm text-muted ml-1 gallery-price-label">per design</span>
           </div>
         )}
-        <div className="gallery-palette">
+        <div className="flex gap-2 gallery-palette">
           {item.colors.map((color, i) => (
-            <span key={i} style={{ background: color }} />
+            <span key={i} className="w-6 h-6 rounded-full border border-border/50" style={{ background: color }} />
           ))}
         </div>
       </div>
@@ -2043,41 +2039,41 @@ function GalleryItem({ item, index }: { item: SkinDesign, index: number }) {
 
 function Process() {
   return (
-    <section id="process" className="section scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">How It Works</span>
-        <h2 className="section-title">
+    <section id="process" className="mt-30 scroll-reveal section">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">How It Works</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           From concept to decal.<br />
           <span className="title-accent">In three simple steps.</span>
         </h2>
       </div>
-      <div className="process-steps">
-        <div className="process-step scroll-reveal">
-          <div className="step-number">01</div>
-          <div className="step-content">
-            <h3>Design</h3>
-            <p>Use our advanced editor to create your vinyl decal. Choose materials, apply gradients, patterns, and effects with real-time preview.</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto relative process-steps">
+        <div className="relative p-8 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 hover:border-accent/50 hover:shadow-glow process-step scroll-reveal">
+          <div className="absolute top-6 right-6 w-12 h-12 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center text-lg font-bold text-accent step-number">01</div>
+          <div className="mt-4 step-content">
+            <h3 className="text-xl font-bold mb-3">Design</h3>
+            <p className="text-muted leading-[1.7]">Use our advanced editor to create your vinyl decal. Choose materials, apply gradients, patterns, and effects with real-time preview.</p>
           </div>
         </div>
-        <div className="process-connector" />
-        <div className="process-step scroll-reveal">
-          <div className="step-number">02</div>
-          <div className="step-content">
-            <h3>Validate</h3>
-            <p>Our system automatically checks fit and alignment. Get instant feedback on chip windows, card numbers, and precision cutting requirements.</p>
+        <div className="hidden md:block absolute top-1/2 left-[33.333%] w-[33.333%] h-0.5 bg-gradient-to-r from-accent via-accent-3 to-accent-2 transform -translate-y-1/2 process-connector" />
+        <div className="relative p-8 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 hover:border-accent/50 hover:shadow-glow process-step scroll-reveal">
+          <div className="absolute top-6 right-6 w-12 h-12 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center text-lg font-bold text-accent step-number">02</div>
+          <div className="mt-4 step-content">
+            <h3 className="text-xl font-bold mb-3">Validate</h3>
+            <p className="text-muted leading-[1.7]">Our system automatically checks fit and alignment. Get instant feedback on chip windows, card numbers, and precision cutting requirements.</p>
           </div>
         </div>
-        <div className="process-connector" />
-        <div className="process-step scroll-reveal">
-          <div className="step-number">03</div>
-          <div className="step-content">
-            <h3>Launch</h3>
-            <p>Publish to your gallery or ours. We handle precision cutting from premium vinyl, packaging, and shipping. You earn royalties on every sale.</p>
+        <div className="hidden md:block absolute top-1/2 left-[66.666%] w-[33.333%] h-0.5 bg-gradient-to-r from-accent via-accent-3 to-accent-2 transform -translate-y-1/2 process-connector" />
+        <div className="relative p-8 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 hover:border-accent/50 hover:shadow-glow process-step scroll-reveal">
+          <div className="absolute top-6 right-6 w-12 h-12 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center text-lg font-bold text-accent step-number">03</div>
+          <div className="mt-4 step-content">
+            <h3 className="text-xl font-bold mb-3">Launch</h3>
+            <p className="text-muted leading-[1.7]">Publish to your gallery or ours. We handle precision cutting from premium vinyl, packaging, and shipping. You earn royalties on every sale.</p>
           </div>
         </div>
       </div>
-      <div className="process-cta">
-        <button className="btn btn-primary btn-large">Get Started Free</button>
+      <div className="flex justify-center mt-12 process-cta">
+        <button className="btn btn-primary px-8 py-4 text-base btn-large">Get Started Free</button>
       </div>
     </section>
   );
@@ -2087,55 +2083,55 @@ function CreatorShowcase() {
   const topCreators = creators.slice(0, 4);
 
   return (
-    <section className="creator-showcase scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">Creator Success Stories</span>
-        <h2 className="section-title">
+    <section className="mt-30 scroll-reveal creator-showcase">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Creator Success Stories</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           Real creators. Real earnings.<br />
           <span className="title-accent">Real credit cards.</span>
         </h2>
-        <p className="section-description">
+        <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           Meet the artists designing physical credit card skins that customers actually receive. 
           These creators have built successful businesses designing custom card finishes.
         </p>
       </div>
-      <div className="creator-grid">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 creator-grid">
         {topCreators.map((creator, index) => (
-          <div key={creator.username} className="creator-card scroll-reveal" style={{ animationDelay: `${index * 0.1}s` }}>
-            <div className="creator-card-header">
-              <div className="creator-avatar-large">
+          <div key={creator.username} className="relative p-6 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 hover:border-accent/50 hover:shadow-glow creator-card scroll-reveal" style={{ animationDelay: `${index * 0.1}s` }}>
+            <div className="flex items-start gap-4 mb-4 creator-card-header">
+              <div className="relative flex-shrink-0 w-16 h-16 rounded-full bg-gradient-to-br from-accent/20 to-accent-3/20 border-2 border-accent/30 flex items-center justify-center text-xl font-bold text-accent creator-avatar-large">
                 {creator.avatar}
                 {creator.verified && (
-                  <div className="creator-verified">
+                  <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-accent border-2 border-bg flex items-center justify-center creator-verified">
                     <IconCheck size={14} />
                   </div>
                 )}
               </div>
-              <div className="creator-info">
-                <div className="creator-name-row">
-                  <h4>{creator.fullName}</h4>
-                  {creator.verified && <span className="creator-badge-verified">Verified</span>}
+              <div className="flex-1 min-w-0 creator-info">
+                <div className="flex items-center gap-2 mb-1 creator-name-row">
+                  <h4 className="text-lg font-bold truncate">{creator.fullName}</h4>
+                  {creator.verified && <span className="px-2 py-0.5 rounded text-xs font-semibold text-accent bg-accent/10 border border-accent/30 creator-badge-verified">Verified</span>}
                 </div>
-                <p className="creator-username">{creator.username}</p>
-                <p className="creator-specialty">{creator.specialty}</p>
+                <p className="text-sm text-muted truncate creator-username">{creator.username}</p>
+                <p className="text-xs text-muted truncate creator-specialty">{creator.specialty}</p>
               </div>
             </div>
-            <p className="creator-bio">{creator.bio}</p>
-            <div className="creator-metrics">
-              <div className="creator-metric">
+            <p className="m-0 mb-4 text-sm text-muted line-clamp-2 creator-bio">{creator.bio}</p>
+            <div className="grid grid-cols-3 gap-4 mb-4 creator-metrics">
+              <div className="text-center creator-metric">
                 <AnimatedNumber value={creator.totalEarnings / 1000} prefix="$" suffix="K" className="creator-metric-value" duration={1800} decimals={0} />
-                <div className="creator-metric-label">Total Earnings</div>
+                <div className="text-xs text-muted mt-1 creator-metric-label">Total Earnings</div>
               </div>
-              <div className="creator-metric">
+              <div className="text-center creator-metric">
                 <AnimatedNumber value={creator.totalDesigns} className="creator-metric-value" duration={1500} />
-                <div className="creator-metric-label">Decal Designs</div>
+                <div className="text-xs text-muted mt-1 creator-metric-label">Decal Designs</div>
               </div>
-              <div className="creator-metric">
+              <div className="text-center creator-metric">
                 <AnimatedNumber value={creator.totalSales} suffix="+" className="creator-metric-value" duration={2000} />
-                <div className="creator-metric-label">Decals Sold</div>
+                <div className="text-xs text-muted mt-1 creator-metric-label">Decals Sold</div>
               </div>
             </div>
-            <div className="creator-joined">
+            <div className="text-xs text-muted creator-joined">
               <span>Joined {new Date(creator.joinedDate + "-01").toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
             </div>
           </div>
@@ -2180,43 +2176,43 @@ function Testimonials() {
   ];
 
   return (
-    <section className="testimonials scroll-reveal">
-      <div className="section-header">
-        <span className="eyebrow">Creator Success Stories</span>
-        <h2 className="section-title">
+    <section className="mt-30 scroll-reveal testimonials">
+      <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Creator Success Stories</span>
+        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
           Real earnings from real designs.<br />
           <span className="title-accent">See what's possible.</span>
         </h2>
-        <p className="section-description">
+        <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           These creators are designing premium vinyl decals that customers receive and apply to their cards. 
           Every testimonial includes real earnings from actual decal sales. See what's possible with premium vinyl materials.
         </p>
       </div>
-      <div className="testimonials-grid">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 testimonials-grid">
         {testimonials.map((testimonial, index) => (
-          <div key={index} className="testimonial-card scroll-reveal" style={{ animationDelay: `${index * 0.1}s` }}>
-            <div className="testimonial-rating">
+          <div key={index} className="p-8 rounded-2xl bg-surface border border-border backdrop-blur-sm relative overflow-hidden transition-all duration-500 testimonial-card scroll-reveal" style={{ animationDelay: `${index * 0.1}s` }}>
+            <div className="flex gap-1 mb-4 testimonial-rating">
               {Array.from({ length: testimonial.rating }).map((_, i) => (
                 <span key={i}>
                   <IconStar size={18} filled />
                 </span>
               ))}
             </div>
-            <p className="testimonial-text">"{testimonial.text}"</p>
-            <div className="testimonial-author">
-              <div className="testimonial-avatar">{testimonial.avatar}</div>
+            <p className="m-0 mb-6 text-base leading-[1.7] text-text testimonial-text">"{testimonial.text}"</p>
+            <div className="flex items-center gap-4 testimonial-author">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-accent/20 to-accent-3/20 border border-accent/30 flex items-center justify-center text-lg font-bold text-accent testimonial-avatar">{testimonial.avatar}</div>
               <div>
-                <div className="testimonial-name-row">
-                  <div className="testimonial-name">{testimonial.name}</div>
+                <div className="flex items-center gap-2 mb-1 testimonial-name-row">
+                  <div className="font-semibold text-text testimonial-name">{testimonial.name}</div>
                   {testimonial.verified && (
-                    <div className="testimonial-verified">
+                    <div className="flex items-center justify-center w-5 h-5 rounded-full bg-accent/20 border border-accent/40 testimonial-verified">
                       <IconCheck size={12} />
                     </div>
                   )}
                 </div>
-                <div className="testimonial-role">{testimonial.role} • {testimonial.company}</div>
+                <div className="text-sm text-muted testimonial-role">{testimonial.role} • {testimonial.company}</div>
                 {testimonial.earnings && (
-                  <div className="testimonial-earnings">{testimonial.earnings} earned</div>
+                  <div className="text-xs text-accent mt-1 font-semibold testimonial-earnings">{testimonial.earnings} earned</div>
                 )}
               </div>
             </div>
@@ -2229,68 +2225,68 @@ function Testimonials() {
 
 function PricingPreview() {
   return (
-    <section className="pricing-preview scroll-reveal">
-      <div className="pricing-content">
-        <div className="pricing-header">
-          <span className="eyebrow">Simple Pricing</span>
-          <h2 className="section-title">
+    <section className="mt-30 scroll-reveal pricing-preview">
+      <div className="max-w-7xl mx-auto pricing-content">
+        <div className="text-center mb-16 pricing-header">
+          <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Simple Pricing</span>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
             Start free. Scale as you grow.<br />
             <span className="title-accent">No hidden fees.</span>
           </h2>
         </div>
-        <div className="pricing-cards">
-          <div className="pricing-card">
-            <div className="pricing-badge">Most Popular</div>
-            <h3>Creator</h3>
-            <div className="pricing-price">
-              <span className="price-amount">$0</span>
-              <span className="price-period">/month</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pricing-cards">
+          <div className="relative p-8 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 pricing-card">
+            <div className="absolute top-4 right-4 px-3 py-1 rounded-lg bg-accent/10 border border-accent/30 text-xs font-bold text-accent uppercase tracking-wide pricing-badge">Most Popular</div>
+            <h3 className="text-2xl font-bold mb-6 mt-2">Creator</h3>
+            <div className="mb-8 pricing-price">
+              <span className="text-5xl font-bold text-text price-amount">$0</span>
+              <span className="text-muted text-lg ml-2 price-period">/month</span>
             </div>
-            <ul className="pricing-features">
-              <li>✓ Unlimited designs</li>
-              <li>✓ Basic templates</li>
-              <li>✓ 70% royalty rate</li>
-              <li>✓ Community gallery</li>
-              <li>✓ Email support</li>
+            <ul className="space-y-3 mb-8 list-none pricing-features">
+              <li className="flex items-start gap-2 text-muted">✓ Unlimited designs</li>
+              <li className="flex items-start gap-2 text-muted">✓ Basic templates</li>
+              <li className="flex items-start gap-2 text-muted">✓ 70% royalty rate</li>
+              <li className="flex items-start gap-2 text-muted">✓ Community gallery</li>
+              <li className="flex items-start gap-2 text-muted">✓ Email support</li>
             </ul>
-            <button className="btn btn-primary btn-large">Start Free</button>
+            <button className="btn btn-primary w-full py-4 text-base btn-large">Start Free</button>
           </div>
-          <div className="pricing-card pricing-card-featured">
-            <div className="pricing-badge featured">Best Value</div>
-            <h3>Pro</h3>
-            <div className="pricing-price">
-              <span className="price-amount">$29</span>
-              <span className="price-period">/month</span>
+          <div className="relative p-8 rounded-2xl bg-surface border border-accent/50 backdrop-blur-sm transition-all duration-500 scale-105 pricing-card pricing-card-featured">
+            <div className="absolute top-4 right-4 px-3 py-1 rounded-lg bg-gradient-to-r from-accent/20 to-accent-3/20 border border-accent/50 text-xs font-bold text-accent uppercase tracking-wide pricing-badge featured">Best Value</div>
+            <h3 className="text-2xl font-bold mb-6 mt-2">Pro</h3>
+            <div className="mb-8 pricing-price">
+              <span className="text-5xl font-bold text-text price-amount">$29</span>
+              <span className="text-muted text-lg ml-2 price-period">/month</span>
             </div>
-            <ul className="pricing-features">
-              <li>✓ Everything in Creator</li>
-              <li>✓ Premium templates</li>
-              <li>✓ 85% royalty rate</li>
-              <li>✓ Advanced effects</li>
-              <li>✓ Priority support</li>
-              <li>✓ Custom branding</li>
+            <ul className="space-y-3 mb-8 list-none pricing-features">
+              <li className="flex items-start gap-2 text-muted">✓ Everything in Creator</li>
+              <li className="flex items-start gap-2 text-muted">✓ Premium templates</li>
+              <li className="flex items-start gap-2 text-muted">✓ 85% royalty rate</li>
+              <li className="flex items-start gap-2 text-muted">✓ Advanced effects</li>
+              <li className="flex items-start gap-2 text-muted">✓ Priority support</li>
+              <li className="flex items-start gap-2 text-muted">✓ Custom branding</li>
             </ul>
-            <button className="btn btn-primary btn-large">Start Pro Trial</button>
+            <button className="btn btn-primary w-full py-4 text-base btn-large">Start Pro Trial</button>
           </div>
-          <div className="pricing-card">
-            <div className="pricing-badge">Enterprise</div>
-            <h3>Studio</h3>
-            <div className="pricing-price">
-              <span className="price-amount">Custom</span>
+          <div className="relative p-8 rounded-2xl bg-surface border border-border backdrop-blur-sm transition-all duration-500 pricing-card">
+            <div className="absolute top-4 right-4 px-3 py-1 rounded-lg bg-accent/10 border border-accent/30 text-xs font-bold text-accent uppercase tracking-wide pricing-badge">Enterprise</div>
+            <h3 className="text-2xl font-bold mb-6 mt-2">Studio</h3>
+            <div className="mb-8 pricing-price">
+              <span className="text-5xl font-bold text-text price-amount">Custom</span>
             </div>
-            <ul className="pricing-features">
-              <li>✓ Everything in Pro</li>
-              <li>✓ White-label options</li>
-              <li>✓ 90% royalty rate</li>
-              <li>✓ API access</li>
-              <li>✓ Dedicated support</li>
-              <li>✓ Volume discounts</li>
+            <ul className="space-y-3 mb-8 list-none pricing-features">
+              <li className="flex items-start gap-2 text-muted">✓ Everything in Pro</li>
+              <li className="flex items-start gap-2 text-muted">✓ White-label options</li>
+              <li className="flex items-start gap-2 text-muted">✓ 90% royalty rate</li>
+              <li className="flex items-start gap-2 text-muted">✓ API access</li>
+              <li className="flex items-start gap-2 text-muted">✓ Dedicated support</li>
+              <li className="flex items-start gap-2 text-muted">✓ Volume discounts</li>
             </ul>
-            <button className="btn btn-secondary btn-large">Contact Sales</button>
+            <button className="btn btn-secondary w-full py-4 text-base btn-large">Contact Sales</button>
           </div>
         </div>
-        <div className="pricing-note">
-          <p>All plans include free shipping, no setup fees, and 30-day money-back guarantee.</p>
+        <div className="text-center mt-12 text-muted pricing-note">
+          <p className="m-0">All plans include free shipping, no setup fees, and 30-day money-back guarantee.</p>
         </div>
       </div>
     </section>
@@ -2328,25 +2324,25 @@ function FAQ() {
   ];
 
   return (
-    <section className="faq scroll-reveal">
-      <div className="faq-content">
-        <div className="section-header">
-          <span className="eyebrow">Got Questions?</span>
-          <h2 className="section-title">
+    <section className="mt-30 scroll-reveal faq">
+      <div className="max-w-4xl mx-auto faq-content">
+        <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
+          <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Got Questions?</span>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
             Everything you need to know.<br />
             <span className="title-accent">All in one place.</span>
           </h2>
         </div>
-        <div className="faq-list">
+        <div className="space-y-4 faq-list">
           {faqs.map((faq, index) => (
-            <div key={index} className={`faq-item ${openIndex === index ? 'open' : ''}`}>
+            <div key={index} className={`relative p-6 rounded-xl bg-surface border border-border backdrop-blur-sm transition-all duration-300 faq-item ${openIndex === index ? 'open' : ''}`}>
               <button 
-                className="faq-question"
+                className="w-full flex items-center justify-between gap-4 text-left text-lg font-semibold text-text transition-colors duration-300 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 focus-visible:rounded faq-question"
                 onClick={() => setOpenIndex(openIndex === index ? null : index)}
               >
                 <span>{faq.question}</span>
                 <svg 
-                  className="faq-icon" 
+                  className={`flex-shrink-0 transition-transform duration-300 faq-icon ${openIndex === index ? 'rotate-180' : ''}`}
                   width="20" 
                   height="20" 
                   viewBox="0 0 20 20" 
@@ -2361,14 +2357,14 @@ function FAQ() {
                   />
                 </svg>
               </button>
-              <div className="faq-answer">
-                <p>{faq.answer}</p>
+              <div className={`overflow-hidden transition-all duration-300 faq-answer ${openIndex === index ? 'opacity-100 max-h-[500px] mt-4' : 'opacity-0 max-h-0'}`}>
+                <p className="m-0 text-muted leading-[1.7]">{faq.answer}</p>
               </div>
             </div>
           ))}
         </div>
-        <div className="faq-cta">
-          <p>Still have questions?</p>
+        <div className="text-center mt-12 faq-cta">
+          <p className="mb-4 text-muted">Still have questions?</p>
           <button className="btn btn-secondary">Contact Support</button>
         </div>
       </div>
@@ -2378,39 +2374,39 @@ function FAQ() {
 
 function FinalCTA() {
   return (
-    <section className="final-cta scroll-reveal">
-      <div className="final-cta-content">
-        <div className="final-cta-badge">Limited Time</div>
-        <h2 className="final-cta-title">
+    <section className="mt-30 py-20 px-6 rounded-3xl bg-gradient-to-br from-surface to-surface-strong border border-border relative overflow-hidden scroll-reveal final-cta">
+      <div className="max-w-4xl mx-auto text-center final-cta-content">
+        <div className="inline-block px-4 py-2 mb-6 rounded-full bg-accent/10 border border-accent/30 text-sm font-bold text-accent uppercase tracking-wide final-cta-badge">Limited Time</div>
+        <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-center final-cta-title">
           Ready to create your first design?
         </h2>
-        <p className="final-cta-subtitle">
+        <p className="text-xl text-muted mb-8 max-w-2xl mx-auto final-cta-subtitle">
           Join 12,000+ creators already designing premium vinyl decals. Start free, no credit card required.
         </p>
-        <div className="final-cta-actions">
-          <button className="btn btn-primary btn-large btn-cta-primary">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 final-cta-actions">
+          <button className="btn btn-primary px-8 py-4 text-base btn-large btn-cta-primary">
             <span>Start Creating Free</span>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
-          <button className="btn btn-secondary btn-large">Schedule Demo</button>
+          <button className="btn btn-secondary px-8 py-4 text-base btn-large">Schedule Demo</button>
         </div>
-        <div className="final-cta-trust">
-          <div className="trust-item">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <div className="flex flex-wrap items-center justify-center gap-6 final-cta-trust">
+          <div className="flex items-center gap-2 text-sm text-muted trust-item">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-accent">
               <path d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
             </svg>
             <span>No credit card required</span>
           </div>
-          <div className="trust-item">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <div className="flex items-center gap-2 text-sm text-muted trust-item">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-accent">
               <path d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
             </svg>
             <span>30-day money-back guarantee</span>
           </div>
-          <div className="trust-item">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <div className="flex items-center gap-2 text-sm text-muted trust-item">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-accent">
               <path d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
             </svg>
             <span>Cancel anytime</span>
@@ -2436,100 +2432,100 @@ function Footer() {
   };
 
   return (
-    <footer className="footer-section scroll-reveal">
-      <div className="footer-content">
+    <footer className="mt-30 pt-20 pb-12 border-t border-border scroll-reveal footer-section">
+      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 footer-content">
         <div className="footer-brand">
-          <Link to="/" className="footer-logo-link">
+          <Link to="/" className="flex items-center gap-3 text-text no-underline transition-opacity duration-300 hover:opacity-80 footer-logo-link">
             <div className="logo-glyph" />
             <div>
-              <div className="footer-brand-name">GALX</div>
-              <div className="footer-tagline">Premium vinyl decals for credit cards</div>
+              <div className="text-xl font-bold mb-1 footer-brand-name">GALX</div>
+              <div className="text-sm text-muted footer-tagline">Premium vinyl decals for credit cards</div>
             </div>
           </Link>
         </div>
-        <div className="footer-links">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-8 col-span-1 md:col-span-2 lg:col-span-2 footer-links">
           <div className="footer-column">
-            <h5>Product</h5>
+            <h5 className="text-sm font-bold text-text mb-4 uppercase tracking-wide">Product</h5>
             {isLandingPage ? (
               <>
-                <a href="#features">Features</a>
-                <a href="#gallery">Gallery</a>
-                <a href="#process">Process</a>
-                <a href="#pricing">Pricing</a>
+                <a href="#features" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Features</a>
+                <a href="#gallery" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Gallery</a>
+                <a href="#process" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Process</a>
+                <a href="#pricing" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Pricing</a>
               </>
             ) : (
               <>
-                <Link to="/#features">Features</Link>
-                {isAuth && <Link to="/gallery">My Gallery</Link>}
-                {isAuth && <Link to="/designer">Designer</Link>}
-                {isAuth && <Link to="/marketplace">Marketplace</Link>}
-                {!isAuth && <Link to="/#gallery">Gallery</Link>}
-                {!isAuth && <Link to="/#process">Process</Link>}
-                {!isAuth && <Link to="/#pricing">Pricing</Link>}
+                <Link to="/#features" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Features</Link>
+                {isAuth && <Link to="/gallery" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">My Gallery</Link>}
+                {isAuth && <Link to="/designer" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Designer</Link>}
+                {isAuth && <Link to="/marketplace" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Marketplace</Link>}
+                {!isAuth && <Link to="/#gallery" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Gallery</Link>}
+                {!isAuth && <Link to="/#process" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Process</Link>}
+                {!isAuth && <Link to="/#pricing" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Pricing</Link>}
               </>
             )}
           </div>
           <div className="footer-column">
-            <h5>Platform</h5>
+            <h5 className="text-sm font-bold text-text mb-4 uppercase tracking-wide">Platform</h5>
             {isAuth ? (
               <>
-                <Link to="/gallery">My Gallery</Link>
-                <Link to="/designer">Designer</Link>
-                <Link to="/marketplace">Marketplace</Link>
+                <Link to="/gallery" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">My Gallery</Link>
+                <Link to="/designer" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Designer</Link>
+                <Link to="/marketplace" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Marketplace</Link>
               </>
             ) : (
               <>
-                <Link to="/signin">Sign In</Link>
-                <Link to="/signup">Sign Up</Link>
-                <Link to="/">Learn More</Link>
+                <Link to="/signin" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Sign In</Link>
+                <Link to="/signup" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Sign Up</Link>
+                <Link to="/" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Learn More</Link>
               </>
             )}
           </div>
           <div className="footer-column">
-            <h5>Resources</h5>
+            <h5 className="text-sm font-bold text-text mb-4 uppercase tracking-wide">Resources</h5>
             {isLandingPage ? (
               <>
-                <a href="#features">Features</a>
-                <a href="#process">How It Works</a>
-                <a href="#pricing">Pricing</a>
-                <a href="#faq">FAQ</a>
-                <Link to="/support">Support</Link>
+                <a href="#features" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Features</a>
+                <a href="#process" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">How It Works</a>
+                <a href="#pricing" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Pricing</a>
+                <a href="#faq" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">FAQ</a>
+                <Link to="/support" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Support</Link>
               </>
             ) : (
               <>
-                <Link to="/">Home</Link>
-                <Link to="/#process">How It Works</Link>
-                <Link to="/#pricing">Pricing</Link>
-                <Link to="/#faq">FAQ</Link>
-                <Link to="/support">Support</Link>
+                <Link to="/" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Home</Link>
+                <Link to="/#process" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">How It Works</Link>
+                <Link to="/#pricing" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Pricing</Link>
+                <Link to="/#faq" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">FAQ</Link>
+                <Link to="/support" className="block mb-3 text-sm text-muted no-underline transition-all duration-300 hover:text-text hover:translate-x-1">Support</Link>
               </>
             )}
           </div>
         </div>
-        <div className="footer-cta">
-          <h5>Ready to start?</h5>
+        <div className="flex flex-col items-start gap-4 footer-cta">
+          <h5 className="text-sm font-bold text-text mb-2 uppercase tracking-wide">Ready to start?</h5>
           <button className="btn btn-primary" onClick={handleGetStarted}>
             {isAuth ? 'Go to Designer' : 'Get Started'}
           </button>
-          <div className="footer-social">
-            <a href="#" aria-label="Twitter">
+          <div className="flex gap-4 mt-4 footer-social">
+            <a href="#" aria-label="Twitter" className="flex items-center justify-center w-10 h-10 rounded-lg bg-surface border border-border text-muted transition-all duration-300 hover:text-accent hover:border-accent/50 hover:scale-110">
               <IconX size={18} />
             </a>
-            <a href="#" aria-label="Instagram">
+            <a href="#" aria-label="Instagram" className="flex items-center justify-center w-10 h-10 rounded-lg bg-surface border border-border text-muted transition-all duration-300 hover:text-accent hover:border-accent/50 hover:scale-110">
               <IconCamera size={18} />
             </a>
-            <a href="#" aria-label="Discord">
+            <a href="#" aria-label="Discord" className="flex items-center justify-center w-10 h-10 rounded-lg bg-surface border border-border text-muted transition-all duration-300 hover:text-accent hover:border-accent/50 hover:scale-110">
               <IconChat size={18} />
             </a>
           </div>
         </div>
       </div>
-      <div className="footer-bottom">
+      <div className="mt-12 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted footer-bottom">
         <div>© 2025 GALX. All rights reserved.</div>
-        <div className="footer-legal">
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <a href="#cookies">Cookies</a>
+        <div className="flex gap-6 footer-legal">
+          <Link to="/privacy" className="text-muted no-underline transition-colors duration-300 hover:text-text">Privacy</Link>
+          <Link to="/terms" className="text-muted no-underline transition-colors duration-300 hover:text-text">Terms</Link>
+          <a href="#cookies" className="text-muted no-underline transition-colors duration-300 hover:text-text">Cookies</a>
         </div>
       </div>
     </footer>
