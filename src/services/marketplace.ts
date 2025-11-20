@@ -86,13 +86,16 @@ const generateIdempotencyKey = (): string => {
 };
 
 export const purchaseMarketplaceListing = async (listingId: string, idempotencyKey?: string) => {
-  return apiPost('/api/marketplace/purchase', { listingId, idempotencyKey: idempotencyKey || generateIdempotencyKey() });
+  // Use new endpoint structure: /api/marketplace/listings/:listingId/purchase
+  return apiPost(`/api/marketplace/listings/${listingId}/purchase`, { idempotencyKey: idempotencyKey || generateIdempotencyKey() });
 };
 
 export const getWalletSummary = async (): Promise<WalletSummary> => {
-  return apiGet<WalletSummary>('/api/marketplace/wallet');
+  // Use new endpoint structure: /api/marketplace/seller/wallet
+  return apiGet<WalletSummary>('/api/marketplace/seller/wallet');
 };
 
 export const claimDailyCredits = async () => {
-  return apiPost('/api/marketplace/credits/claim');
+  // Use new endpoint structure: /api/marketplace/seller/credits/claim
+  return apiPost('/api/marketplace/seller/credits/claim');
 };

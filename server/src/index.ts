@@ -4,17 +4,22 @@ import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import apiRoutes from './routes/api';
-import { errorHandler } from './middleware/errorHandler';
-import { requestId } from './middleware/requestId';
-import { requestLogger } from './middleware/logger';
-import { requestContextMiddleware } from './middleware/requestContext';
-import { normalizeQueryParams, enforceJsonBody, attachApiVersion } from './middleware/security';
-import { attachAuthenticatedUser } from './middleware/auth';
-import { config } from './config';
-import logger from './utils/logger';
-import { ApiResponseHelper } from './utils/response';
-import { UserDesignService } from './services/userDesignService';
-import { MarketplaceService } from './services/marketplaceService';
+import {
+  errorHandler,
+  requestId,
+  requestLogger,
+  requestContextMiddleware,
+  normalizeQueryParams,
+  enforceJsonBody,
+  attachApiVersion,
+  attachAuthenticatedUser,
+} from './shared/middleware';
+import { config } from './infrastructure/config';
+import logger from './shared/utils/logger';
+import { ApiResponseHelper } from './shared/utils/response';
+import { UserDesignService } from './domains/designs/services/userDesignService';
+import { MarketplaceService } from './domains/marketplace/services/marketplaceService';
+import { RATE_LIMITS } from './shared/constants';
 
 const app = express();
 
