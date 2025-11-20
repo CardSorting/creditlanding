@@ -45,7 +45,7 @@ router.use(ordersRoutes);
 // API info endpoint
 router.get('/', (_req, res) => {
   ApiResponseHelper.success(res, {
-    message: 'Welcome to GAL-X API',
+    message: 'Welcome to GALX API',
     version: API_VERSIONS.V1,
     endpoints: {
       health: '/api/v1/health',

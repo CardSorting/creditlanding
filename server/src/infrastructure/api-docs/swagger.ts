@@ -11,12 +11,12 @@ const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'GAL-X API',
+      title: 'GALX API',
       version: config.api.version,
-      description: 'Enterprise-grade REST API for GAL-X platform',
+      description: 'Enterprise-grade REST API for GALX platform',
       contact: {
-        name: 'GAL-X Support',
-        email: 'support@gal-x.com',
+        name: 'GALX Support',
+        email: 'support@galx.ai',
       },
       license: {
         name: 'MIT',
@@ -123,7 +123,7 @@ const swaggerSpec = swaggerJsdoc(swaggerOptions);
  */
 const swaggerUiOptions: swaggerUi.SwaggerUiOptions = {
   customCss: '.swagger-ui .topbar { display: none }',
-  customSiteTitle: 'GAL-X API Documentation',
+  customSiteTitle: 'GALX API Documentation',
   customfavIcon: '/favicon.ico',
   swaggerOptions: {
     persistAuthorization: true,

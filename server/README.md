@@ -1,4 +1,4 @@
-# GAL-X Backend Server
+# GALX Backend Server
 
 Enterprise-grade Node.js/Express backend API with TypeScript, following industry best practices.
 
@@ -118,6 +118,8 @@ See `.env.example` for required environment variables:
 - `DATABASE_URL` - PostgreSQL connection string
 - `GEMINI_API_KEY` - Google Gemini API key
 - `STACK_SECRET_SERVER_KEY` - Auth server secret
+- `CORS_ORIGIN` - Allowed CORS origins (comma-separated for multiple origins, or `*` for all). Example: `https://galx.ai,https://www.galx.ai` or `http://localhost:5173` for development
+- `CORS_CREDENTIALS` - Enable CORS credentials (set to `true` or `false`, default: `false`)
 - And more...
 
 ## Testing Structure

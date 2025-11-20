@@ -1,16 +1,16 @@
-openapi: 3.0.0
+openapi: 3.1.0
 info:
-  title: GAL-X API
+  title: GALX API
   version: 1.0.0
-  description: Enterprise-grade REST API for GAL-X platform
+  description: Enterprise-grade REST API for GALX platform
   contact:
-    name: GAL-X Support
-    email: support@gal-x.com
+    name: GALX Support
+    email: support@galx.ai
 
 servers:
   - url: http://localhost:3000/api
     description: Development server
-  - url: https://api.gal-x.com/api
+  - url: https://api.galx.ai/api
     description: Production server
 
 tags:

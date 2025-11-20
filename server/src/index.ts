@@ -107,7 +107,7 @@ app.use('/api', apiRoutes);
 // Root endpoint
 app.get('/', (_req: Request, res: Response) => {
   ApiResponseHelper.success(res, {
-    message: 'GAL-X Backend API',
+    message: 'GALX Backend API',
     version: config.api.version,
     documentation: '/api-docs',
     apiSpec: '/api-docs.json',

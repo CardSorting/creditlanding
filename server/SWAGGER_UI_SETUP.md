@@ -20,7 +20,7 @@ Swagger UI has been successfully added to the backend API for interactive API do
 - ✅ Request duration display
 
 ### Customization
-- ✅ Custom site title: "GAL-X API Documentation"
+- ✅ Custom site title: "GALX API Documentation"
 - ✅ Hidden topbar for cleaner interface
 - ✅ Persistent authorization (saves auth tokens)
 - ✅ Filter enabled for quick endpoint search
@@ -119,7 +119,7 @@ Edit `server/src/infrastructure/api-docs/swagger.ts`:
 ```typescript
 const swaggerUiOptions: swaggerUi.SwaggerUiOptions = {
   customCss: '.swagger-ui .topbar { display: none }', // Custom CSS
-  customSiteTitle: 'GAL-X API Documentation', // Custom title
+  customSiteTitle: 'GALX API Documentation', // Custom title
   customfavIcon: '/favicon.ico', // Custom favicon
   swaggerOptions: {
     persistAuthorization: true, // Save auth tokens
