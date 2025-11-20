@@ -12,7 +12,15 @@ export abstract class BaseDTO<T = unknown> {
   abstract schema: z.ZodSchema<T>;
   
   /**
-   * Validate and parse data using the schema
+   * Validate and parse data using the schema (instance method)
+   */
+  validate(data: unknown): T {
+    const parsed = this.schema.parse(data);
+    return Object.assign(this, parsed) as T;
+  }
+  
+  /**
+   * Validate and parse data using the schema (static method)
    */
   static validate<T extends BaseDTO>(this: new () => T, data: unknown): T {
     const instance = new this();

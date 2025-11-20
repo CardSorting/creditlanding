@@ -63,6 +63,7 @@ export interface OrderQuery {
   offset?: number;
   sortBy?: 'created_at' | 'updated_at' | 'status';
   sortOrder?: 'asc' | 'desc';
+  includeArchived?: boolean;
 }
 
 export interface OrderWithDesignSet extends PrintOrder {

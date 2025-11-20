@@ -52,6 +52,7 @@ export class OrderQueryDTO extends RequestDTO {
     offset: z.coerce.number().int().min(0).default(0),
     sortBy: z.enum(['created_at', 'updated_at', 'status']).default('created_at'),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
+    includeArchived: z.coerce.boolean().optional(),
   });
 }
 

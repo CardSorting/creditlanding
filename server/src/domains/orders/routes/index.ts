@@ -6,6 +6,15 @@ import { OrderTrackingController } from '../controllers/orderTrackingController'
 import { OrderAnalyticsController } from '../controllers/orderAnalyticsController';
 import { OrderExportController } from '../controllers/orderExportController';
 import { OrderBulkController } from '../controllers/orderBulkController';
+import { OrderDiscountController } from '../controllers/orderDiscountController';
+import { OrderReturnController } from '../controllers/orderReturnController';
+import { OrderSearchController } from '../controllers/orderSearchController';
+import { OrderInvoiceController } from '../controllers/orderInvoiceController';
+import { OrderShippingLabelController } from '../controllers/orderShippingLabelController';
+import { OrderMetadataController } from '../controllers/orderMetadataController';
+import { OrderGiftMessageController } from '../controllers/orderGiftMessageController';
+import { AbandonedCartController } from '../controllers/abandonedCartController';
+import { OrderCommunicationController } from '../controllers/orderCommunicationController';
 import { attachAuthenticatedUser, requireRoles } from '../../../shared/middleware/auth';
 
 const router = Router();
@@ -518,6 +527,417 @@ router.get('/admin/orders/export', requireRoles('admin'), OrderExportController.
  *         description: Bulk operation completed
  */
 router.post('/admin/orders/bulk', requireRoles('admin'), OrderBulkController.executeBulkOperation);
+
+/**
+ * Order Search Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/search:
+ *   get:
+ *     summary: Enhanced order search with multiple filters
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: searchTerm
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: orderNumber
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: tags
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Orders retrieved successfully
+ */
+router.get('/orders/search', OrderSearchController.searchOrders);
+
+/**
+ * Discount Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/admin/discounts:
+ *   post:
+ *     summary: Create a discount code (admin only)
+ *     tags: [Discounts, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Discount created successfully
+ */
+router.post('/admin/discounts', requireRoles('admin'), OrderDiscountController.createDiscount);
+
+/**
+ * @swagger
+ * /api/v1/discounts/validate:
+ *   post:
+ *     summary: Validate a discount code
+ *     tags: [Discounts]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Discount validated successfully
+ */
+router.post('/discounts/validate', OrderDiscountController.validateDiscount);
+
+/**
+ * @swagger
+ * /api/v1/discounts/active:
+ *   get:
+ *     summary: Get all active discounts
+ *     tags: [Discounts]
+ *     responses:
+ *       200:
+ *         description: Active discounts retrieved successfully
+ */
+router.get('/discounts/active', OrderDiscountController.getActiveDiscounts);
+
+/**
+ * Return Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/returns:
+ *   post:
+ *     summary: Create a return request
+ *     tags: [Returns]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Return request created successfully
+ */
+router.post('/orders/:id/returns', OrderReturnController.createReturn);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/returns:
+ *   get:
+ *     summary: Get return request for an order
+ *     tags: [Returns]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Return request retrieved successfully
+ */
+router.get('/orders/:id/returns', OrderReturnController.getReturn);
+
+/**
+ * @swagger
+ * /api/v1/orders/returns/:returnId:
+ *   patch:
+ *     summary: Update return request (admin only)
+ *     tags: [Returns, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Return request updated successfully
+ */
+router.patch('/orders/returns/:returnId', requireRoles('admin'), OrderReturnController.updateReturn);
+
+/**
+ * @swagger
+ * /api/v1/orders/returns/:returnId/cancel:
+ *   post:
+ *     summary: Cancel return request
+ *     tags: [Returns]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Return request cancelled successfully
+ */
+router.post('/orders/returns/:returnId/cancel', OrderReturnController.cancelReturn);
+
+/**
+ * Order Invoice Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/invoice/html:
+ *   get:
+ *     summary: Get HTML invoice
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: HTML invoice generated successfully
+ */
+router.get('/orders/:id/invoice/html', OrderInvoiceController.getHTMLInvoice);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/invoice/pdf:
+ *   get:
+ *     summary: Get PDF invoice
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: PDF invoice generated successfully
+ */
+router.get('/orders/:id/invoice/pdf', OrderInvoiceController.getPDFInvoice);
+
+/**
+ * Order Shipping Label Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/admin/orders/:id/shipping-label:
+ *   post:
+ *     summary: Generate shipping label (admin only)
+ *     tags: [Orders, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Shipping label generated successfully
+ */
+router.post('/admin/orders/:id/shipping-label', requireRoles('admin'), OrderShippingLabelController.generateLabel);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/shipping-label:
+ *   get:
+ *     summary: Get shipping label
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Shipping label retrieved successfully
+ */
+router.get('/orders/:id/shipping-label', OrderShippingLabelController.getLabel);
+
+/**
+ * Order Metadata Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/metadata:
+ *   post:
+ *     summary: Set metadata for an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Metadata set successfully
+ */
+router.post('/orders/:id/metadata', OrderMetadataController.setMetadata);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/metadata/bulk:
+ *   post:
+ *     summary: Set multiple metadata entries
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Metadata set successfully
+ */
+router.post('/orders/:id/metadata/bulk', OrderMetadataController.setMultipleMetadata);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/metadata:
+ *   get:
+ *     summary: Get all metadata for an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Metadata retrieved successfully
+ */
+router.get('/orders/:id/metadata', OrderMetadataController.getMetadata);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/metadata/:key:
+ *   get:
+ *     summary: Get specific metadata key
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Metadata key retrieved successfully
+ */
+router.get('/orders/:id/metadata/:key', OrderMetadataController.getMetadataKey);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/metadata/:key:
+ *   delete:
+ *     summary: Delete metadata key
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Metadata deleted successfully
+ */
+router.delete('/orders/:id/metadata/:key', OrderMetadataController.deleteMetadata);
+
+/**
+ * Order Gift Message Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/gift-message:
+ *   post:
+ *     summary: Set gift message for an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Gift message set successfully
+ */
+router.post('/orders/:id/gift-message', OrderGiftMessageController.setGiftMessage);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/gift-message:
+ *   get:
+ *     summary: Get gift message for an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Gift message retrieved successfully
+ */
+router.get('/orders/:id/gift-message', OrderGiftMessageController.getGiftMessage);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/gift-message:
+ *   delete:
+ *     summary: Delete gift message
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Gift message deleted successfully
+ */
+router.delete('/orders/:id/gift-message', OrderGiftMessageController.deleteGiftMessage);
+
+/**
+ * Abandoned Cart Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/carts/abandoned:
+ *   get:
+ *     summary: Get user's abandoned carts
+ *     tags: [Carts]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Abandoned carts retrieved successfully
+ */
+router.get('/carts/abandoned', AbandonedCartController.getUserAbandonedCarts);
+
+/**
+ * @swagger
+ * /api/v1/admin/carts/abandoned/recovery:
+ *   get:
+ *     summary: Get carts ready for recovery email (admin only)
+ *     tags: [Carts, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Carts for recovery retrieved successfully
+ */
+router.get('/admin/carts/abandoned/recovery', requireRoles('admin'), AbandonedCartController.getCartsForRecovery);
+
+/**
+ * Order Communication Routes
+ */
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/communications:
+ *   post:
+ *     summary: Create communication record
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Communication created successfully
+ */
+router.post('/orders/:id/communications', OrderCommunicationController.createCommunication);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/communications:
+ *   get:
+ *     summary: Get communications for an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Communications retrieved successfully
+ */
+router.get('/orders/:id/communications', OrderCommunicationController.getCommunications);
+
+/**
+ * @swagger
+ * /api/v1/orders/communications/:communicationId/read:
+ *   post:
+ *     summary: Mark communication as read
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Communication marked as read
+ */
+router.post('/orders/communications/:communicationId/read', OrderCommunicationController.markAsRead);
+
+/**
+ * @swagger
+ * /api/v1/orders/:id/communications/unread-count:
+ *   get:
+ *     summary: Get unread communications count
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Unread count retrieved successfully
+ */
+router.get('/orders/:id/communications/unread-count', OrderCommunicationController.getUnreadCount);
 
 export default router;
 

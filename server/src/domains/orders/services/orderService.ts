@@ -143,6 +143,45 @@ export class OrderService {
     OrderWebhookService.initializeWebhookListeners().catch((error) => {
       logger.warn('Failed to initialize webhook listeners', { error: error?.message });
     });
+    
+    // Initialize order discounts table
+    const { OrderDiscountService } = await import('./orderDiscountService');
+    await OrderDiscountService.initializeTable();
+    
+    // Initialize order returns table
+    const { OrderReturnService } = await import('./orderReturnService');
+    await OrderReturnService.initializeTable();
+    
+    // Initialize order archive functionality
+    const { OrderArchiveService } = await import('./orderArchiveService');
+    await OrderArchiveService.initializeTable();
+    
+    // Initialize order risk table
+    const { OrderRiskService } = await import('./orderRiskService');
+    await OrderRiskService.initializeTable();
+    
+    // Initialize order invoice functionality
+    // (No table needed - uses existing order data)
+    
+    // Initialize order shipping labels table
+    const { OrderShippingLabelService } = await import('./orderShippingLabelService');
+    await OrderShippingLabelService.initializeTable();
+    
+    // Initialize order metadata table
+    const { OrderMetadataService } = await import('./orderMetadataService');
+    await OrderMetadataService.initializeTable();
+    
+    // Initialize order gift messages table
+    const { OrderGiftMessageService } = await import('./orderGiftMessageService');
+    await OrderGiftMessageService.initializeTable();
+    
+    // Initialize abandoned carts table
+    const { AbandonedCartService } = await import('./abandonedCartService');
+    await AbandonedCartService.initializeTable();
+    
+    // Initialize order communications table
+    const { OrderCommunicationService } = await import('./orderCommunicationService');
+    await OrderCommunicationService.initializeTable();
   }
 
   /**
@@ -261,6 +300,28 @@ export class OrderService {
 
       await client.query('COMMIT');
       const order = result.rows[0];
+      
+      // Analyze order risk
+      try {
+        const { OrderRiskService } = await import('./orderRiskService');
+        await OrderRiskService.analyzeOrder(order);
+      } catch (error) {
+        logger.warn('Failed to analyze order risk', {
+          orderId: order.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+      
+      // Send order confirmation notification
+      try {
+        const { OrderNotificationService } = await import('./orderNotificationService');
+        await OrderNotificationService.sendOrderConfirmation(order);
+      } catch (error) {
+        logger.warn('Failed to send order confirmation notification', {
+          orderId: order.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
       
       // Create order line items
       try {
@@ -381,6 +442,11 @@ export class OrderService {
         conditions.push(`status = $${paramIndex}`);
         params.push(query.status);
         paramIndex++;
+      }
+
+      // Exclude archived orders by default (unless explicitly requested)
+      if (!query.includeArchived) {
+        conditions.push(`(is_archived IS NULL OR is_archived = false)`);
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -527,6 +593,17 @@ export class OrderService {
         orderNumber: cancelledOrder.order_number,
         reason: 'User cancelled',
       }, userId);
+      
+      // Send cancellation notification
+      try {
+        const { OrderNotificationService } = await import('./orderNotificationService');
+        await OrderNotificationService.sendCancellationNotification(cancelledOrder);
+      } catch (error) {
+        logger.warn('Failed to send cancellation notification', {
+          orderId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
 
       emitDomainEvent(DomainEventType.ORDER_STATUS_CHANGED, {
         orderId,
@@ -669,6 +746,23 @@ export class OrderService {
         oldStatus: currentOrder.status,
         newStatus: input.status,
       }, currentOrder.user_id);
+      
+      // Send notification
+      try {
+        const { OrderNotificationService } = await import('./orderNotificationService');
+        if (input.status === 'shipped' && input.trackingNumber) {
+          await OrderNotificationService.sendShippingNotification(updatedOrder, input.trackingNumber);
+        } else if (input.status === 'delivered') {
+          await OrderNotificationService.sendDeliveryNotification(updatedOrder);
+        } else {
+          await OrderNotificationService.sendStatusUpdate(updatedOrder, input.status);
+        }
+      } catch (error) {
+        logger.warn('Failed to send status update notification', {
+          orderId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
 
       if (input.status === 'shipped' && currentOrder.status !== 'shipped') {
         emitDomainEvent(DomainEventType.ORDER_SHIPPED, {

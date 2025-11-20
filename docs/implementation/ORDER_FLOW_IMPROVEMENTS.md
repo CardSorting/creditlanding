@@ -549,6 +549,18 @@ Potential future improvements:
 - Export order data (CSV, JSON) ✅
 - Bulk order operations ✅
 - Order webhooks system ✅
+- Order discounts and coupons ✅
+- Order returns and refunds ✅
+- Order notifications (email templates) ✅
+- Enhanced order search ✅
+- Order archiving ✅
+- Order risk analysis ✅
+- Order invoices/PDF generation ✅
+- Order shipping labels ✅
+- Order custom fields/metadata ✅
+- Order gift messages ✅
+- Abandoned cart recovery ✅
+- Customer communication history ✅
 
 ## Testing Recommendations
 
