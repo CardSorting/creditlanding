@@ -121,6 +121,65 @@
   --gradient-primary: linear-gradient(135deg, #5ad1f5 0%, #66d9f0 25%, #7ce7c6 50%, #87e5d0 65%, #8fa7ff 100%);
   --gradient-secondary: linear-gradient(135deg, #7ce7c6 0%, #82e4c8 25%, #8fa7ff 50%, #9ab0ff 65%, #f6c27b 100%);
   --gradient-accent: linear-gradient(135deg, rgba(124, 231, 198, 0.2) 0%, rgba(124, 231, 198, 0.15) 35%, rgba(143, 167, 255, 0.2) 50%, rgba(143, 167, 255, 0.15) 75%, rgba(246, 194, 123, 0.15) 100%);
+  
+  /* Advanced Spacing System for Visual Hierarchy */
+  --space-xs: 0.5rem;      /* 8px - Tight spacing for related elements */
+  --space-sm: 0.75rem;     /* 12px - Small gaps */
+  --space-md: 1rem;        /* 16px - Default spacing */
+  --space-lg: 1.5rem;      /* 24px - Medium spacing */
+  --space-xl: 2rem;        /* 32px - Large spacing */
+  --space-2xl: 3rem;       /* 48px - Extra large spacing */
+  --space-3xl: 4rem;       /* 64px - Section spacing */
+  --space-4xl: 6rem;       /* 96px - Major section spacing */
+  --space-5xl: 8rem;       /* 128px - Hero spacing */
+  --space-6xl: 10rem;      /* 160px - Maximum spacing */
+  
+  /* Section Spacing Hierarchy */
+  --section-gap-sm: var(--space-2xl);    /* 48px - Small sections */
+  --section-gap-md: var(--space-3xl);    /* 64px - Medium sections */
+  --section-gap-lg: var(--space-4xl);    /* 96px - Large sections */
+  --section-gap-xl: var(--space-5xl);   /* 128px - Hero sections */
+  
+  /* Card Spacing */
+  --card-gap-sm: var(--space-md);        /* 16px - Tight card grids */
+  --card-gap-md: var(--space-lg);        /* 24px - Standard card grids */
+  --card-gap-lg: var(--space-xl);        /* 32px - Spacious card grids */
+  --card-gap-xl: var(--space-2xl);       /* 48px - Very spacious grids */
+  
+  /* Interactive Element Spacing */
+  --interactive-gap: var(--space-sm);    /* 12px - Between interactive elements */
+  --interactive-padding-sm: var(--space-sm) var(--space-md);  /* 12px 16px */
+  --interactive-padding-md: var(--space-md) var(--space-lg);   /* 16px 24px */
+  --interactive-padding-lg: var(--space-lg) var(--space-xl);   /* 24px 32px */
+  
+  /* Visual Hierarchy Scale */
+  --hierarchy-scale-xs: 0.875;          /* 14px base */
+  --hierarchy-scale-sm: 0.9375;         /* 15px base */
+  --hierarchy-scale-md: 1;               /* 16px base */
+  --hierarchy-scale-lg: 1.125;          /* 18px base */
+  --hierarchy-scale-xl: 1.25;            /* 20px base */
+  --hierarchy-scale-2xl: 1.5;            /* 24px base */
+  --hierarchy-scale-3xl: 1.875;          /* 30px base */
+  --hierarchy-scale-4xl: 2.25;           /* 36px base */
+  
+  /* Z-Index Hierarchy */
+  --z-base: 1;
+  --z-elevated: 10;
+  --z-sticky: 100;
+  --z-overlay: 1000;
+  --z-modal: 10000;
+  
+  /* Interaction Boundaries */
+  --hover-lift: 8px;                     /* Hover lift distance */
+  --hover-scale: 1.03;                   /* Hover scale factor */
+  --active-lift: 4px;                    /* Active state lift */
+  --active-scale: 1.01;                  /* Active state scale */
+  
+  /* Card Padding Hierarchy */
+  --card-padding-sm: var(--space-md);    /* 16px - Compact cards */
+  --card-padding-md: var(--space-lg);    /* 24px - Standard cards */
+  --card-padding-lg: var(--space-xl);    /* 32px - Spacious cards */
+  --card-padding-xl: var(--space-2xl);    /* 48px - Large cards */
 }
 
 *,
@@ -482,25 +541,80 @@ a {
 .page {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 38px 22px 90px;
+  padding: var(--space-3xl) var(--space-xl) var(--space-5xl);
   position: relative;
   transform: translateZ(0);
   will-change: scroll-position;
   overflow-x: hidden;
-  content-visibility: auto; /* Performance optimization */
+  content-visibility: auto;
 }
 
-/* Smooth section transitions with velocity support */
+/* Responsive Page Padding */
+@media (max-width: 768px) {
+  .page {
+    padding: var(--space-2xl) var(--space-lg) var(--space-4xl);
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: var(--space-xl) var(--space-md) var(--space-3xl);
+  }
+}
+
+/* Enhanced Section Spacing and Visual Hierarchy */
 section {
   position: relative;
-  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Faster transitions */
+  margin-bottom: var(--section-gap-lg);
+  padding: var(--space-3xl) 0;
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
+              opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              margin 0.4s var(--ease-ultra-smooth);
   will-change: transform, opacity;
   contain: layout style paint;
   opacity: 1;
   transform: scale(1);
   transform-origin: center top;
   backface-visibility: hidden;
-  content-visibility: auto; /* Performance optimization */
+  content-visibility: auto;
+  scroll-margin-top: calc(var(--space-5xl) + 20px);
+}
+
+/* Section Hierarchy - Different spacing for different section types */
+section.hero-section {
+  margin-bottom: var(--section-gap-xl);
+  padding: var(--space-5xl) 0;
+  min-height: 90vh;
+}
+
+section.major-section {
+  margin-bottom: var(--section-gap-lg);
+  padding: var(--space-4xl) 0;
+}
+
+section.standard-section {
+  margin-bottom: var(--section-gap-md);
+  padding: var(--space-3xl) 0;
+}
+
+section.compact-section {
+  margin-bottom: var(--section-gap-sm);
+  padding: var(--space-2xl) 0;
+}
+
+/* Section Spacing Adjustments for Better Visual Flow */
+section + section {
+  margin-top: 0;
+}
+
+/* First section after hero gets extra spacing */
+.hero-section + section {
+  margin-top: var(--space-4xl);
+}
+
+/* Last section before footer */
+section:last-of-type {
+  margin-bottom: var(--space-5xl);
 }
 
 /* Enhanced Parallax elements with multiple depth layers */
@@ -6169,7 +6283,8 @@ button:active svg {
 
 /* Base Icon Animation Styles - World-Class Design with Advanced Physics */
 .icon-animated {
-  transition: all 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: all 0.7s cubic-bezier(0.25, 0.1, 0.25, 1),
+              margin 0.4s var(--ease-ultra-smooth);
   transform-origin: center;
   transform-style: preserve-3d;
   perspective: 1000px;
@@ -6178,6 +6293,7 @@ button:active svg {
   isolation: isolate;
   cursor: pointer;
   opacity: 1;
+  margin: var(--space-xs);
   animation: iconEntrance 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   backface-visibility: hidden;
   -webkit-font-smoothing: antialiased;
@@ -6412,6 +6528,7 @@ button:active svg {
 .icon-animated:hover {
   position: relative;
   transform: perspective(1000px) scale3d(1.35, 1.35, 1.35) rotateX(-8deg) rotateY(12deg) rotateZ(5deg) translateZ(30px) translateY(-6px);
+  margin: calc(var(--space-xs) + 2px);
   filter: 
     drop-shadow(0 0 35px rgba(124, 231, 198, 0.8)) 
     drop-shadow(0 0 70px rgba(143, 167, 255, 0.6))
@@ -6423,7 +6540,9 @@ button:active svg {
     iconFloat3D 3s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite, 
     iconHoverPulse3D 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite,
     iconHoverRotate 5s linear infinite;
-  transition: transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1), filter 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1), 
+              filter 0.7s cubic-bezier(0.25, 0.1, 0.25, 1),
+              margin 0.4s var(--ease-ultra-smooth);
   box-shadow: 
     0 0 0 0 rgba(124, 231, 198, 0.4),
     0 0 0 0 rgba(143, 167, 255, 0.3),
@@ -10374,7 +10493,7 @@ a, button, .btn, .feature-card, .value-card, .gallery-item {
   animation: childRevealSpring 0.9s var(--ease-spring-bounce) forwards;
 }
 
-/* Advanced Card Interactions with 3D Depth */
+/* Advanced Card Interactions with Enhanced Spacing and Hierarchy */
 .feature-card,
 .value-card,
 .gallery-item,
@@ -10382,9 +10501,12 @@ a, button, .btn, .feature-card, .value-card, .gallery-item {
 .pricing-card {
   transform-style: preserve-3d;
   perspective: 1000px;
+  padding: var(--card-padding-md);
+  margin-bottom: var(--card-gap-md);
   transition: transform 0.6s var(--ease-ultra-smooth),
               box-shadow 0.6s var(--ease-ultra-smooth),
-              filter 0.6s var(--ease-ultra-smooth);
+              filter 0.6s var(--ease-ultra-smooth),
+              margin 0.4s var(--ease-ultra-smooth);
   will-change: transform, box-shadow, filter;
   backface-visibility: hidden;
   --rotate-y: 0deg;
@@ -10392,6 +10514,71 @@ a, button, .btn, .feature-card, .value-card, .gallery-item {
   --translate-z: 0px;
   --glow-intensity: 0;
   position: relative;
+  border-radius: 16px;
+}
+
+/* Card Size Hierarchy */
+.feature-card.large,
+.value-card.large,
+.pricing-card.large {
+  padding: var(--card-padding-lg);
+  margin-bottom: var(--card-gap-lg);
+}
+
+.feature-card.compact,
+.value-card.compact,
+.testimonial-card.compact {
+  padding: var(--card-padding-sm);
+  margin-bottom: var(--card-gap-sm);
+}
+
+/* Card Grid Spacing */
+.feature-grid,
+.value-grid,
+.gallery-grid,
+.testimonial-grid,
+.pricing-grid {
+  display: grid;
+  gap: var(--card-gap-lg);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-top: var(--space-2xl);
+}
+
+.feature-grid.compact,
+.value-grid.compact {
+  gap: var(--card-gap-md);
+}
+
+.feature-grid.spacious,
+.value-grid.spacious {
+  gap: var(--card-gap-xl);
+}
+
+/* Card Hover Spacing - Respect boundaries */
+.feature-card:hover,
+.value-card:hover,
+.gallery-item:hover,
+.testimonial-card:hover,
+.pricing-card:hover {
+  transform: translateY(calc(-1 * var(--hover-lift))) rotateX(2deg) rotateY(-2deg) scale(var(--hover-scale)) translateZ(30px);
+  margin-bottom: calc(var(--card-gap-md) + var(--hover-lift));
+  box-shadow: 
+    0 20px 60px rgba(0, 0, 0, 0.4),
+    0 0 40px rgba(124, 231, 198, calc(0.3 * var(--glow-intensity, 0.5))),
+    0 0 80px rgba(143, 167, 255, calc(0.2 * var(--glow-intensity, 0.5))),
+    0 0 120px rgba(246, 194, 123, calc(0.15 * var(--glow-intensity, 0.3)));
+  filter: brightness(calc(1 + 0.15 * var(--glow-intensity, 0.5))) saturate(calc(1 + 0.1 * var(--glow-intensity, 0.5)));
+  animation: cardFlip3D 3s var(--ease-fluid) infinite;
+}
+
+.feature-card:active,
+.value-card:active,
+.gallery-item:active,
+.testimonial-card:active,
+.pricing-card:active {
+  transform: translateY(calc(-1 * var(--active-lift))) scale(var(--active-scale)) translateZ(15px);
+  margin-bottom: calc(var(--card-gap-md) + var(--active-lift));
+  transition: transform 0.15s var(--ease-spring), margin 0.15s var(--ease-spring);
 }
 
 .feature-card::before,
@@ -10465,18 +10652,56 @@ a, button, .btn, .feature-card, .value-card, .gallery-item {
   animation: splitTextReveal 0.8s var(--ease-spring-bounce) forwards;
 }
 
-/* Enhanced Button Interactions with Advanced Micro-animations */
+/* Enhanced Button Interactions with Improved Spacing */
 button,
 .btn {
   position: relative;
   overflow: hidden;
   transform-style: preserve-3d;
+  padding: var(--interactive-padding-md);
+  margin: var(--interactive-gap);
   transition: transform 0.4s var(--ease-spring),
               box-shadow 0.4s var(--ease-ultra-smooth),
               filter 0.4s var(--ease-ultra-smooth),
-              background 0.4s var(--ease-ultra-smooth);
+              background 0.4s var(--ease-ultra-smooth),
+              margin 0.4s var(--ease-ultra-smooth);
   will-change: transform, box-shadow, filter;
   cursor: pointer;
+  border-radius: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Button Size Hierarchy */
+button.small,
+.btn.small {
+  padding: var(--interactive-padding-sm);
+  font-size: var(--hierarchy-scale-sm);
+  margin: calc(var(--interactive-gap) * 0.75);
+}
+
+button.large,
+.btn.large {
+  padding: var(--interactive-padding-lg);
+  font-size: var(--hierarchy-scale-lg);
+  margin: calc(var(--interactive-gap) * 1.25);
+}
+
+/* Button Group Spacing */
+.button-group {
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  align-items: center;
+  margin: var(--space-lg) 0;
+}
+
+.button-group.compact {
+  gap: var(--space-sm);
+}
+
+.button-group.spacious {
+  gap: var(--space-xl);
 }
 
 button::before,
@@ -10522,7 +10747,9 @@ button:hover::after,
 
 button:hover,
 .btn:hover {
-  transform: translateY(-4px) scale(1.05) translateZ(10px);
+  transform: translateY(calc(-1 * var(--hover-lift))) scale(var(--hover-scale)) translateZ(10px);
+  margin-top: calc(var(--interactive-gap) - var(--hover-lift));
+  margin-bottom: calc(var(--interactive-gap) + var(--hover-lift));
   box-shadow: 
     0 12px 40px rgba(0, 0, 0, 0.3),
     0 0 30px rgba(124, 231, 198, 0.3),
@@ -10532,22 +10759,28 @@ button:hover,
 
 button:active,
 .btn:active {
-  transform: translateY(-2px) scale(1.02) translateZ(5px);
-  transition: transform 0.15s var(--ease-spring);
+  transform: translateY(calc(-1 * var(--active-lift))) scale(var(--active-scale)) translateZ(5px);
+  margin-top: calc(var(--interactive-gap) - var(--active-lift));
+  margin-bottom: calc(var(--interactive-gap) + var(--active-lift));
+  transition: transform 0.15s var(--ease-spring), margin 0.15s var(--ease-spring);
 }
 
-/* Advanced Link Interactions */
+/* Advanced Link Interactions with Spacing */
 a {
   position: relative;
+  padding: var(--space-xs) 0;
+  margin: 0 var(--space-xs);
   transition: color 0.3s var(--ease-ultra-smooth),
-              transform 0.3s var(--ease-spring);
+              transform 0.3s var(--ease-spring),
+              margin 0.3s var(--ease-ultra-smooth);
   display: inline-block;
+  text-decoration: none;
 }
 
 a::before {
   content: "";
   position: absolute;
-  bottom: -2px;
+  bottom: calc(var(--space-xs) - 2px);
   left: 0;
   width: 0;
   height: 2px;
@@ -10557,22 +10790,42 @@ a::before {
 }
 
 a:hover {
-  transform: translateY(-2px);
+  transform: translateY(calc(-1 * var(--space-xs)));
   color: var(--accent);
+  margin-left: calc(var(--space-xs) + 2px);
+  margin-right: calc(var(--space-xs) - 2px);
 }
 
 a:hover::before {
   width: 100%;
 }
 
-/* Enhanced Icon Animations */
+/* Link Group Spacing */
+.link-group {
+  display: flex;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.link-group.compact {
+  gap: var(--space-md);
+}
+
+.link-group.spacious {
+  gap: var(--space-xl);
+}
+
+/* Enhanced Icon Animations with Spacing */
 .icon-animated,
 svg {
   transition: transform 0.4s var(--ease-spring),
               filter 0.4s var(--ease-ultra-smooth),
-              color 0.3s var(--ease-ultra-smooth);
+              color 0.3s var(--ease-ultra-smooth),
+              margin 0.4s var(--ease-ultra-smooth);
   will-change: transform, filter;
   display: inline-block;
+  margin: 0 var(--space-xs);
 }
 
 .icon-animated:hover,
@@ -10580,6 +10833,23 @@ a:hover svg,
 button:hover svg {
   transform: scale(1.15) rotate(5deg) translateZ(10px);
   filter: drop-shadow(0 0 20px rgba(124, 231, 198, 0.6));
+  margin: 0 calc(var(--space-xs) + 2px);
+}
+
+/* Icon Group Spacing */
+.icon-group {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.icon-group.compact {
+  gap: var(--space-sm);
+}
+
+.icon-group.spacious {
+  gap: var(--space-lg);
 }
 
 /* Advanced Input Field Interactions */
@@ -10811,6 +11081,91 @@ img[loading="lazy"].loaded {
              logoFloat 3s var(--ease-ultra-smooth) infinite;
 }
 
+/* ============================================
+   VISUAL HIERARCHY UTILITIES
+   ============================================ */
+
+/* Spacing Utilities */
+.spacing-xs { margin: var(--space-xs); }
+.spacing-sm { margin: var(--space-sm); }
+.spacing-md { margin: var(--space-md); }
+.spacing-lg { margin: var(--space-lg); }
+.spacing-xl { margin: var(--space-xl); }
+.spacing-2xl { margin: var(--space-2xl); }
+.spacing-3xl { margin: var(--space-3xl); }
+
+.padding-xs { padding: var(--space-xs); }
+.padding-sm { padding: var(--space-sm); }
+.padding-md { padding: var(--space-md); }
+.padding-lg { padding: var(--space-lg); }
+.padding-xl { padding: var(--space-xl); }
+.padding-2xl { padding: var(--space-2xl); }
+
+.gap-xs { gap: var(--space-xs); }
+.gap-sm { gap: var(--space-sm); }
+.gap-md { gap: var(--space-md); }
+.gap-lg { gap: var(--space-lg); }
+.gap-xl { gap: var(--space-xl); }
+.gap-2xl { gap: var(--space-2xl); }
+
+/* Visual Hierarchy Helpers */
+.hierarchy-primary {
+  font-size: var(--hierarchy-scale-4xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--space-xl);
+}
+
+.hierarchy-secondary {
+  font-size: var(--hierarchy-scale-3xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-lg);
+}
+
+.hierarchy-tertiary {
+  font-size: var(--hierarchy-scale-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: var(--space-md);
+}
+
+/* Container Spacing */
+.container-spacious {
+  padding: var(--space-4xl) var(--space-2xl);
+}
+
+.container-standard {
+  padding: var(--space-3xl) var(--space-xl);
+}
+
+.container-compact {
+  padding: var(--space-2xl) var(--space-lg);
+}
+
+/* Section Spacing Classes */
+.section-spacing-hero {
+  margin-bottom: var(--section-gap-xl);
+  padding: var(--space-5xl) 0;
+}
+
+.section-spacing-major {
+  margin-bottom: var(--section-gap-lg);
+  padding: var(--space-4xl) 0;
+}
+
+.section-spacing-standard {
+  margin-bottom: var(--section-gap-md);
+  padding: var(--space-3xl) 0;
+}
+
+.section-spacing-compact {
+  margin-bottom: var(--section-gap-sm);
+  padding: var(--space-2xl) 0;
+}
+
 /* Performance Optimizations */
 @media (prefers-reduced-motion: reduce) {
   .floating-shape,
@@ -10835,5 +11190,16 @@ img[loading="lazy"].loaded {
   * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+  
+  /* Preserve spacing even with reduced motion */
+  section,
+  .feature-card,
+  .value-card,
+  .gallery-item,
+  button,
+  .btn {
+    margin: inherit !important;
+    padding: inherit !important;
   }
 }
