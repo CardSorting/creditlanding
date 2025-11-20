@@ -13,6 +13,8 @@ export const requestContextMiddleware = (
     requestId: req.id || 'unknown',
     method: req.method,
     path: req.path,
+    userId: req.user?.id,
+    role: req.user?.role,
   };
 
   requestContext.run(context, () => next());

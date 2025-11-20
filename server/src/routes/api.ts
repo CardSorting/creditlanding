@@ -1,10 +1,14 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { CreatorController } from '../controllers/creatorController';
 import { DesignController } from '../controllers/designController';
 import { StatsController } from '../controllers/statsController';
 import { ContentController } from '../controllers/contentController';
 import { ContactController } from '../controllers/contactController';
 import { HealthController } from '../controllers/healthController';
+import { GeminiController } from '../controllers/geminiController';
+import { requireRoles } from '../middleware/auth';
+import { AdminController } from '../controllers/adminController';
 import { validate } from '../middleware/validator';
 import {
   creatorQuerySchema,
@@ -13,8 +17,10 @@ import {
   contactFormSchema,
   usernameParamSchema,
   idParamSchema,
+  geminiImageGenerationSchema,
 } from '../validators';
 import { ApiResponseHelper } from '../utils/response';
+import { validateRequestSize } from '../middleware/requestSizeValidator';
 
 const router = Router();
 
@@ -34,6 +40,7 @@ router.get('/', (_req, res) => {
       testimonials: '/api/testimonials',
       faq: '/api/faq',
       pricing: '/api/pricing',
+      gemini: '/api/gemini/generate-image',
     },
   });
 });
@@ -92,6 +99,38 @@ router.post(
   '/contact',
   validate({ body: contactFormSchema }),
   ContactController.submitContact
+);
+
+// Gemini Image Generation - with stricter rate limiting and size validation
+const geminiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // Limit each IP to 10 requests per windowMs
+  message: 'Too many image generation requests. Please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false, // Count all requests, including successful ones
+});
+
+router.post(
+  '/gemini/generate-image',
+  geminiRateLimiter,
+  validateRequestSize(5 * 1024 * 1024), // 5MB limit for request body
+  validate({ body: geminiImageGenerationSchema }),
+  GeminiController.generateImage
+);
+
+// Admin diagnostics (RBAC protected)
+router.get(
+  '/admin/health',
+  requireRoles('admin'),
+  AdminController.health
+);
+
+// Admin observability: log level
+router.get(
+  '/admin/log-level',
+  requireRoles('admin'),
+  AdminController.getLogLevel
 );
 
 export default router;

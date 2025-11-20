@@ -42,6 +42,9 @@ This document outlines all the industry-standard improvements made to the GAL-X 
 - Query parameter normalization to avoid HTTP param pollution
 - Content-Type enforcement on mutating requests to reduce ambiguous parsing
 - API version header and `x-powered-by` disabled to minimize fingerprinting
+- Header-driven RBAC guard with explicit roles (`admin`, `creator`, `user`) and admin-only diagnostics endpoint
+- Token verification (Bearer/JWT) using `STACK_SECRET_SERVER_KEY` when provided; headers remain a fallback for local testing
+- Admin endpoints for deep diagnostics and observability metadata (`/api/admin/health`, `/api/admin/log-level`)
 
 ## 📝 Error Handling
 

@@ -9,6 +9,7 @@ import { requestId } from './middleware/requestId';
 import { requestLogger } from './middleware/logger';
 import { requestContextMiddleware } from './middleware/requestContext';
 import { normalizeQueryParams, enforceJsonBody, attachApiVersion } from './middleware/security';
+import { attachAuthenticatedUser } from './middleware/auth';
 import { config } from './config';
 import logger from './utils/logger';
 import { ApiResponseHelper } from './utils/response';
@@ -32,7 +33,14 @@ app.use(cors({
   origin: config.cors.origin,
   credentials: config.cors.credentials,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Request-ID',
+    'x-user-id',
+    'x-user-role',
+    'x-user-email',
+  ],
 }));
 
 // Normalize and protect query params early
@@ -50,6 +58,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Request ID middleware (must be before logger)
 app.use(requestId);
+
+// Attach user context from headers for RBAC and tracing
+app.use(attachAuthenticatedUser);
 
 // Request context middleware to provide correlation ids throughout async calls
 app.use(requestContextMiddleware);

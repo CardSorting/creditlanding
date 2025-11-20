@@ -85,6 +85,8 @@ The server will start on `http://localhost:3000` by default.
 - `GET /api` - API documentation
 - `GET /api/health` - Health check endpoint
 - `GET /api/health?deep=true` - Health + Neon DB connectivity check (runs `SELECT 1`)
+- `GET /api/admin/health` - Admin-only diagnostics (RBAC)
+- `GET /api/admin/log-level` - Admin-only observability setting snapshot (RBAC)
 
 ### Statistics
 - `GET /api/stats` - Platform-wide statistics
@@ -116,6 +118,7 @@ The server will start on `http://localhost:3000` by default.
 ### Health & Observability
 - `/api/health` now returns liveness plus runtime diagnostics (uptime, memory, CPU usage, environment, version) for monitoring systems.
 - Add `?deep=true` to include Neon database connectivity (if `DATABASE_URL` is set). Deep checks mark status as `degraded` on DB errors.
+- Admin-only diagnostics available at `/api/admin/health` (requires role header).
 
 ## 📝 API Response Format
 
@@ -150,6 +153,7 @@ All responses follow a consistent format:
 - **Input Validation**: All inputs validated using Zod schemas
 - **Error Sanitization**: Sensitive error details hidden in production
 - **Hardening**: Request body content-type enforcement, query normalization (prevent param pollution), version headers, `x-powered-by` disabled
+- **RBAC**: Header-driven roles (`admin`, `creator`, `user`) with protected admin diagnostics
 
 ## 📊 Logging
 
@@ -193,6 +197,16 @@ When those values are present, the backend exposes them in `config.neonAuth` for
 - `DATABASE_URL` should point at your Neon Postgres instance (owner or role with needed privileges).
 - The backend uses `pg` pooling (`src/services/neonDatabase.ts`) when a `DATABASE_URL` is present; otherwise DB features are disabled.
 - Use `GET /api/health?deep=true` to verify connectivity without impacting normal liveness checks.
+
+## 🔐 Authentication & RBAC (header-based placeholder)
+- Expected headers (from verified frontend/auth layer):
+  - `x-user-id`: user identifier
+  - `x-user-role`: `admin` | `creator` | `user`
+  - `x-user-email` (optional)
+  - `Authorization: Bearer <token>` (preferred; verified using `STACK_SECRET_SERVER_KEY` when provided)
+- Admin-only routes (e.g., `/api/admin/health`) require `x-user-role: admin` and `x-user-id` to be present.
+- If an auth token is provided and `STACK_SECRET_SERVER_KEY` is configured, the backend verifies the token and derives the user context/role from claims (`sub`, `role`, `email`). Header-based context is only used as a fallback.
+- If no headers or token are supplied, requests are treated as anonymous (allowed for public routes, blocked for protected routes).
 
 ## 🧪 Error Handling
 

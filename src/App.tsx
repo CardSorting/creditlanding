@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
+import CardDesigner from "./pages/CardDesigner";
 
 // Animated Number Component with smooth counting animation and spring physics
 function AnimatedNumber({ 
@@ -700,7 +702,7 @@ const gallery: SkinDesign[] = [
   }
 ];
 
-function App() {
+function LandingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [scrollProgress, setScrollProgress] = useState(0);
   const scrollRef = useRef<number>(0);
@@ -1045,6 +1047,7 @@ function BackToTop() {
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -1056,10 +1059,10 @@ function Navbar() {
 
   return (
     <nav className={`nav ${scrolled ? 'nav-scrolled' : ''}`} role="navigation" aria-label="Main navigation">
-      <div className="nav-logo">
+      <Link to="/" className="nav-logo">
         <div className="logo-glyph" aria-hidden="true" />
         <span>GAL-X</span>
-      </div>
+      </Link>
       <button 
         className="mobile-menu-toggle"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -1071,9 +1074,14 @@ function Navbar() {
         <span></span>
       </button>
       <div className={`nav-links ${mobileMenuOpen ? 'nav-links-open' : ''}`}>
-        <a href="#gallery" onClick={() => setMobileMenuOpen(false)}>Gallery</a>
-        <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
-        <a href="#process" onClick={() => setMobileMenuOpen(false)}>Process</a>
+        {location.pathname === '/' ? (
+          <>
+            <a href="#gallery" onClick={() => setMobileMenuOpen(false)}>Gallery</a>
+            <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
+            <a href="#process" onClick={() => setMobileMenuOpen(false)}>Process</a>
+          </>
+        ) : null}
+        <Link to="/designer" onClick={() => setMobileMenuOpen(false)}>Designer</Link>
       </div>
       <button className="btn btn-primary btn-nav" aria-label="Sign in to your account">
         Sign In
@@ -2230,6 +2238,17 @@ function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/designer" element={<CardDesigner />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

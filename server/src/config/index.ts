@@ -33,6 +33,10 @@ interface Config {
     secretServerKey?: string;
     databaseUrl?: string;
   };
+  gemini: {
+    apiKey?: string;
+    enabled: boolean;
+  };
 }
 
 const envSchema = z.object({
@@ -52,6 +56,7 @@ const envSchema = z.object({
   VITE_STACK_PUBLISHABLE_CLIENT_KEY: z.string().optional(),
   STACK_SECRET_SERVER_KEY: z.string().optional(),
   DATABASE_URL: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
 });
 
 const parseCorsOrigin = (value?: string): string | string[] => {
@@ -104,6 +109,10 @@ const getConfig = (): Config => {
       publishableClientKey: env.data.VITE_STACK_PUBLISHABLE_CLIENT_KEY,
       secretServerKey: env.data.STACK_SECRET_SERVER_KEY,
       databaseUrl: env.data.DATABASE_URL,
+    },
+    gemini: {
+      apiKey: env.data.GEMINI_API_KEY,
+      enabled: Boolean(env.data.GEMINI_API_KEY),
     },
   };
 };

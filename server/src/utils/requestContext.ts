@@ -4,6 +4,8 @@ export interface RequestContext {
   requestId: string;
   method: string;
   path: string;
+  userId?: string;
+  role?: string;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
