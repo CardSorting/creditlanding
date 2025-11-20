@@ -13,6 +13,8 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Support from "./pages/Support";
 import ArticleDetail from "./pages/ArticleDetail";
+import AdminOrders from "./pages/AdminOrders";
+import OrderDecal from "./pages/OrderDecal";
 import { CreditDisplayCompact } from "./components/CreditDisplay";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { getWalletSummary } from "./services/marketplace";
@@ -2492,6 +2494,22 @@ function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
         <Route path="/support/article/:id" element={<ArticleDetail />} />
+        <Route
+          path="/admin/orders"
+          element={
+            <ProtectedRoute requireRole="admin">
+              <AdminOrders />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/order/:setId"
+          element={
+            <ProtectedRoute>
+              <OrderDecal />
+            </ProtectedRoute>
+          }
+        />
         </Routes>
       </BrowserRouter>
     </ErrorBoundary>

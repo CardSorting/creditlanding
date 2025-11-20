@@ -7,6 +7,7 @@ import contentRoutes from '../../domains/content/routes';
 import geminiRoutes from '../../domains/gemini/routes';
 import adminRoutes from '../../domains/admin/routes';
 import healthRoutes from '../../domains/health/routes';
+import ordersRoutes from '../../domains/orders/routes';
 import { ApiResponseHelper } from '../../shared/utils/response';
 import { API_VERSIONS } from '../../shared/constants';
 
@@ -39,6 +40,7 @@ router.use(knowledgeBaseRoutes);
 router.use(contentRoutes);
 router.use(geminiRoutes);
 router.use(adminRoutes);
+router.use(ordersRoutes);
 
 // API info endpoint
 router.get('/', (_req, res) => {

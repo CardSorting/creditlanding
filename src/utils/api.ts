@@ -325,6 +325,21 @@ export const apiPut = <T = any>(
 };
 
 /**
+ * PATCH request helper
+ */
+export const apiPatch = <T = any>(
+  endpoint: string,
+  data?: any,
+  options?: ApiRequestOptions
+): Promise<T> => {
+  return apiRequest<T>(endpoint, {
+    ...options,
+    method: 'PATCH',
+    body: data ? JSON.stringify(data) : undefined,
+  });
+};
+
+/**
  * DELETE request helper
  */
 export const apiDelete = <T = any>(

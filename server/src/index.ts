@@ -19,6 +19,7 @@ import logger from './shared/utils/logger';
 import { ApiResponseHelper } from './shared/utils/response';
 import { UserDesignService } from './domains/designs/services/userDesignService';
 import { MarketplaceService } from './domains/marketplace/services/marketplaceService';
+import { OrderService } from './domains/orders/services/orderService';
 import { RATE_LIMITS } from './shared/constants';
 import { setupSwagger } from './infrastructure/api-docs/swagger';
 
@@ -127,6 +128,9 @@ UserDesignService.initializeTable().catch((error) => {
 });
 MarketplaceService.initializeTables().catch((error) => {
   logger.warn('Failed to initialize marketplace tables', { error: error?.message });
+});
+OrderService.initializeTable().catch((error) => {
+  logger.warn('Failed to initialize order tables', { error: error?.message });
 });
 
 // Start server
