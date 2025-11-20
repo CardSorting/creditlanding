@@ -391,7 +391,7 @@ export default function Support() {
                 </button>
                 <button className="flex items-center justify-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm font-medium text-white ring-1 ring-white/10 transition hover:bg-white/10 active:scale-95">
                   <Mail className="h-4 w-4" />
-                  <span className="hidden sm:inline">Email support@gal-x.com</span>
+                  <span className="hidden sm:inline">Email support@galx.ai</span>
                   <span className="sm:hidden">Email</span>
                 </button>
               </div>

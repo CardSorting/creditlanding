@@ -39,7 +39,7 @@ export default function ArticleDetail() {
           });
           
           // Update document title and meta tags for SEO
-          document.title = `${articleData.title} | GAL-X Knowledge Base`;
+          document.title = `${articleData.title} | GALX Knowledge Base`;
           updateMetaTags(articleData);
         }
       } catch (error) {

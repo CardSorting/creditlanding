@@ -114,7 +114,7 @@ export default function SignIn() {
           <div className="auth-header">
             <Link to="/" className="auth-logo">
               <div className="logo-glyph" aria-hidden="true" />
-              <span>GAL-X</span>
+              <span>GALX</span>
             </Link>
             <h1>Welcome back</h1>
             <p>Sign in to your account to continue creating premium vinyl decals.</p>
@@ -227,7 +227,7 @@ export default function SignIn() {
                 <div className="card-details">
                   <div className="card-number">4920 •••• •••• 8291</div>
                   <div className="card-meta">
-                    <span>GAL-X</span>
+                    <span>GALX</span>
                     <span>EXP 09/28</span>
                   </div>
                 </div>

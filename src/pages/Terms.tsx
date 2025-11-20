@@ -44,9 +44,9 @@ export default function Terms() {
                 1. Acceptance of Terms
               </h2>
               <p className="text-slate-300 leading-relaxed">
-                By accessing or using GAL-X ("the Platform"), you agree to be bound by these Terms of Service 
+                By accessing or using GALX ("the Platform"), you agree to be bound by these Terms of Service 
                 ("Terms"). If you disagree with any part of these terms, you may not access or use the Platform. 
-                These Terms constitute a legally binding agreement between you and GAL-X.
+                These Terms constitute a legally binding agreement between you and GALX.
               </p>
             </section>
 
@@ -82,7 +82,7 @@ export default function Terms() {
                 <div>
                   <h3 className="text-lg font-medium text-slate-200 mb-2">3.1 Permitted Uses</h3>
                   <p className="text-slate-300 leading-relaxed mb-2">
-                    You may use GAL-X to:
+                    You may use GALX to:
                   </p>
                   <ul className="list-disc list-inside space-y-1 text-slate-300 ml-4">
                     <li>Design custom vinyl decals for credit cards</li>
@@ -116,14 +116,14 @@ export default function Terms() {
                   <h3 className="text-lg font-medium text-slate-200 mb-2">4.1 Your Content</h3>
                   <p className="text-slate-300 leading-relaxed">
                     You retain ownership of all designs and content you create and upload to the Platform. 
-                    By publishing content, you grant GAL-X a worldwide, non-exclusive, royalty-free license 
+                    By publishing content, you grant GALX a worldwide, non-exclusive, royalty-free license 
                     to display, distribute, and use your content for Platform operations and marketing purposes.
                   </p>
                 </div>
                 <div>
                   <h3 className="text-lg font-medium text-slate-200 mb-2">4.2 Platform Content</h3>
                   <p className="text-slate-300 leading-relaxed">
-                    All Platform software, design tools, templates, and proprietary content are owned by GAL-X 
+                    All Platform software, design tools, templates, and proprietary content are owned by GALX 
                     and protected by copyright, trademark, and other intellectual property laws. You may not 
                     reproduce, distribute, or create derivative works without explicit permission.
                   </p>
@@ -177,7 +177,7 @@ export default function Terms() {
                 When customers purchase your designs:
               </p>
               <ul className="list-disc list-inside space-y-2 text-slate-300 ml-4">
-                <li>GAL-X handles production, cutting, and shipping of physical vinyl decals</li>
+                <li>GALX handles production, cutting, and shipping of physical vinyl decals</li>
                 <li>Standard shipping times are 5-7 business days (express shipping available)</li>
                 <li>International orders may take 10-14 business days</li>
                 <li>You are not responsible for fulfillment logistics or shipping delays</li>
@@ -191,7 +191,7 @@ export default function Terms() {
                 7. Content Moderation and Removal
               </h2>
               <p className="text-slate-300 leading-relaxed mb-4">
-                GAL-X reserves the right to:
+                GALX reserves the right to:
               </p>
               <ul className="list-disc list-inside space-y-2 text-slate-300 ml-4">
                 <li>Review and moderate all content uploaded to the Platform</li>
@@ -216,7 +216,7 @@ export default function Terms() {
                 <div>
                   <h3 className="text-lg font-medium text-slate-200 mb-2">8.2 Limitation of Liability</h3>
                   <p className="text-slate-300 leading-relaxed">
-                    To the maximum extent permitted by law, GAL-X shall not be liable for indirect, incidental, 
+                    To the maximum extent permitted by law, GALX shall not be liable for indirect, incidental, 
                     special, consequential, or punitive damages, including loss of profits, data, or business 
                     opportunities, arising from your use of the Platform.
                   </p>
@@ -234,7 +234,7 @@ export default function Terms() {
             <section>
               <h2 className="text-2xl font-semibold mb-4">9. Indemnification</h2>
               <p className="text-slate-300 leading-relaxed">
-                You agree to indemnify, defend, and hold harmless GAL-X, its affiliates, officers, employees, 
+                You agree to indemnify, defend, and hold harmless GALX, its affiliates, officers, employees, 
                 and agents from any claims, damages, losses, liabilities, and expenses (including legal fees) 
                 arising from your use of the Platform, violation of these Terms, or infringement of any rights 
                 of another party.
@@ -266,7 +266,7 @@ export default function Terms() {
               <h2 className="text-2xl font-semibold mb-4">11. Changes to Terms</h2>
               <p className="text-slate-300 leading-relaxed">
                 We reserve the right to modify these Terms at any time. Material changes will be communicated 
-                through email or prominent Platform notices. Your continued use of GAL-X after changes become 
+                through email or prominent Platform notices. Your continued use of GALX after changes become 
                 effective constitutes acceptance of the modified Terms. If you disagree with changes, you must 
                 stop using the Platform and delete your account.
               </p>
@@ -278,7 +278,7 @@ export default function Terms() {
                 <div>
                   <h3 className="text-lg font-medium text-slate-200 mb-2">12.1 Applicable Law</h3>
                   <p className="text-slate-300 leading-relaxed">
-                    These Terms are governed by the laws of the jurisdiction in which GAL-X operates, without 
+                    These Terms are governed by the laws of the jurisdiction in which GALX operates, without 
                     regard to conflict of law principles.
                   </p>
                 </div>
@@ -299,9 +299,9 @@ export default function Terms() {
                 For questions about these Terms, please contact us:
               </p>
               <div className="bg-slate-800/50 rounded-lg p-4 ring-1 ring-white/10">
-                <p className="text-slate-200 font-medium mb-2">GAL-X Legal Team</p>
-                <p className="text-slate-300">Email: legal@gal-x.com</p>
-                <p className="text-slate-300">Support: support@gal-x.com</p>
+                <p className="text-slate-200 font-medium mb-2">GALX Legal Team</p>
+                <p className="text-slate-300">Email: legal@galx.ai</p>
+                <p className="text-slate-300">Support: support@galx.ai</p>
                 <p className="text-slate-300 mt-2">
                   Please include your account email and a detailed description of your inquiry when contacting us.
                 </p>
@@ -311,7 +311,7 @@ export default function Terms() {
             <section className="bg-indigo-500/10 rounded-lg p-6 ring-1 ring-indigo-400/30">
               <h2 className="text-xl font-semibold mb-2 text-indigo-200">Acknowledgment</h2>
               <p className="text-slate-300 leading-relaxed">
-                By using GAL-X, you acknowledge that you have read, understood, and agree to be bound by these 
+                By using GALX, you acknowledge that you have read, understood, and agree to be bound by these 
                 Terms of Service. If you do not agree to these Terms, you must not use the Platform.
               </p>
             </section>

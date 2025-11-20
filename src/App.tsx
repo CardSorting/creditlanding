@@ -1017,7 +1017,7 @@ function LoadingScreen() {
         <div className="loading-logo">
           <div className="logo-glyph" />
         </div>
-        <div className="loading-text">GAL-X</div>
+        <div className="loading-text">GALX</div>
         <div className="loading-bar">
           <div className="loading-progress" />
         </div>
@@ -1131,7 +1131,7 @@ function Navbar() {
     <nav className={`nav ${scrolled ? 'nav-scrolled' : ''}`} role="navigation" aria-label="Main navigation">
       <Link to="/" className="nav-logo">
         <div className="logo-glyph" aria-hidden="true" />
-        <span>GAL-X</span>
+        <span>GALX</span>
       </Link>
       <button 
         className="mobile-menu-toggle"
@@ -1427,7 +1427,7 @@ function ValueProposition() {
     <section className="value-prop scroll-reveal">
       <div className="value-prop-content">
         <div className="value-prop-header">
-          <span className="eyebrow">Why Choose GAL-X</span>
+          <span className="eyebrow">Why Choose GALX</span>
           <h2 className="section-title">
             Everything you need to create<br />
             <span className="title-accent">stunning card designs.</span>
@@ -2069,7 +2069,7 @@ function Testimonials() {
       company: "@lina",
       avatar: "LE",
       earnings: "$124K+",
-      text: "I've earned over $124K designing vinyl decals. The platform makes it so easy—I just design, and GAL-X handles precision cutting and shipping. My customers love the premium vinyl quality!",
+      text: "I've earned over $124K designing vinyl decals. The platform makes it so easy—I just design, and GALX handles precision cutting and shipping. My customers love the premium vinyl quality!",
       rating: 5,
       verified: true,
     },
@@ -2230,7 +2230,7 @@ function FAQ() {
       answer: "Yes! You can publish your designs to our community gallery where other creators can purchase and remix them. You earn royalties on every sale."
     },
     {
-      question: "Do I need design experience to use GAL-X?",
+      question: "Do I need design experience to use GALX?",
       answer: "Not at all! Our intuitive editor includes templates, drag-and-drop tools, and AI-powered suggestions. Many successful creators started with zero design experience."
     },
     {
@@ -2358,7 +2358,7 @@ function Footer() {
           <Link to="/" className="footer-logo-link">
             <div className="logo-glyph" />
             <div>
-              <div className="footer-brand-name">GAL-X</div>
+              <div className="footer-brand-name">GALX</div>
               <div className="footer-tagline">Premium vinyl decals for credit cards</div>
             </div>
           </Link>
@@ -2441,7 +2441,7 @@ function Footer() {
         </div>
       </div>
       <div className="footer-bottom">
-        <div>© 2025 GAL-X. All rights reserved.</div>
+        <div>© 2025 GALX. All rights reserved.</div>
         <div className="footer-legal">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>

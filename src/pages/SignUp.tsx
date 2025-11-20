@@ -176,10 +176,10 @@ export default function SignUp() {
           <div className="auth-header">
             <Link to="/" className="auth-logo">
               <div className="logo-glyph" aria-hidden="true" />
-              <span>GAL-X</span>
+              <span>GALX</span>
             </Link>
             <h1>Create your account</h1>
-            <p>Join GAL-X and start creating premium vinyl decals. All new accounts start as Creators.</p>
+            <p>Join GALX and start creating premium vinyl decals. All new accounts start as Creators.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="auth-form">
@@ -350,7 +350,7 @@ export default function SignUp() {
                 <div className="card-details">
                   <div className="card-number">4920 •••• •••• 8291</div>
                   <div className="card-meta">
-                    <span>GAL-X</span>
+                    <span>GALX</span>
                     <span>EXP 09/28</span>
                   </div>
                 </div>

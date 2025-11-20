@@ -67,7 +67,7 @@ Before submitting your design:
 - [ ] Text 3mm from edges`,
     category: 'design-quality',
     tags: ['design', 'quality', 'specs', 'templates'],
-    author: 'GAL-X Team',
+    author: 'GALX Team',
     createdAt: '2024-01-15T00:00:00Z',
     updatedAt: '2024-01-20T00:00:00Z',
     lastModified: '2024-01-20T00:00:00Z',
@@ -140,7 +140,7 @@ For urgent situations:
 - **Delays**: Customs can add 2-5 business days`,
     category: 'fulfillment',
     tags: ['shipping', 'tracking', 'fulfillment', 'delivery'],
-    author: 'GAL-X Team',
+    author: 'GALX Team',
     createdAt: '2024-01-10T00:00:00Z',
     updatedAt: '2024-01-18T00:00:00Z',
     lastModified: '2024-01-18T00:00:00Z',
@@ -159,7 +159,7 @@ For urgent situations:
 
 ## Credit System Overview
 
-Credits are the currency used in the GAL-X marketplace:
+Credits are the currency used in the GALX marketplace:
 - **1 Credit = $0.01 USD** (100 credits = $1.00)
 - Credits can be purchased or earned
 - Credits are used to purchase designs from the marketplace
@@ -223,7 +223,7 @@ Credits are the currency used in the GAL-X marketplace:
 - **Records**: All transactions are logged for tax purposes`,
     category: 'earnings',
     tags: ['royalties', 'credits', 'payouts', 'earnings', 'marketplace'],
-    author: 'GAL-X Team',
+    author: 'GALX Team',
     createdAt: '2024-01-12T00:00:00Z',
     updatedAt: '2024-01-19T00:00:00Z',
     lastModified: '2024-01-19T00:00:00Z',
@@ -311,7 +311,7 @@ Credits are the currency used in the GAL-X marketplace:
 - Test with sample upload first`,
     category: 'support',
     tags: ['troubleshooting', 'uploads', 'validation', 'errors'],
-    author: 'GAL-X Team',
+    author: 'GALX Team',
     createdAt: '2024-01-14T00:00:00Z',
     updatedAt: '2024-01-17T00:00:00Z',
     lastModified: '2024-01-17T00:00:00Z',
@@ -388,7 +388,7 @@ If you lose access:
 - Monitor account activity`,
     category: 'getting-started',
     tags: ['account', 'security', '2FA', 'getting-started'],
-    author: 'GAL-X Team',
+    author: 'GALX Team',
     createdAt: '2024-01-08T00:00:00Z',
     updatedAt: '2024-01-16T00:00:00Z',
     lastModified: '2024-01-16T00:00:00Z',
@@ -441,7 +441,7 @@ Our templates ensure your designs work with all major card issuers:
 2. **Design**: Create within safe zones
 3. **Preview**: Check preview before exporting
 4. **Export**: Use template export settings
-5. **Upload**: Submit to GAL-X
+5. **Upload**: Submit to GALX
 
 ## Mag-Stripe Safety
 
@@ -459,7 +459,7 @@ The magnetic stripe runs along the bottom of the card:
 - Follow issuer guidelines`,
     category: 'getting-started',
     tags: ['templates', 'design', 'getting-started', 'compatibility'],
-    author: 'GAL-X Team',
+    author: 'GALX Team',
     createdAt: '2024-01-09T00:00:00Z',
     updatedAt: '2024-01-15T00:00:00Z',
     lastModified: '2024-01-15T00:00:00Z',

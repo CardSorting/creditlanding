@@ -44,7 +44,7 @@ export default function Privacy() {
                 1. Introduction
               </h2>
               <p className="text-slate-300 leading-relaxed">
-                Welcome to GAL-X. We respect your privacy and are committed to protecting your personal data. 
+                Welcome to GALX. We respect your privacy and are committed to protecting your personal data. 
                 This privacy policy explains how we collect, use, and safeguard your information when you use 
                 our platform for designing and selling premium vinyl decals for credit cards.
               </p>
@@ -201,7 +201,7 @@ export default function Privacy() {
               <p className="text-slate-300 leading-relaxed">
                 We may update this privacy policy from time to time. We will notify you of significant 
                 changes by email or through a prominent notice on the platform. Your continued use of 
-                GAL-X after such modifications constitutes acceptance of the updated policy.
+                GALX after such modifications constitutes acceptance of the updated policy.
               </p>
             </section>
 
@@ -211,8 +211,8 @@ export default function Privacy() {
                 If you have questions or concerns about this privacy policy or our data practices, please contact us:
               </p>
               <div className="bg-slate-800/50 rounded-lg p-4 ring-1 ring-white/10">
-                <p className="text-slate-200 font-medium mb-2">GAL-X Privacy Team</p>
-                <p className="text-slate-300">Email: privacy@gal-x.com</p>
+                <p className="text-slate-200 font-medium mb-2">GALX Privacy Team</p>
+                <p className="text-slate-300">Email: privacy@galx.ai</p>
                 <p className="text-slate-300 mt-2">
                   For data protection inquiries and requests, please include your account email and a description 
                   of your request in your message.
