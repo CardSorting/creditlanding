@@ -174,44 +174,68 @@ export default function ArticleDetail() {
             Back to Support
           </Link>
 
-          <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
-            <article className="rounded-2xl bg-slate-900/70 p-8 ring-1 ring-white/10 backdrop-blur">
-              <header className="mb-8">
-                <div className="flex items-center gap-3 mb-4 flex-wrap">
-                  <span className="rounded-full bg-indigo-500/20 px-4 py-1 text-xs font-semibold text-indigo-100 ring-1 ring-indigo-400/30 uppercase tracking-wider">
+          <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
+            <article className="rounded-2xl bg-slate-900/70 p-10 ring-1 ring-white/10 backdrop-blur border border-white/5 shadow-xl">
+              <header className="mb-10 pb-8 border-b border-white/10">
+                <div className="flex items-center gap-3 mb-6 flex-wrap">
+                  <span className="inline-flex items-center gap-2 rounded-lg bg-indigo-500/20 px-4 py-2 text-xs font-bold text-indigo-100 ring-2 ring-indigo-400/40 uppercase tracking-wider">
                     {categoryName}
                   </span>
                   {article.featured && (
-                    <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-100 ring-1 ring-amber-400/30">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-100 ring-2 ring-amber-400/40">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse"></span>
                       Featured
                     </span>
                   )}
                 </div>
-                <h1 className="text-4xl font-semibold mb-4 bg-gradient-to-r from-white via-indigo-200 to-fuchsia-200 bg-clip-text text-transparent">
+                <h1 className="text-5xl font-bold mb-5 leading-tight bg-gradient-to-r from-white via-indigo-100 to-fuchsia-100 bg-clip-text text-transparent">
                   {article.title}
                 </h1>
-                <p className="text-xl text-slate-300 mb-6">{article.description}</p>
-                <div className="flex flex-wrap items-center gap-4 text-sm text-slate-400">
-                  <div className="flex items-center gap-2" aria-label={`Author: ${article.author}`}>
-                    <User className="h-4 w-4" aria-hidden="true" />
-                    <span>{article.author}</span>
+                <p className="text-xl text-slate-200 mb-8 leading-relaxed font-medium">{article.description}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10" aria-label={`Author: ${article.author}`}>
+                    <div className="rounded-md bg-indigo-500/20 p-1.5">
+                      <User className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Author</div>
+                      <div className="text-sm font-medium text-white">{article.author}</div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2" aria-label={`Reading time: ${article.readingTime || 5} minutes`}>
-                    <Clock className="h-4 w-4" aria-hidden="true" />
-                    <span>{article.readingTime || 5} min read</span>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10" aria-label={`Reading time: ${article.readingTime || 5} minutes`}>
+                    <div className="rounded-md bg-indigo-500/20 p-1.5">
+                      <Clock className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Read</div>
+                      <div className="text-sm font-medium text-white">{article.readingTime || 5} min</div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2" aria-label={`View count: ${article.viewCount.toLocaleString()}`}>
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                    <span>{article.viewCount.toLocaleString()} views</span>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10" aria-label={`View count: ${article.viewCount.toLocaleString()}`}>
+                    <div className="rounded-md bg-indigo-500/20 p-1.5">
+                      <Eye className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Views</div>
+                      <div className="text-sm font-medium text-white">{article.viewCount.toLocaleString()}</div>
+                    </div>
                   </div>
-                  <time dateTime={article.updatedAt} className="text-slate-500">
-                    Updated {formatDate(article.updatedAt)}
-                  </time>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                    <div className="rounded-md bg-indigo-500/20 p-1.5">
+                      <Clock className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Updated</div>
+                      <time dateTime={article.updatedAt} className="text-sm font-medium text-white">
+                        {formatDate(article.updatedAt)}
+                      </time>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 mt-6 pt-6 border-t border-white/10">
+                <div className="flex items-center gap-3 pt-6 border-t border-white/10">
                   <button
                     onClick={handleShare}
-                    className="flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10"
+                    className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500/20 to-indigo-600/20 px-4 py-2.5 text-sm font-semibold text-indigo-100 ring-1 ring-indigo-400/30 transition hover:from-indigo-500/30 hover:to-indigo-600/30 hover:ring-indigo-400/50"
                     aria-label="Share this article"
                   >
                     <Share2 className="h-4 w-4" />
@@ -219,7 +243,7 @@ export default function ArticleDetail() {
                   </button>
                   <button
                     onClick={() => copyToClipboard(window.location.href)}
-                    className="flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10"
+                    className="flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-white/20"
                     aria-label="Copy article URL"
                   >
                     {copied ? (
@@ -238,17 +262,23 @@ export default function ArticleDetail() {
               </header>
 
               {article.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-8 pb-8 border-b border-white/10" role="list" aria-label="Article tags">
-                  {article.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/5 px-3 py-1 text-xs text-slate-300 ring-1 ring-white/10"
-                      role="listitem"
-                    >
-                      <Tag className="h-3 w-3" aria-hidden="true" />
-                      {tag}
-                    </span>
-                  ))}
+                <div className="mb-10 pb-8 border-b border-white/10">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Tag className="h-4 w-4 text-slate-400" />
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tags</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2" role="list" aria-label="Article tags">
+                    {article.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/30 hover:bg-indigo-500/20 transition-colors"
+                        role="listitem"
+                      >
+                        <Tag className="h-3 w-3" aria-hidden="true" />
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -257,34 +287,40 @@ export default function ArticleDetail() {
               </div>
 
               {relatedArticles.length > 0 && (
-                <div className="mt-12 pt-8 border-t border-white/10">
-                  <div className="flex items-center gap-2 mb-6">
-                    <BookOpenCheck className="h-5 w-5 text-indigo-300" aria-hidden="true" />
-                    <h2 className="text-2xl font-semibold text-white">Related Articles</h2>
+                <div className="mt-14 pt-10 border-t-2 border-white/10">
+                  <div className="flex items-center gap-3 mb-8">
+                    <div className="rounded-lg bg-indigo-500/20 p-2.5 border border-indigo-400/30">
+                      <BookOpenCheck className="h-6 w-6 text-indigo-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h2 className="text-2xl font-bold text-white">Related Articles</h2>
+                      <p className="text-xs text-slate-400 mt-1">Continue reading</p>
+                    </div>
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-5 md:grid-cols-2">
                     {relatedArticles.map((related) => (
                       <Link
                         key={related.id}
                         to={`/support/article/${related.slug}`}
-                        className="group rounded-xl border border-white/10 bg-white/5 p-5 transition hover:border-indigo-400/40 hover:bg-slate-900/80 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+                        className="group relative rounded-xl border-2 border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-6 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
                         aria-label={`Read article: ${related.title}`}
                       >
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="rounded-full bg-indigo-500/20 px-3 py-1 text-[11px] font-semibold text-indigo-100 ring-1 ring-indigo-400/30 uppercase">
+                        <div className="flex items-center gap-2 mb-3">
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
                             {related.category.replace('-', ' ')}
                           </span>
-                          <span className="text-xs text-slate-400">
-                            {related.readingTime || 5} min read
+                          <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {related.readingTime || 5} min
                           </span>
                         </div>
-                        <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-indigo-300 transition">
+                        <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors pr-8">
                           {related.title}
                         </h3>
-                        <p className="text-sm text-slate-300 leading-relaxed">{related.description}</p>
-                        <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-200">
+                        <p className="text-sm text-slate-300 leading-relaxed mb-4">{related.description}</p>
+                        <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
                           Read article
-                          <span className="text-indigo-200 transition group-hover:translate-x-1" aria-hidden="true">→</span>
+                          <span className="transition group-hover:translate-x-1" aria-hidden="true">→</span>
                         </div>
                       </Link>
                     ))}

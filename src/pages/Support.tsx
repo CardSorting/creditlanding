@@ -29,6 +29,7 @@ import {
   ArticleSearchResult
 } from '../services/knowledgeBase';
 import { SearchHighlight } from '../components/SearchHighlight';
+import { ApiStatusBanner } from '../components/ApiStatusBanner';
 
 type ElementType = React.ElementType;
 
@@ -81,7 +82,9 @@ export default function Support() {
         setPopularArticles(popular);
         setCategories(cats);
       } catch (error) {
-        console.error('Failed to load support data:', error);
+        // Error handling is done in the service layer with fallback data
+        // Still set loading to false so UI can render
+        console.warn('Support data loading completed with fallback:', error);
       } finally {
         setLoading(false);
       }
@@ -151,6 +154,7 @@ export default function Support() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
+      <ApiStatusBanner />
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />
         <div className="absolute -left-40 top-10 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl" />
@@ -174,22 +178,27 @@ export default function Support() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-slate-900/70 px-6 py-10 ring-1 ring-white/10 backdrop-blur space-y-8">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm uppercase tracking-[0.2em] text-indigo-200/80">Support & Knowledge Base</p>
-                <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl bg-gradient-to-r from-white via-indigo-200 to-fuchsia-200 bg-clip-text text-transparent">
+          <div className="rounded-2xl bg-slate-900/70 px-8 py-12 ring-1 ring-white/10 backdrop-blur space-y-10">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-400/20">
+                  <BookOpenCheck className="h-3.5 w-3.5 text-indigo-300" />
+                  <p className="text-xs font-semibold uppercase tracking-[0.15em] text-indigo-200/90">Support & Knowledge Base</p>
+                </div>
+                <h1 className="text-5xl font-bold leading-[1.1] sm:text-6xl bg-gradient-to-r from-white via-indigo-100 to-fuchsia-100 bg-clip-text text-transparent">
                   How can we help?
                 </h1>
-                <p className="mt-3 text-lg text-slate-300 max-w-3xl">
+                <p className="text-xl text-slate-200 max-w-3xl leading-relaxed">
                   Clear answers for designing, shipping, royalties, and account security—plus real humans when you need them.
                 </p>
               </div>
-              <div className="flex h-full items-start gap-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
-                <Bell className="h-5 w-5 text-amber-300" />
-                <div className="text-sm text-slate-200">
-                  <div className="font-medium text-white">Priority creators</div>
-                  <div className="text-slate-300">Pro/Studio tickets are fast-tracked with live triage.</div>
+              <div className="flex h-full items-start gap-3 rounded-xl bg-gradient-to-br from-amber-500/10 to-amber-600/5 px-5 py-4 ring-1 ring-amber-400/20 border border-amber-400/10">
+                <div className="rounded-lg bg-amber-500/20 p-2">
+                  <Bell className="h-5 w-5 text-amber-300" />
+                </div>
+                <div className="text-sm space-y-1">
+                  <div className="font-semibold text-white">Priority creators</div>
+                  <div className="text-slate-300 leading-relaxed">Pro/Studio tickets are fast-tracked with live triage.</div>
                 </div>
               </div>
             </div>
@@ -231,16 +240,25 @@ export default function Support() {
 
             {/* Search Results */}
             {searchQuery && (
-              <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-6 ring-1 ring-indigo-400/40 backdrop-blur">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                    <Search className="h-5 w-5 text-indigo-300" />
-                    Search Results
-                    {isSearching && <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />}
-                  </h3>
-                  <span className="text-sm text-slate-300">
-                    {searchResults.length} {searchResults.length === 1 ? 'result' : 'results'}
-                  </span>
+              <div className="rounded-xl border-2 border-indigo-400/40 bg-gradient-to-br from-indigo-500/15 via-indigo-500/10 to-transparent p-6 ring-1 ring-indigo-400/50 backdrop-blur shadow-lg shadow-indigo-500/10">
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-indigo-400/20">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-lg bg-indigo-500/20 p-2 border border-indigo-400/30">
+                      <Search className="h-5 w-5 text-indigo-300" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                        Search Results
+                        {isSearching && <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">Found matching articles</p>
+                    </div>
+                  </div>
+                  <div className="px-4 py-2 rounded-lg bg-indigo-500/20 border border-indigo-400/30">
+                    <span className="text-sm font-semibold text-indigo-100">
+                      {searchResults.length} {searchResults.length === 1 ? 'result' : 'results'}
+                    </span>
+                  </div>
                 </div>
                 {searchResults.length > 0 ? (
                   <div className="space-y-3">
@@ -248,30 +266,48 @@ export default function Support() {
                       <button
                         key={result.article.id}
                         onClick={() => handleArticleClick(result.article)}
-                        className="w-full text-left rounded-lg border border-white/10 bg-white/5 p-4 transition hover:border-indigo-400/40 hover:bg-slate-900/80"
+                        className="group w-full text-left rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-5 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-0.5"
                       >
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="rounded-full bg-indigo-500/20 px-3 py-1 text-[11px] font-semibold text-indigo-100 ring-1 ring-indigo-400/30 uppercase">
-                            {result.article.category.replace('-', ' ')}
-                          </span>
-                          <span className="text-xs text-slate-400">{formatReadingTime(result.article)}</span>
+                        <div className="flex items-start justify-between gap-4 mb-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
+                              {result.article.category.replace('-', ' ')}
+                            </span>
+                            <span className="text-xs font-medium text-slate-400 flex items-center gap-1">
+                              <Clock3 className="h-3 w-3" />
+                              {formatReadingTime(result.article)}
+                            </span>
+                          </div>
+                          {result.article.featured && (
+                            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 ring-1 ring-amber-400/30">
+                              Featured
+                            </span>
+                          )}
                         </div>
-                        <h4 className="text-base font-semibold text-white mb-1">
+                        <h4 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors">
                           <SearchHighlight text={result.article.title} query={searchQuery} />
                         </h4>
-                        <p className="text-sm text-slate-300 leading-relaxed">
+                        <p className="text-sm text-slate-300 leading-relaxed mb-3">
                           <SearchHighlight text={result.article.description} query={searchQuery} />
                         </p>
                         {result.highlights.length > 0 && (
-                          <div className="mt-2 text-xs text-slate-400 italic">
-                            "<SearchHighlight text={result.highlights[0].substring(0, 100) + '...'} query={searchQuery} />"
+                          <div className="mt-3 pt-3 border-t border-white/5 text-xs text-slate-400 italic leading-relaxed">
+                            "<SearchHighlight text={result.highlights[0].substring(0, 120) + '...'} query={searchQuery} />"
                           </div>
                         )}
+                        <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                          Read article
+                          <span className="transition group-hover:translate-x-1">→</span>
+                        </div>
                       </button>
                     ))}
                   </div>
                 ) : !isSearching && (
-                  <p className="text-slate-300">No articles found. Try different keywords.</p>
+                  <div className="text-center py-12">
+                    <Search className="h-12 w-12 text-slate-600 mx-auto mb-4" />
+                    <p className="text-slate-300 font-medium">No articles found</p>
+                    <p className="text-sm text-slate-500 mt-1">Try different keywords or browse categories below</p>
+                  </div>
                 )}
               </div>
             )}
@@ -301,14 +337,19 @@ export default function Support() {
           {!searchQuery ? (
             <>
               <section className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
-                <div className="rounded-2xl bg-slate-900/60 p-8 ring-1 ring-white/10 backdrop-blur">
-                  <div className="flex items-start justify-between gap-4">
-                    <h2 className="text-2xl font-semibold text-white flex items-center gap-2">
-                      <BookOpenCheck className="h-6 w-6 text-indigo-300" />
-                      Popular answers
-                    </h2>
-                    <span className="rounded-full bg-indigo-500/15 px-4 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/30">
-                      Curated weekly
+                <div className="rounded-2xl bg-slate-900/60 p-8 ring-1 ring-white/10 backdrop-blur border border-white/5">
+                  <div className="flex items-start justify-between gap-4 mb-8 pb-6 border-b border-white/10">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-lg bg-indigo-500/20 p-2.5 border border-indigo-400/30">
+                        <BookOpenCheck className="h-6 w-6 text-indigo-300" />
+                      </div>
+                      <div>
+                        <h2 className="text-2xl font-bold text-white">Popular answers</h2>
+                        <p className="text-xs text-slate-400 mt-1">Most helpful articles this week</p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-indigo-500/15 px-3 py-1.5 text-[10px] font-bold text-indigo-200 ring-1 ring-indigo-400/30 uppercase tracking-wider">
+                      Curated
                     </span>
                   </div>
                   {loading ? (
@@ -316,24 +357,30 @@ export default function Support() {
                       <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
                     </div>
                   ) : (
-                    <div className="mt-6 grid gap-4 md:grid-cols-2">
-                      {popularArticles.map((article) => (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {popularArticles.map((article, index) => (
                         <button
                           key={article.id}
                           onClick={() => handleArticleClick(article)}
-                          className="group text-left rounded-xl border border-white/10 bg-white/5 p-5 transition hover:border-indigo-400/40 hover:bg-slate-900/80"
+                          className="group relative text-left rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-6 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-1"
                         >
-                          <div className="flex items-center gap-3 text-xs uppercase tracking-[0.15em] text-indigo-200">
-                            <span className="rounded-full bg-indigo-500/20 px-3 py-1 text-[11px] font-semibold text-indigo-100 ring-1 ring-indigo-400/30">
+                          <div className="absolute top-4 right-4 text-4xl font-black text-slate-800/20 group-hover:text-indigo-500/20 transition-colors">
+                            {String(index + 1).padStart(2, '0')}
+                          </div>
+                          <div className="flex items-center gap-2 mb-4">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
                               {article.category.replace('-', ' ')}
                             </span>
-                            <span className="text-slate-400">{formatReadingTime(article)}</span>
+                            <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+                              <Clock3 className="h-3 w-3" />
+                              {formatReadingTime(article)}
+                            </span>
                           </div>
-                          <h3 className="mt-3 text-lg font-semibold text-white">{article.title}</h3>
-                          <p className="mt-2 text-sm text-slate-300 leading-relaxed">{article.description}</p>
-                          <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-200">
+                          <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors pr-8">{article.title}</h3>
+                          <p className="text-sm text-slate-300 leading-relaxed mb-4">{article.description}</p>
+                          <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
                             Read article
-                            <span className="text-indigo-200 transition group-hover:translate-x-1">→</span>
+                            <span className="transition group-hover:translate-x-1">→</span>
                           </div>
                         </button>
                       ))}
@@ -398,52 +445,65 @@ export default function Support() {
               </section>
 
               {/* Categories */}
-              <section className="grid gap-6 lg:grid-cols-2">
+              <section className="space-y-6">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+                  <h2 className="text-2xl font-bold text-white px-4">Browse by Category</h2>
+                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+                </div>
                 {loading ? (
-                  <div className="col-span-2 flex items-center justify-center py-12">
+                  <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
                   </div>
                 ) : (
-                  categories.map((category) => {
-                    const IconComponent = iconMap[category.icon] || BookOpenCheck;
-                    return (
-                      <button
-                        key={category.id}
-                        onClick={() => {
-                          setSelectedCategory(selectedCategory === category.id ? null : category.id);
-                          navigate(`/support?category=${category.id}`);
-                        }}
-                        className={`text-left rounded-2xl border p-6 ring-1 backdrop-blur transition ${
-                          selectedCategory === category.id
-                            ? 'border-indigo-400/60 bg-indigo-500/20 ring-indigo-400/40'
-                            : 'border-white/10 bg-slate-900/60 hover:border-indigo-400/40 hover:bg-slate-900/80'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className={`rounded-lg p-3 ring-1 ${
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {categories.map((category) => {
+                      const IconComponent = iconMap[category.icon] || BookOpenCheck;
+                      return (
+                        <button
+                          key={category.id}
+                          onClick={() => {
+                            setSelectedCategory(selectedCategory === category.id ? null : category.id);
+                            navigate(`/support?category=${category.id}`);
+                          }}
+                          className={`group text-left rounded-2xl border-2 p-6 ring-1 backdrop-blur transition-all ${
                             selectedCategory === category.id
-                              ? 'bg-indigo-500/30 ring-indigo-400/40'
-                              : 'bg-white/5 ring-white/10'
-                          }`}>
-                            <IconComponent className={`h-6 w-6 ${
-                              selectedCategory === category.id ? 'text-indigo-200' : 'text-indigo-200'
-                            }`} />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="text-xl font-semibold text-white">{category.name}</h3>
-                            <p className="mt-1 text-sm text-slate-300">{category.description}</p>
-                            <div className="mt-3 text-xs text-slate-400">
-                              {category.articleCount} {category.articleCount === 1 ? 'article' : 'articles'}
+                              ? 'border-indigo-400/60 bg-gradient-to-br from-indigo-500/20 to-indigo-500/10 ring-indigo-400/40 shadow-lg shadow-indigo-500/20'
+                              : 'border-white/10 bg-gradient-to-br from-slate-900/60 to-slate-900/40 hover:border-indigo-400/40 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-0.5'
+                          }`}
+                        >
+                          <div className="flex items-start gap-4">
+                            <div className={`rounded-xl p-4 ring-1 transition-all ${
+                              selectedCategory === category.id
+                                ? 'bg-indigo-500/30 ring-indigo-400/50 shadow-lg shadow-indigo-500/20'
+                                : 'bg-white/5 ring-white/10 group-hover:bg-indigo-500/20 group-hover:ring-indigo-400/30'
+                            }`}>
+                              <IconComponent className={`h-7 w-7 transition-colors ${
+                                selectedCategory === category.id ? 'text-indigo-200' : 'text-indigo-300 group-hover:text-indigo-200'
+                              }`} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2 mb-2">
+                                <h3 className="text-xl font-bold text-white group-hover:text-indigo-200 transition-colors">{category.name}</h3>
+                                <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                                  selectedCategory === category.id
+                                    ? 'bg-indigo-500/30 text-indigo-100'
+                                    : 'bg-white/5 text-slate-400 group-hover:bg-indigo-500/20 group-hover:text-indigo-200'
+                                } transition-colors`}>
+                                  {category.articleCount}
+                                </span>
+                              </div>
+                              <p className="text-sm text-slate-300 leading-relaxed mb-3">{category.description}</p>
+                              <div className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                                View guides
+                                <span className="transition group-hover:translate-x-1">→</span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <div className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-200">
-                          View guides
-                          <span className="transition">→</span>
-                        </div>
-                      </button>
-                    );
-                  })
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </section>
 

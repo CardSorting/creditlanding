@@ -104,23 +104,32 @@ export function TableOfContents({ content, className = '' }: TableOfContentsProp
       className={`toc ${className}`}
       aria-label="Table of contents"
     >
-      <div className="flex items-center gap-2 mb-4">
-        <Hash className="h-4 w-4 text-indigo-300" />
-        <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Contents</h3>
+      <div className="flex items-center gap-2.5 mb-6 pb-4 border-b border-white/10">
+        <div className="rounded-lg bg-indigo-500/20 p-1.5 border border-indigo-400/30">
+          <Hash className="h-4 w-4 text-indigo-300" />
+        </div>
+        <h3 className="text-sm font-bold text-white uppercase tracking-wider">Contents</h3>
       </div>
-      <ul className="space-y-2">
+      <ul className="space-y-1.5">
         {headings.map((heading) => (
           <li key={heading.id}>
             <button
               onClick={() => scrollToHeading(heading.id)}
-              className={`w-full text-left text-sm transition-colors ${
+              className={`group w-full text-left text-sm transition-all rounded-lg px-3 py-2 -ml-3 ${
                 activeId === heading.id
-                  ? 'text-indigo-300 font-medium'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'text-indigo-200 font-semibold bg-indigo-500/20 border-l-2 border-indigo-400'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
               }`}
-              style={{ paddingLeft: `${(heading.level - 1) * 1}rem` }}
+              style={{ paddingLeft: `${(heading.level - 1) * 0.75 + 0.75}rem` }}
             >
-              {heading.text}
+              <span className="flex items-center gap-2">
+                {heading.level === 1 && (
+                  <span className={`w-1.5 h-1.5 rounded-full ${
+                    activeId === heading.id ? 'bg-indigo-400' : 'bg-slate-500 group-hover:bg-slate-400'
+                  } transition-colors`}></span>
+                )}
+                {heading.text}
+              </span>
             </button>
           </li>
         ))}
