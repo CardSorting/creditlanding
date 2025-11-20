@@ -13,6 +13,9 @@ import {
   OrderWithDesignSet,
   OrderStatus,
 } from '../types';
+import { emitDomainEvent, DomainEventType } from '../../../shared/events/event-emitter';
+import { CheckoutSessionService } from './checkoutSessionService';
+import { generateOrderNumber } from '../utils/orderNumberGenerator';
 
 export class OrderService {
   /**
@@ -70,6 +73,27 @@ export class OrderService {
           CREATE INDEX IF NOT EXISTS idx_print_orders_created_at ON print_orders(created_at DESC);
           CREATE INDEX IF NOT EXISTS idx_print_orders_user_status ON print_orders(user_id, status);
           CREATE INDEX IF NOT EXISTS idx_print_orders_status_created ON print_orders(status, created_at DESC);
+          
+          -- Add idempotency key column if it doesn't exist
+          DO $$ 
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns 
+              WHERE table_name = 'print_orders' AND column_name = 'idempotency_key'
+            ) THEN
+              ALTER TABLE print_orders ADD COLUMN idempotency_key VARCHAR(255);
+              CREATE UNIQUE INDEX IF NOT EXISTS idx_print_orders_idempotency_key ON print_orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
+            END IF;
+            
+            -- Add order_number column if it doesn't exist
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns 
+              WHERE table_name = 'print_orders' AND column_name = 'order_number'
+            ) THEN
+              ALTER TABLE print_orders ADD COLUMN order_number VARCHAR(20);
+              CREATE UNIQUE INDEX IF NOT EXISTS idx_print_orders_order_number ON print_orders(order_number) WHERE order_number IS NOT NULL;
+            END IF;
+          END $$;
         `);
         logger.info('Print orders table initialized (fallback)');
       } else {
@@ -79,10 +103,41 @@ export class OrderService {
         });
       }
     }
+    
+    // Initialize checkout sessions table
+    await CheckoutSessionService.initializeTable();
+    
+    // Initialize saved addresses table
+    const { SavedAddressService } = await import('./savedAddressService');
+    await SavedAddressService.initializeTable();
+    
+    // Initialize order status history table
+    const { OrderStatusHistoryService } = await import('./orderStatusHistoryService');
+    await OrderStatusHistoryService.initializeTable();
+    
+    // Initialize order notes table
+    const { OrderNotesService } = await import('./orderNotesService');
+    await OrderNotesService.initializeTable();
+    
+    // Initialize order line items table
+    const { OrderLineItemsService } = await import('./orderLineItemsService');
+    await OrderLineItemsService.initializeTable();
+    
+    // Initialize order fulfillments table
+    const { OrderFulfillmentService } = await import('./orderFulfillmentService');
+    await OrderFulfillmentService.initializeTable();
+    
+    // Initialize order tags table
+    const { OrderTagsService } = await import('./orderTagsService');
+    await OrderTagsService.initializeTable();
+    
+    // Initialize order modifications table
+    const { OrderModificationService } = await import('./orderModificationService');
+    await OrderModificationService.initializeTable();
   }
 
   /**
-   * Create a new print order
+   * Create a new print order with idempotency support
    */
   static async createOrder(
     userId: string,
@@ -112,6 +167,23 @@ export class OrderService {
       throw new BadRequestError('Quantity must be between 1 and 10');
     }
 
+    // Check idempotency key if provided
+    if (input.idempotencyKey) {
+      const existingOrder = await pool.query<PrintOrder>(
+        `SELECT * FROM print_orders WHERE idempotency_key = $1 AND user_id = $2`,
+        [input.idempotencyKey, userId]
+      );
+      
+      if (existingOrder.rows.length > 0) {
+        logger.info('Duplicate order prevented by idempotency key', {
+          orderId: existingOrder.rows[0].id,
+          idempotencyKey: input.idempotencyKey,
+          userId,
+        });
+        return existingOrder.rows[0];
+      }
+    }
+
     // Verify user owns the design set
     const designSetCheck = await pool.query<{ user_id: string }>(
       `SELECT DISTINCT user_id FROM user_designs WHERE design_set_id = $1 LIMIT 1`,
@@ -126,22 +198,42 @@ export class OrderService {
       throw new ForbiddenError('You can only order decals from your own design sets');
     }
 
+      const client = await pool.connect();
     try {
-      const result = await pool.query<PrintOrder>(
+      await client.query('BEGIN');
+      
+      // Generate human-readable order number
+      const orderNumber = await generateOrderNumber();
+      
+      // If checkout session ID provided, delete the session after order creation
+      if (input.checkoutSessionId) {
+        try {
+          await CheckoutSessionService.deleteSession(input.checkoutSessionId, userId);
+        } catch (error) {
+          // Log but don't fail if session deletion fails
+          logger.warn('Failed to delete checkout session after order creation', {
+            checkoutSessionId: input.checkoutSessionId,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      const result = await client.query<PrintOrder>(
         `
         INSERT INTO print_orders (
-          user_id, design_set_id, status,
+          user_id, design_set_id, status, order_number,
           shipping_name, shipping_email, shipping_address_line1, shipping_address_line2,
           shipping_city, shipping_state, shipping_postal_code, shipping_country, shipping_phone,
-          quantity, variant_type, notes
+          quantity, variant_type, notes, idempotency_key
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
         RETURNING *
         `,
         [
           userId,
           input.designSetId,
           'pending',
+          orderNumber,
           input.shippingName,
           input.shippingEmail,
           input.shippingAddressLine1,
@@ -154,13 +246,91 @@ export class OrderService {
           quantity,
           input.variantType,
           input.notes || null,
+          input.idempotencyKey || null,
         ]
       );
 
+      await client.query('COMMIT');
       const order = result.rows[0];
+      
+      // Create order line items
+      try {
+        const { OrderLineItemsService } = await import('./orderLineItemsService');
+        await OrderLineItemsService.createLineItems(
+          order.id,
+          input.designSetId,
+          input.variantType,
+          quantity
+        );
+      } catch (error) {
+        logger.warn('Failed to create order line items', {
+          orderId: order.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+      
+      // Create initial fulfillment record
+      try {
+        await pool.query(
+          `INSERT INTO order_fulfillments (order_id, fulfillment_status) VALUES ($1, 'unfulfilled')`,
+          [order.id]
+        );
+      } catch (error) {
+        logger.warn('Failed to create initial fulfillment', {
+          orderId: order.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+      
+      // Create initial status history entry
+      try {
+        const { OrderStatusHistoryService } = await import('./orderStatusHistoryService');
+        await OrderStatusHistoryService.createHistory({
+          orderId: order.id,
+          status: 'pending',
+          performedBy: userId,
+        });
+      } catch (error) {
+        // Log but don't fail if history creation fails
+        logger.warn('Failed to create initial order status history', {
+          orderId: order.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+      
+      // Emit domain event
+      emitDomainEvent(DomainEventType.ORDER_CREATED, {
+        orderId: order.id,
+        orderNumber: order.order_number,
+        userId,
+        designSetId: input.designSetId,
+        status: order.status,
+        quantity,
+        variantType: input.variantType,
+      }, userId);
+
       logger.info('Print order created', { orderId: order.id, userId, designSetId: input.designSetId });
       return order;
     } catch (error: any) {
+      await client.query('ROLLBACK');
+      
+      // Handle unique constraint violation (idempotency key)
+      if (error?.code === '23505' && input.idempotencyKey) {
+        const existingOrder = await pool.query<PrintOrder>(
+          `SELECT * FROM print_orders WHERE idempotency_key = $1 AND user_id = $2`,
+          [input.idempotencyKey, userId]
+        );
+        
+        if (existingOrder.rows.length > 0) {
+          logger.info('Duplicate order prevented by idempotency key (constraint)', {
+            orderId: existingOrder.rows[0].id,
+            idempotencyKey: input.idempotencyKey,
+            userId,
+          });
+          return existingOrder.rows[0];
+        }
+      }
+      
       logger.error('Failed to create print order', {
         error: error?.message,
         stack: error?.stack,
@@ -168,6 +338,8 @@ export class OrderService {
         designSetId: input.designSetId,
       });
       throw new InternalServerError('Failed to create print order');
+    } finally {
+      client.release();
     }
   }
 
@@ -290,6 +462,95 @@ export class OrderService {
   }
 
   /**
+   * Cancel order (user can cancel their own pending orders)
+   */
+  static async cancelOrder(orderId: string, userId: string): Promise<PrintOrder> {
+    const pool = neonDatabase.getPool();
+    if (!pool) {
+      throw new InternalServerError('Database connection not available');
+    }
+
+    try {
+      const currentOrder = await this.getOrderById(orderId, userId);
+
+      // Only allow cancellation of pending orders
+      if (currentOrder.status !== 'pending') {
+        throw new BadRequestError('Only pending orders can be cancelled');
+      }
+
+      // Verify ownership
+      if (currentOrder.user_id !== userId) {
+        throw new ForbiddenError('You can only cancel your own orders');
+      }
+
+      const result = await pool.query<PrintOrder>(
+        `
+        UPDATE print_orders
+        SET status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1
+        RETURNING *
+        `,
+        [orderId]
+      );
+
+      const cancelledOrder = result.rows[0];
+
+      // Create status history entry
+      try {
+        const { OrderStatusHistoryService } = await import('./orderStatusHistoryService');
+        await OrderStatusHistoryService.createHistory({
+          orderId,
+          status: 'cancelled',
+          previousStatus: currentOrder.status,
+          notes: 'Cancelled by user',
+          performedBy: userId,
+        });
+      } catch (error) {
+        logger.warn('Failed to create order status history for cancellation', {
+          orderId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+
+      // Emit domain events
+      emitDomainEvent(DomainEventType.ORDER_CANCELLED, {
+        orderId,
+        orderNumber: cancelledOrder.order_number,
+        reason: 'User cancelled',
+      }, userId);
+
+      emitDomainEvent(DomainEventType.ORDER_STATUS_CHANGED, {
+        orderId,
+        oldStatus: currentOrder.status,
+        newStatus: 'cancelled',
+      }, userId);
+
+      logger.info('Order cancelled by user', {
+        orderId,
+        orderNumber: cancelledOrder.order_number,
+        userId,
+      });
+
+      return cancelledOrder;
+    } catch (error: any) {
+      if (
+        error instanceof NotFoundError ||
+        error instanceof BadRequestError ||
+        error instanceof ForbiddenError
+      ) {
+        throw error;
+      }
+      logger.error('Failed to cancel order', {
+        error: error?.message,
+        stack: error?.stack,
+        orderId,
+        userId,
+      });
+      throw new InternalServerError('Failed to cancel order');
+    }
+  }
+
+  /**
    * Update order status (admin only)
    */
   static async updateOrderStatus(
@@ -329,6 +590,22 @@ export class OrderService {
       // Set timestamps based on status
       if (input.status === 'shipped' && currentOrder.status !== 'shipped') {
         updates.push(`shipped_at = CURRENT_TIMESTAMP`);
+        
+        // Update fulfillment status
+        if (input.trackingNumber) {
+          try {
+            const { OrderFulfillmentService } = await import('./orderFulfillmentService');
+            await OrderFulfillmentService.createFulfillment(orderId, {
+              trackingNumber: input.trackingNumber,
+              notes: input.adminNotes,
+            });
+          } catch (error) {
+            logger.warn('Failed to update fulfillment on shipment', {
+              orderId,
+              error: error instanceof Error ? error.message : 'Unknown error',
+            });
+          }
+        }
       }
 
       if (input.status === 'delivered' && currentOrder.status !== 'delivered') {
@@ -357,13 +634,65 @@ export class OrderService {
         throw new NotFoundError('Order not found');
       }
 
+      const updatedOrder = result.rows[0];
+      
+      // Create status history entry
+      try {
+        const { OrderStatusHistoryService } = await import('./orderStatusHistoryService');
+        await OrderStatusHistoryService.createHistory({
+          orderId,
+          status: input.status,
+          previousStatus: currentOrder.status,
+          notes: input.adminNotes,
+          trackingNumber: input.trackingNumber,
+          performedBy: 'admin', // Admin updates
+        });
+      } catch (error) {
+        logger.warn('Failed to create order status history', {
+          orderId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+      
+      // Emit domain events based on status change
+      emitDomainEvent(DomainEventType.ORDER_STATUS_CHANGED, {
+        orderId,
+        oldStatus: currentOrder.status,
+        newStatus: input.status,
+      }, currentOrder.user_id);
+
+      if (input.status === 'shipped' && currentOrder.status !== 'shipped') {
+        emitDomainEvent(DomainEventType.ORDER_SHIPPED, {
+          orderId,
+          trackingNumber: input.trackingNumber,
+        }, currentOrder.user_id);
+      }
+
+      if (input.status === 'delivered' && currentOrder.status !== 'delivered') {
+        emitDomainEvent(DomainEventType.ORDER_DELIVERED, {
+          orderId,
+        }, currentOrder.user_id);
+      }
+
+      if (input.status === 'cancelled' && currentOrder.status !== 'cancelled') {
+        emitDomainEvent(DomainEventType.ORDER_CANCELLED, {
+          orderId,
+          reason: input.adminNotes,
+        }, currentOrder.user_id);
+      }
+
+      emitDomainEvent(DomainEventType.ORDER_UPDATED, {
+        orderId,
+        status: input.status,
+      }, currentOrder.user_id);
+
       logger.info('Order status updated', {
         orderId,
         oldStatus: currentOrder.status,
         newStatus: input.status,
       });
 
-      return result.rows[0];
+      return updatedOrder;
     } catch (error: any) {
       if (error instanceof NotFoundError) {
         throw error;

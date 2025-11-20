@@ -8,6 +8,7 @@ import { ApiResponseHelper } from '../../../shared/utils/response';
 import { OrderService } from '../services/orderService';
 import { CreatePrintOrderDTO, UpdateOrderStatusDTO, OrderQueryDTO } from '../dto';
 import { BadRequestError } from '../../../shared/errors';
+import { v4 as uuidv4 } from 'uuid';
 
 export class OrderController {
   /**
@@ -22,7 +23,15 @@ export class OrderController {
     const dto = new CreatePrintOrderDTO();
     const validated = dto.validate(req.body);
 
+    // Generate idempotency key if not provided (from header or generate new)
+    const idempotencyKey = req.headers['idempotency-key'] as string || uuidv4();
+    validated.idempotencyKey = idempotencyKey;
+
     const order = await OrderService.createOrder(req.user.userId, validated);
+    
+    // Set idempotency key in response header
+    res.setHeader('Idempotency-Key', idempotencyKey);
+    
     ApiResponseHelper.created(res, order, 'Print order created successfully');
   });
 
@@ -108,6 +117,24 @@ export class OrderController {
 
     const stats = await OrderService.getOrderStats();
     ApiResponseHelper.success(res, stats, 'Order statistics retrieved successfully');
+  });
+
+  /**
+   * POST /api/v1/orders/:id/cancel
+   * Cancel an order (user can cancel their own pending orders)
+   */
+  static cancelOrder = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user) {
+      return ApiResponseHelper.error(res, 'Unauthorized', 'Authentication required', 401);
+    }
+
+    const { id } = req.params;
+    if (!id) {
+      throw new BadRequestError('Order ID is required');
+    }
+
+    const order = await OrderService.cancelOrder(id, req.user.userId);
+    ApiResponseHelper.success(res, order, 'Order cancelled successfully');
   });
 }
 

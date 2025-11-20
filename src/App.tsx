@@ -15,6 +15,9 @@ import Support from "./pages/Support";
 import ArticleDetail from "./pages/ArticleDetail";
 import AdminOrders from "./pages/AdminOrders";
 import OrderDecal from "./pages/OrderDecal";
+import OrderConfirmation from "./pages/OrderConfirmation";
+import OrderHistory from "./pages/OrderHistory";
+import OrderTracking from "./pages/OrderTracking";
 import { CreditDisplayCompact } from "./components/CreditDisplay";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { getWalletSummary } from "./services/marketplace";
@@ -2507,6 +2510,30 @@ function App() {
           element={
             <ProtectedRoute>
               <OrderDecal />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:orderId/confirmation"
+          element={
+            <ProtectedRoute>
+              <OrderConfirmation />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute>
+              <OrderHistory />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:orderId/tracking"
+          element={
+            <ProtectedRoute>
+              <OrderTracking />
             </ProtectedRoute>
           }
         />

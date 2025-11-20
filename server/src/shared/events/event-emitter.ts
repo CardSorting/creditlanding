@@ -51,6 +51,16 @@ export enum DomainEventType {
   // User events
   USER_CREATED = 'users.user.created',
   USER_UPDATED = 'users.user.updated',
+  
+  // Order events
+  ORDER_CREATED = 'orders.order.created',
+  ORDER_UPDATED = 'orders.order.updated',
+  ORDER_STATUS_CHANGED = 'orders.order.status_changed',
+  ORDER_CANCELLED = 'orders.order.cancelled',
+  ORDER_SHIPPED = 'orders.order.shipped',
+  ORDER_DELIVERED = 'orders.order.delivered',
+  CHECKOUT_SESSION_CREATED = 'orders.checkout.session_created',
+  CHECKOUT_SESSION_UPDATED = 'orders.checkout.session_updated',
 }
 
 /**

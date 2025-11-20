@@ -52,6 +52,7 @@ app.use(cors({
     'x-user-id',
     'x-user-role',
     'x-user-email',
+    'Idempotency-Key',
   ],
   exposedHeaders: ['X-Request-ID', 'X-API-Version'],
 }));

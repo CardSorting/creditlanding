@@ -9,6 +9,7 @@ export type VariantType = 'alpha' | 'beta' | 'both';
 
 export interface PrintOrder {
   id: string;
+  order_number?: string | null; // Human-readable order number (e.g., ORD-2025-001234)
   user_id: string;
   design_set_id: string;
   status: OrderStatus;
@@ -49,6 +50,7 @@ export interface CreatePrintOrderInput {
   quantity?: number;
   variantType: VariantType;
   notes?: string;
+  checkoutSessionId?: string; // Optional checkout session ID
 }
 
 export interface UpdateOrderStatusInput {
@@ -145,5 +147,15 @@ export const getOrderStats = async (
   options?: ApiRequestOptions
 ): Promise<OrderStats> => {
   return apiGet<OrderStats>('/api/v1/admin/orders/stats', options);
+};
+
+/**
+ * Cancel an order (user can cancel their own pending orders)
+ */
+export const cancelOrder = async (
+  orderId: string,
+  options?: ApiRequestOptions
+): Promise<PrintOrder> => {
+  return apiPost<PrintOrder>(`/api/v1/orders/${orderId}/cancel`, {}, options);
 };
 

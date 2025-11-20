@@ -7,6 +7,7 @@ export type VariantType = 'alpha' | 'beta' | 'both';
 
 export interface PrintOrder {
   id: string;
+  order_number?: string | null; // Human-readable order number (e.g., ORD-2025-001234)
   user_id: string;
   design_set_id: string;
   status: OrderStatus;
@@ -45,6 +46,8 @@ export interface CreatePrintOrderInput {
   quantity?: number;
   variantType: VariantType;
   notes?: string;
+  idempotencyKey?: string; // Prevent duplicate orders
+  checkoutSessionId?: string; // Optional checkout session ID
 }
 
 export interface UpdateOrderStatusInput {
