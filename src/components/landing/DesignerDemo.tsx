@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Check, Sparkles, Zap, Layers, Cpu, Play, Pause, RotateCcw, Eye, Download } from "lucide-react";
+import { Check, Sparkles, Zap, Layers, Cpu, Play, Pause, RotateCcw, Eye, Download, Upload, Wand2 } from "lucide-react";
 
 type Step = 1 | 2 | 3;
 
@@ -323,372 +323,523 @@ export function DesignerDemo() {
   }, []);
 
   return (
-    <section className="py-20 px-6 border-t border-[rgba(255,255,255,0.12)]">
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold mb-4">See It In Action</h2>
-          <p className="text-xl text-[#9fb3c9] max-w-2xl mx-auto">
-            Watch how easy it is to create premium card designs in seconds
-          </p>
+    <section 
+      className="py-24 px-6 border-t border-[rgba(255,255,255,0.12)] relative overflow-hidden"
+      aria-labelledby="demo-heading"
+    >
+      {/* Ambient Background */}
+      <div className="absolute inset-0 bg-linear-to-b from-transparent via-[rgba(124,231,198,0.02)] to-transparent pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#7ce7c6]/5 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#5ad1f5]/5 rounded-full blur-[120px] pointer-events-none" />
+      
+      <div className="max-w-6xl mx-auto relative z-10">
+        {/* Enhanced Header */}
+        <div className="text-center mb-16 space-y-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(124,231,198,0.08)] border border-[rgba(124,231,198,0.2)] backdrop-blur-sm">
+            <Wand2 className="w-4 h-4 text-[#7ce7c6]" />
+            <span className="text-xs font-bold uppercase tracking-widest text-[#7ce7c6]">Interactive Demo</span>
+          </div>
+          
+          <div className="space-y-4">
+            <h2 
+              id="demo-heading" 
+              className="text-5xl md:text-6xl font-bold tracking-tight"
+            >
+              See It <span className="bg-linear-to-r from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent">In Action</span>
+            </h2>
+            <p className="text-xl md:text-2xl text-[#9fb3c9] max-w-2xl mx-auto leading-relaxed">
+              Watch how AI transforms your design into premium card variants in seconds
+            </p>
+          </div>
         </div>
 
-        {/* Demo Container */}
-        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-sm border border-[rgba(255,255,255,0.12)] rounded-2xl p-6 md:p-8 overflow-hidden relative">
-          {/* Interactive Controls */}
-          <div className="absolute top-6 right-6 z-30 flex gap-2">
-            {isPaused ? (
-              <button
-                onClick={handlePlay}
-                className="p-2.5 rounded-lg bg-[rgba(124,231,198,0.15)] border border-[rgba(124,231,198,0.3)] hover:bg-[rgba(124,231,198,0.25)] hover:border-[rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(124,231,198,0.3)] group"
-                aria-label="Play demo"
-              >
-                <Play className="w-4 h-4 text-[#7ce7c6] group-hover:scale-110 transition-transform" />
-              </button>
-            ) : (
-              <button
-                onClick={handlePause}
-                className="p-2.5 rounded-lg bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.25)] transition-all duration-300 hover:scale-110 group"
-                aria-label="Pause demo"
-              >
-                <Pause className="w-4 h-4 text-[#9fb3c9] group-hover:text-[#f2f5ff] group-hover:scale-110 transition-all" />
-              </button>
-            )}
-            <button
-              onClick={handleRestart}
-              className="p-2.5 rounded-lg bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.25)] transition-all duration-300 hover:scale-110 group"
-              aria-label="Restart demo"
-            >
-              <RotateCcw className="w-4 h-4 text-[#9fb3c9] group-hover:text-[#f2f5ff] group-hover:rotate-180 transition-all duration-500" />
-            </button>
-          </div>
-          {/* Features Panel */}
-          <div className="mb-8 grid grid-cols-2 md:grid-cols-4 gap-3">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className={`
-                  p-4 rounded-xl border transition-all duration-500 backdrop-blur-sm
-                  ${currentFeature === index
-                    ? 'bg-[rgba(124,231,198,0.12)] border-[rgba(124,231,198,0.4)] shadow-[0_0_20px_rgba(124,231,198,0.2)] scale-105'
-                    : 'bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.1)] scale-100'
-                  }
-                `}
-              >
-                <div className={`
-                  flex items-center gap-2 mb-2 transition-colors duration-500
-                  ${currentFeature === index ? 'text-[#7ce7c6]' : 'text-[#9fb3c9]'}
-                `}>
-                  {feature.icon}
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    {feature.title}
-                  </span>
-                </div>
-                <p className={`
-                  text-[10px] leading-relaxed transition-colors duration-500
-                  ${currentFeature === index ? 'text-[rgba(255,255,255,0.9)]' : 'text-[rgba(255,255,255,0.5)]'}
-                `}>
-                  {feature.description}
-                </p>
+          {/* Demo Container with Better Structure */}
+          <div className="bg-linear-to-br from-[#030510] to-[#040814] border border-[rgba(255,255,255,0.1)] rounded-3xl overflow-hidden relative shadow-2xl shadow-black/50 group/container backdrop-blur-xl">
+            
+            {/* Enhanced Background with Depth */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-size-[32px_32px]"></div>
+            <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#030510]/30 to-[#030510]/80"></div>
+
+            {/* Enhanced Interactive Controls */}
+            <div className="absolute top-6 right-6 z-40 flex items-center gap-3">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10">
+                <div className={`w-1.5 h-1.5 rounded-full ${isPaused ? 'bg-yellow-400' : 'bg-[#7ce7c6] animate-pulse'}`} />
+                <span className="text-xs font-medium text-white/60">{isPaused ? 'Paused' : 'Live'}</span>
               </div>
-            ))}
-          </div>
+              
+              <div className="flex gap-2 bg-black/40 backdrop-blur-md border border-white/10 rounded-xl p-1">
+                {isPaused ? (
+                  <button
+                    onClick={handlePlay}
+                    className="p-2 rounded-lg bg-[rgba(124,231,198,0.15)] hover:bg-[rgba(124,231,198,0.25)] text-[#7ce7c6] transition-all duration-200 hover:scale-105 active:scale-95"
+                    aria-label="Play demo"
+                    title="Play"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={handlePause}
+                    className="p-2 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-all duration-200 hover:scale-105 active:scale-95"
+                    aria-label="Pause demo"
+                    title="Pause"
+                  >
+                    <Pause className="w-4 h-4 fill-current" />
+                  </button>
+                )}
+                <button
+                  onClick={handleRestart}
+                  className="p-2 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-all duration-200 hover:scale-105 active:scale-95"
+                  aria-label="Restart demo"
+                  title="Restart"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
-          {/* Progress Stepper */}
-          <div className="mb-8 relative max-w-2xl mx-auto">
-            <div className="absolute left-12 right-12 top-1/2 -translate-y-1/2 h-[1px] bg-[rgba(255,255,255,0.1)] -z-10"></div>
-            <div
-              className="absolute left-12 top-1/2 -translate-y-1/2 h-[1px] bg-gradient-to-r from-[#5ad1f5] via-[#7ce7c6] to-[#5ad1f5] -z-10 transition-all duration-700 ease-out"
-              style={{ width: `calc(${((step - 1) / 2) * 100}% - 6rem)` }}
-            ></div>
-
-            <div className="flex items-center justify-between px-4 sm:px-12">
+            {/* Enhanced Progress Bar */}
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-linear-to-r from-white/5 to-white/10 z-30 overflow-hidden">
+              <div 
+                className="h-full bg-linear-to-r from-[#5ad1f5] via-[#7ce7c6] to-[#5ad1f5] shadow-[0_0_20px_rgba(124,231,198,0.5)] transition-all duration-1000 ease-out relative"
+                style={{ width: `${((step - 1) / 2) * 100}%` }}
+              >
+                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
+              </div>
+            </div>
+            
+            {/* Enhanced Step Indicators */}
+            <div className="absolute top-8 left-8 z-30 flex gap-6">
               {[
-                { num: 1, label: "Upload" },
-                { num: 2, label: "Processing" },
-                { num: 3, label: "Results" },
-              ].map((s) => {
-                const isActive = step === s.num;
-                const isCompleted = step > s.num;
-                return (
-                  <div key={s.num} className="flex flex-col items-center gap-4 relative z-10">
-                    <div
-                      className={`
-                        w-12 h-12 rounded-full flex items-center justify-center border transition-all duration-700 ease-out
-                        font-bold text-base backdrop-blur-md
-                        ${
-                          isActive
-                            ? "border-[#7ce7c6] bg-[#030510]/90 text-[#7ce7c6] shadow-[0_0_30px_rgba(124,231,198,0.5)] ring-4 ring-[#7ce7c6]/30 scale-110"
-                            : isCompleted
-                            ? "border-[#7ce7c6] bg-[#7ce7c6] text-[#030510] shadow-[0_0_20px_rgba(124,231,198,0.4)] scale-100"
-                            : "border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.05)] text-[rgba(255,255,255,0.3)] scale-100"
-                        }
-                      `}
-                    >
-                      {isCompleted ? (
-                        <Check className="w-6 h-6 transition-all duration-500 ease-out" />
-                      ) : (
-                        <span className="transition-all duration-500 ease-out">{s.num}</span>
-                      )}
-                    </div>
-                    <span
-                      className={`
-                        text-xs font-bold uppercase tracking-widest transition-all duration-500 ease-out
-                        ${
-                          isActive
-                            ? "text-[#7ce7c6] opacity-100 scale-105"
-                            : isCompleted
-                            ? "text-[rgba(255,255,255,0.6)] opacity-100 scale-100"
-                            : "text-[rgba(255,255,255,0.3)] opacity-60 scale-100"
-                        }
-                      `}
-                    >
+                { num: 1, label: "Upload", icon: <Upload className="w-3.5 h-3.5" /> },
+                { num: 2, label: "Process", icon: <Cpu className="w-3.5 h-3.5" /> },
+                { num: 3, label: "Result", icon: <Sparkles className="w-3.5 h-3.5" /> },
+              ].map((s) => (
+                <div 
+                  key={s.num} 
+                  className={`
+                    flex items-center gap-3 transition-all duration-500 
+                    ${step >= s.num ? 'opacity-100 scale-100' : 'opacity-40 scale-95'}
+                  `}
+                  role="progressbar"
+                  aria-valuenow={step}
+                  aria-valuemin={1}
+                  aria-valuemax={3}
+                  aria-label={`Step ${s.num}: ${s.label}`}
+                >
+                  <div className={`
+                    relative w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-500
+                    ${step === s.num 
+                      ? 'bg-linear-to-br from-[#7ce7c6] to-[#5ad1f5] text-[#030510] shadow-lg shadow-[#7ce7c6]/30 scale-110' 
+                      : step > s.num 
+                        ? 'bg-[rgba(124,231,198,0.2)] border border-[#7ce7c6] text-[#7ce7c6]'
+                        : 'bg-white/5 border border-white/20 text-white/50'
+                    }
+                  `}>
+                    {step > s.num ? <Check className="w-4 h-4" /> : s.icon}
+                    {step === s.num && (
+                      <div className="absolute inset-0 rounded-xl border-2 border-[#7ce7c6] animate-ping opacity-75" />
+                    )}
+                  </div>
+                  <div className="flex flex-col">
+                    <span className={`
+                      text-sm font-bold tracking-wide transition-colors duration-500
+                      ${step === s.num ? 'text-[#7ce7c6]' : step > s.num ? 'text-white' : 'text-white/50'}
+                    `}>
                       {s.label}
                     </span>
+                    <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">
+                      Step {s.num}
+                    </span>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
-          </div>
 
-          {/* Step 1: Upload */}
-          {step === 1 && (
-            <div className={`max-w-2xl mx-auto transition-all duration-700 ease-out ${
-              isTransitioning ? 'opacity-0 translate-y-4 scale-95' : 'opacity-100 translate-y-0 scale-100'
+            {/* Main Content Area with Better Structure */}
+            <div className="relative z-20 min-h-[600px] flex flex-col items-center justify-center p-12 pt-32">
+
+              {/* Step 1: Upload State */}
+              {step === 1 && (
+                <div className={`w-full max-w-3xl mx-auto transition-all duration-700 ease-out ${
+                  isTransitioning ? 'opacity-0 translate-y-8 scale-95' : 'opacity-100 translate-y-0 scale-100'
+                }`}>
+                  <div className="text-center mb-10 space-y-4">
+                    <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-linear-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] text-[#7ce7c6] text-xs font-bold uppercase tracking-widest backdrop-blur-md">
+                      <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                      AI Design Engine Ready
+                    </div>
+                    <h3 className="text-4xl font-bold transition-all duration-500 tracking-tight">
+                      Upload Your <span className="text-[#7ce7c6]">Design</span>
+                    </h3>
+                    <p className="text-lg text-[#9fb3c9] transition-all duration-500">
+                      Drop your artwork and watch the magic happen
+                    </p>
+                  </div>
+
+                  {/* Enhanced Upload Area */}
+                  <div className="relative group">
+                    <div className="absolute inset-0 bg-linear-to-r from-[#5ad1f5]/20 to-[#7ce7c6]/20 blur-xl rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div className="relative w-full aspect-16/10 bg-linear-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] border-2 border-dashed border-[rgba(124,231,198,0.3)] rounded-2xl flex items-center justify-center overflow-hidden transition-all duration-500 hover:border-[rgba(124,231,198,0.6)] hover:bg-[rgba(255,255,255,0.08)]">
+                      {/* Animated Background */}
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(124,231,198,0.08)_0%,transparent_50%)] opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                      <div className="absolute inset-0 bg-linear-to-br from-[rgba(90,209,245,0.05)] via-transparent to-[rgba(124,231,198,0.05)] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                      
+                      {/* Content */}
+                      <div className="relative z-10 flex flex-col items-center gap-6 transform transition-all duration-500 group-hover:scale-105">
+                        <div className="relative">
+                          <div className="absolute inset-0 bg-[#7ce7c6]/20 blur-2xl rounded-full" />
+                          <div className="relative p-6 rounded-2xl bg-linear-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-sm transition-all duration-500 group-hover:scale-110 group-hover:shadow-[0_0_40px_rgba(124,231,198,0.4)]">
+                            <Layers className="w-12 h-12 text-[#7ce7c6] transition-transform duration-500 group-hover:rotate-12" />
+                          </div>
+                        </div>
+                        <div className="text-center space-y-2">
+                          <div className="text-base font-semibold text-white">Preparing upload...</div>
+                          <div className="text-sm text-[#9fb3c9]">Demo will start automatically</div>
+                        </div>
+                        
+                        {/* Loading Dots */}
+                        <div className="flex gap-2">
+                          {[0, 1, 2].map((i) => (
+                            <div
+                              key={i}
+                              className="w-2 h-2 rounded-full bg-[#7ce7c6] animate-pulse"
+                              style={{ animationDelay: `${i * 0.15}s` }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tech Badges */}
+                  <div className="mt-10 flex justify-center gap-6">
+                    {[
+                      { icon: <Layers className="w-5 h-5" />, label: "Smart Layers", color: "from-[#7ce7c6] to-[#5ad1f5]" },
+                      { icon: <Cpu className="w-5 h-5" />, label: "Neural AI", color: "from-[#5ad1f5] to-[#8fa7ff]" },
+                      { icon: <Zap className="w-5 h-5" />, label: "Instant", color: "from-[#f6c27b] to-[#7ce7c6]" },
+                    ].map((tech, i) => (
+                      <div 
+                        key={i}
+                        className="flex flex-col items-center gap-3 text-white/60 hover:text-white transition-all duration-300 hover:scale-105 cursor-default group/tech"
+                      >
+                        <div className={`p-3 rounded-xl bg-white/5 border border-white/10 group-hover/tech:border-white/20 transition-all duration-300`}>
+                          {tech.icon}
+                        </div>
+                        <span className="text-xs uppercase tracking-widest font-bold">
+                          {tech.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+          {/* Step 2: Enhanced Processing State */}
+          {step === 2 && (
+            <div className={`w-full max-w-3xl mx-auto transition-all duration-700 ease-out ${
+              isTransitioning ? 'opacity-0 translate-y-8 scale-95' : 'opacity-100 translate-y-0 scale-100'
             }`}>
-              <div className="text-center mb-8">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[rgba(124,231,198,0.1)] border border-[rgba(124,231,198,0.3)] text-[#7ce7c6] text-xs font-bold uppercase tracking-widest mb-6 backdrop-blur-sm">
-                  <Sparkles className="w-3 h-3 animate-pulse" />
-                  AI Design Engine Active
-                </div>
-                <h3 className="text-3xl font-bold mb-4 transition-all duration-500">Upload Your Design</h3>
-                <p className="text-[#9fb3c9] transition-all duration-500">Drag and drop or click to upload</p>
-              </div>
+              <div className="relative aspect-16/10 bg-linear-to-br from-[#030510] to-[#040814] rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+                {/* Enhanced Grid Background */}
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-size-[20px_20px]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(124,231,198,0.05)_0%,transparent_70%)]" />
+                
+                {/* Content */}
+                <div className="relative z-10 w-full h-full flex items-center justify-center p-8">
+                  {/* Asset Preview */}
+                  <div className={`relative transition-all duration-1000 ${
+                    isGenerating ? 'scale-90 opacity-40 blur-sm' : 'scale-100 opacity-100'
+                  } ${overlayVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
+                    <div className="relative">
+                      <div className="absolute inset-0 bg-linear-to-r from-[#5ad1f5]/30 to-[#7ce7c6]/30 blur-3xl animate-pulse" />
+                      <img
+                        src={demoOverlay}
+                        alt="Processing asset"
+                        className="relative w-56 h-56 object-contain drop-shadow-[0_0_40px_rgba(90,209,245,0.4)]"
+                      />
+                    </div>
+                  </div>
 
-              <div className="relative aspect-video bg-[rgba(255,255,255,0.05)] border-2 border-dashed border-[rgba(124,231,198,0.3)] rounded-xl flex items-center justify-center overflow-hidden group transition-all duration-500 hover:border-[rgba(124,231,198,0.5)] hover:bg-[rgba(255,255,255,0.08)]">
-                <div className="absolute inset-0 bg-gradient-to-br from-[rgba(90,209,245,0.1)] to-[rgba(124,231,198,0.1)] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(124,231,198,0.1)_0%,_transparent_70%)] opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
-                <div className="relative z-10 flex flex-col items-center gap-4 transform transition-all duration-500 group-hover:scale-105">
-                  <div className="p-4 rounded-full bg-[rgba(124,231,198,0.1)] border border-[rgba(124,231,198,0.3)] backdrop-blur-sm transition-all duration-500 group-hover:bg-[rgba(124,231,198,0.2)] group-hover:scale-110 group-hover:shadow-[0_0_30px_rgba(124,231,198,0.3)]">
-                    <Layers className="w-8 h-8 text-[#7ce7c6] transition-transform duration-500 group-hover:rotate-12" />
-                  </div>
-                  <div className="text-sm text-[#9fb3c9] transition-all duration-500">Demo: Auto-uploading...</div>
-                </div>
-              </div>
-
-              <div className="mt-8 flex justify-center gap-8 opacity-60">
-                <div className="flex flex-col items-center gap-2 text-[rgba(255,255,255,0.5)]">
-                  <div className="p-3 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)]">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] uppercase tracking-widest font-bold">Smart Layering</span>
-                </div>
-                <div className="flex flex-col items-center gap-2 text-[rgba(255,255,255,0.5)]">
-                  <div className="p-3 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)]">
-                    <Cpu className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] uppercase tracking-widest font-bold">Neural Blend</span>
-                </div>
-                <div className="flex flex-col items-center gap-2 text-[rgba(255,255,255,0.5)]">
-                  <div className="p-3 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)]">
-                    <Zap className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] uppercase tracking-widest font-bold">Instant Render</span>
+                  {/* Enhanced Processing Overlay */}
+                  {isGenerating && (
+                    <div className="absolute inset-0 z-20 overflow-hidden">
+                      {/* Scanning Lines */}
+                      <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-[#7ce7c6] to-transparent shadow-[0_0_30px_#7ce7c6] animate-[scan_3s_ease-in-out_infinite]" />
+                      <div className="absolute top-0 left-0 w-full h-px bg-linear-to-r from-transparent via-white to-transparent animate-[scan_2s_ease-in-out_infinite]" style={{ animationDelay: '0.5s' }} />
+                      
+                      {/* Processing UI */}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 backdrop-blur-md">
+                        <div className="flex flex-col items-center gap-8 max-w-md">
+                          {/* Enhanced Progress Ring */}
+                          <div className="relative w-32 h-32">
+                            {/* Outer Glow Ring */}
+                            <div className="absolute inset-0 rounded-full bg-linear-to-r from-[#5ad1f5] to-[#7ce7c6] opacity-20 blur-xl animate-pulse" />
+                            
+                            {/* Progress SVG */}
+                            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                              {/* Background Circle */}
+                              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
+                              {/* Progress Circle */}
+                              <circle 
+                                cx="50" cy="50" r="42" fill="none" 
+                                stroke="url(#progressGradient)" 
+                                strokeWidth="5"
+                                strokeLinecap="round"
+                                strokeDasharray="264"
+                                strokeDashoffset={264 - (264 * progress) / 100}
+                                className="transition-all duration-300 ease-linear drop-shadow-[0_0_8px_rgba(124,231,198,0.6)]"
+                              />
+                              <defs>
+                                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                  <stop offset="0%" stopColor="#5ad1f5" />
+                                  <stop offset="100%" stopColor="#7ce7c6" />
+                                </linearGradient>
+                              </defs>
+                            </svg>
+                            
+                            {/* Center Content */}
+                            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                              <div className="text-3xl font-mono font-bold text-[#7ce7c6] drop-shadow-[0_0_8px_rgba(124,231,198,0.6)]">
+                                {Math.round(progress)}%
+                              </div>
+                              <div className="text-xs text-white/40 uppercase tracking-wider mt-1">
+                                Complete
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Status Messages */}
+                          <div className="flex flex-col items-center gap-3 text-center">
+                            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[rgba(124,231,198,0.1)] border border-[rgba(124,231,198,0.3)]">
+                              <Cpu className="w-3.5 h-3.5 text-[#7ce7c6] animate-pulse" />
+                              <span className="text-xs font-bold text-[#7ce7c6] uppercase tracking-wider">Processing</span>
+                            </div>
+                            
+                            <h4 className="text-xl font-bold text-white tracking-wide">
+                              {loadingMessage}
+                            </h4>
+                            <p className="text-sm text-white/50 font-mono uppercase tracking-wider">
+                              Neural Network Active
+                            </p>
+                          </div>
+                          
+                          {/* Activity Indicators */}
+                          <div className="flex gap-1.5">
+                            {[0, 1, 2, 3, 4].map((i) => (
+                              <div
+                                key={i}
+                                className="w-1.5 h-8 rounded-full bg-[#7ce7c6]/30"
+                                style={{
+                                  animation: `pulse 1.2s ease-in-out infinite`,
+                                  animationDelay: `${i * 0.1}s`
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Step 2: Processing */}
-          {step === 2 && (
-            <div className={`max-w-2xl mx-auto transition-all duration-700 ease-out ${
-              isTransitioning ? 'opacity-0 translate-y-4 scale-95' : 'opacity-100 translate-y-0 scale-100'
+          {/* Step 3: Enhanced Results State */}
+          {step === 3 && showResults && (
+            <div className={`w-full max-w-5xl mx-auto transition-all duration-700 ease-out ${
+              isTransitioning ? 'opacity-0 translate-y-8 scale-95' : 'opacity-100 translate-y-0 scale-100'
             }`}>
-              <div className="text-center mb-8">
-                <h3 className="text-3xl font-bold mb-4 transition-all duration-500">
-                  {isGenerating ? (
-                    <span className="text-[#7ce7c6] inline-block animate-pulse">Processing...</span>
-                  ) : (
-                    <span className="transition-all duration-500">Artifact Aligned</span>
-                  )}
+              {/* Results Header */}
+              <div className="text-center mb-10 space-y-4">
+                <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-linear-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md animate-pulse">
+                  <Check className="w-4 h-4 text-[#7ce7c6]" />
+                  <span className="text-xs font-bold text-[#7ce7c6] uppercase tracking-widest">Generation Complete</span>
+                </div>
+                <h3 className="text-3xl font-bold text-white tracking-tight">
+                  Choose Your <span className="text-[#7ce7c6]">Variant</span>
                 </h3>
-                <p className="text-[#9fb3c9] transition-all duration-500">
-                  {isGenerating
-                    ? "The neural network is calculating light, shadow, and geometry for dual variants."
-                    : "Confirm your asset alignment before initiating the dual generation sequence."}
+                <p className="text-lg text-[#9fb3c9]">
+                  Two unique designs generated from your artwork
                 </p>
               </div>
 
-              <div className="relative aspect-video bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.12)] rounded-xl overflow-hidden backdrop-blur-sm">
-                {/* Preview Image */}
-                <div
-                  className={`relative z-10 w-full h-full flex items-center justify-center transition-all duration-1000 ease-out ${
-                    isGenerating ? "opacity-30 blur-md scale-[0.96] grayscale-[0.3]" : "opacity-100 scale-100 blur-0 grayscale-0"
-                  } ${overlayVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
-                >
-                  <div className={`transition-all duration-1000 ease-out ${overlayVisible ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-90 rotate-3'}`}>
-                    <img
-                      src={demoOverlay}
-                      alt="Demo overlay"
-                      className="w-48 h-48 object-contain drop-shadow-2xl transition-all duration-700 hover:scale-105"
-                    />
-                  </div>
-                </div>
-
-                {/* Loading Overlay */}
-                {isGenerating && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[rgba(3,5,16,0.85)] backdrop-blur-md transition-opacity duration-700">
-                    <div className="relative w-28 h-28 flex items-center justify-center mb-8">
-                      {/* Outer glow */}
-                      <div className="absolute inset-0 bg-[#7ce7c6] rounded-full blur-2xl opacity-30 animate-pulse"></div>
-                      {/* Middle glow */}
-                      <div className="absolute w-16 h-16 bg-[#7ce7c6] rounded-full blur-lg opacity-40 animate-pulse" style={{ animationDelay: '0.2s' }}></div>
-                      {/* Inner core */}
-                      <div className="absolute w-10 h-10 bg-white rounded-full blur-sm opacity-60 animate-pulse" style={{ animationDelay: '0.4s' }}></div>
-                      {/* Spinning ring */}
-                      <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#7ce7c6] border-r-[#5ad1f5] animate-spin" style={{ animationDuration: '2s' }}></div>
-                      {/* Inner ring */}
-                      <div className="absolute inset-2 rounded-full border-2 border-transparent border-b-[#7ce7c6] border-l-[#5ad1f5] animate-spin" style={{ animationDuration: '1.5s', animationDirection: 'reverse' }}></div>
-                    </div>
-
-                    <h4 className="text-xl font-bold text-[#7ce7c6] mb-6 tracking-widest transition-all duration-500 ease-out">
-                      <span className="inline-block">{loadingMessage}</span>
-                    </h4>
-
-                    {/* Progress Bar */}
-                    <div className="w-72 h-2.5 bg-[rgba(255,255,255,0.08)] rounded-full overflow-hidden border border-[rgba(255,255,255,0.1)] relative backdrop-blur-sm">
-                      <div
-                        className="h-full bg-gradient-to-r from-[#5ad1f5] via-[#7ce7c6] to-[#5ad1f5] transition-all duration-300 ease-out relative overflow-hidden"
-                        style={{ width: `${Math.min(progress, 100)}%` }}
-                      >
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" style={{ backgroundSize: '200% 100%' }}></div>
-                        <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-r from-transparent to-[#7ce7c6] blur-sm"></div>
-                      </div>
-                    </div>
-                    <div className="flex justify-between w-72 mt-3">
-                      <span className="text-[10px] font-mono text-[#7ce7c6] opacity-80">PROCESSING</span>
-                      <span className="text-[10px] font-mono text-[#5ad1f5] font-bold">{Math.round(progress)}%</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Results */}
-          {step === 3 && showResults && (
-            <div className={`transition-all duration-700 ease-out ${
-              isTransitioning ? 'opacity-0 translate-y-4 scale-95' : 'opacity-100 translate-y-0 scale-100'
-            }`}>
-              <div className="text-center mb-8">
-                <h3 className="text-3xl font-bold mb-4 transition-all duration-500">
-                  Fabrication <span className="text-[#7ce7c6] inline-block">Complete</span>
-                </h3>
-                <p className="text-[#9fb3c9] transition-all duration-500">Your dual card variants have been generated.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Enhanced Results Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {[
-                  { img: mockResult1, name: "Variant Alpha", id: 1, colors: ["#0fffc7", "#5918df"] },
-                  { img: mockResult2, name: "Variant Beta", id: 2, colors: ["#f093fb", "#ffa726"] }
+                  { img: mockResult1, name: "Holographic Foil", id: 1, desc: "Premium metallic finish", badge: "Popular" },
+                  { img: mockResult2, name: "Matte Finish", id: 2, desc: "Smooth elegant texture", badge: "New" }
                 ].map((card, index) => (
                   <div
                     key={card.id}
-                    className={`transition-all duration-700 ease-out ${
-                      index === 0 ? 'delay-75' : 'delay-150'
-                    } ${
-                      isTransitioning
-                        ? `opacity-0 ${index === 0 ? '-translate-x-8' : 'translate-x-8'} scale-95`
-                        : 'opacity-100 translate-x-0 scale-100'
-                    }`}
+                    onClick={() => setSelectedCard(selectedCard === card.id ? null : card.id)}
+                    className={`
+                      group/card relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-500
+                      ${selectedCard === card.id 
+                        ? 'ring-2 ring-[#7ce7c6] shadow-[0_0_40px_rgba(124,231,198,0.3)] scale-[1.03] -translate-y-2' 
+                        : 'border border-white/10 hover:border-[#7ce7c6]/50 hover:scale-[1.02] hover:-translate-y-1'
+                      }
+                    `}
+                    style={{ animationDelay: `${index * 0.1}s` }}
                   >
-                    <div
-                      onClick={() => setSelectedCard(selectedCard === card.id ? null : card.id)}
-                      className={`
-                        relative rounded-xl overflow-hidden border bg-[rgba(255,255,255,0.05)] aspect-video group cursor-pointer
-                        transition-all duration-500
-                        ${selectedCard === card.id
-                          ? 'border-[rgba(124,231,198,0.6)] shadow-[0_0_50px_rgba(124,231,198,0.3)] scale-[1.02] ring-2 ring-[rgba(124,231,198,0.3)]'
-                          : 'border-[rgba(255,255,255,0.12)] hover:border-[rgba(124,231,198,0.4)] hover:shadow-[0_0_40px_rgba(124,231,198,0.2)] hover:scale-[1.01]'
-                        }
-                      `}
-                    >
-                      <div className={`
-                        absolute inset-0 bg-gradient-to-br transition-opacity duration-500
-                        ${index === 0 ? 'from-[rgba(15,255,199,0.1)] to-[rgba(89,24,223,0.1)]' : 'from-[rgba(240,147,251,0.1)] to-[rgba(255,167,38,0.1)]'}
-                        ${selectedCard === card.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}
-                      `}></div>
-                      
-                      <img
-                        src={card.img}
-                        alt={card.name}
-                        className={`w-full h-full object-cover transition-all duration-700 ${
-                          selectedCard === card.id ? 'scale-105' : 'group-hover:scale-105'
-                        }`}
-                      />
-                      
-                      {/* Action Buttons */}
-                      <div className={`
-                        absolute top-4 right-4 flex gap-2 transition-all duration-300
-                        ${selectedCard === card.id ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 group-hover:opacity-100 group-hover:translate-x-0'}
-                      `}>
-                        <button
-                          className="p-2 rounded-lg bg-[rgba(3,5,16,0.95)] backdrop-blur-md border border-[rgba(124,231,198,0.3)] hover:bg-[rgba(124,231,198,0.2)] hover:border-[rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-110"
-                          aria-label="View card"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#7ce7c6]" />
-                        </button>
-                        <button
-                          className="p-2 rounded-lg bg-[rgba(3,5,16,0.95)] backdrop-blur-md border border-[rgba(124,231,198,0.3)] hover:bg-[rgba(124,231,198,0.2)] hover:border-[rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-110"
-                          aria-label="Download card"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Download className="w-3.5 h-3.5 text-[#7ce7c6]" />
-                        </button>
+                    {/* Glow Effect */}
+                    <div className={`
+                      absolute -inset-1 bg-linear-to-r from-[#5ad1f5] to-[#7ce7c6] rounded-2xl opacity-0 blur-xl transition-opacity duration-500
+                      ${selectedCard === card.id ? 'opacity-30' : 'group-hover/card:opacity-20'}
+                    `} />
+                    
+                    <div className="relative bg-linear-to-br from-[#030510] to-[#040814]">
+                      {/* Image Container */}
+                      <div className="relative aspect-video overflow-hidden">
+                        <img 
+                          src={card.img} 
+                          alt={card.name} 
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-105" 
+                        />
+                        
+                        {/* Selection Overlay */}
+                        <div className={`
+                          absolute inset-0 bg-linear-to-br from-[#7ce7c6]/20 to-[#5ad1f5]/20 transition-opacity duration-300
+                          ${selectedCard === card.id ? 'opacity-100' : 'opacity-0'}
+                        `} />
+                        
+                        {/* Badge */}
+                        <div className="absolute top-4 left-4">
+                          <div className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-[10px] font-bold text-white uppercase tracking-wider">
+                            {card.badge}
+                          </div>
+                        </div>
+                        
+                        {/* Hover Controls */}
+                        <div className={`
+                          absolute top-4 right-4 flex gap-2 transition-all duration-300
+                          ${selectedCard === card.id ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 group-hover/card:opacity-100 group-hover/card:translate-y-0'}
+                        `}>
+                          <button 
+                            className="p-2.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 hover:bg-white/10 hover:border-[#7ce7c6]/50 transition-all duration-200 hover:scale-110"
+                            aria-label="Preview"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Eye className="w-4 h-4 text-white" />
+                          </button>
+                          <button 
+                            className="p-2.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 hover:bg-white/10 hover:border-[#7ce7c6]/50 transition-all duration-200 hover:scale-110"
+                            aria-label="Download"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Download className="w-4 h-4 text-white" />
+                          </button>
+                        </div>
+                        
+                        {/* Selection Checkmark */}
+                        {selectedCard === card.id && (
+                          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                            <div className="w-16 h-16 rounded-full bg-[#7ce7c6] flex items-center justify-center shadow-lg shadow-[#7ce7c6]/50 animate-scale-in">
+                              <Check className="w-8 h-8 text-[#030510]" strokeWidth={3} />
+                            </div>
+                          </div>
+                        )}
                       </div>
                       
                       {/* Card Info */}
-                      <div className={`
-                        absolute bottom-4 left-4 right-4 transform transition-all duration-500
-                        ${selectedCard === card.id ? 'translate-y-0' : 'group-hover:translate-y-[-4px]'}
-                      `}>
-                        <div className="bg-[rgba(3,5,16,0.95)] backdrop-blur-xl rounded-xl px-4 py-3 border border-[rgba(124,231,198,0.25)]">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Sparkles className="w-3.5 h-3.5 text-[#7ce7c6] animate-pulse" />
-                              <span className="text-sm font-bold text-white">{card.name}</span>
-                            </div>
-                            {selectedCard === card.id && (
-                              <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[rgba(124,231,198,0.15)] border border-[rgba(124,231,198,0.3)]">
-                                <Check className="w-3 h-3 text-[#7ce7c6]" />
-                                <span className="text-[10px] font-bold text-[#7ce7c6] uppercase tracking-wider">Selected</span>
-                              </div>
-                            )}
-                          </div>
+                      <div className="p-5 bg-linear-to-br from-[rgba(255,255,255,0.05)] to-transparent border-t border-white/5">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-bold text-lg text-white">{card.name}</h4>
                           {selectedCard === card.id && (
-                            <div className="mt-2 pt-2 border-t border-[rgba(255,255,255,0.1)] flex items-center justify-between text-[10px] text-[rgba(255,255,255,0.7)]">
-                              <span>Resolution: 3000x1875px</span>
-                              <span>Format: PNG</span>
+                            <div className="flex items-center gap-1.5 bg-[#7ce7c6] text-[#030510] text-xs font-bold px-3 py-1 rounded-full">
+                              <Check className="w-3 h-3" />
+                              Selected
                             </div>
                           )}
                         </div>
+                        <p className="text-sm text-[#9fb3c9]">{card.desc}</p>
                       </div>
-                      
-                      {/* Selection Indicator */}
-                      {selectedCard === card.id && (
-                        <div className="absolute inset-0 pointer-events-none">
-                          <div className="absolute inset-0 bg-gradient-to-br from-[rgba(124,231,198,0.1)] to-transparent animate-pulse"></div>
-                        </div>
-                      )}
                     </div>
                   </div>
                 ))}
               </div>
+              
+              {/* Action Hint */}
+              {selectedCard && (
+                <div className="mt-8 text-center">
+                  <p className="text-sm text-[#9fb3c9] flex items-center justify-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#7ce7c6]" />
+                    <span>Ready to proceed with your selection</span>
+                  </p>
+                </div>
+              )}
             </div>
           )}
+            </div>
+
+            {/* Enhanced Features Bar */}
+            <div className="relative bg-linear-to-br from-white/3 to-white/1 border-t border-white/10 p-8">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(124,231,198,0.03)_0%,transparent_50%)]" />
+              
+              <div className="relative grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto">
+                {features.map((feature, index) => (
+                  <div 
+                    key={index} 
+                    className={`
+                      group/feature flex items-start gap-4 transition-all duration-500 cursor-default
+                      ${currentFeature === index 
+                        ? 'opacity-100 scale-100' 
+                        : 'opacity-50 scale-95 hover:opacity-70 hover:scale-100'
+                      }
+                    `}
+                  >
+                    <div className={`
+                      relative p-3 rounded-xl transition-all duration-500
+                      ${currentFeature === index 
+                        ? 'bg-linear-to-br from-[rgba(124,231,198,0.2)] to-[rgba(90,209,245,0.2)] text-[#7ce7c6] shadow-lg shadow-[#7ce7c6]/20 border border-[#7ce7c6]/30' 
+                        : 'bg-white/5 text-white/40 border border-transparent group-hover/feature:bg-white/10 group-hover/feature:text-white/60'
+                      }
+                    `}>
+                      {currentFeature === index && (
+                        <div className="absolute inset-0 rounded-xl bg-[#7ce7c6]/20 animate-ping" />
+                      )}
+                      <div className="relative">
+                        {feature.icon}
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className={`
+                        text-xs font-bold uppercase tracking-wider mb-2 transition-colors duration-500
+                        ${currentFeature === index 
+                          ? 'text-[#7ce7c6]' 
+                          : 'text-white/60 group-hover/feature:text-white/80'
+                        }
+                      `}>
+                        {feature.title}
+                      </h4>
+                      <p className="text-[11px] text-[#9fb3c9] leading-relaxed">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              {/* Progress Dots */}
+              <div className="flex justify-center gap-2 mt-6">
+                {features.map((_, index) => (
+                  <div
+                    key={index}
+                    className={`
+                      h-1 rounded-full transition-all duration-500
+                      ${currentFeature === index 
+                        ? 'w-8 bg-[#7ce7c6]' 
+                        : 'w-1 bg-white/20'
+                      }
+                    `}
+                  />
+                ))}
+              </div>
+            </div>
+
+          </div>
         </div>
-      </div>
     </section>
   );
 }
-
