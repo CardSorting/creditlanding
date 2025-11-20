@@ -4,11 +4,15 @@ import {
   Coins,
   CreditCard,
   Store,
-  ShoppingBag,
   ShieldCheck,
   Sparkles,
   RefreshCw,
   History,
+  Search,
+  X,
+  SlidersHorizontal,
+  Grid3x3,
+  List,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -20,15 +24,27 @@ import {
   MarketplaceListing,
   purchaseMarketplaceListing,
   WalletSummary,
+  fetchPopularTags,
+  Tag,
 } from '../services/marketplace';
 import { DesignSet, getMyDesigns } from '../services/userDesigns';
 import { CreditBalance } from '../components/CreditBalance';
 import { CreditTransactionList } from '../components/CreditTransactionList';
-import { CreditDisplayInline } from '../components/CreditDisplay';
+import { ListingCard } from '../components/ListingCard';
+import { ListingSkeleton } from '../components/ListingSkeleton';
 
 interface StatusMessage {
   type: 'success' | 'error';
   text: string;
+}
+
+interface FilterState {
+  search: string;
+  selectedTags: string[];
+  minPrice: number | null;
+  maxPrice: number | null;
+  sortBy: 'relevance' | 'price' | 'sales' | 'created' | 'updated';
+  sortOrder: 'asc' | 'desc';
 }
 
 const Marketplace = () => {
@@ -38,10 +54,20 @@ const Marketplace = () => {
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [designSets, setDesignSets] = useState<DesignSet[]>([]);
+  const [popularTags, setPopularTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [purchaseTarget, setPurchaseTarget] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusMessage | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    selectedTags: [],
+    minPrice: null,
+    maxPrice: null,
+    sortBy: 'relevance',
+    sortOrder: 'desc',
+  });
   const [form, setForm] = useState({
     designSetId: '',
     title: '',
@@ -49,7 +75,11 @@ const Marketplace = () => {
     priceCredits: 180,
     sellerHandle: '',
     stockLimit: null as number | null,
+    tags: [] as string[],
   });
+  const [tagInput, setTagInput] = useState('');
+  const [loadingListings, setLoadingListings] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const selectedSet = useMemo(
     () => designSets.find((set) => set.setId === form.designSetId),
@@ -60,19 +90,24 @@ const Marketplace = () => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    loadListings();
+  }, [filters]);
+
   const loadData = async () => {
     try {
-      const [walletData, listingData, myDesigns] = await Promise.all([
+      const [walletData, listingData, myDesigns, popularTagsData] = await Promise.all([
         getWalletSummary(),
         fetchMarketplaceListings(),
         getMyDesigns(),
+        fetchPopularTags(20),
       ]);
 
       setWallet(walletData);
       setListings(listingData);
       setDesignSets(myDesigns.sets || []);
+      setPopularTags(popularTagsData);
 
-      // Seed defaults for the listing form
       const firstSet = myDesigns.sets?.[0];
       setForm((prev) => ({
         ...prev,
@@ -83,6 +118,25 @@ const Marketplace = () => {
       setStatus({ type: 'error', text: error?.message || 'Unable to load marketplace' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadListings = async () => {
+    try {
+      setLoadingListings(true);
+      const listingData = await fetchMarketplaceListings({
+        search: filters.search || undefined,
+        tags: filters.selectedTags.length > 0 ? filters.selectedTags : undefined,
+        minPrice: filters.minPrice || undefined,
+        maxPrice: filters.maxPrice || undefined,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      });
+      setListings(listingData);
+    } catch (error: any) {
+      setStatus({ type: 'error', text: error?.message || 'Unable to load listings' });
+    } finally {
+      setLoadingListings(false);
     }
   };
 
@@ -103,6 +157,7 @@ const Marketplace = () => {
         priceCredits: form.priceCredits,
         sellerHandle: form.sellerHandle || user?.username,
         stockLimit: form.stockLimit || null,
+        tags: form.tags.length > 0 ? form.tags : undefined,
       };
 
       const listing = await createMarketplaceListing(payload);
@@ -111,7 +166,8 @@ const Marketplace = () => {
       const walletData = await getWalletSummary();
       setWallet(walletData);
       setStatus({ type: 'success', text: 'Listing published to the credit marketplace' });
-      setForm((prev) => ({ ...prev, title: payload.title, description: prev.description }));
+      setForm((prev) => ({ ...prev, title: payload.title, description: prev.description, tags: [] }));
+      setTagInput('');
     } catch (error: any) {
       setStatus({
         type: 'error',
@@ -129,7 +185,14 @@ const Marketplace = () => {
       await purchaseMarketplaceListing(listingId);
       const [walletData, listingData] = await Promise.all([
         getWalletSummary(),
-        fetchMarketplaceListings(),
+        fetchMarketplaceListings({
+          search: filters.search || undefined,
+          tags: filters.selectedTags.length > 0 ? filters.selectedTags : undefined,
+          minPrice: filters.minPrice || undefined,
+          maxPrice: filters.maxPrice || undefined,
+          sortBy: filters.sortBy,
+          sortOrder: filters.sortOrder,
+        }),
       ]);
       setWallet(walletData);
       setListings(listingData);
@@ -151,6 +214,45 @@ const Marketplace = () => {
     } catch (error: any) {
       setStatus({ type: 'error', text: error?.message || 'Unable to claim credits' });
     }
+  };
+
+  const handleAddTag = (tagName: string) => {
+    const normalized = tagName.toLowerCase().trim().replace(/\s+/g, '-');
+    if (normalized && normalized.length >= 2 && !form.tags.includes(normalized) && form.tags.length < 10) {
+      setForm((prev) => ({ ...prev, tags: [...prev.tags, normalized] }));
+      setTagInput('');
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tagToRemove) }));
+  };
+
+  const handleTagInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && tagInput.trim()) {
+      e.preventDefault();
+      handleAddTag(tagInput);
+    }
+  };
+
+  const toggleTagFilter = (tagName: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      selectedTags: prev.selectedTags.includes(tagName)
+        ? prev.selectedTags.filter((t) => t !== tagName)
+        : [...prev.selectedTags, tagName],
+    }));
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      search: '',
+      selectedTags: [],
+      minPrice: null,
+      maxPrice: null,
+      sortBy: 'relevance',
+      sortOrder: 'desc',
+    });
   };
 
   const renderDesignPreview = (designSet: DesignSet | undefined) => {
@@ -183,12 +285,18 @@ const Marketplace = () => {
           <div className="animate-pulse space-y-6">
             <div className="h-14 w-1/2 rounded-xl bg-slate-800/60" />
             <div className="h-32 rounded-2xl bg-slate-900/60" />
-            <div className="h-64 rounded-2xl bg-slate-900/60" />
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {[...Array(6)].map((_, i) => (
+                <ListingSkeleton key={i} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
     );
   }
+
+  const hasActiveFilters = filters.search || filters.selectedTags.length > 0 || filters.minPrice || filters.maxPrice;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -279,7 +387,7 @@ const Marketplace = () => {
 
       <div className="mx-auto max-w-6xl px-6 pb-16">
         <section className="mt-8 grid gap-6 lg:grid-cols-[1.2fr,0.8fr]">
-          <div className="rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur">
+          <div id="create-listing" className="rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur scroll-mt-20">
             <div className="flex items-center gap-3">
               <Store className="h-5 w-5 text-indigo-300" />
               <div>
@@ -358,6 +466,54 @@ const Marketplace = () => {
                         className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
                         placeholder="Tell buyers what makes this set special…"
                       />
+                    </div>
+                    <div>
+                      <label className="text-sm text-slate-300">Tags (up to 10)</label>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {form.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-medium text-indigo-200 ring-1 ring-indigo-400/40"
+                          >
+                            {tag}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveTag(tag)}
+                              className="hover:text-indigo-100"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        ))}
+                        {form.tags.length < 10 && (
+                          <input
+                            type="text"
+                            value={tagInput}
+                            onChange={(e) => setTagInput(e.target.value)}
+                            onKeyDown={handleTagInputKeyDown}
+                            className="flex-1 min-w-[120px] rounded-full border border-white/10 bg-slate-950/70 px-3 py-1 text-xs text-white focus:border-indigo-400 focus:outline-none"
+                            placeholder="Add tag..."
+                          />
+                        )}
+                      </div>
+                      {popularTags.length > 0 && form.tags.length < 10 && (
+                        <div className="mt-2">
+                          <div className="mb-1 text-xs text-slate-400">Popular tags:</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {popularTags.slice(0, 8).map((tag) => (
+                              <button
+                                key={tag.id}
+                                type="button"
+                                onClick={() => handleAddTag(tag.name)}
+                                disabled={form.tags.includes(tag.name)}
+                                className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {tag.displayName}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <div>
                       <label className="text-sm text-slate-300">Public handle (optional)</label>
@@ -490,115 +646,276 @@ const Marketplace = () => {
               <div className="text-sm text-slate-400">Marketplace</div>
               <h3 className="text-2xl font-semibold">Browse credit-priced listings</h3>
             </div>
-            <button
-              onClick={loadData}
-              className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-slate-200 ring-1 ring-white/10 hover:bg-white/10"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Refresh
-            </button>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center rounded-xl bg-white/5 ring-1 ring-white/10 overflow-hidden">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-indigo-500/20 text-indigo-200'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                  aria-label="Grid view"
+                >
+                  <Grid3x3 className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`p-2 transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-indigo-500/20 text-indigo-200'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                  aria-label="List view"
+                >
+                  <List className="h-4 w-4" />
+                </button>
+              </div>
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition ${
+                  showFilters || hasActiveFilters
+                    ? 'bg-indigo-500/20 text-indigo-200 ring-indigo-400/40'
+                    : 'bg-white/5 text-slate-200 ring-white/10 hover:bg-white/10'
+                }`}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Filters
+                {hasActiveFilters && (
+                  <span className="ml-1 rounded-full bg-indigo-500 px-1.5 py-0.5 text-xs">
+                    {filters.selectedTags.length + (filters.search ? 1 : 0) + (filters.minPrice || filters.maxPrice ? 1 : 0)}
+                  </span>
+                )}
+              </button>
+              <button
+                onClick={loadListings}
+                disabled={loadingListings}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RefreshCw className={`h-4 w-4 ${loadingListings ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
           </div>
 
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {listings.map((listing) => {
-              const isOwner = listing.seller_id === user?.id;
-              const alreadyBought = listing.purchased;
-              const isOutOfStock = listing.stock_available !== null && listing.stock_available !== undefined && listing.stock_available <= 0;
-              const disabled = isOwner || !!alreadyBought || isOutOfStock || (wallet?.balance || 0) < listing.price_credits;
-              const hasStockLimit = listing.stock_limit !== null && listing.stock_limit !== undefined;
-              return (
-                <div
-                  key={listing.id}
-                  className="group relative overflow-hidden rounded-2xl bg-slate-900/70 ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-indigo-400/50"
-                >
-                  <div className="flex h-40 items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
-                    {listing.designs?.[0] ? (
-                      <img
-                        src={listing.designs[0].image_data_url}
-                        alt={listing.designs[0].name}
-                        className="h-full w-full object-cover"
+          {/* Search and Filter Bar */}
+          <div className="mt-6 space-y-4">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={filters.search}
+                onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+                placeholder="Search listings by title, description, or tags..."
+                className="w-full rounded-xl border border-white/10 bg-slate-900/70 pl-12 pr-4 py-3 text-sm text-white placeholder-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+              />
+            </div>
+
+            {/* Popular Tags */}
+            {popularTags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-slate-400">Popular tags:</span>
+                {popularTags.slice(0, 12).map((tag) => (
+                  <button
+                    key={tag.id}
+                    onClick={() => toggleTagFilter(tag.name)}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                      filters.selectedTags.includes(tag.name)
+                        ? 'bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-400/40'
+                        : 'bg-white/5 text-slate-300 ring-1 ring-white/10 hover:bg-white/10'
+                    }`}
+                  >
+                    {tag.displayName}
+                    {tag.usageCount > 0 && (
+                      <span className="ml-1.5 text-slate-400">({tag.usageCount})</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Advanced Filters */}
+            {showFilters && (
+              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-6 ring-1 ring-white/10 animate-fadeIn">
+                <div className="grid gap-6 md:grid-cols-3">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-300">Price Range</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        placeholder="Min"
+                        value={filters.minPrice || ''}
+                        onChange={(e) =>
+                          setFilters((prev) => ({
+                            ...prev,
+                            minPrice: e.target.value ? Number(e.target.value) : null,
+                          }))
+                        }
+                        className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
                       />
-                    ) : (
-                      <div className="flex items-center gap-2 text-slate-500">
-                        <CreditCard className="h-5 w-5" />
-                        No preview
-                      </div>
-                    )}
+                      <input
+                        type="number"
+                        placeholder="Max"
+                        value={filters.maxPrice || ''}
+                        onChange={(e) =>
+                          setFilters((prev) => ({
+                            ...prev,
+                            maxPrice: e.target.value ? Number(e.target.value) : null,
+                          }))
+                        }
+                        className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/40 flex items-center gap-1.5">
-                        <Coins className="h-3.5 w-3.5" />
-                        {listing.price_credits} credits
-                      </span>
-                      {isOwner && (
-                        <span className="text-xs text-emerald-200">Your listing</span>
-                      )}
-                      {alreadyBought && !isOwner && (
-                        <span className="text-xs text-emerald-200">Purchased</span>
-                      )}
-                    </div>
-                    <h4 className="text-lg font-semibold text-white">{listing.title}</h4>
-                    <p className="text-sm text-slate-400">
-                      {listing.description || 'No description provided.'}
-                    </p>
-                    <div className="flex items-center justify-between pt-2 text-xs text-slate-400">
-                      <div className="flex items-center gap-2">
-                        <ShoppingBag className="h-4 w-4" />
-                        {listing.total_sales} sales
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {hasStockLimit && (
-                          <span className={`${isOutOfStock ? 'text-red-400' : 'text-amber-300'}`}>
-                            {isOutOfStock ? 'Out of stock' : `${listing.stock_available || 0} left`}
-                          </span>
-                        )}
-                        {!hasStockLimit && (
-                          <span className="text-emerald-300">Unlimited</span>
-                        )}
-                      </div>
-                    </div>
-                    {hasStockLimit && listing.stock_available !== null && listing.stock_available !== undefined && (
-                      <div className="text-xs text-slate-500">
-                        Stock: {listing.stock_available} / {listing.stock_limit}
-                      </div>
-                    )}
-                    <button
-                      disabled={disabled || purchaseTarget === listing.id}
-                      onClick={() => handlePurchase(listing.id)}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-300">Sort By</label>
+                    <select
+                      value={filters.sortBy}
+                      onChange={(e) =>
+                        setFilters((prev) => ({ ...prev, sortBy: e.target.value as any }))
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
                     >
-                      {purchaseTarget === listing.id ? (
-                        <>
-                          <RefreshCw className="h-4 w-4 animate-spin" />
-                          Processing
-                        </>
-                      ) : (
-                        <>
-                          <Coins className="h-4 w-4" />
-                          {isOwner
-                            ? 'Listed by you'
-                            : alreadyBought
-                            ? 'Already purchased'
-                            : isOutOfStock
-                            ? 'Out of stock'
-                            : (
-                              <>
-                                Buy for <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
-                              </>
-                            )}
-                        </>
-                      )}
-                    </button>
+                      <option value="relevance">Relevance</option>
+                      <option value="price">Price</option>
+                      <option value="sales">Sales</option>
+                      <option value="created">Newest</option>
+                      <option value="updated">Recently Updated</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-300">Order</label>
+                    <select
+                      value={filters.sortOrder}
+                      onChange={(e) =>
+                        setFilters((prev) => ({ ...prev, sortOrder: e.target.value as 'asc' | 'desc' }))
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                    >
+                      <option value="desc">Descending</option>
+                      <option value="asc">Ascending</option>
+                    </select>
                   </div>
                 </div>
-              );
-            })}
+                {hasActiveFilters && (
+                  <button
+                    onClick={clearFilters}
+                    className="mt-4 text-sm text-indigo-300 hover:text-indigo-200"
+                  >
+                    Clear all filters
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Active Filter Tags */}
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-slate-400">Active filters:</span>
+                {filters.search && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40">
+                    Search: "{filters.search}"
+                    <button
+                      onClick={() => setFilters((prev) => ({ ...prev, search: '' }))}
+                      className="hover:text-indigo-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
+                {filters.selectedTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40"
+                  >
+                    {tag}
+                    <button
+                      onClick={() => toggleTagFilter(tag)}
+                      className="hover:text-indigo-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {(filters.minPrice || filters.maxPrice) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40">
+                    Price: {filters.minPrice || 0}-{filters.maxPrice || '∞'}
+                    <button
+                      onClick={() => setFilters((prev) => ({ ...prev, minPrice: null, maxPrice: null }))}
+                      className="hover:text-indigo-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
-          {listings.length === 0 && (
-            <div className="mt-6 rounded-2xl border border-dashed border-white/10 p-6 text-center text-slate-400">
-              No listings yet. Publish your first set to seed the marketplace.
+          {loadingListings ? (
+            <div className={`mt-6 grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-1'}`}>
+              {[...Array(6)].map((_, i) => (
+                <ListingSkeleton key={i} />
+              ))}
+            </div>
+          ) : (
+            <div className={`mt-6 grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-1'}`}>
+              {listings.map((listing) => {
+                const isOwner = listing.seller_id === user?.id;
+                const alreadyBought = listing.purchased;
+                const isOutOfStock = listing.stock_available !== null && listing.stock_available !== undefined && listing.stock_available <= 0;
+                const disabled = isOwner || !!alreadyBought || isOutOfStock || (wallet?.balance || 0) < listing.price_credits;
+                return (
+                  <ListingCard
+                    key={listing.id}
+                    listing={listing}
+                    isOwner={isOwner}
+                    alreadyBought={!!alreadyBought}
+                    isOutOfStock={isOutOfStock}
+                    disabled={disabled}
+                    walletBalance={wallet?.balance || 0}
+                    onPurchase={handlePurchase}
+                    purchaseTarget={purchaseTarget}
+                    onTagClick={toggleTagFilter}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          {listings.length === 0 && !loadingListings && (
+            <div className="mt-12 rounded-2xl border border-dashed border-white/10 bg-slate-900/30 p-12 text-center backdrop-blur-sm">
+              <div className="mx-auto max-w-md">
+                <div className="relative mx-auto mb-6 h-24 w-24">
+                  <div className="absolute inset-0 rounded-full bg-indigo-500/10 animate-pulse" />
+                  <div className="absolute inset-2 rounded-full bg-indigo-500/20 animate-pulse" style={{ animationDelay: '0.5s' }} />
+                  <Search className="absolute inset-0 m-auto h-12 w-12 text-slate-500" />
+                </div>
+                <h4 className="text-xl font-semibold text-white">No listings found</h4>
+                <p className="mt-2 text-sm text-slate-400">
+                  {hasActiveFilters
+                    ? 'Try adjusting your filters to see more results.'
+                    : 'No listings yet. Publish your first set to seed the marketplace.'}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    onClick={clearFilters}
+                    className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-200 ring-1 ring-indigo-400/40 hover:bg-indigo-500/30 transition-colors"
+                  >
+                    <X className="h-4 w-4" />
+                    Clear all filters
+                  </button>
+                )}
+                {!hasActiveFilters && user && (
+                  <button
+                    onClick={() => document.getElementById('create-listing')?.scrollIntoView({ behavior: 'smooth' })}
+                    className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 hover:from-indigo-600 hover:to-fuchsia-600 transition-all"
+                  >
+                    <Store className="h-4 w-4" />
+                    Create your first listing
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </section>
@@ -608,4 +925,3 @@ const Marketplace = () => {
 };
 
 export default Marketplace;
-

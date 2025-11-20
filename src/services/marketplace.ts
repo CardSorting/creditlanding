@@ -7,6 +7,15 @@ export interface ListingDesignPreview {
   image_data_url: string;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  displayName: string;
+  category?: string | null;
+  usageCount: number;
+  created_at: string;
+}
+
 export interface MarketplaceListing {
   id: string;
   design_set_id: string;
@@ -22,6 +31,7 @@ export interface MarketplaceListing {
   created_at: string;
   updated_at: string;
   designs?: ListingDesignPreview[];
+  tags?: Tag[];
   purchased?: boolean;
 }
 
@@ -57,14 +67,52 @@ export const fetchMarketplaceListings = async (params?: {
   status?: string;
   sellerId?: string;
   search?: string;
+  tags?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: 'relevance' | 'price' | 'sales' | 'created' | 'updated';
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+  offset?: number;
 }): Promise<MarketplaceListing[]> => {
   const query = new URLSearchParams();
   if (params?.status) query.append('status', params.status);
   if (params?.sellerId) query.append('sellerId', params.sellerId);
   if (params?.search) query.append('search', params.search);
+  if (params?.tags && params.tags.length > 0) {
+    params.tags.forEach(tag => query.append('tags', tag));
+  }
+  if (params?.minPrice !== undefined) query.append('minPrice', params.minPrice.toString());
+  if (params?.maxPrice !== undefined) query.append('maxPrice', params.maxPrice.toString());
+  if (params?.sortBy) query.append('sortBy', params.sortBy);
+  if (params?.sortOrder) query.append('sortOrder', params.sortOrder);
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
 
   const qs = query.toString();
-  return apiGet<MarketplaceListing[]>(`/api/marketplace/listings${qs ? `?${qs}` : ''}`);
+  return apiGet<MarketplaceListing[]>(`/api/v1/marketplace/listings${qs ? `?${qs}` : ''}`);
+};
+
+export const fetchTags = async (params?: {
+  category?: string;
+  search?: string;
+  limit?: number;
+  sortBy?: 'name' | 'usage_count' | 'created_at';
+  sortOrder?: 'asc' | 'desc';
+}): Promise<Tag[]> => {
+  const query = new URLSearchParams();
+  if (params?.category) query.append('category', params.category);
+  if (params?.search) query.append('search', params.search);
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.sortBy) query.append('sortBy', params.sortBy);
+  if (params?.sortOrder) query.append('sortOrder', params.sortOrder);
+
+  const qs = query.toString();
+  return apiGet<Tag[]>(`/api/v1/marketplace/tags${qs ? `?${qs}` : ''}`);
+};
+
+export const fetchPopularTags = async (limit: number = 20): Promise<Tag[]> => {
+  return apiGet<Tag[]>(`/api/v1/marketplace/tags/popular?limit=${limit}`);
 };
 
 export const createMarketplaceListing = async (payload: {
@@ -74,8 +122,9 @@ export const createMarketplaceListing = async (payload: {
   priceCredits: number;
   sellerHandle?: string;
   stockLimit?: number | null;
+  tags?: string[];
 }): Promise<MarketplaceListing> => {
-  return apiPost<MarketplaceListing>('/api/marketplace/listings', payload);
+  return apiPost<MarketplaceListing>('/api/v1/marketplace/listings', payload);
 };
 
 const generateIdempotencyKey = (): string => {
@@ -86,16 +135,13 @@ const generateIdempotencyKey = (): string => {
 };
 
 export const purchaseMarketplaceListing = async (listingId: string, idempotencyKey?: string) => {
-  // Use new endpoint structure: /api/marketplace/listings/:listingId/purchase
-  return apiPost(`/api/marketplace/listings/${listingId}/purchase`, { idempotencyKey: idempotencyKey || generateIdempotencyKey() });
+  return apiPost(`/api/v1/marketplace/listings/${listingId}/purchase`, { idempotencyKey: idempotencyKey || generateIdempotencyKey() });
 };
 
 export const getWalletSummary = async (): Promise<WalletSummary> => {
-  // Use new endpoint structure: /api/marketplace/seller/wallet
-  return apiGet<WalletSummary>('/api/marketplace/seller/wallet');
+  return apiGet<WalletSummary>('/api/v1/marketplace/seller/wallet');
 };
 
 export const claimDailyCredits = async () => {
-  // Use new endpoint structure: /api/marketplace/seller/credits/claim
-  return apiPost('/api/marketplace/seller/credits/claim');
+  return apiPost('/api/v1/marketplace/seller/credits/claim');
 };
