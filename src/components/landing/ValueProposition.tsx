@@ -1,4 +1,4 @@
-import { IconLightning, IconPalette, IconMoney, IconCheck, IconGlobe, IconLock, IconSparkle, IconStar } from "../icons";
+import { IconLightning, IconPalette, IconMoney, IconCheck, IconGlobe, IconLock, IconSparkle, IconStar, IconRocket } from "../icons";
 
 export function ValueProposition() {
   return (
@@ -53,13 +53,6 @@ export function ValueProposition() {
           </div>
           <div className="value-card">
             <div className="value-icon">
-              <IconLock size={48} />
-            </div>
-            <h3>Secure & Private</h3>
-            <p>Bank-level encryption. Your designs and customer data are always protected.</p>
-          </div>
-          <div className="value-card">
-            <div className="value-icon">
               <IconSparkle size={48} />
             </div>
             <h3>Thriving Community</h3>
@@ -72,22 +65,6 @@ export function ValueProposition() {
             <h3>Remix & Resell</h3>
             <p>Purchase community designs, customize them, and resell. Earn from your remixes while supporting fellow creators.</p>
           </div>
-          <div className="value-card">
-            <div className="value-icon">
-              <IconStar size={48} filled />
-            </div>
-            <h3>Featured Showcase</h3>
-            <p>Top designs get featured in our gallery, driving traffic and sales. Get discovered by thousands of potential customers.</p>
-          </div>
-        </div>
-        <div className="value-cta">
-          <button className="btn btn-primary btn-large">
-            <span>Start Creating Now</span>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-          <button className="btn btn-secondary btn-large">Watch Demo</button>
         </div>
       </div>
     </section>

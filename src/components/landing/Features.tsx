@@ -41,10 +41,10 @@ export function Features() {
   return (
     <section id="features" className="mt-30 scroll-reveal section">
       <div className="text-center max-w-[900px] mx-auto mb-20 relative z-10 section-header">
-        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">Design Tools</span>
+        <span className="text-accent text-[13px] tracking-[0.6px] uppercase inline-flex gap-3 items-center relative font-semibold mb-5 drop-shadow-[0_2px_12px_rgba(124,231,198,0.25)] eyebrow">How It Works</span>
         <h2 className="text-4xl md:text-5xl font-bold mb-4 text-center section-title">
-          Premium vinyl decals.<br />
-          <span className="title-accent">Precision-cut results.</span>
+          From concept to decal.<br />
+          <span className="title-accent">In three simple steps.</span>
         </h2>
         <p className="text-lg text-muted max-w-2xl mx-auto section-description">
           Design vinyl decals with precision. Choose from premium materials, create custom patterns, 
@@ -55,22 +55,22 @@ export function Features() {
         <FeatureCard 
           number="01"
           iconType="sparkle"
-          title="Design Vinyl Decals"
-          desc="Create custom decals with holographic foils, matte textures, and precision patterns. Preview how your design looks on a card before production."
+          title="Design"
+          desc="Use our advanced editor to create your vinyl decal. Choose materials, apply gradients, patterns, and effects with real-time preview."
           gradient="gradient-1"
         />
         <FeatureCard 
           number="02"
           iconType="ruler"
-          title="Precision Cutting"
-          desc="Laser-precise cuts that fit perfectly around chip windows, card numbers, and logos. Every decal is cut to exact specifications."
+          title="Validate"
+          desc="Our system automatically checks fit and alignment. Get instant feedback on chip windows, card numbers, and precision cutting requirements."
           gradient="gradient-2"
         />
         <FeatureCard 
           number="03"
           iconType="package"
-          title="Production & Shipping"
-          desc="We cut from premium vinyl, pack professionally, and ship worldwide. You keep creative control and royalties. Zero inventory risk."
+          title="Launch"
+          desc="Publish to your gallery. We handle precision cutting from premium vinyl, packaging, and shipping. You earn royalties on every sale."
           gradient="gradient-3"
         />
       </div>

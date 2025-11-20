@@ -33,9 +33,6 @@ export function Process() {
           </div>
         </div>
       </div>
-      <div className="flex justify-center mt-12 process-cta">
-        <button className="btn btn-primary px-8 py-4 text-base btn-large">Get Started Free</button>
-      </div>
     </section>
   );
 }

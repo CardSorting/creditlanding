@@ -1,3 +1,5 @@
+import { IconSparkle, IconCheck } from "../icons";
+
 export function WhatYouDesign() {
   return (
     <section className="mt-30 scroll-reveal what-you-design">
@@ -54,14 +56,6 @@ export function WhatYouDesign() {
                 <p className="text-sm text-muted m-0">Create gradients, patterns, textures, and effects. Your creativity is the only limit</p>
               </div>
             </div>
-          </div>
-          <div className="mt-8 what-you-design-cta">
-            <button className="btn btn-primary px-8 py-4 text-base btn-large">
-              <span>Start Designing Decals</span>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
           </div>
         </div>
       </div>
