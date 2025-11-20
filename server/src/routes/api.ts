@@ -24,7 +24,6 @@ import {
   userDesignQuerySchema,
   marketplaceListingCreateSchema,
   marketplacePurchaseSchema,
-  grantCreditsSchema,
 } from '../validators';
 import { ApiResponseHelper } from '../utils/response';
 import { validateRequestSize } from '../middleware/requestSizeValidator';
@@ -139,9 +138,8 @@ router.post(
 router.get('/marketplace/wallet', MarketplaceController.wallet);
 
 router.post(
-  '/marketplace/credits/grant',
-  validate({ body: grantCreditsSchema }),
-  MarketplaceController.grantCredits
+  '/marketplace/credits/claim',
+  MarketplaceController.claimCredits
 );
 
 // Content

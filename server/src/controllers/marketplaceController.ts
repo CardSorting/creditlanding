@@ -55,14 +55,12 @@ export class MarketplaceController {
     ApiResponseHelper.success(res, wallet, 'Wallet summary retrieved');
   });
 
-  static grantCredits = asyncHandler(async (req: Request, res: Response) => {
+  static claimCredits = asyncHandler(async (req: Request, res: Response) => {
     if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
 
-    const { amount, reason } = req.body;
-    const wallet = await MarketplaceService.grantCredits(req.user.id, amount, reason);
-    ApiResponseHelper.success(res, wallet, 'Credits added');
+    const wallet = await MarketplaceService.claimDailyCredits(req.user.id);
+    ApiResponseHelper.success(res, wallet, 'Daily credits claimed');
   });
 }
-

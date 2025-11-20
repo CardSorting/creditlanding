@@ -83,7 +83,6 @@ export const getWalletSummary = async (): Promise<WalletSummary> => {
   return apiGet<WalletSummary>('/api/marketplace/wallet');
 };
 
-export const grantCredits = async (amount: number, reason?: string) => {
-  return apiPost('/api/marketplace/credits/grant', { amount, reason });
+export const claimDailyCredits = async () => {
+  return apiPost('/api/marketplace/credits/claim');
 };
-

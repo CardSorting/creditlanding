@@ -65,6 +65,12 @@ export interface WalletSummary {
   myListings: MarketplaceListingWithDesigns[];
 }
 
+const DAILY_CLAIM_AMOUNT = 200;
+const DAILY_CLAIM_COOLDOWN_HOURS = 24;
+const WEEKLY_CLAIM_CAP = 1200;
+const MIN_LISTING_PRICE = 10;
+const MAX_LISTING_PRICE = 100_000;
+
 export class MarketplaceService {
   /**
    * Create tables for marketplace + wallet flows.
@@ -80,14 +86,14 @@ export class MarketplaceService {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS credit_wallets (
           user_id VARCHAR(255) PRIMARY KEY,
-          balance INTEGER NOT NULL DEFAULT 250,
+          balance INTEGER NOT NULL DEFAULT 250 CHECK (balance >= 0),
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
 
         CREATE TABLE IF NOT EXISTS credit_transactions (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           user_id VARCHAR(255) NOT NULL,
-          amount INTEGER NOT NULL,
+          amount INTEGER NOT NULL CHECK (amount <> 0),
           type VARCHAR(32) NOT NULL CHECK (type IN ('purchase_debit', 'sale_credit', 'credit_grant', 'refund')),
           related_listing_id UUID,
           counterparty_id VARCHAR(255),
@@ -115,7 +121,7 @@ export class MarketplaceService {
           design_set_id UUID NOT NULL,
           buyer_id VARCHAR(255) NOT NULL,
           seller_id VARCHAR(255) NOT NULL,
-          credits_spent INTEGER NOT NULL,
+          credits_spent INTEGER NOT NULL CHECK (credits_spent > 0),
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -123,6 +129,8 @@ export class MarketplaceService {
         CREATE INDEX IF NOT EXISTS idx_marketplace_seller ON marketplace_listings(seller_id);
         CREATE INDEX IF NOT EXISTS idx_credit_tx_user ON credit_transactions(user_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_design_purchases_buyer ON design_set_purchases(buyer_id, created_at DESC);
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_design_purchases_unique ON design_set_purchases(listing_id, buyer_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_active_listing_once ON marketplace_listings(design_set_id, seller_id) WHERE status = 'active';
       `);
 
       logger.info('Marketplace tables initialized');
@@ -156,6 +164,74 @@ export class MarketplaceService {
       [userId]
     );
     return created.rows[0];
+  }
+
+  private static validatePrice(priceCredits: number) {
+    if (priceCredits < MIN_LISTING_PRICE) {
+      throw new BadRequestError(`Price must be at least ${MIN_LISTING_PRICE} credits`);
+    }
+    if (priceCredits > MAX_LISTING_PRICE) {
+      throw new BadRequestError(`Price cannot exceed ${MAX_LISTING_PRICE} credits`);
+    }
+  }
+
+  private static async adjustWalletAndRecordTx(
+    client: PoolClient,
+    userId: string,
+    delta: number,
+    tx: {
+      type: CreditTransaction['type'];
+      description: string;
+      relatedListingId?: string | null;
+      counterpartyId?: string | null;
+    }
+  ): Promise<CreditWallet> {
+    if (!Number.isInteger(delta)) {
+      throw new BadRequestError('Credit delta must be an integer');
+    }
+
+    if (delta === 0) {
+      throw new BadRequestError('Amount must be non-zero');
+    }
+
+    await this.ensureWallet(userId, client);
+
+    const updated = await client.query<CreditWallet>(
+      `
+        UPDATE credit_wallets
+        SET balance = balance + $1, updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = $2
+        RETURNING *
+      `,
+      [delta, userId]
+    );
+
+    const wallet = updated.rows[0];
+    if (!wallet) {
+      throw new InternalServerError('Failed to update wallet');
+    }
+
+    if (wallet.balance < 0) {
+      throw new BadRequestError('Insufficient credits for this operation');
+    }
+
+    await client.query(
+      `
+        INSERT INTO credit_transactions (
+          user_id, amount, type, related_listing_id, counterparty_id, description
+        ) VALUES ($1, $2, $3, $4, $5, $6)
+      `,
+      [
+        userId,
+        delta,
+        tx.type,
+        tx.relatedListingId || null,
+        tx.counterpartyId || null,
+        tx.description,
+      ]
+    );
+
+    return wallet;
   }
 
   /**
@@ -243,47 +319,90 @@ export class MarketplaceService {
       throw new BadRequestError('designSetId, title, and priceCredits are required');
     }
 
-    // Validate ownership of the design set
-    const setCheck = await pool.query<{ design_set_id: string }>(
-      `
-        SELECT design_set_id 
-        FROM user_designs 
-        WHERE design_set_id = $1 AND user_id = $2
-        LIMIT 1
-      `,
-      [input.designSetId, sellerId]
-    );
+    this.validatePrice(input.priceCredits);
 
-    if (setCheck.rows.length === 0) {
-      throw new BadRequestError('Design set not found or does not belong to the seller');
-    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
 
-    const result = await pool.query<MarketplaceListing>(
-      `
-        INSERT INTO marketplace_listings (
-          design_set_id,
-          seller_id,
-          seller_handle,
-          title,
-          description,
-          price_credits
-        )
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING *
-      `,
-      [
-        input.designSetId,
+      // Validate ownership of the design set
+      const setCheck = await client.query<{ design_set_id: string }>(
+        `
+          SELECT design_set_id 
+          FROM user_designs 
+          WHERE design_set_id = $1 AND user_id = $2
+          LIMIT 1
+          FOR SHARE
+        `,
+        [input.designSetId, sellerId]
+      );
+
+      if (setCheck.rows.length === 0) {
+        throw new BadRequestError('Design set not found or does not belong to the seller');
+      }
+
+      // Ensure no other active listing for same set/seller (race-protected via serializable + index)
+      const activeCheck = await client.query<{ id: string }>(
+        `
+          SELECT id FROM marketplace_listings 
+          WHERE design_set_id = $1 AND seller_id = $2 AND status = 'active'
+          LIMIT 1
+          FOR UPDATE
+        `,
+        [input.designSetId, sellerId]
+      );
+
+      if (activeCheck.rows.length > 0) {
+        throw new BadRequestError('An active listing for this set already exists');
+      }
+
+      const result = await client.query<MarketplaceListing>(
+        `
+          INSERT INTO marketplace_listings (
+            design_set_id,
+            seller_id,
+            seller_handle,
+            title,
+            description,
+            price_credits
+          )
+          VALUES ($1, $2, $3, $4, $5, $6)
+          RETURNING *
+        `,
+        [
+          input.designSetId,
+          sellerId,
+          input.sellerHandle || null,
+          input.title,
+          input.description || null,
+          input.priceCredits,
+        ]
+      );
+
+      await client.query('COMMIT');
+
+      const listing = result.rows[0];
+      const listings = await this.getListings({ listingId: listing.id });
+      return listings[0];
+    } catch (error: any) {
+      await client.query('ROLLBACK');
+      if (error?.code === '23505') {
+        // unique index on active listing
+        throw new BadRequestError('An active listing for this set already exists');
+      }
+      if (error instanceof BadRequestError) {
+        throw error;
+      }
+      logger.error('Failed to create listing', {
+        error: error?.message,
         sellerId,
-        input.sellerHandle || null,
-        input.title,
-        input.description || null,
-        input.priceCredits,
-      ]
-    );
-
-    const listing = result.rows[0];
-    const listings = await this.getListings({ listingId: listing.id });
-    return listings[0];
+        designSetId: input.designSetId,
+      });
+      throw new InternalServerError('Failed to create listing');
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -396,6 +515,7 @@ export class MarketplaceService {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
 
       const listingResult = await client.query<MarketplaceListing>(
         `SELECT * FROM marketplace_listings WHERE id = $1 FOR UPDATE`,
@@ -434,46 +554,32 @@ export class MarketplaceService {
 
       const price = listing.price_credits;
 
-      const updatedBuyer = await client.query<CreditWallet>(
-        `UPDATE credit_wallets SET balance = balance - $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 RETURNING *`,
-        [price, buyerId]
+      // Double-check unique purchase violation earlier than commit
+      const dupCheck = await client.query(
+        `SELECT 1 FROM design_set_purchases WHERE listing_id = $1 AND buyer_id = $2 LIMIT 1 FOR SHARE`,
+        [listingId, buyerId]
       );
+      if (dupCheck.rows.length > 0) {
+        throw new BadRequestError('You already purchased this design set');
+      }
 
-      const updatedSeller = await client.query<CreditWallet>(
-        `UPDATE credit_wallets SET balance = balance + $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 RETURNING *`,
-        [price, listing.seller_id]
-      );
+      const updatedBuyer = await this.adjustWalletAndRecordTx(client, buyerId, -price, {
+        type: 'purchase_debit',
+        description: `Purchased ${listing.title} for ${price} credits`,
+        relatedListingId: listingId,
+        counterpartyId: listing.seller_id,
+      });
 
-      const buyerTx = await client.query<CreditTransaction>(
-        `
-          INSERT INTO credit_transactions (
-            user_id, amount, type, related_listing_id, counterparty_id, description
-          ) VALUES ($1, $2, 'purchase_debit', $3, $4, $5)
-          RETURNING *
-        `,
-        [
-          buyerId,
-          -price,
-          listingId,
-          listing.seller_id,
-          `Purchased ${listing.title} for ${price} credits`,
-        ]
-      );
-
-      const sellerTx = await client.query<CreditTransaction>(
-        `
-          INSERT INTO credit_transactions (
-            user_id, amount, type, related_listing_id, counterparty_id, description
-          ) VALUES ($1, $2, 'sale_credit', $3, $4, $5)
-          RETURNING *
-        `,
-        [
-          listing.seller_id,
-          price,
-          listingId,
-          buyerId,
-          `Sold ${listing.title} for ${price} credits`,
-        ]
+      const updatedSeller = await this.adjustWalletAndRecordTx(
+        client,
+        listing.seller_id,
+        price,
+        {
+          type: 'sale_credit',
+          description: `Sold ${listing.title} for ${price} credits`,
+          relatedListingId: listingId,
+          counterpartyId: buyerId,
+        }
       );
 
       const purchase = await client.query<MarketplacePurchase>(
@@ -494,14 +600,16 @@ export class MarketplaceService {
       await client.query('COMMIT');
 
       return {
-        buyerWallet: updatedBuyer.rows[0],
-        sellerWallet: updatedSeller.rows[0],
-        buyerTransaction: buyerTx.rows[0],
-        sellerTransaction: sellerTx.rows[0],
+        buyerWallet: updatedBuyer,
+        sellerWallet: updatedSeller,
         purchase: purchase.rows[0],
       };
     } catch (error: any) {
       await client.query('ROLLBACK');
+
+      if (error?.code === '23505') {
+        throw new BadRequestError('You already purchased this design set');
+      }
 
       if (error instanceof BadRequestError || error instanceof NotFoundError) {
         throw error;
@@ -519,13 +627,9 @@ export class MarketplaceService {
   }
 
   /**
-   * Grant credits to a wallet (no cash involved).
+   * Controlled daily credit claim with cooldown and weekly cap.
    */
-  static async grantCredits(
-    userId: string,
-    amount: number,
-    reason?: string
-  ): Promise<CreditWallet> {
+  static async claimDailyCredits(userId: string): Promise<CreditWallet> {
     const pool = neonDatabase.getPool();
     if (!pool) {
       throw new InternalServerError('Database connection not available');
@@ -534,33 +638,51 @@ export class MarketplaceService {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
       const wallet = await this.ensureWallet(userId, client);
 
-      if (amount <= 0) {
-        throw new BadRequestError('Amount must be positive');
+      // Enforce cooldown: 1 claim per 24h
+      const recentClaim = await client.query<{ count: string }>(
+        `
+          SELECT COUNT(*) as count
+          FROM credit_transactions
+          WHERE user_id = $1
+            AND type = 'credit_grant'
+            AND description = 'daily_claim'
+            AND created_at > (CURRENT_TIMESTAMP - INTERVAL '${DAILY_CLAIM_COOLDOWN_HOURS} HOURS')
+        `,
+        [userId]
+      );
+
+      if (parseInt(recentClaim.rows[0]?.count || '0', 10) > 0) {
+        throw new BadRequestError('You can only claim free credits once every 24 hours');
       }
 
-      const updated = await client.query<CreditWallet>(
+      // Enforce rolling weekly cap
+      const weeklyTotal = await client.query<{ total: string }>(
         `
-          UPDATE credit_wallets
-          SET balance = balance + $1, updated_at = CURRENT_TIMESTAMP
-          WHERE user_id = $2
-          RETURNING *
+          SELECT COALESCE(SUM(amount), 0) as total
+          FROM credit_transactions
+          WHERE user_id = $1
+            AND type = 'credit_grant'
+            AND description = 'daily_claim'
+            AND created_at > (CURRENT_TIMESTAMP - INTERVAL '7 DAYS')
         `,
-        [amount, userId]
+        [userId]
       );
 
-      await client.query(
-        `
-          INSERT INTO credit_transactions (
-            user_id, amount, type, description
-          ) VALUES ($1, $2, 'credit_grant', $3)
-        `,
-        [userId, amount, reason || 'Credits added to wallet']
-      );
+      const claimedThisWeek = parseInt(weeklyTotal.rows[0]?.total || '0', 10);
+      if (claimedThisWeek + DAILY_CLAIM_AMOUNT > WEEKLY_CLAIM_CAP) {
+        throw new BadRequestError('Weekly free-credit cap reached. Try again next week.');
+      }
+
+      const updated = await this.adjustWalletAndRecordTx(client, userId, DAILY_CLAIM_AMOUNT, {
+        type: 'credit_grant',
+        description: 'daily_claim',
+      });
 
       await client.query('COMMIT');
-      return updated.rows[0];
+      return updated;
     } catch (error: any) {
       await client.query('ROLLBACK');
       if (error instanceof BadRequestError) {

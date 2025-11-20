@@ -17,7 +17,7 @@ import {
   createMarketplaceListing,
   fetchMarketplaceListings,
   getWalletSummary,
-  grantCredits,
+  claimDailyCredits,
   MarketplaceListing,
   purchaseMarketplaceListing,
   WalletSummary,
@@ -137,15 +137,15 @@ const Marketplace = () => {
     }
   };
 
-  const handleGrantCredits = async () => {
+  const handleClaimCredits = async () => {
     try {
       setStatus(null);
-      await grantCredits(200, 'Creator reward drop');
+      await claimDailyCredits();
       const walletData = await getWalletSummary();
       setWallet(walletData);
-      setStatus({ type: 'success', text: '200 credits added. No card required.' });
+      setStatus({ type: 'success', text: 'Daily claim added to your balance. Come back tomorrow.' });
     } catch (error: any) {
-      setStatus({ type: 'error', text: error?.message || 'Unable to add credits' });
+      setStatus({ type: 'error', text: error?.message || 'Unable to claim credits' });
     }
   };
 
@@ -229,11 +229,11 @@ const Marketplace = () => {
               <div className="flex items-center justify-between">
                 <div className="text-sm text-slate-400">Wallet balance</div>
                 <button
-                  onClick={handleGrantCredits}
+                  onClick={handleClaimCredits}
                   className="flex items-center gap-2 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/40 hover:bg-indigo-500/30"
                 >
                   <Plus className="h-4 w-4" />
-                  Add 200 credits
+                  Claim daily credits
                 </button>
               </div>
               <div className="mt-3 flex items-center gap-3">
@@ -243,7 +243,7 @@ const Marketplace = () => {
                 <div className="text-sm text-slate-300">
                   Credits ready to deploy.
                   <div className="mt-1 text-xs text-slate-400">
-                    Credits move instantly—no checkout or fees.
+                    Daily claims have a 24h cooldown and weekly cap to prevent abuse.
                   </div>
                 </div>
               </div>
