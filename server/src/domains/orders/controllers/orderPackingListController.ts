@@ -20,14 +20,14 @@ export class OrderPackingListController {
 
   /**
    * GET /api/v1/orders/:id/packing-list/pdf
-   * Get PDF packing list
+   * Get packing list document (HTML format, can be printed to PDF)
    */
   static getPDFPackingList = asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
-    const pdf = await OrderPackingListService.generatePDFPackingList(id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="packing-list-${id}.pdf"`);
-    res.send(pdf);
+    const htmlBuffer = await OrderPackingListService.generatePDFPackingList(id);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="packing-list-${id}.html"`);
+    res.send(htmlBuffer);
   });
 }
 

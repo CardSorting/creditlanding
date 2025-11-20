@@ -20,14 +20,14 @@ export class OrderReceiptController {
 
   /**
    * GET /api/v1/orders/:id/receipt/pdf
-   * Get PDF receipt
+   * Get receipt document (HTML format, can be printed to PDF)
    */
   static getPDFReceipt = asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
-    const pdf = await OrderReceiptService.generatePDFReceipt(id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="receipt-${id}.pdf"`);
-    res.send(pdf);
+    const htmlBuffer = await OrderReceiptService.generatePDFReceipt(id);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="receipt-${id}.html"`);
+    res.send(htmlBuffer);
   });
 }
 

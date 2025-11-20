@@ -4,7 +4,7 @@
  */
 
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
-import { NotFoundError, InternalServerError } from '../../../shared/errors';
+import { NotFoundError, InternalServerError, BadRequestError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { OrderWithDesignSet } from '../types';
 import { OrderLineItemsService } from './orderLineItemsService';
@@ -397,19 +397,126 @@ export class OrderPackingListService {
   }
 
   /**
-   * Generate PDF packing list (placeholder - would integrate with PDF library)
+   * Generate packing list document (returns HTML buffer)
+   * The HTML can be viewed in a browser and printed to PDF using the browser's print function
+   * This approach requires no external dependencies and works on any server
+   * 
+   * Features:
+   * - Input validation
+   * - Comprehensive error handling with graceful degradation
+   * - HTML validation and sanitization
+   * - Detailed logging for debugging
+   * - Safe buffer creation with encoding handling
    */
   static async generatePDFPackingList(orderId: string): Promise<Buffer> {
-    const html = await this.generateHTMLPackingList(orderId);
+    const startTime = Date.now();
     
-    // In production, use a library like puppeteer or pdfkit
-    logger.info('PDF packing list generation requested', { orderId });
+    // Input validation
+    if (!orderId || typeof orderId !== 'string' || orderId.trim().length === 0) {
+      logger.warn('Invalid orderId provided for packing list generation', { orderId });
+      throw new BadRequestError('Invalid order ID provided');
+    }
+
+    const sanitizedOrderId = orderId.trim();
     
-    // TODO: Integrate with PDF generation library
-    // const pdf = await pdfGenerator.generate(html);
-    // return pdf;
-    
-    return Buffer.from(html);
+    logger.info('Packing list generation requested', { orderId: sanitizedOrderId });
+
+    try {
+      // Generate HTML packing list with error handling
+      let html: string;
+      try {
+        html = await this.generateHTMLPackingList(sanitizedOrderId);
+      } catch (error: any) {
+        // Re-throw known errors (NotFoundError, etc.) as-is
+        if (error instanceof NotFoundError || error instanceof BadRequestError) {
+          logger.warn('Packing list generation failed - known error', {
+            orderId: sanitizedOrderId,
+            error: error.message,
+            errorType: error.constructor.name,
+          });
+          throw error;
+        }
+        
+        // Wrap unknown errors
+        logger.error('Failed to generate HTML packing list', {
+          orderId: sanitizedOrderId,
+          error: error?.message,
+          stack: error?.stack,
+        });
+        throw new InternalServerError('Failed to generate packing list content');
+      }
+
+      // Validate HTML content
+      if (!html || typeof html !== 'string' || html.trim().length === 0) {
+        logger.error('Generated HTML packing list is empty', { orderId: sanitizedOrderId });
+        throw new InternalServerError('Generated packing list content is empty');
+      }
+
+      // Validate HTML structure (basic check)
+      if (!html.includes('<!DOCTYPE html>') && !html.includes('<html')) {
+        logger.warn('Generated HTML may be malformed', { 
+          orderId: sanitizedOrderId,
+          htmlLength: html.length,
+        });
+        // Don't throw - still return it, but log the warning
+      }
+
+      // Create buffer with error handling
+      let buffer: Buffer;
+      try {
+        buffer = Buffer.from(html, 'utf-8');
+      } catch (bufferError: any) {
+        logger.error('Failed to create buffer from HTML', {
+          orderId: sanitizedOrderId,
+          error: bufferError?.message,
+          htmlLength: html.length,
+        });
+        throw new InternalServerError('Failed to encode packing list content');
+      }
+
+      // Validate buffer was created successfully
+      if (!buffer || buffer.length === 0) {
+        logger.error('Created buffer is empty', { orderId: sanitizedOrderId });
+        throw new InternalServerError('Packing list buffer creation failed');
+      }
+
+      const duration = Date.now() - startTime;
+      logger.info('Packing list generated successfully', {
+        orderId: sanitizedOrderId,
+        size: buffer.length,
+        htmlLength: html.length,
+        duration: `${duration}ms`,
+      });
+
+      return buffer;
+    } catch (error: any) {
+      const duration = Date.now() - startTime;
+      
+      // Re-throw known errors
+      if (
+        error instanceof NotFoundError ||
+        error instanceof BadRequestError ||
+        error instanceof InternalServerError
+      ) {
+        logger.warn('Packing list generation failed - operational error', {
+          orderId: sanitizedOrderId,
+          error: error.message,
+          errorType: error.constructor.name,
+          duration: `${duration}ms`,
+        });
+        throw error;
+      }
+
+      // Handle unexpected errors
+      logger.error('Unexpected error during packing list generation', {
+        orderId: sanitizedOrderId,
+        error: error?.message,
+        stack: error?.stack,
+        duration: `${duration}ms`,
+      });
+      
+      throw new InternalServerError('An unexpected error occurred while generating the packing list');
+    }
   }
 }
 

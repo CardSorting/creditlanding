@@ -2,7 +2,7 @@
  * Frontend service for managing print orders
  */
 
-import { apiPost, apiGet, apiPatch, ApiRequestOptions } from '../utils/api';
+import { apiPost, apiGet, apiPatch, apiDelete, ApiRequestOptions } from '../utils/api';
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 export type VariantType = 'alpha' | 'beta' | 'both';
@@ -267,7 +267,7 @@ export const executeBulkOperation = async (
 export const exportOrders = async (
   format: 'csv' | 'json',
   filters?: SearchFilters,
-  options?: ApiRequestOptions
+  _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const queryParams = new URLSearchParams();
   queryParams.append('format', format);
@@ -417,7 +417,7 @@ export const getOrderInvoiceHTML = async (
 
 export const getOrderInvoicePDF = async (
   orderId: string,
-  options?: ApiRequestOptions
+  _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/invoice/pdf`, {
     method: 'GET',
@@ -442,7 +442,7 @@ export const getOrderPackingListHTML = async (
 
 export const getOrderPackingListPDF = async (
   orderId: string,
-  options?: ApiRequestOptions
+  _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/packing-list/pdf`, {
     method: 'GET',
@@ -452,10 +452,12 @@ export const getOrderPackingListPDF = async (
   });
   
   if (!response.ok) {
-    throw new Error('Failed to get packing list PDF');
+    throw new Error('Failed to get packing list document');
   }
   
-  return response.blob();
+  // Backend returns HTML content, create blob with text/html type
+  const htmlText = await response.text();
+  return new Blob([htmlText], { type: 'text/html; charset=utf-8' });
 };
 
 export const getOrderReceiptHTML = async (
@@ -467,7 +469,7 @@ export const getOrderReceiptHTML = async (
 
 export const getOrderReceiptPDF = async (
   orderId: string,
-  options?: ApiRequestOptions
+  _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/receipt/pdf`, {
     method: 'GET',
@@ -477,10 +479,12 @@ export const getOrderReceiptPDF = async (
   });
   
   if (!response.ok) {
-    throw new Error('Failed to get receipt PDF');
+    throw new Error('Failed to get receipt document');
   }
   
-  return response.blob();
+  // Backend returns HTML content, create blob with text/html type
+  const htmlText = await response.text();
+  return new Blob([htmlText], { type: 'text/html; charset=utf-8' });
 };
 
 export interface GenerateShippingLabelInput {
