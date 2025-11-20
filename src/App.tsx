@@ -636,68 +636,37 @@ function LandingPage() {
           requestAnimationFrame(() => {
             entry.target.classList.add('in-view');
             
-            // Advanced stagger with wave pattern for more organic feel
+            // Simplified child reveal - no complex animations or delays
             const children = entry.target.querySelectorAll('.scroll-reveal-child');
-            children.forEach((child, i) => {
-              // Wave-based delay with sine wave for natural flow
-              const waveOffset = Math.sin(i * 0.8) * 15;
-              const delay = i * 50 + waveOffset + Math.random() * 10;
-              
-              setTimeout(() => {
-                requestAnimationFrame(() => {
-                  (child as HTMLElement).classList.add('in-view');
-                  // Apply advanced spring animation
-                  (child as HTMLElement).style.animation = `childRevealSpring 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
-                  
-                  // Add subtle scale morph for depth
-                  (child as HTMLElement).style.transform = 'scale(1) translateZ(0)';
-                });
-              }, delay);
+            children.forEach((child) => {
+              requestAnimationFrame(() => {
+                (child as HTMLElement).classList.add('in-view');
+                // Removed complex animations for better performance
+              });
             });
             
-            // Advanced section title reveal with rotation
+            // Simplified section title and description reveal
             const sectionTitle = entry.target.querySelector('.section-title');
             const sectionDescription = entry.target.querySelector('.section-description');
             
             if (sectionTitle) {
-              setTimeout(() => {
-                requestAnimationFrame(() => {
-                  sectionTitle.classList.add('in-view');
-                  // Add blur-in effect
-                  (sectionTitle as HTMLElement).style.animation = `revealRotate 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
-                });
-              }, 100);
+              requestAnimationFrame(() => {
+                sectionTitle.classList.add('in-view');
+                // Removed complex animations for better performance
+              });
             }
             
             if (sectionDescription) {
-              setTimeout(() => {
-                requestAnimationFrame(() => {
-                  sectionDescription.classList.add('in-view');
-                  // Wave reveal animation
-                  (sectionDescription as HTMLElement).style.animation = `waveReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards`;
-                });
-              }, 350);
+              requestAnimationFrame(() => {
+                sectionDescription.classList.add('in-view');
+                // Removed complex animations for better performance
+              });
             }
             
-            // Enhanced section glow effect with dynamic intensity
+            // Simplified section effect
             if (entry.target.tagName === 'SECTION') {
               entry.target.classList.add('in-view');
-              const sectionElement = entry.target as HTMLElement;
-              
-              // Add dynamic glow based on intersection ratio
-              const glowIntensity = Math.min(1, ratio * 1.5);
-              sectionElement.style.setProperty('--glow-opacity', `${glowIntensity}`);
             }
-            
-            // Trigger text split reveal for titles
-            const splitTexts = entry.target.querySelectorAll('.text-reveal-split');
-            splitTexts.forEach((text, i) => {
-              setTimeout(() => {
-                requestAnimationFrame(() => {
-                  (text as HTMLElement).style.animation = `splitTextReveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.05}s forwards`;
-                });
-              }, i * 50);
-            });
           });
         } else if (!isIntersecting && ratio < 0.05) {
           // Reset animations when out of view (for re-triggering)
