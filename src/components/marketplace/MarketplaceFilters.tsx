@@ -1,10 +1,15 @@
+import { useState, useRef, useEffect } from 'react';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
 import { MarketplaceFilters as FiltersType } from '../../hooks/useMarketplaceData';
-import { Tag } from '../../services/marketplace';
+import { Tag, MarketplaceListing } from '../../services/marketplace';
+import { useDebounce } from '../../hooks/useDebounce';
+import { MarketplaceSearchSuggestions } from './MarketplaceSearchSuggestions';
+import { addRecentSearch, clearRecentSearches, trackSearch } from '../../utils/marketplace';
 
 interface MarketplaceFiltersProps {
   filters: FiltersType;
   popularTags: Tag[];
+  listings: MarketplaceListing[];
   showFilters: boolean;
   hasActiveFilters: boolean;
   onSearchChange: (search: string) => void;
@@ -12,11 +17,13 @@ interface MarketplaceFiltersProps {
   onToggleFilters: () => void;
   onClearFilters: () => void;
   onFilterChange: (updates: Partial<FiltersType>) => void;
+  searchInputRef?: React.RefObject<HTMLInputElement>;
 }
 
 export function MarketplaceFilters({
   filters,
   popularTags,
+  listings,
   showFilters,
   hasActiveFilters,
   onSearchChange,
@@ -24,18 +31,92 @@ export function MarketplaceFilters({
   onToggleFilters,
   onClearFilters,
   onFilterChange,
+  searchInputRef: externalRef,
 }: MarketplaceFiltersProps) {
+  const [localSearch, setLocalSearch] = useState(filters.search);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const internalRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = externalRef || internalRef;
+  const debouncedSearch = useDebounce(localSearch, 300);
+
+  // Update parent when debounced search changes
+  useEffect(() => {
+    if (debouncedSearch !== filters.search) {
+      onSearchChange(debouncedSearch);
+      if (debouncedSearch.trim()) {
+        trackSearch(debouncedSearch);
+      }
+    }
+  }, [debouncedSearch, filters.search, onSearchChange]);
+
+  // Sync local search with filters.search when it changes externally
+  useEffect(() => {
+    setLocalSearch(filters.search);
+  }, [filters.search]);
+
+  const handleSearchChange = (value: string) => {
+    setLocalSearch(value);
+    setShowSuggestions(true);
+  };
+
+  const handleSearchSelect = (query: string) => {
+    setLocalSearch(query);
+    setShowSuggestions(false);
+    onSearchChange(query);
+    addRecentSearch(query);
+    trackSearch(query);
+    searchInputRef.current?.blur();
+  };
+
+  const handleSearchFocus = () => {
+    setShowSuggestions(true);
+  };
+
+  const handleSearchBlur = () => {
+    // Delay hiding suggestions to allow click events
+    setTimeout(() => setShowSuggestions(false), 200);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setLocalSearch('');
+      onSearchChange('');
+      setShowSuggestions(false);
+      searchInputRef.current?.blur();
+    } else if (e.key === 'Enter') {
+      setShowSuggestions(false);
+      if (localSearch.trim()) {
+        addRecentSearch(localSearch);
+        trackSearch(localSearch);
+      }
+      searchInputRef.current?.blur();
+    }
+  };
+
   return (
     <div className="mt-10 space-y-6">
       <div className="relative">
         <Search className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
         <input
+          ref={searchInputRef}
           type="text"
-          value={filters.search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search listings by title, description, or tags..."
+          value={localSearch}
+          onChange={(e) => handleSearchChange(e.target.value)}
+          onFocus={handleSearchFocus}
+          onBlur={handleSearchBlur}
+          onKeyDown={handleKeyDown}
+          placeholder="Search listings by title, description, or tags... (Press Cmd/Ctrl+K)"
           className="w-full rounded-xl border border-white/10 bg-slate-900/80 backdrop-blur-sm pl-14 pr-5 py-4 text-base text-white placeholder-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 transition-all"
         />
+        {showSuggestions && (
+          <MarketplaceSearchSuggestions
+            query={localSearch}
+            listings={listings}
+            tags={popularTags}
+            onSelect={handleSearchSelect}
+            onClear={clearRecentSearches}
+          />
+        )}
       </div>
 
       {/* Popular Tags */}

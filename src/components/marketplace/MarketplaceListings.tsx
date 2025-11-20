@@ -12,6 +12,7 @@ interface MarketplaceListingsProps {
   currentUserId?: string;
   walletBalance: number;
   purchaseTarget: string | null;
+  searchQuery?: string;
   onViewModeChange: (mode: 'grid' | 'list') => void;
   onToggleFilters: () => void;
   onRefresh: () => void;
@@ -30,6 +31,7 @@ export function MarketplaceListings({
   currentUserId,
   walletBalance,
   purchaseTarget,
+  searchQuery = '',
   onViewModeChange,
   onToggleFilters,
   onRefresh,
@@ -135,6 +137,7 @@ export function MarketplaceListings({
                   onPurchase={onPurchase}
                   purchaseTarget={purchaseTarget}
                   onTagClick={onTagClick}
+                  searchQuery={searchQuery}
                 />
               );
             })}

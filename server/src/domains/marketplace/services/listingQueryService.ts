@@ -63,21 +63,70 @@ export class ListingQueryService {
         conditions.push(`ml.id = $${values.length}`);
       }
 
-      // Enhanced search: title, description, and tags
+      // Enhanced search using PostgreSQL full-text search for better performance and relevance
+      let searchRankExpression = '';
+      let searchParamIndex = 0;
       if (params.search) {
-        const searchTerm = `%${params.search.toLowerCase()}%`;
-        values.push(searchTerm);
-        const searchParamIndex = values.length;
-        conditions.push(`(
-          LOWER(ml.title) LIKE $${searchParamIndex}
-          OR LOWER(ml.description) LIKE $${searchParamIndex}
-          OR EXISTS (
-            SELECT 1 FROM listing_tags lt
-            INNER JOIN tags t ON t.id = lt.tag_id
-            WHERE lt.listing_id = ml.id
-              AND (LOWER(t.name) LIKE $${searchParamIndex} OR LOWER(t.display_name) LIKE $${searchParamIndex})
-          )
-        )`);
+        // Prepare search query for full-text search
+        // Remove special characters and create searchable terms
+        const searchTerms = params.search
+          .trim()
+          .split(/\s+/)
+          .filter(t => t.length > 0)
+          .map(t => t.replace(/[^\w\s]/g, ''))
+          .filter(t => t.length > 0)
+          .join(' & ');
+        
+        if (searchTerms && searchTerms.length >= 2) {
+          // Use full-text search with tsvector for better performance
+          // Create a searchable text vector from title, description, and tags
+          values.push(params.search);
+          searchParamIndex = values.length;
+          
+          const searchQuery = `to_tsvector('english', 
+            COALESCE(ml.title, '') || ' ' || 
+            COALESCE(ml.description, '') || ' ' ||
+            COALESCE(
+              (SELECT string_agg(t.name || ' ' || COALESCE(t.display_name, ''), ' ')
+               FROM listing_tags lt
+               INNER JOIN tags t ON t.id = lt.tag_id
+               WHERE lt.listing_id = ml.id),
+              ''
+            )
+          ) @@ plainto_tsquery('english', $${searchParamIndex})`;
+          
+          conditions.push(searchQuery);
+          
+          // Calculate relevance score using ts_rank (for ORDER BY, calculated inline)
+          // Higher weight for title matches (A), then description (B), then tags (C)
+          searchRankExpression = `ts_rank_cd(
+            setweight(to_tsvector('english', COALESCE(ml.title, '')), 'A') ||
+            setweight(to_tsvector('english', COALESCE(ml.description, '')), 'B') ||
+            setweight(to_tsvector('english', COALESCE(
+              (SELECT string_agg(t.name || ' ' || COALESCE(t.display_name, ''), ' ')
+               FROM listing_tags lt
+               INNER JOIN tags t ON t.id = lt.tag_id
+               WHERE lt.listing_id = ml.id),
+              ''
+            )), 'C'),
+            plainto_tsquery('english', $${searchParamIndex})
+          )`;
+        } else {
+          // Fallback to LIKE search for very short queries or special characters
+          const searchTerm = `%${params.search.toLowerCase()}%`;
+          values.push(searchTerm);
+          searchParamIndex = values.length;
+          conditions.push(`(
+            LOWER(ml.title) LIKE $${searchParamIndex}
+            OR LOWER(ml.description) LIKE $${searchParamIndex}
+            OR EXISTS (
+              SELECT 1 FROM listing_tags lt
+              INNER JOIN tags t ON t.id = lt.tag_id
+              WHERE lt.listing_id = ml.id
+                AND (LOWER(t.name) LIKE $${searchParamIndex} OR LOWER(t.display_name) LIKE $${searchParamIndex})
+            )
+          )`);
+        }
       }
 
       // Filter by tags
@@ -124,12 +173,20 @@ export class ListingQueryService {
             orderBy = `ml.updated_at ${sortOrder}`;
             break;
           case 'relevance':
-            if (params.search) {
-              // Relevance scoring: title matches > description matches > tag matches
+            if (params.search && searchRankExpression) {
+              // Use full-text search relevance score with additional factors
+              // Calculate relevance inline in ORDER BY to avoid GROUP BY issues
+              orderBy = `
+                ${searchRankExpression} DESC,
+                ml.total_sales DESC,
+                ml.updated_at DESC
+              `;
+            } else if (params.search && searchParamIndex > 0) {
+              // Fallback relevance for LIKE searches
               orderBy = `
                 CASE 
-                  WHEN LOWER(ml.title) LIKE $${values.indexOf(`%${params.search.toLowerCase()}%`) + 1} THEN 3
-                  WHEN LOWER(ml.description) LIKE $${values.indexOf(`%${params.search.toLowerCase()}%`) + 1} THEN 2
+                  WHEN LOWER(ml.title) LIKE $${searchParamIndex} THEN 3
+                  WHEN LOWER(ml.description) LIKE $${searchParamIndex} THEN 2
                   ELSE 1
                 END DESC,
                 ml.total_sales DESC,

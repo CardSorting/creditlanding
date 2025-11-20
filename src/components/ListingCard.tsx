@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2 } from 'lucide-react';
 import { MarketplaceListing, Tag } from '../services/marketplace';
 import { CreditDisplayInline } from './CreditDisplay';
+import { SearchHighlight } from './SearchHighlight';
 
 interface ListingCardProps {
   listing: MarketplaceListing;
@@ -13,6 +14,7 @@ interface ListingCardProps {
   onPurchase: (listingId: string) => void;
   purchaseTarget: string | null;
   onTagClick?: (tagName: string) => void;
+  searchQuery?: string;
 }
 
 export function ListingCard({
@@ -25,6 +27,7 @@ export function ListingCard({
   onPurchase,
   purchaseTarget,
   onTagClick,
+  searchQuery = '',
 }: ListingCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showQuickView, setShowQuickView] = useState(false);
@@ -171,11 +174,13 @@ export function ListingCard({
         {/* Card Content */}
         <div className="p-5 space-y-4">
           {/* Title */}
-          <h4 className="text-xl font-bold text-white line-clamp-2 leading-tight">{listing.title}</h4>
+          <h4 className="text-xl font-bold text-white line-clamp-2 leading-tight">
+            <SearchHighlight text={listing.title} query={searchQuery} />
+          </h4>
 
           {/* Description */}
           <p className="line-clamp-2 text-sm text-slate-400 leading-relaxed">
-            {listing.description || 'No description provided.'}
+            <SearchHighlight text={listing.description || 'No description provided.'} query={searchQuery} />
           </p>
 
           {/* Price and Status */}
@@ -332,7 +337,9 @@ export function ListingCard({
               {/* Details */}
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-2xl font-bold text-white">{listing.title}</h3>
+                  <h3 className="text-2xl font-bold text-white">
+                    <SearchHighlight text={listing.title} query={searchQuery} />
+                  </h3>
                   <div className="mt-2 flex items-center gap-3">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 px-3 py-1 text-sm font-semibold text-indigo-200 ring-1 ring-indigo-400/40">
                       <Coins className="h-4 w-4" />
@@ -351,7 +358,9 @@ export function ListingCard({
                 {listing.description && (
                   <div>
                     <h4 className="mb-2 text-sm font-semibold text-slate-300">Description</h4>
-                    <p className="text-sm text-slate-400 leading-relaxed">{listing.description}</p>
+                    <p className="text-sm text-slate-400 leading-relaxed">
+                      <SearchHighlight text={listing.description} query={searchQuery} />
+                    </p>
                   </div>
                 )}
 

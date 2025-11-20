@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useMarketplaceData } from '../hooks/useMarketplaceData';
 import { useMarketplaceFilters } from '../hooks/useMarketplaceFilters';
@@ -19,12 +20,69 @@ interface StatusMessage {
 
 const Marketplace = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Custom hooks for data management
   const filters = useMarketplaceFilters();
   const marketplaceData = useMarketplaceData(filters.filters);
+
+  // Load filters from URL on mount
+  useEffect(() => {
+    const search = searchParams.get('search') || '';
+    const tags = searchParams.get('tags')?.split(',').filter(Boolean) || [];
+    const minPrice = searchParams.get('minPrice');
+    const maxPrice = searchParams.get('maxPrice');
+    const sortBy = searchParams.get('sortBy') as any || 'relevance';
+    const sortOrder = searchParams.get('sortOrder') as 'asc' | 'desc' || 'desc';
+
+    filters.updateFilters({
+      search,
+      selectedTags: tags,
+      minPrice: minPrice ? Number(minPrice) : null,
+      maxPrice: maxPrice ? Number(maxPrice) : null,
+      sortBy,
+      sortOrder,
+    });
+  }, []); // Only on mount
+
+  // Update URL when filters change
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (filters.filters.search) params.set('search', filters.filters.search);
+    if (filters.filters.selectedTags.length > 0) {
+      params.set('tags', filters.filters.selectedTags.join(','));
+    }
+    if (filters.filters.minPrice !== null) {
+      params.set('minPrice', filters.filters.minPrice.toString());
+    }
+    if (filters.filters.maxPrice !== null) {
+      params.set('maxPrice', filters.filters.maxPrice.toString());
+    }
+    if (filters.filters.sortBy !== 'relevance') {
+      params.set('sortBy', filters.filters.sortBy);
+    }
+    if (filters.filters.sortOrder !== 'desc') {
+      params.set('sortOrder', filters.filters.sortOrder);
+    }
+    setSearchParams(params, { replace: true });
+  }, [filters.filters, setSearchParams]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + K to focus search
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleListingCreated = useCallback(() => {
     marketplaceData.refreshListings();
@@ -169,8 +227,10 @@ const Marketplace = () => {
         <MarketplaceFilters
           filters={filters.filters}
           popularTags={marketplaceData.popularTags}
+          listings={marketplaceData.listings}
           showFilters={filters.showFilters}
           hasActiveFilters={filters.hasActiveFilters}
+          searchInputRef={searchInputRef}
           onSearchChange={(search) => filters.updateFilters({ search })}
           onToggleTagFilter={filters.toggleTagFilter}
           onToggleFilters={() => filters.setShowFilters(!filters.showFilters)}
@@ -187,6 +247,7 @@ const Marketplace = () => {
           currentUserId={user?.id}
           walletBalance={marketplaceData.wallet?.balance || 0}
           purchaseTarget={purchaseListing.purchaseTarget}
+          searchQuery={filters.filters.search}
           onViewModeChange={setViewMode}
           onToggleFilters={() => filters.setShowFilters(!filters.showFilters)}
           onRefresh={marketplaceData.refreshListings}
