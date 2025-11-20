@@ -1,10 +1,8 @@
+import { apiGet, apiPost, ApiError } from '../utils/api';
+
 /**
  * Authentication service for handling signup, signin, and token management
  */
-
-const getApiUrl = (): string => {
-  return import.meta.env.VITE_API_URL || 'http://localhost:3000';
-};
 
 export interface User {
   id: string;
@@ -31,67 +29,64 @@ export interface AuthResponse {
   user: User;
 }
 
+const persistAuth = (authData: AuthResponse) => {
+  if (authData.token) {
+    localStorage.setItem('auth_token', authData.token);
+    localStorage.setItem('auth_user', JSON.stringify(authData.user));
+  }
+};
+
+const interpretAuthError = (error: unknown, customMessages?: Partial<Record<number, string>>): Error => {
+  if (error instanceof ApiError) {
+    const serverMessage =
+      (typeof error.details === 'object' && error.details && (error.details as any).message) ||
+      (typeof error.details === 'object' && error.details && (error.details as any).error);
+    const statusMessage = (error.status && customMessages?.[error.status]) || null;
+
+    if (statusMessage) {
+      return new Error(statusMessage);
+    }
+
+    if (error.status === 429) {
+      return new Error('Too many requests. Please wait a moment and retry.');
+    }
+    if (error.status === 401) {
+      return new Error('Invalid credentials. Please check your email and password.');
+    }
+    if (error.status === 403) {
+      return new Error('Account is disabled. Please contact support.');
+    }
+    if (error.status && error.status >= 500) {
+      return new Error('Server error. Please try again shortly.');
+    }
+
+    return new Error(serverMessage || error.message);
+  }
+
+  if (error instanceof Error) {
+    return error;
+  }
+
+  return new Error('Unexpected authentication error. Please try again.');
+};
+
 /**
  * Sign up a new user
  */
 export const signUp = async (data: SignUpRequest): Promise<AuthResponse> => {
-  const apiUrl = getApiUrl();
-  const endpoint = `${apiUrl}/api/auth/signup`;
-
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
+    const authData = await apiPost<AuthResponse>('/api/auth/signup', data, {
+      skipAuth: true,
+      timeoutMs: 20000,
     });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const status = response.status;
-      
-      // Handle specific HTTP status codes
-      if (status === 429) {
-        throw new Error('Too many requests. Please wait a moment and try again.');
-      } else if (status === 409) {
-        throw new Error(errorData.message || 'An account with this email or username already exists.');
-      } else if (status === 400) {
-        throw new Error(errorData.message || errorData.error || 'Invalid input. Please check your information.');
-      } else if (status === 401) {
-        throw new Error(errorData.message || 'Invalid credentials.');
-      } else if (status >= 500) {
-        throw new Error('Server error. Please try again later.');
-      }
-      
-      throw new Error(
-        errorData.message || errorData.error || `Sign up failed: ${status}`
-      );
-    }
-
-    const apiResponse = await response.json();
-
-    // Handle standardized API response format
-    if (!apiResponse.success || !apiResponse.data) {
-      throw new Error(
-        apiResponse.message || 'Failed to sign up'
-      );
-    }
-
-    const authData = apiResponse.data as AuthResponse;
-
-    // Store token and user info
-    if (authData.token) {
-      localStorage.setItem('auth_token', authData.token);
-      localStorage.setItem('auth_user', JSON.stringify(authData.user));
-    }
-
+    persistAuth(authData);
     return authData;
-  } catch (error: any) {
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error('Failed to sign up. Please try again.');
+  } catch (error) {
+    throw interpretAuthError(error, {
+      409: 'An account with this email or username already exists.',
+      400: 'Invalid input. Please check your information.',
+    });
   }
 };
 
@@ -99,61 +94,20 @@ export const signUp = async (data: SignUpRequest): Promise<AuthResponse> => {
  * Sign in an existing user
  */
 export const signIn = async (data: SignInRequest): Promise<AuthResponse> => {
-  const apiUrl = getApiUrl();
-  const endpoint = `${apiUrl}/api/auth/signin`;
-
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
+    const authData = await apiPost<AuthResponse>('/api/auth/signin', data, {
+      skipAuth: true,
+      timeoutMs: 20000,
     });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const status = response.status;
-      
-      // Handle specific HTTP status codes
-      if (status === 429) {
-        throw new Error('Too many sign-in attempts. Please wait a moment and try again.');
-      } else if (status === 401) {
-        throw new Error(errorData.message || 'Invalid email or password.');
-      } else if (status === 403) {
-        throw new Error(errorData.message || 'Account is disabled. Please contact support.');
-      } else if (status >= 500) {
-        throw new Error('Server error. Please try again later.');
-      }
-      
-      throw new Error(
-        errorData.message || errorData.error || `Sign in failed: ${status}`
-      );
-    }
-
-    const apiResponse = await response.json();
-
-    // Handle standardized API response format
-    if (!apiResponse.success || !apiResponse.data) {
-      throw new Error(
-        apiResponse.message || 'Failed to sign in'
-      );
-    }
-
-    const authData = apiResponse.data as AuthResponse;
-
-    // Store token and user info
-    if (authData.token) {
-      localStorage.setItem('auth_token', authData.token);
-      localStorage.setItem('auth_user', JSON.stringify(authData.user));
-    }
-
+    persistAuth(authData);
     return authData;
-  } catch (error: any) {
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error('Failed to sign in. Please try again.');
+  } catch (error) {
+    throw interpretAuthError(error, {
+      429: 'Too many sign-in attempts. Please wait a moment and try again.',
+      401: 'Invalid email or password.',
+      403: 'Account is disabled. Please contact support.',
+    });
   }
 };
 
@@ -161,7 +115,6 @@ export const signIn = async (data: SignInRequest): Promise<AuthResponse> => {
  * Sign out the current user
  */
 export const signOut = async (): Promise<void> => {
-  const apiUrl = getApiUrl();
   const token = getToken();
 
   // Clear local storage first
@@ -171,12 +124,10 @@ export const signOut = async (): Promise<void> => {
   // Call backend signout if token exists
   if (token) {
     try {
-      const endpoint = `${apiUrl}/api/auth/signout`;
-      await fetch(endpoint, {
-        method: 'POST',
+      await apiPost('/api/auth/signout', undefined, {
+        skipAuth: true,
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
       });
     } catch (error) {
@@ -190,7 +141,6 @@ export const signOut = async (): Promise<void> => {
  * Get the current user profile
  */
 export const getCurrentUser = async (): Promise<User | null> => {
-  const apiUrl = getApiUrl();
   const token = getToken();
 
   if (!token) {
@@ -198,34 +148,16 @@ export const getCurrentUser = async (): Promise<User | null> => {
   }
 
   try {
-    const endpoint = `${apiUrl}/api/auth/me`;
-    const response = await fetch(endpoint, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      // Token might be invalid, clear it
-      if (response.status === 401) {
-        clearAuth();
-      }
+    const user = await apiGet<User>('/api/auth/me');
+    if (user) {
+      localStorage.setItem('auth_user', JSON.stringify(user));
+    }
+    return user || null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      clearAuth();
       return null;
     }
-
-    const apiResponse = await response.json();
-
-    if (apiResponse.success && apiResponse.data) {
-      const user = apiResponse.data as User;
-      // Update stored user
-      localStorage.setItem('auth_user', JSON.stringify(user));
-      return user;
-    }
-
-    return null;
-  } catch (error) {
     console.error('Failed to get current user:', error);
     return null;
   }
@@ -266,4 +198,3 @@ export const clearAuth = (): void => {
 export const isAuthenticated = (): boolean => {
   return !!getToken();
 };
-
