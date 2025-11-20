@@ -11,7 +11,12 @@
     "server": "tsx watch server/src/index.ts",
     "server:dev": "tsx watch server/src/index.ts",
     "server:build": "tsc --project server/tsconfig.json",
-    "server:start": "node server/dist/src/index.js"
+    "server:start": "node server/dist/src/index.js",
+    "start": "./start.sh",
+    "stop": "./stop.sh",
+    "cleanup": "./cleanup.sh",
+    "cleanup:all": "./cleanup.sh --ports=all --build",
+    "cleanup:ports": "./cleanup.sh --ports=all"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",

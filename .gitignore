@@ -30,3 +30,7 @@ dist-ssr
 
 # Server build
 server/dist
+
+# PID files and logs
+.pids/
+*.pid

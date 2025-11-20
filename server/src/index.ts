@@ -127,11 +127,26 @@ const server = app.listen(config.port, () => {
 });
 
 // Graceful shutdown
+let isShuttingDown = false;
+
 const gracefulShutdown = (signal: string) => {
+  if (isShuttingDown) {
+    logger.warn('Shutdown already in progress, forcing exit...');
+    process.exit(1);
+    return;
+  }
+
+  isShuttingDown = true;
   logger.info(`Received ${signal}, shutting down gracefully...`);
   
+  // Stop accepting new connections
   server.close(() => {
     logger.info('HTTP server closed');
+    
+    // Close database connections if any
+    // Add any other cleanup tasks here
+    
+    logger.info('Cleanup complete, exiting...');
     process.exit(0);
   });
 
