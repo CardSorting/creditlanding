@@ -8572,3 +8572,66 @@ button[aria-busy="true"]::before {
 .credit-balance-container .credit-glow {
   animation: creditGlow 0.6s ease-out;
 }
+
+/* Knowledge Base Print Styles */
+@media print {
+  .markdown-content {
+    color: #000 !important;
+    background: #fff !important;
+  }
+  
+  .markdown-content h1,
+  .markdown-content h2,
+  .markdown-content h3 {
+    color: #000 !important;
+    page-break-after: avoid;
+  }
+  
+  .markdown-content code {
+    background: #f5f5f5 !important;
+    color: #000 !important;
+    border: 1px solid #ddd !important;
+  }
+  
+  .markdown-content pre {
+    background: #f5f5f5 !important;
+    border: 1px solid #ddd !important;
+    page-break-inside: avoid;
+  }
+  
+  /* Hide non-essential elements when printing */
+  nav,
+  button,
+  .toc,
+  aside,
+  .breadcrumbs {
+    display: none !important;
+  }
+  
+  article {
+    break-inside: avoid;
+  }
+}
+
+/* Knowledge Base Accessibility Improvements */
+.markdown-content a:focus,
+.markdown-content button:focus {
+  outline: 2px solid rgb(99, 102, 241);
+  outline-offset: 2px;
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: rgb(99, 102, 241);
+  color: white;
+  padding: 8px;
+  text-decoration: none;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  top: 0;
+}

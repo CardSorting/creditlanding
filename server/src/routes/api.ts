@@ -11,6 +11,7 @@ import { GeminiController } from '../controllers/geminiController';
 import { requireRoles } from '../middleware/auth';
 import { MarketplaceController } from '../controllers/marketplaceController';
 import { AdminController } from '../controllers/adminController';
+import { KnowledgeBaseController } from '../controllers/knowledgeBaseController';
 import { validate } from '../middleware/validator';
 import {
   creatorQuerySchema,
@@ -24,6 +25,9 @@ import {
   userDesignQuerySchema,
   marketplaceListingCreateSchema,
   marketplacePurchaseSchema,
+  knowledgeBaseQuerySchema,
+  knowledgeBaseSearchSchema,
+  knowledgeBaseIdParamSchema,
 } from '../validators';
 import { ApiResponseHelper } from '../utils/response';
 import { validateRequestSize } from '../middleware/requestSizeValidator';
@@ -46,6 +50,7 @@ router.get('/', (_req, res) => {
       testimonials: '/api/testimonials',
       faq: '/api/faq',
       pricing: '/api/pricing',
+      knowledgeBase: '/api/knowledge-base',
       gemini: '/api/gemini/generate-image',
     },
   });
@@ -151,6 +156,49 @@ router.get(
 
 router.get('/faq', ContentController.getFAQ);
 router.get('/pricing', ContentController.getPricing);
+
+// Knowledge Base - with rate limiting for search
+const knowledgeBaseSearchRateLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 30, // 30 searches per minute
+  message: 'Too many search requests. Please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Knowledge Base routes
+router.get(
+  '/knowledge-base/articles',
+  validate({ query: knowledgeBaseQuerySchema }),
+  KnowledgeBaseController.getArticles
+);
+router.get(
+  '/knowledge-base/articles/popular',
+  validate({ query: knowledgeBaseQuerySchema }),
+  KnowledgeBaseController.getPopularArticles
+);
+router.get(
+  '/knowledge-base/articles/:id',
+  validate({ params: knowledgeBaseIdParamSchema }),
+  KnowledgeBaseController.getArticle
+);
+router.get(
+  '/knowledge-base/articles/:id/related',
+  validate({ params: knowledgeBaseIdParamSchema, query: knowledgeBaseQuerySchema }),
+  KnowledgeBaseController.getRelatedArticles
+);
+router.get('/knowledge-base/categories', KnowledgeBaseController.getCategories);
+router.get(
+  '/knowledge-base/categories/:id',
+  validate({ params: knowledgeBaseIdParamSchema }),
+  KnowledgeBaseController.getCategory
+);
+router.get(
+  '/knowledge-base/search',
+  knowledgeBaseSearchRateLimiter,
+  validate({ query: knowledgeBaseSearchSchema }),
+  KnowledgeBaseController.searchArticles
+);
 
 // Contact
 router.post(

@@ -8,7 +8,12 @@ import Marketplace from "./pages/Marketplace";
 import Credits from "./pages/Credits";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
+import Support from "./pages/Support";
+import ArticleDetail from "./pages/ArticleDetail";
 import { CreditDisplayCompact } from "./components/CreditDisplay";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { getWalletSummary } from "./services/marketplace";
 
 // Animated Number Component with smooth counting animation and spring physics
@@ -1138,6 +1143,7 @@ function Navbar() {
         )}
         <Link to="/designer" onClick={() => setMobileMenuOpen(false)}>Designer</Link>
         <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)}>Marketplace</Link>
+        <Link to="/support" onClick={() => setMobileMenuOpen(false)}>Support</Link>
       </div>
       {isAuth && user ? (
         <>
@@ -2384,6 +2390,7 @@ function Footer() {
                 <a href="#process">How It Works</a>
                 <a href="#pricing">Pricing</a>
                 <a href="#faq">FAQ</a>
+                <Link to="/support">Support</Link>
               </>
             ) : (
               <>
@@ -2391,6 +2398,7 @@ function Footer() {
                 <Link to="/#process">How It Works</Link>
                 <Link to="/#pricing">Pricing</Link>
                 <Link to="/#faq">FAQ</Link>
+                <Link to="/support">Support</Link>
               </>
             )}
           </div>
@@ -2416,8 +2424,8 @@ function Footer() {
       <div className="footer-bottom">
         <div>© 2025 GAL-X. All rights reserved.</div>
         <div className="footer-legal">
-          <a href="#privacy">Privacy</a>
-          <a href="#terms">Terms</a>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
           <a href="#cookies">Cookies</a>
         </div>
       </div>
@@ -2427,8 +2435,9 @@ function Footer() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
@@ -2464,8 +2473,13 @@ function App() {
             </ProtectedRoute>
           }
         />
-      </Routes>
-    </BrowserRouter>
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/support" element={<Support />} />
+        <Route path="/support/article/:id" element={<ArticleDetail />} />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 
