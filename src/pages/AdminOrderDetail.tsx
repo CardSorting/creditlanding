@@ -101,6 +101,23 @@ function AdminOrderDetail() {
     }
   };
 
+  const getStatusColor = (status: OrderStatus) => {
+    switch (status) {
+      case 'pending':
+        return 'bg-yellow-500/20 border-yellow-500/30 text-yellow-300';
+      case 'processing':
+        return 'bg-blue-500/20 border-blue-500/30 text-blue-300';
+      case 'shipped':
+        return 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300';
+      case 'delivered':
+        return 'bg-green-500/20 border-green-500/30 text-green-300';
+      case 'cancelled':
+        return 'bg-red-500/20 border-red-500/30 text-red-300';
+      default:
+        return 'bg-slate-500/20 border-slate-500/30 text-slate-300';
+    }
+  };
+
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     { id: 'details', label: 'Details', icon: <Package className="w-4 h-4" /> },
     { id: 'notes', label: 'Notes', icon: <MessageSquare className="w-4 h-4" /> },
@@ -161,22 +178,35 @@ function AdminOrderDetail() {
         </div>
 
         {/* Header */}
-        <header className="border-b border-white/5 bg-slate-950/50 backdrop-blur-xl sticky top-0 z-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <header className="border-b border-white/10 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-50 shadow-lg shadow-black/20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0 flex-1">
               <button
                 onClick={() => navigate('/admin/orders')}
-                className="p-2 rounded-lg bg-slate-900/50 hover:bg-slate-800/50 border border-white/10 hover:border-indigo-500/50 transition-all"
+                className="p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-white/10 hover:border-indigo-500/50 transition-all shadow-sm"
                 aria-label="Go back"
               >
-                <ArrowLeft className="w-5 h-5 text-slate-400 hover:text-indigo-400 transition-colors" />
+                <ArrowLeft className="w-5 h-5 text-slate-300 hover:text-indigo-400 transition-colors" />
               </button>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl font-display font-bold text-white truncate">
-                  Order {order.order_number || order.id.slice(0, 8)}
-                </h1>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-3 mb-1">
+                  <h1 className="text-xl sm:text-2xl font-display font-bold text-white truncate">
+                    Order {order.order_number || order.id.slice(0, 8)}
+                  </h1>
+                  <span
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold border ${getStatusColor(order.status)}`}
+                  >
+                    {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                  </span>
+                </div>
                 <p className="text-sm text-slate-400 truncate">
-                  Created {new Date(order.created_at).toLocaleString()}
+                  Created {new Date(order.created_at).toLocaleString('en-US', {
+                    month: 'long',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </p>
               </div>
             </div>
@@ -185,175 +215,191 @@ function AdminOrderDetail() {
 
         <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {/* Tabs */}
-          <div className="border-b border-white/10 mb-6">
-            <div className="flex gap-1 overflow-x-auto scrollbar-hide">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 sm:px-4 py-3 text-xs sm:text-sm font-medium transition-colors border-b-2 flex items-center gap-1 sm:gap-2 whitespace-nowrap shrink-0 ${
-                    activeTab === tab.id
-                      ? 'border-indigo-500 text-indigo-300'
-                      : 'border-transparent text-slate-400 hover:text-slate-300'
-                  }`}
-                >
-                  {tab.icon}
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              ))}
+          <div className="mb-6">
+            <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl p-2 shadow-lg shadow-black/20">
+              <div className="flex gap-1 overflow-x-auto scrollbar-hide">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-4 py-2.5 text-sm font-medium transition-all rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                      activeTab === tab.id
+                        ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 shadow-md shadow-indigo-500/20'
+                        : 'border border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-800/50'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Content */}
-          <div className="bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl p-4 sm:p-6">
+          <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/20">
             {activeTab === 'details' && (
-              <div className="space-y-6">
-                {/* Order Info */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="text-xs text-slate-400 mb-1">Order ID</div>
-                    <div className="text-sm font-mono text-white">{order.id}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-slate-400 mb-1">Status</div>
-                    <div className="text-sm text-white capitalize">{order.status}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-slate-400 mb-1">Quantity</div>
-                    <div className="text-sm text-white">
-                      {order.quantity} × {order.variant_type}
+              <div className="space-y-8">
+                {/* Order Info Section */}
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Order Information</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-slate-800/50 rounded-xl p-4 border border-white/5">
+                      <div className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">Order ID</div>
+                      <div className="text-sm font-mono font-semibold text-white break-all">{order.id}</div>
                     </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-slate-400 mb-1">Design Set</div>
-                    <div className="text-sm text-white">{order.design_set_name || 'N/A'}</div>
+                    <div className="bg-slate-800/50 rounded-xl p-4 border border-white/5">
+                      <div className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">Status</div>
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${getStatusColor(order.status)}`}>
+                        {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                      </span>
+                    </div>
+                    <div className="bg-slate-800/50 rounded-xl p-4 border border-white/5">
+                      <div className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">Quantity</div>
+                      <div className="text-lg font-bold text-white">
+                        {order.quantity} × <span className="text-sm text-slate-300 capitalize">{order.variant_type}</span>
+                      </div>
+                    </div>
+                    <div className="bg-slate-800/50 rounded-xl p-4 border border-white/5">
+                      <div className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">Design Set</div>
+                      <div className="text-sm font-semibold text-white">{order.design_set_name || 'N/A'}</div>
+                    </div>
                   </div>
                 </div>
 
                 {/* Shipping Information */}
                 <div>
-                  <h3 className="text-sm font-semibold text-white mb-3">Shipping Information</h3>
-                  <div className="bg-slate-800/50 rounded-xl p-4 space-y-2 text-sm">
-                    <div>
-                      <span className="text-slate-400">Name:</span>{' '}
-                      <span className="text-white">{order.shipping_name}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Email:</span>{' '}
-                      <span className="text-white">{order.shipping_email}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Address:</span>{' '}
-                      <span className="text-white">{order.shipping_address_line1}</span>
-                    </div>
-                    {order.shipping_address_line2 && (
+                  <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Shipping Information</h2>
+                  <div className="bg-gradient-to-br from-slate-800/60 to-slate-800/40 rounded-xl p-6 border border-white/10 shadow-lg">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                       <div>
-                        <span className="text-slate-400">Address 2:</span>{' '}
-                        <span className="text-white">{order.shipping_address_line2}</span>
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Name</div>
+                        <div className="text-base font-semibold text-white">{order.shipping_name}</div>
                       </div>
-                    )}
-                    <div>
-                      <span className="text-slate-400">City:</span>{' '}
-                      <span className="text-white">{order.shipping_city}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">State:</span>{' '}
-                      <span className="text-white">{order.shipping_state}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Postal Code:</span>{' '}
-                      <span className="text-white">{order.shipping_postal_code}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Country:</span>{' '}
-                      <span className="text-white">{order.shipping_country}</span>
-                    </div>
-                    {order.shipping_phone && (
                       <div>
-                        <span className="text-slate-400">Phone:</span>{' '}
-                        <span className="text-white">{order.shipping_phone}</span>
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Email</div>
+                        <div className="text-base text-white">{order.shipping_email}</div>
                       </div>
-                    )}
+                      <div className="sm:col-span-2">
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Address</div>
+                        <div className="text-base text-white">{order.shipping_address_line1}</div>
+                        {order.shipping_address_line2 && (
+                          <div className="text-base text-white mt-1">{order.shipping_address_line2}</div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">City</div>
+                        <div className="text-base font-medium text-white">{order.shipping_city}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">State</div>
+                        <div className="text-base font-medium text-white">{order.shipping_state}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Postal Code</div>
+                        <div className="text-base font-mono font-semibold text-white">{order.shipping_postal_code}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Country</div>
+                        <div className="text-base font-medium text-white">{order.shipping_country}</div>
+                      </div>
+                      {order.shipping_phone && (
+                        <div>
+                          <div className="text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Phone</div>
+                          <div className="text-base text-white">{order.shipping_phone}</div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {order.tracking_number && (
+                {/* Tracking & Notes */}
+                {(order.tracking_number || order.admin_notes || order.notes) && (
                   <div>
-                    <div className="text-xs text-slate-400 mb-1">Tracking Number</div>
-                    <div className="text-sm text-white font-mono">{order.tracking_number}</div>
-                  </div>
-                )}
-
-                {order.admin_notes && (
-                  <div>
-                    <div className="text-xs text-slate-400 mb-1">Admin Notes</div>
-                    <div className="text-sm text-white bg-slate-800/50 rounded-lg p-3">
-                      {order.admin_notes}
-                    </div>
-                  </div>
-                )}
-
-                {order.notes && (
-                  <div>
-                    <div className="text-xs text-slate-400 mb-1">Customer Notes</div>
-                    <div className="text-sm text-white bg-slate-800/50 rounded-lg p-3">
-                      {order.notes}
+                    <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Additional Information</h2>
+                    <div className="space-y-4">
+                      {order.tracking_number && (
+                        <div className="bg-slate-800/50 rounded-xl p-4 border border-white/5">
+                          <div className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">Tracking Number</div>
+                          <div className="text-lg font-mono font-bold text-indigo-300">{order.tracking_number}</div>
+                        </div>
+                      )}
+                      {order.admin_notes && (
+                        <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
+                          <div className="text-xs font-medium text-blue-400 mb-2 uppercase tracking-wide">Admin Notes</div>
+                          <div className="text-sm text-white whitespace-pre-wrap">{order.admin_notes}</div>
+                        </div>
+                      )}
+                      {order.notes && (
+                        <div className="bg-slate-800/50 border border-white/5 rounded-xl p-4">
+                          <div className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">Customer Notes</div>
+                          <div className="text-sm text-white whitespace-pre-wrap">{order.notes}</div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
 
                 {/* Quick Actions */}
-                <div className="pt-4 border-t border-white/10 space-y-3">
-                  {order.status === 'pending' && (
-                    <button
-                      onClick={() => handleStatusUpdate('processing')}
-                      disabled={updatingStatus}
-                      className="w-full px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:opacity-50 rounded-xl text-white font-medium transition-colors"
-                    >
-                      {updatingStatus ? 'Processing...' : 'Start Processing'}
-                    </button>
-                  )}
-                  {order.status === 'processing' && (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        placeholder="Enter tracking number"
-                        value={trackingNumber}
-                        onChange={(e) => setTrackingNumber(e.target.value)}
-                        className="w-full px-4 py-2 bg-slate-800/50 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500/50"
-                      />
+                <div className="pt-6 border-t border-white/10">
+                  <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Actions</h2>
+                  <div className="space-y-3">
+                    {order.status === 'pending' && (
                       <button
-                        onClick={() => handleStatusUpdate('shipped', trackingNumber)}
-                        disabled={updatingStatus || !trackingNumber}
-                        className="w-full px-4 py-2 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 rounded-xl text-white font-medium transition-colors flex items-center justify-center gap-2"
+                        onClick={() => handleStatusUpdate('processing')}
+                        disabled={updatingStatus}
+                        className="w-full px-6 py-3 bg-blue-500 hover:bg-blue-600 disabled:opacity-50 rounded-xl text-white font-semibold transition-all shadow-lg shadow-blue-500/20 hover:shadow-xl hover:shadow-blue-500/30 hover:-translate-y-0.5"
                       >
-                        <Truck className="w-4 h-4" />
-                        {updatingStatus ? 'Updating...' : 'Mark as Shipped'}
+                        {updatingStatus ? 'Processing...' : 'Start Processing'}
                       </button>
-                    </div>
-                  )}
-                  {order.status === 'shipped' && (
-                    <button
-                      onClick={() => handleStatusUpdate('delivered')}
-                      disabled={updatingStatus}
-                      className="w-full px-4 py-2 bg-green-500 hover:bg-green-600 disabled:opacity-50 rounded-xl text-white font-medium transition-colors"
-                    >
-                      {updatingStatus ? 'Updating...' : 'Mark as Delivered'}
-                    </button>
-                  )}
-                  {order.status !== 'cancelled' && order.status !== 'delivered' && (
-                    <button
-                      onClick={() => {
-                        if (confirm('Are you sure you want to cancel this order?')) {
-                          handleStatusUpdate('cancelled');
-                        }
-                      }}
-                      disabled={updatingStatus}
-                      className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 disabled:opacity-50 border border-red-500/30 rounded-xl text-red-300 font-medium transition-colors"
-                    >
-                      Cancel Order
-                    </button>
-                  )}
+                    )}
+                    {order.status === 'processing' && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">
+                            Tracking Number
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Enter tracking number"
+                            value={trackingNumber}
+                            onChange={(e) => setTrackingNumber(e.target.value)}
+                            className="w-full px-4 py-3 bg-slate-800/60 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                          />
+                        </div>
+                        <button
+                          onClick={() => handleStatusUpdate('shipped', trackingNumber)}
+                          disabled={updatingStatus || !trackingNumber}
+                          className="w-full px-6 py-3 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 rounded-xl text-white font-semibold transition-all shadow-lg shadow-indigo-500/20 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                        >
+                          <Truck className="w-5 h-5" />
+                          {updatingStatus ? 'Updating...' : 'Mark as Shipped'}
+                        </button>
+                      </div>
+                    )}
+                    {order.status === 'shipped' && (
+                      <button
+                        onClick={() => handleStatusUpdate('delivered')}
+                        disabled={updatingStatus}
+                        className="w-full px-6 py-3 bg-green-500 hover:bg-green-600 disabled:opacity-50 rounded-xl text-white font-semibold transition-all shadow-lg shadow-green-500/20 hover:shadow-xl hover:shadow-green-500/30 hover:-translate-y-0.5"
+                      >
+                        {updatingStatus ? 'Updating...' : 'Mark as Delivered'}
+                      </button>
+                    )}
+                    {order.status !== 'cancelled' && order.status !== 'delivered' && (
+                      <button
+                        onClick={() => {
+                          if (confirm('Are you sure you want to cancel this order?')) {
+                            handleStatusUpdate('cancelled');
+                          }
+                        }}
+                        disabled={updatingStatus}
+                        className="w-full px-6 py-3 bg-red-500/20 hover:bg-red-500/30 disabled:opacity-50 border-2 border-red-500/30 rounded-xl text-red-300 font-semibold transition-all hover:border-red-500/50"
+                      >
+                        Cancel Order
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
