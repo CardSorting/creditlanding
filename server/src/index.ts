@@ -19,8 +19,12 @@ import {
   corsHealthCheck,
 } from './shared/middleware/cors';
 import { config } from './infrastructure/config';
-import logger from './shared/utils/logger';
+import logger, { syncLoggerConfig } from './shared/utils/logger';
 import { ApiResponseHelper } from './shared/utils/response';
+
+// Sync logger configuration with config module after it's loaded
+// This ensures logger uses the same settings as config while avoiding circular dependencies
+syncLoggerConfig();
 import { UserDesignService } from './domains/designs/services/userDesignService';
 import { MarketplaceService } from './domains/marketplace/services/marketplaceService';
 import { OrderService } from './domains/orders/services/orderService';
