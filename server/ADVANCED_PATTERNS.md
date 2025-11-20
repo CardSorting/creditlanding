@@ -56,21 +56,38 @@ const key = CacheKeyBuilder
   .id('123')
   .build(); // 'marketplace:listing:123'
 
-// Use cache
+// Use cache directly
 await cache.set(key, listingData, 3600); // TTL: 1 hour
 const data = await cache.get(key);
 await cache.delete(key);
+
+// Or use cache helper with domain strategies
+import { cacheHelper } from '../../../shared/cache';
+
+await cacheHelper.setWithStrategy('marketplace', 'listing', '123', listingData);
+const cached = await cacheHelper.getWithStrategy('marketplace', 'listing', '123');
 ```
 
-**Implementations**:
-- `MemoryCache` - In-memory cache (default)
-- Can be extended with Redis, Memcached, etc.
+**Implementation**:
+- `MemoryCache` - In-memory cache using Map data structure
+- Automatic expiration cleanup every 5 minutes
+- Configurable TTL per cache entry
+- Default TTL: 1 hour (3600 seconds)
 
 **Benefits**:
-- Cache abstraction
-- Easy to swap implementations
+- Fast in-memory access
+- No external dependencies
 - Type-safe cache keys
-- TTL support
+- TTL support with automatic cleanup
+- Suitable for development and single-instance deployments
+- Domain-specific cache strategies
+- Easy to extend with additional cache implementations if needed
+
+**Cache Strategies**:
+- Domain-specific TTL configurations
+- Cache helper utilities for common patterns
+- Automatic cache key building
+- Support for cache invalidation patterns
 
 ### 3. Repository Pattern
 
@@ -249,21 +266,30 @@ Service emits Domain Event
 Event Listeners (Email, Analytics, etc.)
 ```
 
-## 💾 Cache Strategy
+## 💾 Cache Strategy (Memory Cache)
 
 ```
 Request
     ↓
-Check Cache
+Check Memory Cache (Map lookup)
     ↓
 Cache Hit? → Return Cached Data
     ↓
 Cache Miss → Query Database
     ↓
-Store in Cache
+Store in Memory Cache (with TTL)
     ↓
 Return Data
+    ↓
+Background: Clean expired entries every 5 minutes
 ```
+
+**Memory Cache Features**:
+- Fast Map-based storage
+- Automatic TTL expiration
+- Background cleanup of expired entries
+- Thread-safe for single-instance deployments
+- Zero external dependencies
 
 ## 🎨 Usage Examples
 
@@ -278,7 +304,7 @@ import { createQueryBuilder } from '../../../shared/query';
 export class ListingService {
   constructor(
     private repository: ListingRepository,
-    private cache: ICache
+    private cache: ICache = cache // Use default memory cache
   ) {}
 
   async findById(id: string): Promise<Listing | null> {
@@ -346,7 +372,7 @@ export class ListingController {
 ## ✅ Benefits Summary
 
 1. **Domain Events**: Decoupled communication, event-driven architecture
-2. **Caching**: Performance improvement, reduced database load
+2. **Memory Caching**: Fast in-memory cache with TTL, reduced database load, zero external dependencies
 3. **Repository Pattern**: Consistent data access, easier testing
 4. **Transformers**: Data normalization, response sanitization
 5. **Query Builder**: Type-safe queries, reusable patterns
@@ -355,13 +381,41 @@ export class ListingController {
 
 ## 🚀 Next Steps
 
-1. Implement Redis cache adapter
-2. Add more domain events
-3. Create repository implementations
-4. Add API documentation decorators
-5. Implement event handlers
-6. Add caching strategies per domain
-7. Create query builder extensions
+1. **Optimize Memory Cache**:
+   - Add cache size limits and LRU eviction
+   - Implement cache statistics and monitoring
+   - Add cache warming strategies
+   - Create cache invalidation patterns
+
+2. **Add More Domain Events**:
+   - Expand event types for all domains
+   - Create event handlers for side effects
+   - Add event persistence for audit trails
+
+3. **Create Repository Implementations**:
+   - Implement domain-specific repositories
+   - Add repository caching strategies
+   - Create repository test utilities
+
+4. **Add API Documentation Decorators**:
+   - Complete Swagger/OpenAPI integration
+   - Add route decorators for documentation
+   - Generate API client SDKs
+
+5. **Implement Event Handlers**:
+   - Create event listener services
+   - Add event queue for async processing
+   - Implement event retry mechanisms
+
+6. **Add Caching Strategies Per Domain**:
+   - Domain-specific cache TTLs
+   - Cache invalidation on domain events
+   - Cache key patterns per domain
+
+7. **Create Query Builder Extensions**:
+   - Add more query operators
+   - Implement query caching
+   - Add query performance monitoring
 
 ---
 
