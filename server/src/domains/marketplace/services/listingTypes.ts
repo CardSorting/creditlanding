@@ -27,8 +27,18 @@ export interface ListingDesignPreview {
   image_data_url: string;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  displayName: string;
+  category?: string | null;
+  usageCount: number;
+  created_at: Date;
+}
+
 export interface MarketplaceListingWithDesigns extends MarketplaceListing {
   designs: ListingDesignPreview[];
   purchased?: boolean;
+  tags?: Tag[];
 }
 

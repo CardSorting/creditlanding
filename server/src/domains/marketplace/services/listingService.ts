@@ -1,5 +1,5 @@
 import { PoolClient } from 'pg';
-import { neonDatabase } from './neonDatabase';
+import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { ListingQueryService } from './listingQueryService';
@@ -7,6 +7,7 @@ import { MarketplaceListing, MarketplaceListingWithDesigns, ListingStatus } from
 import { ResellValidationService } from './resellValidationService';
 import { StockService } from './stockService';
 import { PurchaseService } from './purchaseService';
+import { TagService } from './tagService';
 
 // Re-export types for backward compatibility
 export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns } from './listingTypes';
@@ -29,8 +30,15 @@ export class ListingService {
       sellerId?: string;
       listingId?: string;
       search?: string;
+      tags?: string[];
+      minPrice?: number;
+      maxPrice?: number;
       includeInactive?: boolean;
       buyerId?: string;
+      sortBy?: 'relevance' | 'price' | 'sales' | 'created' | 'updated';
+      sortOrder?: 'asc' | 'desc';
+      limit?: number;
+      offset?: number;
     } = {},
     clientOrPool?: PoolClient
   ): Promise<MarketplaceListingWithDesigns[]> {
@@ -49,6 +57,7 @@ export class ListingService {
       priceCredits: number;
       sellerHandle?: string;
       stockLimit?: number | null;
+      tags?: string[];
     }
   ): Promise<MarketplaceListingWithDesigns> {
     const pool = neonDatabase.getPool();
@@ -141,6 +150,11 @@ export class ListingService {
           stockAvailable,
         ]
       );
+
+      // Associate tags if provided
+      if (input.tags && input.tags.length > 0) {
+        await TagService.associateTagsWithListing(result.rows[0].id, input.tags, client);
+      }
 
       await client.query('COMMIT');
 

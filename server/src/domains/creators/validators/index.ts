@@ -8,3 +8,10 @@ export const creatorQuerySchema = paginationSchema.extend({
   search: z.string().min(1).optional(),
 });
 
+// Re-export listing management validators
+export {
+  updateListingSchema,
+  bulkUpdateStatusSchema,
+  getCreatorListingsQuerySchema,
+} from './listingManagement';
+

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ListingController } from '../controllers/listingController';
 import { SellerController } from '../controllers/sellerController';
+import { TagController } from '../controllers/tagController';
 import { validate } from '../../../shared/middleware/validator';
 import {
   marketplaceListingCreateSchema,
@@ -281,5 +282,161 @@ router.get('/seller/listings', SellerController.getMyListings);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post('/seller/credits/claim', SellerController.claimCredits);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/tags:
+ *   get:
+ *     summary: Get marketplace tags
+ *     description: Retrieve tags with optional filtering by category, search, and sorting
+ *     tags: [Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: category
+ *         schema:
+ *           type: string
+ *         description: Filter tags by category
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search tags by name or display name
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 50
+ *         description: Maximum number of tags to return
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [name, usage_count, created_at]
+ *           default: usage_count
+ *         description: Field to sort by
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: Tags retrieved successfully
+ *   post:
+ *     summary: Create a new tag
+ *     description: Create a new tag for categorizing listings. Requires authentication.
+ *     tags: [Marketplace]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 50
+ *                 description: Tag name (will be normalized)
+ *               displayName:
+ *                 type: string
+ *                 maxLength: 50
+ *                 description: Display name for the tag
+ *               category:
+ *                 type: string
+ *                 maxLength: 50
+ *                 description: Tag category
+ *     responses:
+ *       201:
+ *         description: Tag created successfully
+ */
+router.get('/tags', TagController.getTags);
+router.post('/tags', TagController.createTag);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/tags/popular:
+ *   get:
+ *     summary: Get popular tags
+ *     description: Retrieve the most used tags in the marketplace
+ *     tags: [Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Maximum number of tags to return
+ *     responses:
+ *       200:
+ *         description: Popular tags retrieved successfully
+ */
+router.get('/tags/popular', TagController.getPopularTags);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/tags/{identifier}:
+ *   get:
+ *     summary: Get a tag by ID or name
+ *     description: Retrieve a single tag by its ID or normalized name
+ *     tags: [Marketplace]
+ *     parameters:
+ *       - in: path
+ *         name: identifier
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Tag ID (UUID) or normalized name
+ *     responses:
+ *       200:
+ *         description: Tag retrieved successfully
+ *       404:
+ *         description: Tag not found
+ *   patch:
+ *     summary: Update a tag
+ *     description: Update tag display name or category. Requires authentication.
+ *     tags: [Marketplace]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: tagId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Tag ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               displayName:
+ *                 type: string
+ *                 maxLength: 50
+ *               category:
+ *                 type: string
+ *                 nullable: true
+ *                 maxLength: 50
+ *     responses:
+ *       200:
+ *         description: Tag updated successfully
+ *       404:
+ *         description: Tag not found
+ */
+router.get('/tags/:identifier', TagController.getTag);
+router.patch('/tags/:tagId', TagController.updateTag);
 
 export default router;
