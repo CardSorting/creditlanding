@@ -620,34 +620,42 @@ function LandingPage() {
       document.body.classList.add('loaded');
     }, 400); // Reduced from 800ms for faster perceived load
 
-    // Enhanced Intersection Observer with ultra-smooth animations
+    // Enhanced Intersection Observer with advanced motion graphics
     const observerOptions = {
-      threshold: [0, 0.05, 0.1, 0.2, 0.3, 0.5],
-      rootMargin: '0px 0px -80px 0px'
+      threshold: [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7],
+      rootMargin: '0px 0px -100px 0px'
     };
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
+        const ratio = entry.intersectionRatio;
+        const isIntersecting = entry.isIntersecting;
+        
+        if (isIntersecting && ratio > 0.1) {
           // Use requestAnimationFrame for smoother animations
           requestAnimationFrame(() => {
             entry.target.classList.add('in-view');
             
-            // Stagger children animations with ultra-smooth timing and varied delays
+            // Advanced stagger with wave pattern for more organic feel
             const children = entry.target.querySelectorAll('.scroll-reveal-child');
             children.forEach((child, i) => {
-              // Varied delay based on position for more organic feel
-              const delay = i * 60 + Math.sin(i * 0.5) * 20;
+              // Wave-based delay with sine wave for natural flow
+              const waveOffset = Math.sin(i * 0.8) * 15;
+              const delay = i * 50 + waveOffset + Math.random() * 10;
+              
               setTimeout(() => {
                 requestAnimationFrame(() => {
                   (child as HTMLElement).classList.add('in-view');
-                  // Add subtle bounce effect
-                  (child as HTMLElement).style.animation = `childRevealSpring 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
+                  // Apply advanced spring animation
+                  (child as HTMLElement).style.animation = `childRevealSpring 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
+                  
+                  // Add subtle scale morph for depth
+                  (child as HTMLElement).style.transform = 'scale(1) translateZ(0)';
                 });
               }, delay);
             });
             
-            // Trigger section title and description animations with smooth delays
+            // Advanced section title reveal with rotation
             const sectionTitle = entry.target.querySelector('.section-title');
             const sectionDescription = entry.target.querySelector('.section-description');
             
@@ -655,22 +663,48 @@ function LandingPage() {
               setTimeout(() => {
                 requestAnimationFrame(() => {
                   sectionTitle.classList.add('in-view');
+                  // Add blur-in effect
+                  (sectionTitle as HTMLElement).style.animation = `revealRotate 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
                 });
-              }, 150);
+              }, 100);
             }
             
             if (sectionDescription) {
               setTimeout(() => {
                 requestAnimationFrame(() => {
                   sectionDescription.classList.add('in-view');
+                  // Wave reveal animation
+                  (sectionDescription as HTMLElement).style.animation = `waveReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards`;
                 });
-              }, 400);
+              }, 350);
             }
             
-            // Add section glow effect
+            // Enhanced section glow effect with dynamic intensity
             if (entry.target.tagName === 'SECTION') {
               entry.target.classList.add('in-view');
+              const sectionElement = entry.target as HTMLElement;
+              
+              // Add dynamic glow based on intersection ratio
+              const glowIntensity = Math.min(1, ratio * 1.5);
+              sectionElement.style.setProperty('--glow-opacity', `${glowIntensity}`);
             }
+            
+            // Trigger text split reveal for titles
+            const splitTexts = entry.target.querySelectorAll('.text-reveal-split');
+            splitTexts.forEach((text, i) => {
+              setTimeout(() => {
+                requestAnimationFrame(() => {
+                  (text as HTMLElement).style.animation = `splitTextReveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.05}s forwards`;
+                });
+              }, i * 50);
+            });
+          });
+        } else if (!isIntersecting && ratio < 0.05) {
+          // Reset animations when out of view (for re-triggering)
+          entry.target.classList.remove('in-view');
+          const children = entry.target.querySelectorAll('.scroll-reveal-child');
+          children.forEach((child) => {
+            (child as HTMLElement).classList.remove('in-view');
           });
         }
       });
@@ -744,12 +778,39 @@ function LandingPage() {
       // Apply velocity-based effects to elements
       document.documentElement.style.setProperty('--scroll-velocity', `${Math.min(10, absVelocity)}`);
 
-      // Parallax effects with smooth interpolation
-      const parallaxElements = document.querySelectorAll('.parallax-slow, .parallax-fast');
-      parallaxElements.forEach((el) => {
-        const speed = el.classList.contains('parallax-fast') ? 0.3 : 0.15;
+      // Advanced multi-layer parallax effects with depth
+      const parallaxSlow = document.querySelectorAll('.parallax-slow, .parallax-layer-1');
+      const parallaxFast = document.querySelectorAll('.parallax-fast, .parallax-layer-2');
+      const parallaxUltra = document.querySelectorAll('.parallax-layer-3');
+      
+      parallaxSlow.forEach((el) => {
+        const speed = 0.12;
         const yPos = scrolled * speed;
-        (el as HTMLElement).style.transform = `translate3d(0, ${yPos}px, 0)`;
+        const xOffset = Math.sin(scrolled * 0.001) * 10;
+        (el as HTMLElement).style.transform = `translate3d(${xOffset}px, ${yPos}px, 0) scale(1.01)`;
+      });
+      
+      parallaxFast.forEach((el) => {
+        const speed = 0.25;
+        const yPos = scrolled * speed;
+        const xOffset = Math.sin(scrolled * 0.0015) * 15;
+        (el as HTMLElement).style.transform = `translate3d(${xOffset}px, ${yPos}px, 0) scale(1.02)`;
+      });
+      
+      parallaxUltra.forEach((el) => {
+        const speed = 0.4;
+        const yPos = scrolled * speed;
+        const xOffset = Math.sin(scrolled * 0.002) * 20;
+        (el as HTMLElement).style.transform = `translate3d(${xOffset}px, ${yPos}px, 0) scale(1.03)`;
+      });
+      
+      // Enhanced floating shapes parallax
+      const floatingShapes = document.querySelectorAll('.floating-shape');
+      floatingShapes.forEach((shape, index) => {
+        const speed = 0.08 + (index * 0.05);
+        const yPos = scrolled * speed;
+        const rotation = scrolled * 0.1 * (index % 2 === 0 ? 1 : -1);
+        (shape as HTMLElement).style.transform = `translate3d(0, ${yPos}px, 0) rotate(${rotation}deg)`;
       });
 
       // Advanced section effects with velocity-based scaling
@@ -838,19 +899,35 @@ function LandingPage() {
           (card as HTMLElement).style.setProperty('--mouse-x', `${currentX + (targetX - currentX) * lerpSpeedX}%`);
           (card as HTMLElement).style.setProperty('--mouse-y', `${currentY + (targetY - currentY) * lerpSpeedY}%`);
           
-          // Enhanced 3D parallax effect with ultra-smooth interpolation
+          // Advanced 3D parallax effect with depth and perspective
           if (card.classList.contains('feature-card') || card.classList.contains('value-card') || card.classList.contains('gallery-item')) {
-            const rotateY = moveX * 1.0; // Optimized intensity
-            const rotateX = -moveY * 1.0;
+            const rotateY = moveX * 1.2; // Enhanced intensity for more immersive feel
+            const rotateX = -moveY * 1.2;
+            const translateZ = Math.abs(moveX) + Math.abs(moveY) * 15; // Dynamic depth
             
-            // Ultra-smooth rotation interpolation
+            // Ultra-smooth rotation interpolation with spring physics
             const currentRotY = parseFloat((card as HTMLElement).style.getPropertyValue('--rotate-y') || '0');
             const currentRotX = parseFloat((card as HTMLElement).style.getPropertyValue('--rotate-x') || '0');
+            const currentZ = parseFloat((card as HTMLElement).style.getPropertyValue('--translate-z') || '0');
             
-            const rotLerpSpeed = 0.22; // Smooth rotation interpolation
+            // Adaptive lerp speed based on distance for natural motion
+            const rotLerpSpeed = 0.25;
+            const zLerpSpeed = 0.3;
             
-            (card as HTMLElement).style.setProperty('--rotate-y', `${currentRotY + (rotateY - currentRotY) * rotLerpSpeed}deg`);
-            (card as HTMLElement).style.setProperty('--rotate-x', `${currentRotX + (rotateX - currentRotX) * rotLerpSpeed}deg`);
+            const newRotY = currentRotY + (rotateY - currentRotY) * rotLerpSpeed;
+            const newRotX = currentRotX + (rotateX - currentRotX) * rotLerpSpeed;
+            const newZ = currentZ + (translateZ - currentZ) * zLerpSpeed;
+            
+            (card as HTMLElement).style.setProperty('--rotate-y', `${newRotY}deg`);
+            (card as HTMLElement).style.setProperty('--rotate-x', `${newRotX}deg`);
+            (card as HTMLElement).style.setProperty('--translate-z', `${newZ}px`);
+            
+            // Apply 3D transform with perspective
+            (card as HTMLElement).style.transform = `perspective(1000px) rotateY(${newRotY}deg) rotateX(${newRotX}deg) translateZ(${newZ}px)`;
+            
+            // Dynamic glow based on mouse position
+            const glowIntensity = (Math.abs(moveX) + Math.abs(moveY)) * 0.3;
+            (card as HTMLElement).style.setProperty('--glow-intensity', `${Math.min(1, glowIntensity)}`);
           }
         });
       });
