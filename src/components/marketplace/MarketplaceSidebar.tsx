@@ -8,13 +8,15 @@ interface MarketplaceSidebarProps {
 
 export function MarketplaceSidebar({ wallet }: MarketplaceSidebarProps) {
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <CreditCard className="h-5 w-5 text-amber-300" />
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-slate-900/80 backdrop-blur-sm p-6 ring-1 ring-white/10">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="rounded-xl bg-amber-500/10 p-3 ring-1 ring-amber-400/30">
+            <CreditCard className="h-5 w-5 text-amber-300" />
+          </div>
           <div>
-            <div className="text-sm text-slate-400">Recent transactions</div>
-            <h3 className="text-xl font-semibold">Credit ledger</h3>
+            <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Recent transactions</div>
+            <h3 className="text-xl font-bold text-white">Credit ledger</h3>
           </div>
         </div>
         <div className="mt-4">
@@ -26,12 +28,14 @@ export function MarketplaceSidebar({ wallet }: MarketplaceSidebarProps) {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <History className="h-5 w-5 text-sky-300" />
+      <div className="rounded-2xl bg-slate-900/80 backdrop-blur-sm p-6 ring-1 ring-white/10">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="rounded-xl bg-sky-500/10 p-3 ring-1 ring-sky-400/30">
+            <History className="h-5 w-5 text-sky-300" />
+          </div>
           <div>
-            <div className="text-sm text-slate-400">Your listings</div>
-            <h3 className="text-xl font-semibold">Active inventory</h3>
+            <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Your listings</div>
+            <h3 className="text-xl font-bold text-white">Active inventory</h3>
           </div>
         </div>
         <div className="mt-4 space-y-3">

@@ -5,6 +5,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
+import SellerDashboard from "./pages/SellerDashboard";
 import Credits from "./pages/Credits";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
@@ -1143,6 +1144,9 @@ function Navbar() {
         )}
         <Link to="/designer" onClick={() => setMobileMenuOpen(false)}>Designer</Link>
         <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)}>Marketplace</Link>
+        {isAuth && (
+          <Link to="/seller" onClick={() => setMobileMenuOpen(false)}>Seller Dashboard</Link>
+        )}
         <Link to="/support" onClick={() => setMobileMenuOpen(false)}>Support</Link>
       </div>
       {isAuth && user ? (
@@ -1193,6 +1197,9 @@ function Navbar() {
               </Link>
               <Link to="/marketplace" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
                 Marketplace
+              </Link>
+              <Link to="/seller" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
+                Seller Dashboard
               </Link>
               <Link to="/credits" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
                 <div className="flex items-center gap-2">
@@ -2454,6 +2461,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Marketplace />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/seller"
+          element={
+            <ProtectedRoute>
+              <SellerDashboard />
             </ProtectedRoute>
           }
         />

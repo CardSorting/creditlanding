@@ -39,11 +39,16 @@ export function MarketplaceListings({
   onCreateListing,
 }: MarketplaceListingsProps) {
   return (
-    <section className="mt-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="text-sm text-slate-400">Marketplace</div>
-          <h3 className="text-2xl font-semibold">Browse credit-priced listings</h3>
+    <section className="mt-12">
+      <div className="flex flex-wrap items-center justify-between gap-6 pb-6 border-b border-white/5">
+        <div className="space-y-1">
+          <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
+          <h2 className="text-3xl font-bold text-white">Browse credit-priced listings</h2>
+          {listings.length > 0 && (
+            <p className="text-sm text-slate-400 mt-1">
+              {listings.length} {listings.length === 1 ? 'listing' : 'listings'} available
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center rounded-xl bg-white/5 ring-1 ring-white/10 overflow-hidden">
@@ -72,16 +77,16 @@ export function MarketplaceListings({
           </div>
           <button
             onClick={onToggleFilters}
-            className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition ${
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 transition-all ${
               hasActiveFilters
-                ? 'bg-indigo-500/20 text-indigo-200 ring-indigo-400/40'
+                ? 'bg-indigo-500/20 text-indigo-200 ring-indigo-400/50 shadow-lg shadow-indigo-500/20'
                 : 'bg-white/5 text-slate-200 ring-white/10 hover:bg-white/10'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
             Filters
             {activeFilterCount > 0 && (
-              <span className="ml-1 rounded-full bg-indigo-500 px-1.5 py-0.5 text-xs">
+              <span className="ml-1 rounded-full bg-indigo-500 px-2 py-0.5 text-xs font-bold">
                 {activeFilterCount}
               </span>
             )}
@@ -89,7 +94,7 @@ export function MarketplaceListings({
           <button
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -98,14 +103,14 @@ export function MarketplaceListings({
       </div>
 
       {loading ? (
-        <div className={`mt-6 grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-1'}`}>
+        <div className={`mt-8 grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-1'}`}>
           {[...Array(6)].map((_, i) => (
             <ListingSkeleton key={i} />
           ))}
         </div>
       ) : (
         <>
-          <div className={`mt-6 grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-1'}`}>
+          <div className={`mt-8 grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-1'}`}>
             {listings.map((listing) => {
               const isOwner = listing.seller_id === currentUserId;
               const alreadyBought = listing.purchased;

@@ -26,48 +26,56 @@ export function MarketplaceFilters({
   onFilterChange,
 }: MarketplaceFiltersProps) {
   return (
-    <div className="mt-6 space-y-4">
+    <div className="mt-10 space-y-6">
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+        <Search className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
           value={filters.search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search listings by title, description, or tags..."
-          className="w-full rounded-xl border border-white/10 bg-slate-900/70 pl-12 pr-4 py-3 text-sm text-white placeholder-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+          className="w-full rounded-xl border border-white/10 bg-slate-900/80 backdrop-blur-sm pl-14 pr-5 py-4 text-base text-white placeholder-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 transition-all"
         />
       </div>
 
       {/* Popular Tags */}
       {popularTags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-slate-400">Popular tags:</span>
-          {popularTags.slice(0, 12).map((tag) => (
-            <button
-              key={tag.id}
-              onClick={() => onToggleTagFilter(tag.name)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                filters.selectedTags.includes(tag.name)
-                  ? 'bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-400/40'
-                  : 'bg-white/5 text-slate-300 ring-1 ring-white/10 hover:bg-white/10'
-              }`}
-            >
-              {tag.displayName}
-              {tag.usageCount > 0 && (
-                <span className="ml-1.5 text-slate-400">({tag.usageCount})</span>
-              )}
-            </button>
-          ))}
+        <div className="space-y-3">
+          <div className="text-sm font-semibold text-slate-300 uppercase tracking-wide">Popular tags</div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {popularTags.slice(0, 12).map((tag) => (
+              <button
+                key={tag.id}
+                onClick={() => onToggleTagFilter(tag.name)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-all ${
+                  filters.selectedTags.includes(tag.name)
+                    ? 'bg-indigo-500/20 text-indigo-200 ring-2 ring-indigo-400/50 shadow-lg shadow-indigo-500/20'
+                    : 'bg-white/5 text-slate-300 ring-1 ring-white/10 hover:bg-white/10 hover:ring-white/20'
+                }`}
+              >
+                {tag.displayName}
+                {tag.usageCount > 0 && (
+                  <span className={`ml-1.5 ${filters.selectedTags.includes(tag.name) ? 'text-indigo-300' : 'text-slate-400'}`}>
+                    ({tag.usageCount})
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {/* Advanced Filters */}
       {showFilters && (
-        <div className="rounded-xl border border-white/10 bg-slate-900/70 p-6 ring-1 ring-white/10 animate-fadeIn">
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 backdrop-blur-sm p-8 ring-1 ring-white/10 animate-fadeIn">
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold text-white mb-1">Advanced Filters</h3>
+            <p className="text-sm text-slate-400">Refine your search with specific criteria</p>
+          </div>
           <div className="grid gap-6 md:grid-cols-3">
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">Price Range</label>
-              <div className="grid grid-cols-2 gap-2">
+              <label className="mb-3 block text-sm font-semibold text-slate-300 uppercase tracking-wide">Price Range</label>
+              <div className="grid grid-cols-2 gap-3">
                 <input
                   type="number"
                   placeholder="Min"
@@ -77,7 +85,7 @@ export function MarketplaceFilters({
                       minPrice: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                  className="rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
                 />
                 <input
                   type="number"
@@ -88,18 +96,18 @@ export function MarketplaceFilters({
                       maxPrice: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                  className="rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
                 />
               </div>
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">Sort By</label>
+              <label className="mb-3 block text-sm font-semibold text-slate-300 uppercase tracking-wide">Sort By</label>
               <select
                 value={filters.sortBy}
                 onChange={(e) =>
                   onFilterChange({ sortBy: e.target.value as FiltersType['sortBy'] })
                 }
-                className="w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
               >
                 <option value="relevance">Relevance</option>
                 <option value="price">Price</option>
@@ -109,13 +117,13 @@ export function MarketplaceFilters({
               </select>
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">Order</label>
+              <label className="mb-3 block text-sm font-semibold text-slate-300 uppercase tracking-wide">Order</label>
               <select
                 value={filters.sortOrder}
                 onChange={(e) =>
                   onFilterChange({ sortOrder: e.target.value as 'asc' | 'desc' })
                 }
-                className="w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
               >
                 <option value="desc">Descending</option>
                 <option value="asc">Ascending</option>
@@ -125,7 +133,7 @@ export function MarketplaceFilters({
           {hasActiveFilters && (
             <button
               onClick={onClearFilters}
-              className="mt-4 text-sm text-indigo-300 hover:text-indigo-200"
+              className="mt-6 text-sm font-medium text-indigo-300 hover:text-indigo-200 transition-colors"
             >
               Clear all filters
             </button>
@@ -135,44 +143,46 @@ export function MarketplaceFilters({
 
       {/* Active Filter Tags */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-slate-400">Active filters:</span>
-          {filters.search && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40">
-              Search: "{filters.search}"
-              <button
-                onClick={() => onSearchChange('')}
-                className="hover:text-indigo-100"
+        <div className="space-y-3 pt-2 border-t border-white/5">
+          <div className="text-sm font-semibold text-slate-300 uppercase tracking-wide">Active filters</div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {filters.search && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-200 ring-2 ring-indigo-400/50 shadow-lg shadow-indigo-500/20">
+                Search: "{filters.search}"
+                <button
+                  onClick={() => onSearchChange('')}
+                  className="hover:text-indigo-100 transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            {filters.selectedTags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-200 ring-2 ring-indigo-400/50 shadow-lg shadow-indigo-500/20"
               >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          {filters.selectedTags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40"
-            >
-              {tag}
-              <button
-                onClick={() => onToggleTagFilter(tag)}
-                className="hover:text-indigo-100"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-          {(filters.minPrice || filters.maxPrice) && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs text-indigo-200 ring-1 ring-indigo-400/40">
-              Price: {filters.minPrice || 0}-{filters.maxPrice || '∞'}
-              <button
-                onClick={() => onFilterChange({ minPrice: null, maxPrice: null })}
-                className="hover:text-indigo-100"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
+                {tag}
+                <button
+                  onClick={() => onToggleTagFilter(tag)}
+                  className="hover:text-indigo-100 transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ))}
+            {(filters.minPrice || filters.maxPrice) && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-200 ring-2 ring-indigo-400/50 shadow-lg shadow-indigo-500/20">
+                Price: {filters.minPrice || 0}-{filters.maxPrice || '∞'}
+                <button
+                  onClick={() => onFilterChange({ minPrice: null, maxPrice: null })}
+                  className="hover:text-indigo-100 transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+          </div>
         </div>
       )}
     </div>

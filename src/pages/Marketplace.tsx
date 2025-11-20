@@ -147,7 +147,7 @@ const Marketplace = () => {
           </div>
         )}
 
-        <section className="mt-8 grid gap-6 lg:grid-cols-[1.2fr,0.8fr]">
+        <section className="mt-12 grid gap-8 lg:grid-cols-[1.2fr,0.8fr]">
           <CreateListingForm
             form={createListing.form}
             designSets={marketplaceData.designSets}

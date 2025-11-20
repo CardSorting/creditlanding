@@ -90,16 +90,18 @@ export function CreateListingForm({
   }
 
   return (
-    <div id="create-listing" className="rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur scroll-mt-20">
-      <div className="flex items-center gap-3">
-        <Store className="h-5 w-5 text-indigo-300" />
+    <div id="create-listing" className="rounded-2xl bg-slate-900/80 backdrop-blur-sm p-8 ring-1 ring-white/10 scroll-mt-20">
+      <div className="flex items-center gap-4 mb-6">
+        <div className="rounded-xl bg-indigo-500/10 p-3 ring-1 ring-indigo-400/30">
+          <Store className="h-6 w-6 text-indigo-300" />
+        </div>
         <div>
-          <div className="text-sm text-slate-400">Create a listing</div>
-          <h3 className="text-xl font-semibold">Sell a design set for credits</h3>
+          <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Create a listing</div>
+          <h3 className="text-2xl font-bold text-white">Sell a design set for credits</h3>
         </div>
       </div>
 
-      <form className="mt-6 space-y-5" onSubmit={onSubmit}>
+      <form className="space-y-6" onSubmit={onSubmit}>
         <div className="grid gap-3 md:grid-cols-[260px,1fr] md:items-start">
           <div className="space-y-3">
             <label className="text-sm text-slate-300">Design set</label>
@@ -117,40 +119,40 @@ export function CreateListingForm({
             <DesignPreview designSet={selectedSet} />
           </div>
           <div className="space-y-4">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="text-sm text-slate-300">Title</label>
+                <label className="text-sm font-semibold text-slate-300 mb-2 block">Title</label>
                 <input
                   value={form.title}
                   onChange={(e) => onFormChange({ title: e.target.value })}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
                   placeholder="Holographic duo set"
                   required
                 />
               </div>
               <div>
-                <label className="text-sm text-slate-300">Price (credits)</label>
+                <label className="text-sm font-semibold text-slate-300 mb-2 block">Price (credits)</label>
                 <input
                   type="number"
                   min={1}
                   value={form.priceCredits}
                   onChange={(e) => onFormChange({ priceCredits: Number(e.target.value) })}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
                 />
               </div>
             </div>
             <div>
-              <label className="text-sm text-slate-300">Description</label>
+              <label className="text-sm font-semibold text-slate-300 mb-2 block">Description</label>
               <textarea
                 value={form.description}
                 onChange={(e) => onFormChange({ description: e.target.value })}
                 rows={3}
-                className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all"
                 placeholder="Tell buyers what makes this set special…"
               />
             </div>
             <div>
-              <label className="text-sm text-slate-300">Tags (up to 10)</label>
+              <label className="text-sm font-semibold text-slate-300 mb-2 block">Tags (up to 10)</label>
               <div className="mt-2 flex flex-wrap gap-2">
                 {form.tags.map((tag) => (
                   <span
@@ -241,7 +243,7 @@ export function CreateListingForm({
             <button
               type="submit"
               disabled={creating}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 transition-all disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {creating ? (
                 <>
