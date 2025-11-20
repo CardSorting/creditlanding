@@ -42,6 +42,8 @@ RUN npx prisma generate
 
 # Build TypeScript with source maps for production debugging
 RUN npm run server:build
+# Fix ES module imports (add .js extensions)
+RUN node server/scripts/fix-imports.cjs || true
 
 # Production image - minimal and secure
 FROM base AS runner

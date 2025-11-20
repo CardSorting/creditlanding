@@ -56,10 +56,10 @@ export class ForeignKeyConstraintError extends DatabaseError {
   }
 }
 
-export class ValidationError extends DatabaseError {
+export class PrismaValidationError extends DatabaseError {
   constructor(message: string) {
     super(message, 'VALIDATION_ERROR', 400);
-    this.name = 'ValidationError';
+    this.name = 'PrismaValidationError';
   }
 }
 
@@ -71,7 +71,7 @@ export function handlePrismaError(error: unknown, model?: string): DatabaseError
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     switch (error.code) {
       case 'P2000':
-        return new ValidationError(
+        return new PrismaValidationError(
           'The provided value is too long for the column'
         );
 
@@ -100,7 +100,7 @@ export function handlePrismaError(error: unknown, model?: string): DatabaseError
         );
 
       case 'P2011':
-        return new ValidationError('Null constraint violation');
+        return new PrismaValidationError('Null constraint violation');
 
       case 'P2014':
         return new DatabaseError(
@@ -116,7 +116,7 @@ export function handlePrismaError(error: unknown, model?: string): DatabaseError
         return new RecordNotFoundError(model || 'Record');
 
       case 'P2016':
-        return new ValidationError('Query interpretation error');
+        return new PrismaValidationError('Query interpretation error');
 
       case 'P2017':
         return new DatabaseError(
@@ -126,13 +126,13 @@ export function handlePrismaError(error: unknown, model?: string): DatabaseError
         );
 
       case 'P2018':
-        return new ValidationError('Required connected records not found');
+        return new PrismaValidationError('Required connected records not found');
 
       case 'P2019':
-        return new ValidationError('Input error');
+        return new PrismaValidationError('Input error');
 
       case 'P2020':
-        return new ValidationError('Value out of range for the type');
+        return new PrismaValidationError('Value out of range for the type');
 
       case 'P2021':
         return new DatabaseError(
@@ -184,7 +184,7 @@ export function handlePrismaError(error: unknown, model?: string): DatabaseError
 
   // Prisma Client Validation Error
   if (error instanceof Prisma.PrismaClientValidationError) {
-    return new ValidationError('Invalid data provided to database');
+    return new PrismaValidationError('Invalid data provided to database');
   }
 
   // Prisma Client Initialization Error

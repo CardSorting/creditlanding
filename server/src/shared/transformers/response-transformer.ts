@@ -22,7 +22,7 @@ export class ResponseTransformer {
     // Format dates
     for (const [key, value] of Object.entries(transformed)) {
       if (value instanceof Date) {
-        transformed[key] = value.toISOString() as T[Extract<keyof T, string>];
+        (transformed as any)[key] = value.toISOString();
       }
     }
 

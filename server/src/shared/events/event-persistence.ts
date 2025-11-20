@@ -87,7 +87,8 @@ export const eventStore = new MemoryEventStore();
  * Listen to all domain events
  */
 for (const eventType of Object.values(DomainEventType)) {
-  domainEvents.on(eventType, (event: DomainEvent) => {
+  domainEvents.on(eventType, (...args: unknown[]) => {
+    const event = args[0] as DomainEvent;
     eventStore.save(event).catch((error) => {
       logger.error('Failed to persist event', { error });
     });

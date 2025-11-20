@@ -1,15 +1,15 @@
 import { Router } from 'express';
-import marketplaceRoutes from '../../domains/marketplace/routes';
-import designsRoutes from '../../domains/designs/routes';
-import creatorsRoutes from '../../domains/creators/routes';
-import knowledgeBaseRoutes from '../../domains/knowledge-base/routes';
-import contentRoutes from '../../domains/content/routes';
-import geminiRoutes from '../../domains/gemini/routes';
-import adminRoutes from '../../domains/admin/routes';
-import healthRoutes from '../../domains/health/routes';
-import ordersRoutes from '../../domains/orders/routes';
-import { ApiResponseHelper } from '../../shared/utils/response';
-import { API_VERSIONS } from '../../shared/constants';
+import marketplaceRoutes from '../../domains/marketplace/routes/index.js';
+import designsRoutes from '../../domains/designs/routes/index.js';
+import creatorsRoutes from '../../domains/creators/routes/index.js';
+import knowledgeBaseRoutes from '../../domains/knowledge-base/routes/index.js';
+import contentRoutes from '../../domains/content/routes/index.js';
+import geminiRoutes from '../../domains/gemini/routes/index.js';
+import adminRoutes from '../../domains/admin/routes/index.js';
+import healthRoutes from '../../domains/health/routes/index.js';
+import ordersRoutes from '../../domains/orders/routes/index.js';
+import { ApiResponseHelper } from '../../shared/utils/response.js';
+import { API_VERSIONS } from '../../shared/constants/index.js';
 
 const router = Router();
 

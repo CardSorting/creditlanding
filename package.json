@@ -10,7 +10,7 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "server": "tsx watch server/src/index.ts",
     "server:dev": "tsx watch server/src/index.ts",
-    "server:build": "tsc --project server/tsconfig.json",
+    "server:build": "tsc --project server/tsconfig.json && node server/scripts/fix-imports.cjs",
     "server:start": "node server/dist/src/index.js",
     "start": "./start.sh",
     "stop": "./stop.sh",

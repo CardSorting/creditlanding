@@ -18,8 +18,15 @@ export * from './interfaces';
 // DTOs
 export * from './dto';
 
-// Utils
-export * from './utils';
+// Utils (excluding ValidationError from prismaErrors to avoid conflict)
+export * from './utils/response';
+export * from './utils/pagination';
+export * from './utils/logger';
+export * from './utils/requestContext';
+export * from './utils/tokenVerifier';
+export * from './utils/cors';
+// Export prismaErrors (ValidationError renamed to PrismaValidationError to avoid conflict)
+export * from './utils/prismaErrors';
 
 // Middleware
 export * from './middleware';

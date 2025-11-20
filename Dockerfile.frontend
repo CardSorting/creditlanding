@@ -62,14 +62,15 @@ RUN mkdir -p /var/cache/nginx/client_temp && \
     chown -R nginx:nginx /var/log/nginx && \
     chown -R nginx:nginx /etc/nginx/conf.d
 
-# Switch to non-root user
-USER nginx
+# Note: Running as root is required for Fly.io to bind to port 80
+# Nginx will automatically drop privileges to the nginx user after binding
+# This is the default behavior when nginx runs as root
 
 EXPOSE 80
 
-# Health check
+# Health check (using curl which is available in nginx:alpine)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost/ || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost/health || exit 1
 
 # Use exec form for proper signal handling
 CMD ["nginx", "-g", "daemon off;"]

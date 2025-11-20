@@ -8,13 +8,16 @@ import logger from '../utils/logger';
  * Adds caching layer to any repository
  */
 export class CachedRepository<T, ID = string> extends BaseRepository<T, ID> {
+  protected modelName: string;
+
   constructor(
     protected repository: BaseRepository<T, ID>,
     protected cacheInstance: ICache = cache,
     protected cacheTTL: number = 3600
   ) {
     super();
-    this.modelName = repository['modelName'] || 'Unknown';
+    // Extract modelName from the wrapped repository
+    this.modelName = (repository as any).modelName || 'Unknown';
   }
 
   protected buildCacheKey(id: ID): string {
@@ -58,7 +61,8 @@ export class CachedRepository<T, ID = string> extends BaseRepository<T, ID> {
     const entity = await this.repository.create(data);
     
     // Cache the new entity
-    const cacheKey = this.buildCacheKey(entity['id'] as ID);
+    const entityId = (entity as any).id as ID;
+    const cacheKey = this.buildCacheKey(entityId);
     await this.cacheInstance.set(cacheKey, entity, this.cacheTTL);
     
     // Invalidate list caches

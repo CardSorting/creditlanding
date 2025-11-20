@@ -143,7 +143,8 @@ export const eventHandlerRegistry = new EventHandlerRegistry();
 
 // Setup event listeners
 for (const eventType of Object.values(DomainEventType)) {
-  domainEvents.on(eventType, (event: DomainEvent) => {
+  domainEvents.on(eventType, (...args: unknown[]) => {
+    const event = args[0] as DomainEvent;
     eventHandlerRegistry.handle(event).catch((error) => {
       logger.error('Error handling event', { eventType, error });
     });
