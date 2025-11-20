@@ -105,11 +105,11 @@ export class OrderReceiptService {
     const name = customerName.split(' ')[0]; // Use first name
     return `
       <div class="thank-you-note">
-        <h3>Thank You for Your Order, ${name}!</h3>
-        <p>We are truly grateful that you chose us for your purchase. Your trust in our products and service means everything to us, and we're honored to be part of your journey.</p>
-        <p>Our team has carefully prepared your order with attention to detail and care. We hope that when your items arrive, they bring you joy and exceed your expectations.</p>
-        <p>Your satisfaction is our top priority. Should you have any questions, need assistance, or simply want to share your experience, our dedicated customer service team is here for you. We're always just a message away.</p>
-        <p class="signature">With heartfelt appreciation,<br><strong>Your Customer Success Team</strong></p>
+        <h3>Thank You for Choosing Us, ${name}!</h3>
+        <p>We are genuinely grateful for your trust in our products and services. Your decision to place this order with us means the world to our team, and we are honored to serve you.</p>
+        <p>Every order receives our meticulous attention to detail. Our fulfillment team has carefully selected, inspected, and prepared your items to ensure they meet our high standards of quality. We take pride in delivering products that not only meet but exceed your expectations.</p>
+        <p>Your complete satisfaction is our unwavering commitment. Whether you have questions about your order, need assistance with your purchase, or would like to share feedback about your experience, our dedicated customer success team is ready to help. We're here to ensure your experience with us is exceptional in every way.</p>
+        <p class="signature">With sincere gratitude and appreciation,<br><strong>Your Customer Success Team</strong><br><span style="font-size: 14px; opacity: 0.9;">We're here for you, always.</span></p>
       </div>
     `;
   }
@@ -304,36 +304,48 @@ export class OrderReceiptService {
         <div class="receipt-container">
           <div class="receipt-header">
             <h1 class="receipt-title">ORDER RECEIPT</h1>
-            <div class="receipt-subtitle">Your order confirmation and payment record</div>
-            <div class="receipt-number">Receipt Number: ${receiptData.receiptNumber}</div>
-            <div style="margin-top: 15px; color: #666;">
-              <strong>Order Number:</strong> ${order.order_number || order.id.slice(0, 8)}<br>
-              <strong>Order Date:</strong> ${receiptData.receiptDate.toLocaleDateString('en-US', { 
+            <div class="receipt-subtitle">Official confirmation of your purchase and payment record</div>
+            <div class="receipt-number" style="margin-top: 20px;">Receipt Number: <strong style="font-family: monospace; font-size: 20px;">${receiptData.receiptNumber}</strong></div>
+            <div style="margin-top: 20px; color: #666; line-height: 1.8;">
+              <div><strong>Order Number:</strong> <span style="font-family: monospace;">${order.order_number || order.id.slice(0, 8)}</span></div>
+              <div><strong>Order Date:</strong> ${receiptData.receiptDate.toLocaleDateString('en-US', { 
                 month: 'long', 
                 day: 'numeric', 
                 year: 'numeric' 
-              })}<br>
-              <strong>Order Status:</strong> <span class="order-status status-${order.status}">${order.status}</span>
+              })}</div>
+              <div><strong>Current Status:</strong> <span class="order-status status-${order.status}">${order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span></div>
             </div>
           </div>
 
           <div class="receipt-info">
             <div class="receipt-section">
-              <h3>Shipping Address</h3>
-              <p><strong>${order.shipping_name}</strong></p>
-              <p>${order.shipping_email}</p>
-              <p>${order.shipping_address_line1}</p>
-              ${order.shipping_address_line2 ? `<p>${order.shipping_address_line2}</p>` : ''}
-              <p>${order.shipping_city}, ${order.shipping_state} ${order.shipping_postal_code}</p>
-              <p>${order.shipping_country}</p>
-              ${order.shipping_phone ? `<p><strong>Contact Phone:</strong> ${order.shipping_phone}</p>` : ''}
+              <h3>Shipping & Contact Information</h3>
+              <p style="margin-bottom: 12px;"><strong style="font-size: 16px;">${order.shipping_name}</strong></p>
+              <p style="margin: 6px 0; color: #555;">📧 ${order.shipping_email}</p>
+              <div style="margin-top: 12px; line-height: 1.7;">
+                <p style="margin: 4px 0;">${order.shipping_address_line1}</p>
+                ${order.shipping_address_line2 ? `<p style="margin: 4px 0;">${order.shipping_address_line2}</p>` : ''}
+                <p style="margin: 4px 0;">${order.shipping_city}, ${order.shipping_state} ${order.shipping_postal_code}</p>
+                <p style="margin: 4px 0;">${order.shipping_country}</p>
+              </div>
+              ${order.shipping_phone ? `<p style="margin-top: 12px; margin-bottom: 0;"><strong>Contact Phone:</strong> ${order.shipping_phone}</p>` : ''}
             </div>
             <div class="receipt-section">
-              <h3>Order Summary</h3>
-              <p><strong>Product:</strong> ${order.design_set_name || 'Custom Design Set'}</p>
-              <p><strong>Style Variant:</strong> ${order.variant_type.charAt(0).toUpperCase() + order.variant_type.slice(1)}</p>
-              <p><strong>Quantity Ordered:</strong> ${totalQuantity} ${totalQuantity === 1 ? 'item' : 'items'}</p>
-              ${order.tracking_number ? `<p><strong>Tracking Number:</strong> <span style="font-family: monospace; font-weight: 600;">${order.tracking_number}</span></p>` : '<p><em>Tracking information will be provided once your order ships.</em></p>'}
+              <h3>Order Details & Fulfillment</h3>
+              <p style="margin-bottom: 8px;"><strong>Product Name:</strong> ${order.design_set_name || 'Custom Design Set'}</p>
+              <p style="margin-bottom: 8px;"><strong>Product Variant:</strong> ${order.variant_type.charAt(0).toUpperCase() + order.variant_type.slice(1)} Style</p>
+              <p style="margin-bottom: 8px;"><strong>Quantity:</strong> ${totalQuantity} ${totalQuantity === 1 ? 'unit' : 'units'}</p>
+              ${order.tracking_number ? `
+                <div style="margin-top: 12px; padding: 12px; background: #f0f9ff; border-left: 3px solid #3b82f6; border-radius: 4px;">
+                  <p style="margin: 0 0 6px 0;"><strong>Shipment Tracking:</strong></p>
+                  <p style="margin: 0; font-family: monospace; font-weight: 600; font-size: 15px; color: #1e40af;">${order.tracking_number}</p>
+                  <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;"><em>Use this number to track your shipment's progress</em></p>
+                </div>
+              ` : `
+                <div style="margin-top: 12px; padding: 12px; background: #fef3c7; border-left: 3px solid #f59e0b; border-radius: 4px;">
+                  <p style="margin: 0; font-size: 13px; color: #92400e;"><em>📦 Your order is being prepared with care. Tracking information will be sent to your email once your order ships.</em></p>
+                </div>
+              `}
             </div>
           </div>
 
@@ -351,75 +363,97 @@ export class OrderReceiptService {
               ${receiptData.lineItems.length > 0 
                 ? receiptData.lineItems.map(item => `
                   <tr>
-                    <td><strong>${order.design_set_name || 'Custom Design Set'}</strong></td>
-                    <td>${item.variant_type.charAt(0).toUpperCase() + item.variant_type.slice(1)} Style Variant</td>
-                    <td class="text-center">${item.quantity}</td>
+                    <td><strong>${order.design_set_name || 'Custom Design Set'}</strong><br><span style="font-size: 12px; color: #666;">Premium quality product</span></td>
+                    <td>${item.variant_type.charAt(0).toUpperCase() + item.variant_type.slice(1)} Style Variant<br><span style="font-size: 12px; color: #666;">As specified in order</span></td>
+                    <td class="text-center" style="font-weight: 600;">${item.quantity}</td>
                     <td class="text-right">$${(item.unit_price || 0).toFixed(2)}</td>
-                    <td class="text-right">$${(item.total_price || 0).toFixed(2)}</td>
+                    <td class="text-right" style="font-weight: 600;">$${(item.total_price || 0).toFixed(2)}</td>
                   </tr>
                 `).join('')
                 : `
                   <tr>
-                    <td><strong>${order.design_set_name || 'Custom Design Set'}</strong></td>
-                    <td>${order.variant_type.charAt(0).toUpperCase() + order.variant_type.slice(1)} Style Variant</td>
-                    <td class="text-center">${order.quantity}</td>
+                    <td><strong>${order.design_set_name || 'Custom Design Set'}</strong><br><span style="font-size: 12px; color: #666;">Premium quality product</span></td>
+                    <td>${order.variant_type.charAt(0).toUpperCase() + order.variant_type.slice(1)} Style Variant<br><span style="font-size: 12px; color: #666;">As specified in order</span></td>
+                    <td class="text-center" style="font-weight: 600;">${order.quantity}</td>
                     <td class="text-right">$0.00</td>
-                    <td class="text-right">$0.00</td>
+                    <td class="text-right" style="font-weight: 600;">$0.00</td>
                   </tr>
                 `
               }
             </tbody>
             <tfoot>
-              <tr>
-                <td colspan="4" class="text-right"><strong>Subtotal:</strong></td>
-                <td class="text-right"><strong>$${receiptData.subtotal.toFixed(2)}</strong></td>
+              <tr style="border-top: 2px solid #e5e7eb;">
+                <td colspan="4" class="text-right" style="padding-top: 20px;"><strong>Subtotal (Before Tax & Shipping):</strong></td>
+                <td class="text-right" style="padding-top: 20px;"><strong>$${receiptData.subtotal.toFixed(2)}</strong></td>
               </tr>
               ${receiptData.discount > 0 ? `
                 <tr>
-                  <td colspan="4" class="text-right"><strong>Discount:</strong></td>
-                  <td class="text-right"><strong>-$${receiptData.discount.toFixed(2)}</strong></td>
+                  <td colspan="4" class="text-right"><strong style="color: #10b981;">Discount Applied:</strong></td>
+                  <td class="text-right"><strong style="color: #10b981;">-$${receiptData.discount.toFixed(2)}</strong></td>
                 </tr>
               ` : ''}
               <tr>
-                <td colspan="4" class="text-right"><strong>Shipping:</strong></td>
+                <td colspan="4" class="text-right"><strong>Shipping & Handling:</strong></td>
                 <td class="text-right"><strong>$${receiptData.shipping.toFixed(2)}</strong></td>
               </tr>
               <tr>
-                <td colspan="4" class="text-right"><strong>Tax:</strong></td>
+                <td colspan="4" class="text-right"><strong>Tax (if applicable):</strong></td>
                 <td class="text-right"><strong>$${receiptData.tax.toFixed(2)}</strong></td>
               </tr>
-              <tr class="total-row">
-                <td colspan="4" class="text-right"><strong>TOTAL:</strong></td>
-                <td class="text-right"><strong>$${receiptData.total.toFixed(2)}</strong></td>
+              <tr class="total-row" style="border-top: 3px solid #667eea;">
+                <td colspan="4" class="text-right" style="padding-top: 20px; padding-bottom: 20px;"><strong style="font-size: 20px;">TOTAL AMOUNT PAID:</strong></td>
+                <td class="text-right" style="padding-top: 20px; padding-bottom: 20px;"><strong style="font-size: 22px; color: #667eea;">$${receiptData.total.toFixed(2)}</strong></td>
               </tr>
             </tfoot>
           </table>
 
           <div class="payment-info">
-            <h4>💳 Payment & Fulfillment Details</h4>
-            <p><strong>Payment Method:</strong> ${order.status === 'delivered' ? 'Payment Processed Successfully' : 'Payment Processing'}</p>
-            <p><strong>Payment Status:</strong> ${order.status === 'delivered' ? '✓ Payment Confirmed' : '⏳ Awaiting Confirmation'}</p>
-            ${order.tracking_number ? `
-              <p><strong>Shipment Tracking:</strong> <span style="font-family: monospace; font-weight: 600;">${order.tracking_number}</span></p>
-              <p style="margin-top: 10px; font-size: 13px; color: #666;"><em>You can track your shipment using the tracking number above. We'll send you updates as your order makes its way to you.</em></p>
+            <h4>💳 Payment & Transaction Information</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+              <div>
+                <p style="margin-bottom: 6px; font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">Payment Method</p>
+                <p style="margin: 0; font-weight: 600; font-size: 15px;">${order.status === 'delivered' ? '✓ Payment Processed Successfully' : 'Payment Processing'}</p>
+              </div>
+              <div>
+                <p style="margin-bottom: 6px; font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">Transaction Status</p>
+                <p style="margin: 0; font-weight: 600; font-size: 15px;">${order.status === 'delivered' ? '✓ Confirmed & Completed' : '⏳ Processing'}</p>
+              </div>
+            </div>
+            ${order.status === 'delivered' ? `
+              <div style="margin-top: 15px; padding: 12px; background: #d1fae5; border-left: 3px solid #10b981; border-radius: 4px;">
+                <p style="margin: 0; font-size: 13px; color: #065f46;"><strong>✓ Payment Confirmed:</strong> Your payment has been successfully processed and your order has been fulfilled.</p>
+              </div>
             ` : `
-              <p style="margin-top: 10px; font-size: 13px; color: #666;"><em>Your order is being prepared with care. You'll receive tracking information via email once your order ships.</em></p>
+              <div style="margin-top: 15px; padding: 12px; background: #dbeafe; border-left: 3px solid #3b82f6; border-radius: 4px;">
+                <p style="margin: 0; font-size: 13px; color: #1e40af;"><strong>⏳ Payment Processing:</strong> Your payment is being processed. You will receive confirmation once it is complete.</p>
+              </div>
             `}
           </div>
 
           ${this.generateThankYouNote(order.shipping_name)}
 
           <div class="footer">
-            <p><strong>Need Help or Have Questions?</strong></p>
-            <p>Our customer service team is here to assist you. Reach out to us at ${order.shipping_email} or visit our support center for quick answers to common questions.</p>
-            <p style="margin-top: 20px;"><strong>Important:</strong> Please keep this receipt for your records. This document serves as your official proof of purchase and may be required for returns, exchanges, or warranty claims.</p>
-            <p style="margin-top: 15px; font-size: 11px; color: #999;">Receipt generated on ${receiptData.receiptDate.toLocaleString('en-US', { 
-              month: 'long', 
-              day: 'numeric', 
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit'
-            })}</p>
+            <div style="margin-bottom: 25px; padding: 20px; background: #f9fafb; border-radius: 8px;">
+              <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 600; color: #111;">💬 Customer Support</p>
+              <p style="margin: 0 0 8px 0; line-height: 1.7;">Our dedicated customer success team is ready to assist you with any questions, concerns, or feedback about your order. We're committed to ensuring your complete satisfaction.</p>
+              <p style="margin: 8px 0 0 0;"><strong>Contact Us:</strong> ${order.shipping_email} | Visit our support center for immediate assistance</p>
+            </div>
+            
+            <div style="margin-bottom: 20px; padding: 15px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;">
+              <p style="margin: 0 0 8px 0; font-weight: 600; color: #92400e;">📋 Important Information</p>
+              <p style="margin: 0; font-size: 13px; line-height: 1.7; color: #78350f;">Please retain this receipt for your records. This document serves as your official proof of purchase and is required for returns, exchanges, warranty claims, or any order-related inquiries. We recommend saving a digital copy or printing this receipt for your files.</p>
+            </div>
+            
+            <p style="margin: 20px 0 0 0; font-size: 11px; color: #999; text-align: center; line-height: 1.6;">
+              This receipt was automatically generated on ${receiptData.receiptDate.toLocaleString('en-US', { 
+                month: 'long', 
+                day: 'numeric', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}<br>
+              <span style="margin-top: 5px; display: block;">Thank you for your business. We appreciate your trust in us.</span>
+            </p>
           </div>
         </div>
       </body>
