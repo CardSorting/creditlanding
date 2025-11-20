@@ -424,6 +424,117 @@ CREATE TABLE order_notes (
 - `POST /api/v1/orders/:id/notes` - Add note to order
 - `DELETE /api/v1/orders/:id/notes/:noteId` - Delete order note
 
+### Order Analytics (Admin Only)
+
+- `GET /api/v1/admin/orders/analytics` - Get comprehensive analytics
+- `GET /api/v1/admin/orders/trends?days=30` - Get order trends
+
+### Order Export (Admin Only)
+
+- `GET /api/v1/admin/orders/export?format=csv|json` - Export orders
+
+### Bulk Operations (Admin Only)
+
+- `POST /api/v1/admin/orders/bulk` - Execute bulk operation
+
+## Additional Improvements (Phase 5)
+
+### 1. Order Analytics & Reporting
+
+**Backend:**
+- Comprehensive order analytics
+- Orders by status, month, day
+- Top design sets by order count
+- Fulfillment rate calculation
+- Average fulfillment time
+- Cancellation rate
+- Order trends over time
+
+**Features:**
+- Filterable by date range, status, user
+- Monthly and daily breakdowns
+- Performance metrics
+- Design set popularity tracking
+
+**Files:**
+- `server/src/domains/orders/services/orderAnalyticsService.ts`
+- `server/src/domains/orders/controllers/orderAnalyticsController.ts`
+
+### 2. Order Export Functionality
+
+**Backend:**
+- Export orders to CSV or JSON
+- Filterable exports
+- Includes all order data
+- Proper CSV escaping
+- Formatted JSON output
+
+**Features:**
+- CSV format for spreadsheet import
+- JSON format for API integration
+- Filterable by status, user, date range
+- Downloadable files with proper headers
+
+**Files:**
+- `server/src/domains/orders/services/orderExportService.ts`
+- `server/src/domains/orders/controllers/orderExportController.ts`
+
+### 3. Bulk Order Operations
+
+**Backend:**
+- Bulk status updates
+- Bulk tag operations (add/remove)
+- Bulk order deletion (pending/cancelled only)
+- Transaction-safe operations
+- Detailed success/failure reporting
+
+**Operations:**
+- `update_status` - Update status for multiple orders
+- `add_tags` - Add tags to multiple orders
+- `remove_tags` - Remove tags from multiple orders
+- `delete` - Delete multiple orders (pending/cancelled only)
+
+**Features:**
+- Maximum 1000 orders per operation
+- Individual error tracking
+- Success/failure counts
+- Automatic status history creation
+
+**Files:**
+- `server/src/domains/orders/services/orderBulkService.ts`
+- `server/src/domains/orders/controllers/orderBulkController.ts`
+
+### 4. Order Webhooks System
+
+**Backend:**
+- Webhook registration and management
+- Event-driven webhook delivery
+- Webhook signing for security
+- Active/inactive webhook management
+- Automatic listener setup
+
+**Webhook Events:**
+- `order.created`
+- `order.updated`
+- `order.status_changed`
+- `order.shipped`
+- `order.delivered`
+- `order.cancelled`
+- `order.fulfilled`
+
+**Features:**
+- Multiple webhooks per event
+- Webhook secret for signing
+- Automatic retry on failure
+- Event payload signing
+- Webhook management (CRUD)
+
+**Database:**
+- New table: `order_webhooks`
+
+**Files:**
+- `server/src/domains/orders/services/orderWebhookService.ts`
+
 ## Future Enhancements
 
 Potential future improvements:
@@ -432,10 +543,12 @@ Potential future improvements:
 - Shipping rate calculation
 - Payment integration (if needed)
 - Integration of saved addresses into checkout flow
-- Order line items structure
+- Order line items structure ✅
 - Real-time order status updates via WebSocket
-- Order analytics and reporting
-- Export order data (CSV, PDF)
+- Order analytics and reporting ✅
+- Export order data (CSV, JSON) ✅
+- Bulk order operations ✅
+- Order webhooks system ✅
 
 ## Testing Recommendations
 

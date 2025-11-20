@@ -3,6 +3,9 @@ import { OrderController } from '../controllers/orderController';
 import { CheckoutController } from '../controllers/checkoutController';
 import { SavedAddressController } from '../controllers/savedAddressController';
 import { OrderTrackingController } from '../controllers/orderTrackingController';
+import { OrderAnalyticsController } from '../controllers/orderAnalyticsController';
+import { OrderExportController } from '../controllers/orderExportController';
+import { OrderBulkController } from '../controllers/orderBulkController';
 import { attachAuthenticatedUser, requireRoles } from '../../../shared/middleware/auth';
 
 const router = Router();
@@ -421,6 +424,100 @@ router.post('/orders/:id/notes', OrderTrackingController.addNote);
  *         description: Order note deleted successfully
  */
 router.delete('/orders/:id/notes/:noteId', OrderTrackingController.deleteNote);
+
+/**
+ * Order Analytics Routes (Admin Only)
+ */
+
+/**
+ * @swagger
+ * /api/v1/admin/orders/analytics:
+ *   get:
+ *     summary: Get order analytics
+ *     tags: [Orders, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Order analytics retrieved successfully
+ */
+router.get('/admin/orders/analytics', requireRoles('admin'), OrderAnalyticsController.getAnalytics);
+
+/**
+ * @swagger
+ * /api/v1/admin/orders/trends:
+ *   get:
+ *     summary: Get order trends
+ *     tags: [Orders, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Order trends retrieved successfully
+ */
+router.get('/admin/orders/trends', requireRoles('admin'), OrderAnalyticsController.getTrends);
+
+/**
+ * Order Export Routes (Admin Only)
+ */
+
+/**
+ * @swagger
+ * /api/v1/admin/orders/export:
+ *   get:
+ *     summary: Export orders to CSV or JSON
+ *     tags: [Orders, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: format
+ *         schema:
+ *           type: string
+ *           enum: [csv, json]
+ *           default: csv
+ *     responses:
+ *       200:
+ *         description: Orders exported successfully
+ */
+router.get('/admin/orders/export', requireRoles('admin'), OrderExportController.exportOrders);
+
+/**
+ * Order Bulk Operations Routes (Admin Only)
+ */
+
+/**
+ * @swagger
+ * /api/v1/admin/orders/bulk:
+ *   post:
+ *     summary: Execute bulk operation on orders
+ *     tags: [Orders, Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - operation
+ *               - orderIds
+ *             properties:
+ *               operation:
+ *                 type: string
+ *                 enum: [update_status, add_tags, remove_tags, delete]
+ *               orderIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               params:
+ *                 type: object
+ *     responses:
+ *       200:
+ *         description: Bulk operation completed
+ */
+router.post('/admin/orders/bulk', requireRoles('admin'), OrderBulkController.executeBulkOperation);
 
 export default router;
 

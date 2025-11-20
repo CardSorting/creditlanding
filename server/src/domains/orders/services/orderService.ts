@@ -134,6 +134,15 @@ export class OrderService {
     // Initialize order modifications table
     const { OrderModificationService } = await import('./orderModificationService');
     await OrderModificationService.initializeTable();
+    
+    // Initialize order webhooks table
+    const { OrderWebhookService } = await import('./orderWebhookService');
+    await OrderWebhookService.initializeTable();
+    
+    // Initialize webhook listeners
+    OrderWebhookService.initializeWebhookListeners().catch((error) => {
+      logger.warn('Failed to initialize webhook listeners', { error: error?.message });
+    });
   }
 
   /**
