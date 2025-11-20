@@ -16,7 +16,11 @@
     "stop": "./stop.sh",
     "cleanup": "./cleanup.sh",
     "cleanup:all": "./cleanup.sh --ports=all --build",
-    "cleanup:ports": "./cleanup.sh --ports=all"
+    "cleanup:ports": "./cleanup.sh --ports=all",
+    "port:check": "./scripts/port-manager.sh check",
+    "port:scan": "./scripts/port-manager.sh scan",
+    "port:find": "./scripts/port-manager.sh find",
+    "port:health": "./scripts/port-manager.sh health"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",

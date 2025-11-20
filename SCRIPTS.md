@@ -28,11 +28,17 @@ npm run cleanup
 Starts both the frontend (Vite) and backend (Express) servers.
 
 **Features:**
-- Checks if ports are available before starting
-- Prompts to kill processes if ports are in use
+- Advanced port conflict detection (IPv4 and IPv6)
+- Multiple port conflict resolution strategies:
+  - Kill process on port
+  - Find next available port automatically
+  - Manual selection
+- Port reservation system to track port usage
+- Health checks after startup
 - Tracks process IDs in `.pids/` directory
 - Logs output to `.pids/frontend.log` and `.pids/backend.log`
 - Handles cleanup on exit (Ctrl+C)
+- Automatic port release on shutdown
 
 **Environment Variables:**
 - `VITE_PORT` - Frontend port (default: 5173)
@@ -106,27 +112,95 @@ The backend server implements graceful shutdown:
 
 ## Port Management
 
+### Port Manager Utility
+
+The project includes an advanced port management utility (`scripts/port-manager.sh`) with comprehensive port management features.
+
+#### Available Commands
+
+```bash
+# Check status of a specific port
+npm run port:check 3000
+./scripts/port-manager.sh check 3000
+
+# Scan all common developer ports
+npm run port:scan
+./scripts/port-manager.sh scan
+
+# Find next available port
+npm run port:find 3000
+./scripts/port-manager.sh find 3000
+
+# Health check multiple ports
+npm run port:health 3000 5173
+./scripts/port-manager.sh health 3000 5173
+
+# Kill process on port (graceful)
+./scripts/port-manager.sh kill 3000
+
+# Kill process on port (force)
+./scripts/port-manager.sh kill 3000 force
+
+# Reserve a port
+./scripts/port-manager.sh reserve 3000 backend
+
+# Release port reservation
+./scripts/port-manager.sh release 3000
+
+# Clean up orphaned reservations
+./scripts/port-manager.sh cleanup-orphans
+```
+
+#### Port Manager Features
+
+- **IPv4 and IPv6 Detection**: Checks both IPv4 and IPv6 listeners
+- **Graceful Shutdown**: Attempts SIGTERM before SIGKILL
+- **Port Reservation**: Tracks port usage to prevent conflicts
+- **Orphaned Cleanup**: Automatically cleans up stale reservations
+- **Health Checks**: Verifies processes are responsive
+- **Detailed Reporting**: Shows PID, command, user, and protocol
+- **Port Finding**: Automatically finds next available port
+
 ### Common Developer Ports
 
 The cleanup script checks these common ports:
-- 3000, 3001, 3002, 3003 (Node.js/Express)
-- 5173, 5174 (Vite)
-- 8000, 8080 (Python/Java)
-- 5000 (Flask)
-- 4000, 4200 (Angular)
-- 9000 (PHP-FPM)
+- 3000-3005 (Node.js/Express)
+- 5173-5175 (Vite)
+- 8000-8001, 8080-8081 (Python/Java)
+- 5000-5001 (Flask)
+- 4000-4001, 4200-4201 (Angular)
+- 9000-9001 (PHP-FPM)
+- 7000-7001, 8888-8889 (Various)
 
-### Manual Port Cleanup
+### Port Conflict Resolution
 
-To manually kill a process on a specific port:
+When starting services, if a port is in use, you'll be presented with options:
+
+1. **Kill process** - Gracefully terminates the process using the port
+2. **Find next available** - Automatically finds and uses the next free port
+3. **Exit** - Cancel startup
+
+### Manual Port Management
+
+To manually check a port:
 ```bash
-lsof -ti:PORT | xargs kill -9
+# Check if port is in use
+./scripts/port-manager.sh check 3000
+
+# See detailed port information
+lsof -i:3000
+
+# Kill process on port (manual)
+lsof -ti:3000 | xargs kill -9
 ```
 
-To see what's running on a port:
-```bash
-lsof -i:PORT
-```
+### Port Status Tracking
+
+Port reservations are stored in `.pids/port-status.json`:
+- Tracks which service is using which port
+- Includes PID and timestamp
+- Automatically cleaned up on shutdown
+- Orphaned reservations can be cleaned manually
 
 ## Troubleshooting
 
@@ -142,7 +216,16 @@ If a port is already in use:
 If services don't stop gracefully:
 1. Use `npm stop` which will force kill after timeout
 2. Or use `npm run cleanup:ports` to kill all listening processes
-3. Or manually kill: `kill -9 $(cat .pids/*.pid)`
+3. Or use port manager: `./scripts/port-manager.sh kill <port> force`
+4. Or manually kill: `kill -9 $(cat .pids/*.pid)`
+
+### Port Conflicts
+
+If you encounter port conflicts:
+1. Check port status: `npm run port:check <port>`
+2. Scan all ports: `npm run port:scan`
+3. Find available port: `npm run port:find <start_port>`
+4. Clean up ports: `npm run cleanup:ports`
 
 ### PID Files Stale
 

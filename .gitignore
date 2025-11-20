@@ -34,3 +34,4 @@ server/dist
 # PID files and logs
 .pids/
 *.pid
+.pids/port-status.json

@@ -10,15 +10,29 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
+CYAN='\033[0;36m'
 NC='\033[0m' # No Color
+
+# Script directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT_MANAGER="$SCRIPT_DIR/scripts/port-manager.sh"
 
 # PID file location
 PID_DIR=".pids"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 BACKEND_PID_FILE="$PID_DIR/backend.pid"
 
+# Ports (can be overridden by environment variables)
+FRONTEND_PORT=${VITE_PORT:-5173}
+BACKEND_PORT=${PORT:-3000}
+
 # Timeout for graceful shutdown (seconds)
 SHUTDOWN_TIMEOUT=10
+
+# Source port manager if available
+if [ -f "$PORT_MANAGER" ]; then
+    source "$PORT_MANAGER"
+fi
 
 # Function to gracefully stop a process
 graceful_stop() {
@@ -68,6 +82,20 @@ graceful_stop() {
     fi
     
     rm -f "$pid_file"
+    
+    # Release port reservation if using port manager
+    if [ -f "$PORT_MANAGER" ] && [ -n "$pid" ]; then
+        # Try to determine port from service name
+        local port=""
+        if [[ "$service_name" == *"Backend"* ]]; then
+            port=$BACKEND_PORT
+        elif [[ "$service_name" == *"Frontend"* ]]; then
+            port=$FRONTEND_PORT
+        fi
+        if [ -n "$port" ]; then
+            release_port "$port" 2>/dev/null || true
+        fi
+    fi
 }
 
 # Function to stop by port (fallback method)
@@ -75,20 +103,26 @@ stop_by_port() {
     local port=$1
     local service_name=$2
     
-    local pid=$(lsof -ti:$port 2>/dev/null || echo "")
-    if [ -n "$pid" ]; then
-        echo -e "${BLUE}Found $service_name on port $port (PID: $pid), stopping...${NC}"
-        kill -TERM $pid 2>/dev/null || true
-        
-        local count=0
-        while ps -p $pid > /dev/null 2>&1 && [ $count -lt $SHUTDOWN_TIMEOUT ]; do
-            sleep 1
-            count=$((count + 1))
-        done
-        
-        if ps -p $pid > /dev/null 2>&1; then
-            echo -e "${YELLOW}Forcing shutdown of $service_name...${NC}"
-            kill -9 $pid 2>/dev/null || true
+    if [ -f "$PORT_MANAGER" ] && check_port_in_use "$port"; then
+        echo -e "${BLUE}Found $service_name on port $port, stopping...${NC}"
+        kill_port_graceful "$port" "$SHUTDOWN_TIMEOUT" false
+        release_port "$port" 2>/dev/null || true
+    else
+        local pid=$(lsof -ti:$port 2>/dev/null || echo "")
+        if [ -n "$pid" ]; then
+            echo -e "${BLUE}Found $service_name on port $port (PID: $pid), stopping...${NC}"
+            kill -TERM $pid 2>/dev/null || true
+            
+            local count=0
+            while ps -p $pid > /dev/null 2>&1 && [ $count -lt $SHUTDOWN_TIMEOUT ]; do
+                sleep 1
+                count=$((count + 1))
+            done
+            
+            if ps -p $pid > /dev/null 2>&1; then
+                echo -e "${YELLOW}Forcing shutdown of $service_name...${NC}"
+                kill -9 $pid 2>/dev/null || true
+            fi
         fi
     fi
 }
@@ -107,6 +141,11 @@ BACKEND_PORT=${PORT:-3000}
 
 stop_by_port $BACKEND_PORT "Backend"
 stop_by_port $FRONTEND_PORT "Frontend"
+
+# Clean up orphaned port reservations
+if [ -f "$PORT_MANAGER" ]; then
+    cleanup_orphaned_reservations 2>/dev/null || true
+fi
 
 # Clean up PID directory if empty
 if [ -d "$PID_DIR" ] && [ -z "$(ls -A $PID_DIR 2>/dev/null)" ]; then
