@@ -1,5 +1,278 @@
 import { useEffect, useRef, useState } from "react";
 
+// Animated Number Component with smooth counting animation and spring physics
+function AnimatedNumber({ 
+  value, 
+  suffix = "", 
+  prefix = "", 
+  duration = 1500,
+  decimals = 0,
+  className = "",
+}: { 
+  value: number | string; 
+  suffix?: string; 
+  prefix?: string;
+  duration?: number;
+  decimals?: number;
+  className?: string;
+}) {
+  const [displayValue, setDisplayValue] = useState(0);
+  const [isVisible, setIsVisible] = useState(false);
+  const targetValue = typeof value === 'string' ? parseFloat(value.replace(/[^0-9.]/g, '')) || 0 : value;
+  const isPercentage = typeof value === 'string' && value.includes('%');
+  const isKFormat = typeof value === 'string' && value.includes('K');
+  const isPlusFormat = typeof value === 'string' && value.includes('+');
+  const ref = useRef<HTMLDivElement>(null);
+  const velocityRef = useRef(0);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !isVisible) {
+            setIsVisible(true);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    );
+
+    if (ref.current) {
+      observer.observe(ref.current);
+    }
+
+    return () => {
+      if (ref.current) {
+        observer.unobserve(ref.current);
+      }
+    };
+  }, [isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) return;
+
+    let startTime: number | null = null;
+    let lastTime: number | null = null;
+    let animationFrame: number;
+    let current = 0;
+    velocityRef.current = 0;
+
+    // Spring physics for more natural motion
+    const spring = {
+      tension: 0.15,
+      friction: 0.8,
+      mass: 1
+    };
+
+    const animate = (currentTime: number) => {
+      if (startTime === null) {
+        startTime = currentTime;
+        lastTime = currentTime;
+      }
+      
+      const deltaTime = Math.min((currentTime - (lastTime || currentTime)) / 1000, 0.02); // Cap at 20ms
+      lastTime = currentTime;
+      
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+
+      // Enhanced easing with spring physics for final approach
+      if (progress < 0.8) {
+        // Fast initial acceleration
+        const easeProgress = 1 - Math.pow(1 - progress / 0.8, 3);
+        current = targetValue * easeProgress;
+      } else {
+        // Spring physics for final approach
+        const springForce = (targetValue - current) * spring.tension;
+        const damping = velocityRef.current * spring.friction;
+        const acceleration = (springForce - damping) / spring.mass;
+        velocityRef.current += acceleration * deltaTime * 60;
+        current += velocityRef.current * deltaTime * 60;
+      }
+
+      // Ensure we don't overshoot
+      current = Math.min(current, targetValue);
+      setDisplayValue(current);
+
+      if (progress < 1 || Math.abs(targetValue - current) > 0.01) {
+        animationFrame = requestAnimationFrame(animate);
+      } else {
+        setDisplayValue(targetValue);
+        // Add completion class for celebration effect
+        if (ref.current) {
+          ref.current.classList.add('completed');
+          setTimeout(() => {
+            if (ref.current) {
+              ref.current.classList.remove('completed');
+            }
+          }, 600);
+        }
+      }
+    };
+
+    animationFrame = requestAnimationFrame(animate);
+
+    return () => {
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+      }
+    };
+  }, [isVisible, targetValue, duration]);
+
+  const formatValue = (val: number): string => {
+    // Check if we should format as K (thousands)
+    const shouldFormatK = isKFormat || (typeof value === 'string' && value.includes('K')) || (targetValue >= 1000 && suffix.includes('K'));
+    
+    if (shouldFormatK) {
+      if (targetValue >= 1000) {
+        return `${(val / 1000).toFixed(decimals)}K`;
+      }
+      return `${val.toFixed(decimals)}K`;
+    }
+    if (isPercentage || (typeof value === 'string' && value.includes('%'))) {
+      return `${Math.round(val)}%`;
+    }
+    if (decimals > 0) {
+      return val.toFixed(decimals);
+    }
+    // Format with commas that will animate in
+    const rounded = Math.round(val);
+    return rounded.toLocaleString('en-US');
+  };
+
+  return (
+    <div ref={ref} className={`animated-number ${className}`}>
+      {prefix}
+      <span className="number-value">{formatValue(displayValue)}</span>
+      {suffix || (isPlusFormat ? '+' : '')}
+    </div>
+  );
+}
+
+// Animated Text Component with multiple animation modes
+function AnimatedText({ 
+  text, 
+  delay = 0,
+  stagger = 0.03,
+  className = "",
+  mode = "chars",
+  wordDelay = 0.08
+}: { 
+  text: string; 
+  delay?: number;
+  stagger?: number;
+  className?: string;
+  mode?: "chars" | "words" | "lines" | "typewriter";
+  wordDelay?: number;
+}) {
+  const [isVisible, setIsVisible] = useState(false);
+  const [typewriterIndex, setTypewriterIndex] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !isVisible) {
+            setIsVisible(true);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    );
+
+    if (ref.current) {
+      observer.observe(ref.current);
+    }
+
+    return () => {
+      if (ref.current) {
+        observer.unobserve(ref.current);
+      }
+    };
+  }, [isVisible]);
+
+  // Typewriter effect
+  useEffect(() => {
+    if (!isVisible || mode !== 'typewriter') return;
+    
+    if (typewriterIndex < text.length) {
+      const timer = setTimeout(() => {
+        setTypewriterIndex(prev => prev + 1);
+      }, 50 + Math.random() * 30);
+      return () => clearTimeout(timer);
+    }
+  }, [isVisible, typewriterIndex, text, mode]);
+
+  if (mode === 'typewriter') {
+    return (
+      <div ref={ref} className={`animated-text typewriter ${className}`}>
+        <span className="typewriter-text">
+          {text.slice(0, typewriterIndex)}
+          <span className="typewriter-cursor">|</span>
+        </span>
+      </div>
+    );
+  }
+
+  if (mode === 'words') {
+    const words = text.split(' ');
+    return (
+      <div ref={ref} className={`animated-text words ${className}`}>
+        {words.map((word, index) => (
+          <span
+            key={index}
+            className={`word ${isVisible ? 'visible' : ''}`}
+            style={{
+              animationDelay: `${delay + index * wordDelay}s`
+            }}
+          >
+            {word}
+            {index < words.length - 1 && '\u00A0'}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  if (mode === 'lines') {
+    const lines = text.split('\n');
+    return (
+      <div ref={ref} className={`animated-text lines ${className}`}>
+        {lines.map((line, index) => (
+          <div
+            key={index}
+            className={`line ${isVisible ? 'visible' : ''}`}
+            style={{
+              animationDelay: `${delay + index * wordDelay}s`
+            }}
+          >
+            {line}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // Default: character-by-character
+  return (
+    <div ref={ref} className={`animated-text chars ${className}`}>
+      {text.split('').map((char, index) => (
+        <span
+          key={index}
+          className={`char ${isVisible ? 'visible' : ''}`}
+          style={{
+            animationDelay: `${delay + index * stagger}s`,
+            display: char === ' ' ? 'inline' : 'inline-block'
+          }}
+        >
+          {char === ' ' ? '\u00A0' : char}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 // Custom Icon Components
 function IconSparkle({ className = "", size = 20 }: { className?: string; size?: number }) {
   return (
@@ -458,6 +731,22 @@ function App() {
               (child as HTMLElement).classList.add('in-view');
             }, i * 40); // Faster stagger for more fluid feel
           });
+          
+          // Trigger section title and description animations
+          const sectionTitle = entry.target.querySelector('.section-title');
+          const sectionDescription = entry.target.querySelector('.section-description');
+          
+          if (sectionTitle) {
+            setTimeout(() => {
+              sectionTitle.classList.add('in-view');
+            }, 100);
+          }
+          
+          if (sectionDescription) {
+            setTimeout(() => {
+              sectionDescription.classList.add('in-view');
+            }, 300);
+          }
         }
       });
     }, observerOptions);
@@ -868,15 +1157,15 @@ function Hero() {
           </div>
           <div className="hero-stats">
             <div className="stat-item scroll-reveal-child">
-              <div className="stat-value">12K+</div>
+              <AnimatedNumber value={12000} suffix="+" className="stat-value" duration={1800} />
               <div className="stat-label">Active Creators</div>
             </div>
             <div className="stat-item scroll-reveal-child">
-              <div className="stat-value">48K+</div>
+              <AnimatedNumber value={48000} suffix="+" className="stat-value" duration={2000} />
               <div className="stat-label">Skins Designed</div>
             </div>
             <div className="stat-item scroll-reveal-child">
-              <div className="stat-value">98%</div>
+              <AnimatedNumber value={98} suffix="%" className="stat-value" duration={1600} />
               <div className="stat-label">Satisfaction</div>
             </div>
           </div>
@@ -1363,24 +1652,24 @@ function Gallery() {
           Browse designs, remix templates, or create your own. Each decal is precision-cut and ready to ship.
         </p>
         <div className="gallery-stats">
-          <div className="gallery-stat-item">
-            <div className="gallery-stat-value">{gallery.length}+</div>
+          <div className="gallery-stat-item scroll-reveal-child">
+            <AnimatedNumber value={gallery.length} suffix="+" className="gallery-stat-value" duration={1500} />
             <div className="gallery-stat-label">Decal Designs</div>
           </div>
-          <div className="gallery-stat-item">
-            <div className="gallery-stat-value">{totalSales.toLocaleString()}+</div>
+          <div className="gallery-stat-item scroll-reveal-child">
+            <AnimatedNumber value={totalSales} suffix="+" className="gallery-stat-value" duration={1800} />
             <div className="gallery-stat-label">Decals Sold</div>
           </div>
-          <div className="gallery-stat-item">
-            <div className="gallery-stat-value">{totalRemixes.toLocaleString()}+</div>
+          <div className="gallery-stat-item scroll-reveal-child">
+            <AnimatedNumber value={totalRemixes} suffix="+" className="gallery-stat-value" duration={1700} />
             <div className="gallery-stat-label">Remixes</div>
           </div>
-          <div className="gallery-stat-item">
-            <div className="gallery-stat-value">${(totalEarnings / 1000).toFixed(0)}K+</div>
+          <div className="gallery-stat-item scroll-reveal-child">
+            <AnimatedNumber value={totalEarnings / 1000} prefix="$" suffix="K+" className="gallery-stat-value" duration={2000} decimals={0} />
             <div className="gallery-stat-label">Creator Earnings</div>
           </div>
-          <div className="gallery-stat-item">
-            <div className="gallery-stat-value">12+</div>
+          <div className="gallery-stat-item scroll-reveal-child">
+            <AnimatedNumber value={12} suffix="+" className="gallery-stat-value" duration={1400} />
             <div className="gallery-stat-label">Vinyl Types</div>
           </div>
         </div>
@@ -1584,15 +1873,15 @@ function CreatorShowcase() {
             <p className="creator-bio">{creator.bio}</p>
             <div className="creator-metrics">
               <div className="creator-metric">
-                <div className="creator-metric-value">${(creator.totalEarnings / 1000).toFixed(0)}K</div>
+                <AnimatedNumber value={creator.totalEarnings / 1000} prefix="$" suffix="K" className="creator-metric-value" duration={1800} decimals={0} />
                 <div className="creator-metric-label">Total Earnings</div>
               </div>
               <div className="creator-metric">
-                <div className="creator-metric-value">{creator.totalDesigns}</div>
+                <AnimatedNumber value={creator.totalDesigns} className="creator-metric-value" duration={1500} />
                 <div className="creator-metric-label">Decal Designs</div>
               </div>
               <div className="creator-metric">
-                <div className="creator-metric-value">{creator.totalSales.toLocaleString()}+</div>
+                <AnimatedNumber value={creator.totalSales} suffix="+" className="creator-metric-value" duration={2000} />
                 <div className="creator-metric-label">Decals Sold</div>
               </div>
             </div>
