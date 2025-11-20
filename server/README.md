@@ -149,6 +149,7 @@ All responses follow a consistent format:
 - **Rate Limiting**: Prevents abuse (100 requests per 15 minutes by default)
 - **Input Validation**: All inputs validated using Zod schemas
 - **Error Sanitization**: Sensitive error details hidden in production
+- **Hardening**: Request body content-type enforcement, query normalization (prevent param pollution), version headers, `x-powered-by` disabled
 
 ## 📊 Logging
 

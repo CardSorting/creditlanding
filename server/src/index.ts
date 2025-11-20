@@ -8,11 +8,15 @@ import { errorHandler } from './middleware/errorHandler';
 import { requestId } from './middleware/requestId';
 import { requestLogger } from './middleware/logger';
 import { requestContextMiddleware } from './middleware/requestContext';
+import { normalizeQueryParams, enforceJsonBody, attachApiVersion } from './middleware/security';
 import { config } from './config';
 import logger from './utils/logger';
 import { ApiResponseHelper } from './utils/response';
 
 const app = express();
+
+// Hide framework details
+app.disable('x-powered-by');
 
 // Trust proxy (for rate limiting behind reverse proxy)
 app.set('trust proxy', 1);
@@ -31,6 +35,12 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
 }));
 
+// Normalize and protect query params early
+app.use(normalizeQueryParams);
+
+// Enforce JSON/form bodies on mutating routes to reduce parsing ambiguity
+app.use(enforceJsonBody);
+
 // Compression middleware
 app.use(compression());
 
@@ -46,6 +56,9 @@ app.use(requestContextMiddleware);
 
 // Request logging middleware
 app.use(requestLogger);
+
+// Expose API version for clients
+app.use(attachApiVersion);
 
 // Rate limiting
 const limiter = rateLimit({

@@ -39,6 +39,9 @@ This document outlines all the industry-standard improvements made to the GAL-X 
 - All inputs validated using Zod schemas
 - Type-safe validation with detailed error messages
 - Prevents injection attacks and malformed data
+- Query parameter normalization to avoid HTTP param pollution
+- Content-Type enforcement on mutating requests to reduce ambiguous parsing
+- API version header and `x-powered-by` disabled to minimize fingerprinting
 
 ## 📝 Error Handling
 
