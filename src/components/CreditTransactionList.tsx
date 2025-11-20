@@ -1,6 +1,5 @@
 import { CreditTransaction } from '../services/marketplace';
 import { Coins, ShoppingBag, Store, Gift, ArrowDownRight, ArrowUpRight, RefreshCw } from 'lucide-react';
-import { CreditChange } from './CreditDisplay';
 
 interface CreditTransactionListProps {
   transactions: CreditTransaction[];

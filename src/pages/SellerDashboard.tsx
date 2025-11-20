@@ -6,7 +6,6 @@ import {
   Coins, 
   ShoppingBag, 
   Eye, 
-  Edit3, 
   Pause, 
   Play, 
   Trash2,
@@ -14,14 +13,13 @@ import {
   RefreshCw,
   ArrowUpRight,
   ArrowDownRight,
-  Calendar,
   DollarSign,
   Package,
   Activity,
   BarChart3
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getWalletSummary, MarketplaceListing, WalletSummary, CreditTransaction } from '../services/marketplace';
+import { getWalletSummary, MarketplaceListing, WalletSummary } from '../services/marketplace';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { StatusMessage } from '../components/marketplace/StatusMessage';
 
@@ -54,7 +52,7 @@ export default function SellerDashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const handleListingAction = useCallback(async (listingId: string, action: string) => {
+  const handleListingAction = useCallback(async (_listingId: string, action: string) => {
     try {
       setStatus(null);
       // TODO: Implement listing actions (pause, resume, delete)
@@ -467,12 +465,6 @@ function StatCard({ title, value, icon, subtitle, trend, trendValue, color = 'in
     fuchsia: 'bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/30',
   };
 
-  const gradientClasses = {
-    indigo: 'from-indigo-500/10 to-indigo-500/5',
-    emerald: 'from-emerald-500/10 to-emerald-500/5',
-    amber: 'from-amber-500/10 to-amber-500/5',
-    fuchsia: 'from-fuchsia-500/10 to-fuchsia-500/5',
-  };
 
   return (
     <div className="rounded-2xl bg-gradient-to-br from-slate-900/80 to-slate-950/80 backdrop-blur-sm p-6 ring-1 ring-white/10 hover:ring-white/20 transition-all group">
@@ -513,7 +505,7 @@ interface ListingRowProps {
   onSelect: (listingId: string | null) => void;
 }
 
-function ListingRow({ listing, onAction, isSelected, onSelect }: ListingRowProps) {
+function ListingRow({ listing, onAction }: ListingRowProps) {
   const statusColors = {
     active: 'bg-emerald-500/20 text-emerald-200 ring-2 ring-emerald-400/50',
     paused: 'bg-amber-500/20 text-amber-200 ring-2 ring-amber-400/50',

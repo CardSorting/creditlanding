@@ -9,14 +9,10 @@ import {
   Sparkles,
   ArrowLeft,
   RefreshCw,
-  Calendar,
   Zap,
   Award,
-  Filter,
   Search,
-  Download,
   ArrowUpRight,
-  ArrowDownRight,
   Coins,
   Clock,
   Target,
@@ -27,7 +23,6 @@ import {
   getWalletSummary,
   claimDailyCredits,
   WalletSummary,
-  CreditTransaction,
 } from '../services/marketplace';
 import { CreditBalance } from '../components/CreditBalance';
 import { CreditTransactionList } from '../components/CreditTransactionList';

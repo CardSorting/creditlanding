@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2 } from 'lucide-react';
-import { MarketplaceListing, Tag } from '../services/marketplace';
+import { MarketplaceListing } from '../services/marketplace';
 import { CreditDisplayInline } from './CreditDisplay';
 import { SearchHighlight } from './SearchHighlight';
 import { trackSearchClick } from '../utils/searchAnalytics';

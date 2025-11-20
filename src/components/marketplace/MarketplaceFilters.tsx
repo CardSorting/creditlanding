@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, X, SlidersHorizontal, AlertCircle } from 'lucide-react';
+import { Search, X, AlertCircle } from 'lucide-react';
 import { MarketplaceFilters as FiltersType } from '../../hooks/useMarketplaceData';
 import { Tag, MarketplaceListing } from '../../services/marketplace';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MarketplaceSearchSuggestions } from './MarketplaceSearchSuggestions';
 import { addRecentSearch, clearRecentSearches, trackSearch } from '../../utils/marketplace';
-import { validateSearchQuery, isQueryTooShort, isLikelyTypo } from '../../utils/searchValidation';
+import { validateSearchQuery, isLikelyTypo } from '../../utils/searchValidation';
 
 interface MarketplaceFiltersProps {
   filters: FiltersType;
@@ -29,7 +29,7 @@ export function MarketplaceFilters({
   hasActiveFilters,
   onSearchChange,
   onToggleTagFilter,
-  onToggleFilters,
+  onToggleFilters: _onToggleFilters,
   onClearFilters,
   onFilterChange,
   searchInputRef: externalRef,

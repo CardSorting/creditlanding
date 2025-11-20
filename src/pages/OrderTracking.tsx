@@ -340,7 +340,7 @@ function OrderTracking() {
                             <span className="text-xs text-slate-400">
                               {new Date(note.created_at).toLocaleString()}
                             </span>
-                            {(note.user_id === user?.userId || user?.role === 'admin') && (
+                            {(note.user_id === user?.id || user?.role === 'admin') && (
                               <button
                                 onClick={() => handleDeleteNote(note.id)}
                                 disabled={deletingNoteId === note.id}

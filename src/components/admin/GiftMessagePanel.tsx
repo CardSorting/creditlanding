@@ -8,7 +8,7 @@ import { Gift, Edit2, Trash2, Save, X } from 'lucide-react';
 import {
   GiftMessage,
   getGiftMessage,
-  setGiftMessage,
+  setGiftMessage as saveGiftMessage,
   deleteGiftMessage,
 } from '../../services/orders';
 
@@ -48,7 +48,7 @@ export function GiftMessagePanel({ orderId }: GiftMessagePanelProps) {
     }
 
     try {
-      await setGiftMessage(orderId, formData.message.trim(), formData.fromName.trim() || undefined);
+      await saveGiftMessage(orderId, formData.message.trim(), formData.fromName.trim() || undefined);
       setEditing(false);
       await loadGiftMessage();
     } catch (err: any) {
@@ -169,21 +169,23 @@ export function GiftMessagePanel({ orderId }: GiftMessagePanelProps) {
               </div>
             </>
           ) : (
-            <div className="space-y-3">
-              {giftMessage.from_name && (
+            giftMessage && (
+              <div className="space-y-3">
+                {giftMessage.from_name && (
+                  <div>
+                    <div className="text-xs text-slate-400 mb-1">From</div>
+                    <div className="text-sm font-medium text-white">{giftMessage.from_name}</div>
+                  </div>
+                )}
                 <div>
-                  <div className="text-xs text-slate-400 mb-1">From</div>
-                  <div className="text-sm font-medium text-white">{giftMessage.from_name}</div>
+                  <div className="text-xs text-slate-400 mb-1">Message</div>
+                  <div className="text-sm text-white whitespace-pre-wrap">{giftMessage.message}</div>
                 </div>
-              )}
-              <div>
-                <div className="text-xs text-slate-400 mb-1">Message</div>
-                <div className="text-sm text-white whitespace-pre-wrap">{giftMessage.message}</div>
+                <div className="text-xs text-slate-500">
+                  Added {new Date(giftMessage.created_at).toLocaleString()}
+                </div>
               </div>
-              <div className="text-xs text-slate-500">
-                Added {new Date(giftMessage.created_at).toLocaleString()}
-              </div>
-            </div>
+            )
           )}
         </div>
       )}

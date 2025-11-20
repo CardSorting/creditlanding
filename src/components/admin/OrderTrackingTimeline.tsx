@@ -11,7 +11,7 @@ interface OrderTrackingTimelineProps {
   currentStatus: OrderStatus;
 }
 
-export function OrderTrackingTimeline({ statusHistory, currentStatus }: OrderTrackingTimelineProps) {
+export function OrderTrackingTimeline({ statusHistory }: OrderTrackingTimelineProps) {
   const getStatusIcon = (status: OrderStatus) => {
     switch (status) {
       case 'pending':
@@ -83,7 +83,7 @@ export function OrderTrackingTimeline({ statusHistory, currentStatus }: OrderTra
           <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-white/10" />
           
           <div className="space-y-6">
-            {sortedHistory.map((entry, index) => (
+            {sortedHistory.map((entry) => (
               <div key={entry.id} className="relative flex gap-4">
                 {/* Timeline dot */}
                 <div className={`relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-2 ${getStatusBgColor(entry.status)} ${getStatusColor(entry.status)}`}>

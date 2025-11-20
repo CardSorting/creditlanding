@@ -149,10 +149,10 @@ const DecodedText = ({ text, isDecoding }: { text: string, isDecoding: boolean }
 
     let iteration = 0;
     const interval = setInterval(() => {
-      setDisplayText(prev => 
+      setDisplayText(() => 
         text
           .split("")
-          .map((letter, index) => {
+          .map((_letter, index) => {
             if (index < iteration) {
               return text[index];
             }

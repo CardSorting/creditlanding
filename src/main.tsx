@@ -6,7 +6,7 @@ import "./styles.css";
 
 // Initialize HMR connection handler in development
 if (import.meta.env.DEV) {
-  import('./utils/hmrConnectionHandler').then(({ hmrConnectionHandler }) => {
+  import('./utils/hmrConnectionHandler').then(() => {
     console.log('[HMR] Connection handler loaded');
   }).catch(error => {
     console.warn('[HMR] Failed to load connection handler:', error);

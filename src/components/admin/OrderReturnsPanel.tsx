@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { RotateCcw, Plus, CheckCircle2, XCircle, Clock, AlertCircle } from 'lucide-react';
+import { RotateCcw, Plus, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import {
   OrderReturn,
   getOrderReturns,

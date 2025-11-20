@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ShoppingCart, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { createPrintOrder, CreatePrintOrderInput, VariantType } from '../services/orders';
 import { getMyDesigns, DesignSet } from '../services/userDesigns';
@@ -18,11 +18,12 @@ import {
   deleteCheckoutSession,
   CheckoutSession,
   CheckoutStep,
+  UpdateCheckoutSessionInput,
 } from '../services/checkout';
 import { v4 as uuidv4 } from 'uuid';
 
 function OrderDecal() {
-  const { isAuth, user } = useAuth();
+  const { isAuth } = useAuth();
   const navigate = useNavigate();
   const { setId } = useParams<{ setId: string }>();
   const [loading, setLoading] = useState(true);
@@ -141,7 +142,7 @@ function OrderDecal() {
     }
   };
 
-  const updateSession = async (updates: Partial<CheckoutSession>) => {
+  const updateSession = async (updates: UpdateCheckoutSessionInput) => {
     if (!checkoutSession) return;
 
     try {

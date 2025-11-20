@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { purchaseMarketplaceListing, MarketplaceListing } from '../services/marketplace';
+import { purchaseMarketplaceListing } from '../services/marketplace';
 
 export interface UsePurchaseListingReturn {
   purchaseTarget: string | null;

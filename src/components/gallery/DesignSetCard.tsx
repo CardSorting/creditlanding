@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Layers, ShoppingCart } from 'lucide-react';
 import { DesignSet } from '../../services/userDesigns';
 import { DesignCard } from './DesignCard';
-import { formatDate, getLatestDate } from '../../utils/dateUtils';
+import { getLatestDate } from '../../utils/dateUtils';
 
 interface DesignSetCardProps {
   set: DesignSet;

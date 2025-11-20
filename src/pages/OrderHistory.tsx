@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Package, Search, Filter, Clock, Truck, CheckCircle2, XCircle, Eye } from 'lucide-react';
+import { ArrowLeft, Package, Search, Clock, Truck, CheckCircle2, XCircle, Eye } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { getOrders, PrintOrder, OrderStatus, cancelOrder } from '../services/orders';

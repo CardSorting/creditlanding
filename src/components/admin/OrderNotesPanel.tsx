@@ -3,7 +3,7 @@
  * Displays and manages order notes
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { MessageSquare, Plus, Trash2, User, Shield, Bot } from 'lucide-react';
 import { OrderNote, addOrderNote, deleteOrderNote, CreateOrderNoteInput } from '../../services/orders';
 

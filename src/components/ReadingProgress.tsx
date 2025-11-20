@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { saveReadingProgress } from '../utils/knowledgeBase';
 
 interface ReadingProgressProps {
   articleId: string;
@@ -6,7 +7,7 @@ interface ReadingProgressProps {
   className?: string;
 }
 
-export function ReadingProgress({ articleId, contentLength, className = '' }: ReadingProgressProps) {
+export function ReadingProgress({ articleId, className = '' }: ReadingProgressProps) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -24,7 +25,6 @@ export function ReadingProgress({ articleId, contentLength, className = '' }: Re
       
       // Save progress every 5%
       if (currentProgress % 5 === 0) {
-        const { saveReadingProgress } = require('../utils/knowledgeBase');
         saveReadingProgress(articleId, currentProgress);
       }
     };

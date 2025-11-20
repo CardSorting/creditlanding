@@ -4,12 +4,11 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Tag, Plus, Trash2, Edit2, Save, X } from 'lucide-react';
+import { Tag, Plus, Trash2, Edit2, X } from 'lucide-react';
 import {
   OrderMetadata,
   getOrderMetadata,
   setOrderMetadata,
-  setOrderMetadataBulk,
   deleteOrderMetadata,
 } from '../../services/orders';
 

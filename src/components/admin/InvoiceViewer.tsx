@@ -3,8 +3,8 @@
  * Displays and downloads order invoices
  */
 
-import { useState, useEffect } from 'react';
-import { FileText, Download, Mail, Eye } from 'lucide-react';
+import { useState } from 'react';
+import { FileText, Download, Eye } from 'lucide-react';
 import { getOrderInvoiceHTML, getOrderInvoicePDF } from '../../services/orders';
 
 interface InvoiceViewerProps {

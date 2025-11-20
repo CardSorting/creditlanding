@@ -3,7 +3,7 @@
  * Shows progress through checkout steps (inspired by Shopify)
  */
 
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 export type CheckoutStep = 'information' | 'review' | 'confirmation';
 
