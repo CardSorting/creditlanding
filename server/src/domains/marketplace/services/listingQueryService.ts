@@ -5,6 +5,7 @@ import logger from '../../../shared/utils/logger';
 import { MarketplaceListingWithDesigns, ListingStatus } from './listingTypes';
 import { TagService } from './tagService';
 import { ListingCacheManager } from '../cache/listingCacheManager';
+import { SearchQueryTrackingService } from './searchQueryTrackingService';
 
 // Re-export types for convenience
 export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns } from './listingTypes';
@@ -358,6 +359,24 @@ export class ListingQueryService {
           cacheHit: false,
         },
       };
+
+      // Track search query if search parameter is provided (non-blocking)
+      if (params.search && params.search.trim().length >= 2) {
+        SearchQueryTrackingService.trackSearchQuery(
+          params.search,
+          total,
+          params.buyerId,
+          {
+            tags: params.tags,
+            minPrice: params.minPrice,
+            maxPrice: params.maxPrice,
+          },
+          executor
+        ).catch(err => {
+          logger.debug('Failed to track search query', { error: err.message });
+          // Non-blocking - don't fail the request
+        });
+      }
 
       // Cache the result if enabled
       if (enableCache) {

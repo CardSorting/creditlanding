@@ -1,7 +1,7 @@
-import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { ListingCacheManager, ListingAggregates } from './listingCacheManager';
 import { MarketplaceListingWithDesigns } from '../services/listingTypes';
+import { SearchQueryTrackingService } from '../services/searchQueryTrackingService';
 import logger from '../../../shared/utils/logger';
 
 /**
@@ -30,8 +30,9 @@ export interface SearchSuggestion {
  * Manages expensive aggregate queries and precomputed statistics
  */
 export class AggregateCacheService {
-  private static readonly STATS_TTL = 1800; // 30 minutes
-  private static readonly SUGGESTIONS_TTL = 3600; // 1 hour
+  // TTL constants (used by cache manager)
+  // private static readonly STATS_TTL = 1800; // 30 minutes
+  // private static readonly SUGGESTIONS_TTL = 3600; // 1 hour
 
   /**
    * Get or compute marketplace aggregates
@@ -308,62 +309,95 @@ export class AggregateCacheService {
 
   /**
    * Get search suggestions based on popular queries
+   * Uses actual tracked search queries for better relevance
    */
   static async getSearchSuggestions(
     prefix: string,
     limit: number = 10
   ): Promise<SearchSuggestion[]> {
-    // For now, generate suggestions based on popular tags and listing titles
-    // In a production system, you'd track actual search queries
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      return [];
+    // Primary: Get suggestions from tracked search queries
+    const trackedSuggestions = await SearchQueryTrackingService.getSearchSuggestions(
+      prefix,
+      Math.ceil(limit * 0.7), // 70% from tracked queries
+    );
+
+    // Fallback: If we don't have enough tracked queries, supplement with tags and titles
+    if (trackedSuggestions.length < limit) {
+      const pool = neonDatabase.getPool();
+      if (!pool) {
+        return trackedSuggestions;
+      }
+
+      const client = await pool.connect();
+      try {
+        const remainingLimit = limit - trackedSuggestions.length;
+        const trackedQueries = new Set(trackedSuggestions.map(s => s.query.toLowerCase()));
+
+        const query = `
+          WITH tag_suggestions AS (
+            SELECT 
+              name as query,
+              usage_count as count,
+              'tag' as category
+            FROM tags
+            WHERE name ILIKE $1
+              AND LOWER(name) NOT IN (${Array.from(trackedQueries).map((_, i) => `$${i + 2}`).join(', ') || 'NULL'})
+            ORDER BY usage_count DESC
+            LIMIT $${trackedQueries.size + 2}
+          ),
+          title_suggestions AS (
+            SELECT DISTINCT
+              title as query,
+              total_sales as count,
+              'listing' as category
+            FROM marketplace_listings
+            WHERE status = 'active'
+              AND deleted_at IS NULL
+              AND title ILIKE $1
+              AND LOWER(title) NOT IN (${Array.from(trackedQueries).map((_, i) => `$${i + 2}`).join(', ') || 'NULL'})
+            ORDER BY total_sales DESC
+            LIMIT $${trackedQueries.size + 2}
+          )
+          SELECT * FROM tag_suggestions
+          UNION ALL
+          SELECT * FROM title_suggestions
+          ORDER BY count DESC
+          LIMIT $${trackedQueries.size + 2}
+        `;
+
+        const params = [
+          `%${prefix}%`,
+          ...Array.from(trackedQueries),
+          remainingLimit,
+        ];
+
+        const result = await client.query<SearchSuggestion>(query, params);
+        
+        // Combine tracked suggestions with fallback suggestions
+        const combined = [
+          ...trackedSuggestions,
+          ...result.rows.slice(0, remainingLimit),
+        ];
+
+        // Sort by relevance (tracked queries first, then by count)
+        return combined
+          .sort((a, b) => {
+            // Prioritize tracked queries (recent_searches category)
+            if (a.category === 'recent_searches' && b.category !== 'recent_searches') return -1;
+            if (a.category !== 'recent_searches' && b.category === 'recent_searches') return 1;
+            // Then sort by count
+            return b.count - a.count;
+          })
+          .slice(0, limit);
+      } catch (error: any) {
+        logger.error('Failed to get fallback search suggestions', { error: error.message, prefix });
+        return trackedSuggestions;
+      } finally {
+        client.release();
+      }
     }
 
-    const client = await pool.connect();
-    try {
-      const query = `
-        WITH tag_suggestions AS (
-          SELECT 
-            name as query,
-            usage_count as count,
-            'tag' as category
-          FROM tags
-          WHERE name ILIKE $1
-          ORDER BY usage_count DESC
-          LIMIT $2
-        ),
-        title_suggestions AS (
-          SELECT DISTINCT
-            title as query,
-            total_sales as count,
-            'listing' as category
-          FROM marketplace_listings
-          WHERE status = 'active'
-            AND deleted_at IS NULL
-            AND title ILIKE $1
-          ORDER BY total_sales DESC
-          LIMIT $2
-        )
-        SELECT * FROM tag_suggestions
-        UNION ALL
-        SELECT * FROM title_suggestions
-        ORDER BY count DESC
-        LIMIT $2
-      `;
-
-      const result = await client.query<SearchSuggestion>(
-        query,
-        [`%${prefix}%`, limit]
-      );
-
-      return result.rows;
-    } catch (error: any) {
-      logger.error('Failed to get search suggestions', { error: error.message, prefix });
-      return [];
-    } finally {
-      client.release();
-    }
+    return trackedSuggestions.slice(0, limit);
   }
 
   /**
