@@ -15,6 +15,12 @@ import Support from "./pages/Support";
 import ArticleDetail from "./pages/ArticleDetail";
 import AdminOrders from "./pages/AdminOrders";
 import AdminOrderDetail from "./pages/AdminOrderDetail";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminAnalytics from "./pages/AdminAnalytics";
+import AdminUsers from "./pages/AdminUsers";
+import AdminReports from "./pages/AdminReports";
+import AdminSettings from "./pages/AdminSettings";
+import { AdminLayout } from "./components/admin/AdminLayout";
 import OrderDecal from "./pages/OrderDecal";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import OrderHistory from "./pages/OrderHistory";
@@ -2498,22 +2504,24 @@ function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
         <Route path="/support/article/:id" element={<ArticleDetail />} />
+        
+        {/* Admin Routes with Layout */}
         <Route
-          path="/admin/orders"
+          path="/admin"
           element={
             <ProtectedRoute requireRole="admin">
-              <AdminOrders />
+              <AdminLayout />
             </ProtectedRoute>
           }
-        />
-        <Route
-          path="/admin/orders/:orderId"
-          element={
-            <ProtectedRoute requireRole="admin">
-              <AdminOrderDetail />
-            </ProtectedRoute>
-          }
-        />
+        >
+          <Route index element={<AdminDashboard />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="orders/:orderId" element={<AdminOrderDetail />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="reports" element={<AdminReports />} />
+          <Route path="settings" element={<AdminSettings />} />
+        </Route>
         <Route
           path="/order/:setId"
           element={
