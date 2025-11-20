@@ -21,11 +21,13 @@ COPY prisma/schema.prisma ./prisma/
 COPY server/tsconfig.json ./server/tsconfig.json
 
 # Install dependencies with clean install for reproducible builds
+# Separate production and dev dependencies for better caching
 RUN npm ci --only=production --ignore-scripts && \
     npm cache clean --force
 
-# Install dev dependencies for build
-RUN npm ci --ignore-scripts
+# Install dev dependencies for build (separate layer for better caching)
+RUN npm ci --ignore-scripts && \
+    npm cache clean --force
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -58,7 +60,8 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    NODE_OPTIONS="--enable-source-maps --max-old-space-size=512"
+    NODE_OPTIONS="--enable-source-maps --max-old-space-size=384" \
+    PRISMA_CLIENT_ENGINE_TYPE=binary
 
 # Create non-root user for security
 RUN addgroup --system --gid 1001 nodejs && \
@@ -90,6 +93,10 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
     CMD node -e "require('http').get('http://localhost:3000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
 
+# Copy startup script
+COPY --chown=nodejs:nodejs server/scripts/start.sh /app/start.sh
+RUN chmod +x /app/start.sh
+
 # Run database migrations and start server
 # Using exec form for proper signal handling
-CMD ["sh", "-c", "npx prisma migrate deploy && exec node server/dist/src/index.js"]
+CMD ["/app/start.sh"]

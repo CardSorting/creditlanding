@@ -155,11 +155,17 @@ const gracefulShutdown = (signal: string) => {
   logger.info(`Received ${signal}, shutting down gracefully...`);
   
   // Stop accepting new connections
-  server.close(() => {
+  server.close(async () => {
     logger.info('HTTP server closed');
     
-    // Close database connections if any
-    // Add any other cleanup tasks here
+    // Close database connections
+    try {
+      const { disconnectPrisma } = await import('./infrastructure/database/prisma');
+      await disconnectPrisma();
+      logger.info('Database connections closed');
+    } catch (error) {
+      logger.warn('Error closing database connections', { error });
+    }
     
     logger.info('Cleanup complete, exiting...');
     process.exit(0);

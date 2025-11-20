@@ -9,10 +9,21 @@ import { asyncHandler } from '../../../shared/middleware/errorHandler';
 export class HealthController {
   /**
    * GET /api/health
-   * Health check endpoint
+   * Liveness probe - fast check to verify service is running
    */
   static check = asyncHandler(async (_req: Request, res: Response) => {
     const health = await HealthService.getHealth();
-    ApiResponseHelper.success(res, health, 'Health check passed');
+    const statusCode = health.status === 'healthy' ? 200 : 503;
+    ApiResponseHelper.success(res, health, 'Health check passed', statusCode);
+  });
+
+  /**
+   * GET /api/health/ready
+   * Readiness probe - detailed check including database connectivity
+   */
+  static ready = asyncHandler(async (_req: Request, res: Response) => {
+    const health = await HealthService.getDetailedHealth();
+    const statusCode = health.status === 'healthy' ? 200 : health.status === 'degraded' ? 200 : 503;
+    ApiResponseHelper.success(res, health, 'Readiness check completed', statusCode);
   });
 }

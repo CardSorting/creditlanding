@@ -21,12 +21,25 @@ primary_region = "iad"
   min_machines_running = 0
   processes = ["app"]
 
+  # Liveness check - fast check to verify service is running
   [[http_service.checks]]
     grace_period = "10s"
-    interval = "30s"
+    interval = "15s"
+    method = "GET"
+    timeout = "3s"
+    path = "/api/health"
+    protocol = "http"
+    tls_skip_verify = false
+
+  # Readiness check - detailed check including database connectivity
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "10s"
     method = "GET"
     timeout = "5s"
-    path = "/"
+    path = "/api/health/ready"
+    protocol = "http"
+    tls_skip_verify = false
 
 [processes]
   app = "node server/dist/src/index.js"
@@ -35,4 +48,14 @@ primary_region = "iad"
   cpu_kind = "shared"
   cpus = 1
   memory_mb = 512
+
+# Optimize for production
+[deploy]
+  strategy = "immediate"
+  max_unavailable = 0
+
+# Scaling configuration
+[scaling]
+  min_machines_running = 1
+  max_machines_running = 3
 
