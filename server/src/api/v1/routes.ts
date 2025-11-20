@@ -12,6 +12,22 @@ import { API_VERSIONS } from '../../shared/constants';
 
 const router = Router();
 
+/**
+ * @swagger
+ * /api/v1:
+ *   get:
+ *     summary: API information
+ *     description: Get API version information and available endpoints
+ *     tags: []
+ *     responses:
+ *       200:
+ *         description: API information retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiResponse'
+ */
+
 // Health check (available at root level)
 router.use(healthRoutes);
 
@@ -45,4 +61,3 @@ router.get('/', (_req, res) => {
 });
 
 export default router;
-
