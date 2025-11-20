@@ -14,6 +14,7 @@ import Terms from "./pages/Terms";
 import Support from "./pages/Support";
 import ArticleDetail from "./pages/ArticleDetail";
 import AdminOrders from "./pages/AdminOrders";
+import AdminOrderDetail from "./pages/AdminOrderDetail";
 import OrderDecal from "./pages/OrderDecal";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import OrderHistory from "./pages/OrderHistory";
@@ -2502,6 +2503,14 @@ function App() {
           element={
             <ProtectedRoute requireRole="admin">
               <AdminOrders />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/orders/:orderId"
+          element={
+            <ProtectedRoute requireRole="admin">
+              <AdminOrderDetail />
             </ProtectedRoute>
           }
         />
