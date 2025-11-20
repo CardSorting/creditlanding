@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { requestContext } from '../utils/requestContext';
+import { requestContext } from '../../../shared/utils/requestContext';
 
 /**
  * Propagate request metadata through async calls for richer logging.

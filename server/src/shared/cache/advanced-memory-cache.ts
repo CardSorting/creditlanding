@@ -193,7 +193,7 @@ export class AdvancedMemoryCache implements ICache {
     await this.evictIfNeeded(finalSize);
     
     const entry: CacheEntry<T> = {
-      value: finalValue,
+      value: finalValue as T,
       expiresAt,
       createdAt: Date.now(),
       accessedAt: Date.now(),

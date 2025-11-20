@@ -21,7 +21,7 @@ export class OrderController {
     }
 
     const dto = new CreatePrintOrderDTO();
-    const validated = dto.validate(req.body);
+    const validated = dto.validate(req.body) as any;
 
     // Generate idempotency key if not provided (from header or generate new)
     const idempotencyKey = req.headers['idempotency-key'] as string || uuidv4();
@@ -32,7 +32,7 @@ export class OrderController {
     // Set idempotency key in response header
     res.setHeader('Idempotency-Key', idempotencyKey);
     
-    ApiResponseHelper.created(res, order, 'Print order created successfully');
+    return ApiResponseHelper.created(res, order, 'Print order created successfully');
   });
 
   /**
@@ -45,7 +45,7 @@ export class OrderController {
     }
 
     const dto = new OrderQueryDTO();
-    const validated = dto.validate(req.query);
+    const validated = dto.validate(req.query) as any;
 
     // If not admin, only show user's orders
     if (req.user.role !== 'admin') {
@@ -53,7 +53,7 @@ export class OrderController {
     }
 
     const result = await OrderService.getOrders(validated);
-    ApiResponseHelper.success(res, result, 'Orders retrieved successfully');
+    return ApiResponseHelper.success(res, result, 'Orders retrieved successfully');
   });
 
   /**
@@ -74,7 +74,7 @@ export class OrderController {
     const userId = req.user.role !== 'admin' ? req.user.userId : undefined;
     const order = await OrderService.getOrderById(id, userId);
 
-    ApiResponseHelper.success(res, order, 'Order retrieved successfully');
+    return ApiResponseHelper.success(res, order, 'Order retrieved successfully');
   });
 
   /**
@@ -96,10 +96,10 @@ export class OrderController {
     }
 
     const dto = new UpdateOrderStatusDTO();
-    const validated = dto.validate(req.body);
+    const validated = dto.validate(req.body) as any;
 
     const order = await OrderService.updateOrderStatus(id, validated);
-    ApiResponseHelper.success(res, order, 'Order status updated successfully');
+    return ApiResponseHelper.success(res, order, 'Order status updated successfully');
   });
 
   /**
@@ -116,7 +116,7 @@ export class OrderController {
     }
 
     const stats = await OrderService.getOrderStats();
-    ApiResponseHelper.success(res, stats, 'Order statistics retrieved successfully');
+    return ApiResponseHelper.success(res, stats, 'Order statistics retrieved successfully');
   });
 
   /**
@@ -134,7 +134,7 @@ export class OrderController {
     }
 
     const order = await OrderService.cancelOrder(id, req.user.userId);
-    ApiResponseHelper.success(res, order, 'Order cancelled successfully');
+    return ApiResponseHelper.success(res, order, 'Order cancelled successfully');
   });
 }
 

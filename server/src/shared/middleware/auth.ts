@@ -43,7 +43,7 @@ export const attachAuthenticatedUser = (
   }
 
   if (role && userId) {
-    const user: AuthenticatedUser = { id: userId, role, ...(email && { email }) };
+    const user: AuthenticatedUser = { id: userId, userId, role, ...(email && { email }) };
     req.user = user;
   }
 

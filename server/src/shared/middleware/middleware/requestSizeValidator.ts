@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { BadRequestError } from '../utils/errors';
+import { BadRequestError } from '../../../shared/errors';
 
 /**
  * Middleware to validate request body size

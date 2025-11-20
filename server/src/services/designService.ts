@@ -1,4 +1,4 @@
-import { SkinDesign, DesignQuery, PaginationResult } from '../types';
+import { SkinDesign, DesignQuery, PaginationResult, PaginationQuery } from '../types';
 import { gallery } from '../../data/mockData';
 import { parsePagination, paginate } from '../utils/pagination';
 
@@ -14,7 +14,11 @@ export class DesignService {
       totalEarnings: number;
     };
   } {
-    const { page, limit } = parsePagination(query);
+    const paginationQuery: PaginationQuery = {
+      page: typeof query.page === 'number' ? String(query.page) : query.page,
+      limit: typeof query.limit === 'number' ? String(query.limit) : query.limit,
+    };
+    const { page, limit } = parsePagination(paginationQuery);
     let filteredDesigns = [...gallery];
 
     // Filters

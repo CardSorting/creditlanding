@@ -169,6 +169,24 @@ export class WalletService {
   }
 
   /**
+   * Get wallet information for a user
+   */
+  static async getWallet(userId: string): Promise<CreditWallet> {
+    const pool = neonDatabase.getPool();
+    if (!pool) {
+      throw new InternalServerError('Database connection not available');
+    }
+
+    const client = await pool.connect();
+    try {
+      const wallet = await this.ensureWallet(userId, client);
+      return wallet;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
    * Claim daily free credits with cooldown and weekly cap
    * Delegates to CreditService
    */
@@ -194,6 +212,13 @@ export class WalletService {
     } finally {
       client.release();
     }
+  }
+
+  /**
+   * Alias for claimDailyCredits for backward compatibility
+   */
+  static async claimCredits(userId: string): Promise<CreditWallet> {
+    return this.claimDailyCredits(userId);
   }
 }
 

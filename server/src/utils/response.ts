@@ -48,4 +48,21 @@ export class ApiResponseHelper {
   static noContent(res: Response): Response {
     return res.status(204).send();
   }
+
+  static notFound(
+    res: Response,
+    message: string = 'Resource not found',
+    error: string = 'NOT_FOUND'
+  ): Response {
+    return this.error(res, error, message, 404);
+  }
+
+  static badRequest(
+    res: Response,
+    message: string = 'Bad request',
+    error: string = 'BAD_REQUEST',
+    details?: Record<string, unknown> | unknown[]
+  ): Response {
+    return this.error(res, error, message, 400, details);
+  }
 }

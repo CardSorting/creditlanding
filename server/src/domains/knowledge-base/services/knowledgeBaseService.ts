@@ -1,5 +1,4 @@
-import { KnowledgeBaseArticle, KnowledgeBaseCategory, ArticleSearchResult } from '../types';
-import { logger } from '../../../shared/middleware/logger';
+import { KnowledgeBaseArticle, KnowledgeBaseCategory, ArticleSearchResult } from '../../../types';
 
 /**
  * Mock knowledge base articles

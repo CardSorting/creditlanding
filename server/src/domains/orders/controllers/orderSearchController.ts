@@ -39,7 +39,7 @@ export class OrderSearchController {
     }
 
     const result = await OrderSearchService.searchOrders(filters);
-    ApiResponseHelper.success(res, result, 'Orders retrieved successfully');
+    return ApiResponseHelper.success(res, result, 'Orders retrieved successfully');
   });
 }
 

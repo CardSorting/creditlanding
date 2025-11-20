@@ -41,7 +41,7 @@ export class SearchQueryTrackingService {
 
   // In-memory buffer for search queries (flushed periodically)
   private static queryBuffer: SearchQueryEvent[] = [];
-  private static flushTimer?: NodeJS.Timer;
+  private static flushTimer?: NodeJS.Timeout;
 
   /**
    * Track a search query

@@ -1,13 +1,18 @@
-import { Creator, CreatorQuery, PaginationResult } from '../types';
-import { creators, gallery } from '../../data/mockData';
+import { Creator, CreatorQuery, PaginationResult } from '../../../types';
+import { creators, gallery } from '../../../../data/mockData';
 import { parsePagination, paginate } from '../../../shared/utils/pagination';
+import { PaginationQuery } from '../../../shared/types/common';
 
 export class CreatorService {
   /**
    * Get all creators with filtering, sorting, and pagination
    */
   static getAll(query: CreatorQuery): PaginationResult<Creator> {
-    const { page, limit } = parsePagination(query);
+    const paginationQuery: PaginationQuery = {
+      page: typeof query.page === 'number' ? String(query.page) : query.page,
+      limit: typeof query.limit === 'number' ? String(query.limit) : query.limit,
+    };
+    const { page, limit } = parsePagination(paginationQuery);
     let filteredCreators = [...creators];
 
     // Filter by verified status

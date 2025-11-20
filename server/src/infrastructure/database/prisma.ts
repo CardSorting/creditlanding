@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { config } from '../config';
-import logger from '../utils/logger';
+import logger from '../../shared/utils/logger';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -39,8 +39,8 @@ const blockUnsafeRawQueries = (client: PrismaClient): void => {
   };
 
   // Overwrite to enforce code-level guardrails
-  // @ts-expect-error overriding unsafe helper deliberately
-  client.$executeRawUnsafe = forbid;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (client as any).$executeRawUnsafe = forbid;
 };
 
 /**
@@ -92,46 +92,31 @@ const createPrismaClient = (): PrismaClient => {
     logger.warn('Prisma Warning', { message: e.message });
   });
 
-  // Middleware for query timing
-  client.$use(async (params, next) => {
-    const before = Date.now();
-    const result = await next(params);
-    const after = Date.now();
-    const duration = after - before;
+  // Note: Prisma middleware ($use) has been deprecated in v5+
+  // Use Prisma extensions if you need to add custom middleware
+  // For now, query timing and error enrichment are handled via logging events
 
-    // Log slow queries (> 1000ms)
-    if (duration > 1000) {
-      logger.warn('Slow Query Detected', {
-        model: params.model,
-        action: params.action,
-        duration: `${duration}ms`,
-      });
-    }
-
-    return result;
-  });
-
-  // Middleware for error enrichment
-  client.$use(async (params, next) => {
-    try {
-      return await next(params);
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        logger.error('Prisma Known Error', {
-          code: error.code,
-          meta: error.meta,
-          model: params.model,
-          action: params.action,
-        });
-      } else if (error instanceof Prisma.PrismaClientValidationError) {
-        logger.error('Prisma Validation Error', {
-          model: params.model,
-          action: params.action,
-        });
-      }
-      throw error;
-    }
-  });
+  // Middleware for error enrichment (disabled - use extensions instead)
+  // client.$use(async (params, next) => {
+  //   try {
+  //     return await next(params);
+  //   } catch (error) {
+  //     if (error instanceof Prisma.PrismaClientKnownRequestError) {
+  //       logger.error('Prisma Known Error', {
+  //         code: error.code,
+  //         meta: error.meta,
+  //         model: params.model,
+  //         action: params.action,
+  //       });
+  //     } else if (error instanceof Prisma.PrismaClientValidationError) {
+  //       logger.error('Prisma Validation Error', {
+  //         model: params.model,
+  //         action: params.action,
+  //       });
+  //     }
+  //     throw error;
+  //   }
+  // });
 
   blockUnsafeRawQueries(client);
 

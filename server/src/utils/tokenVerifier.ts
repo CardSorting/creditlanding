@@ -43,6 +43,7 @@ export class TokenVerifier {
 
       return {
         id,
+        userId: id, // Alias for backward compatibility
         email: decoded.email,
         role,
       };

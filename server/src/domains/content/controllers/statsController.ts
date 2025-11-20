@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { creators, gallery } from '../../data/mockData';
+import { creators, gallery } from '../../../../data/mockData';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 

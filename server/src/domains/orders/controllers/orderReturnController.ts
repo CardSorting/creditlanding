@@ -48,7 +48,7 @@ export class OrderReturnController {
     };
 
     const returnRequest = await OrderReturnService.createReturn(input);
-    ApiResponseHelper.created(res, returnRequest, 'Return request created successfully');
+    return ApiResponseHelper.created(res, returnRequest, 'Return request created successfully');
   });
 
   /**
@@ -67,7 +67,7 @@ export class OrderReturnController {
 
     const userId = req.user.role !== 'admin' ? req.user.id : undefined;
     const returnRequest = await OrderReturnService.getReturnByOrderId(id, userId);
-    ApiResponseHelper.success(res, returnRequest, 'Return request retrieved successfully');
+    return ApiResponseHelper.success(res, returnRequest, 'Return request retrieved successfully');
   });
 
   /**
@@ -94,7 +94,7 @@ export class OrderReturnController {
     };
 
     const returnRequest = await OrderReturnService.updateReturn(returnId, input);
-    ApiResponseHelper.success(res, returnRequest, 'Return request updated successfully');
+    return ApiResponseHelper.success(res, returnRequest, 'Return request updated successfully');
   });
 
   /**
@@ -112,7 +112,7 @@ export class OrderReturnController {
     }
 
     const returnRequest = await OrderReturnService.cancelReturn(returnId, req.user.id);
-    ApiResponseHelper.success(res, returnRequest, 'Return request cancelled successfully');
+    return ApiResponseHelper.success(res, returnRequest, 'Return request cancelled successfully');
   });
 }
 

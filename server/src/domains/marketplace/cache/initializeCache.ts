@@ -28,9 +28,9 @@ export interface CacheInitOptions {
 export interface CacheInitResult {
   success: boolean;
   timers: {
-    warming?: NodeJS.Timer;
-    aggregates?: NodeJS.Timer;
-    metrics?: NodeJS.Timer;
+    warming?: NodeJS.Timeout;
+    aggregates?: NodeJS.Timeout;
+    metrics?: NodeJS.Timeout;
   };
   errors: string[];
 }

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { BadRequestError, ForbiddenError, UnauthorizedError } from '../utils/errors';
-import { UserRole, AuthenticatedUser } from '../types/auth';
-import { TokenVerifier } from '../utils/tokenVerifier';
+import { BadRequestError, ForbiddenError, UnauthorizedError } from '../../../shared/errors';
+import { UserRole, AuthenticatedUser } from '../../../types/auth';
+import { TokenVerifier } from '../../../shared/utils/tokenVerifier';
 
 const validRoles: UserRole[] = ['admin', 'creator'];
 
@@ -43,7 +43,7 @@ export const attachAuthenticatedUser = (
   }
 
   if (role && userId) {
-    const user: AuthenticatedUser = { id: userId, role, ...(email && { email }) };
+    const user: AuthenticatedUser = { id: userId, userId, role, ...(email && { email }) };
     req.user = user;
   }
 

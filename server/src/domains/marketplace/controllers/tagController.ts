@@ -53,10 +53,10 @@ export class TagController {
     const tag = await TagService.getTag(identifier);
 
     if (!tag) {
-      return ApiResponseHelper.error(res, 'Tag not found', 404);
+      return ApiResponseHelper.notFound(res, 'Tag not found');
     }
 
-    ApiResponseHelper.success(res, tag, 'Tag retrieved successfully');
+    return ApiResponseHelper.success(res, tag, 'Tag retrieved successfully');
   });
 
   /**
@@ -71,12 +71,12 @@ export class TagController {
     const { name, displayName, category } = req.body;
 
     if (!name) {
-      return ApiResponseHelper.error(res, 'Tag name is required', 400);
+      return ApiResponseHelper.badRequest(res, 'Tag name is required');
     }
 
     const tag = await TagService.createOrGetTag(name, displayName, category);
 
-    ApiResponseHelper.success(res, tag, 'Tag created successfully', 201);
+    return ApiResponseHelper.success(res, tag, 'Tag created successfully', 201);
   });
 
   /**

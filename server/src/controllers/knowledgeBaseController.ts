@@ -14,7 +14,7 @@ export class KnowledgeBaseController {
 
     const articles = KnowledgeBaseService.getAllArticles(category, featured);
 
-    ApiResponseHelper.success(res, { data: articles, count: articles.length }, 'Articles retrieved successfully');
+    return ApiResponseHelper.success(res, { data: articles, count: articles.length }, 'Articles retrieved successfully');
   });
 
   /**
@@ -29,7 +29,7 @@ export class KnowledgeBaseController {
       return ApiResponseHelper.notFound(res, 'Article not found');
     }
 
-    ApiResponseHelper.success(res, { data: article }, 'Article retrieved successfully');
+    return ApiResponseHelper.success(res, { data: article }, 'Article retrieved successfully');
   });
 
   /**
@@ -42,7 +42,7 @@ export class KnowledgeBaseController {
 
     const articles = KnowledgeBaseService.getRelatedArticles(id, limit);
 
-    ApiResponseHelper.success(res, { data: articles, count: articles.length }, 'Related articles retrieved successfully');
+    return ApiResponseHelper.success(res, { data: articles, count: articles.length }, 'Related articles retrieved successfully');
   });
 
   /**
@@ -52,7 +52,7 @@ export class KnowledgeBaseController {
   static getCategories = asyncHandler(async (_req: Request, res: Response) => {
     const categories = KnowledgeBaseService.getCategories();
 
-    ApiResponseHelper.success(res, { data: categories, count: categories.length }, 'Categories retrieved successfully');
+    return ApiResponseHelper.success(res, { data: categories, count: categories.length }, 'Categories retrieved successfully');
   });
 
   /**
@@ -69,7 +69,7 @@ export class KnowledgeBaseController {
 
     const articles = KnowledgeBaseService.getAllArticles(id);
 
-    ApiResponseHelper.success(
+    return ApiResponseHelper.success(
       res,
       { data: { ...category, articles } },
       'Category retrieved successfully'
@@ -90,7 +90,7 @@ export class KnowledgeBaseController {
 
     const results = KnowledgeBaseService.searchArticles(query, limit);
 
-    ApiResponseHelper.success(res, { data: results, count: results.length }, 'Search completed successfully');
+    return ApiResponseHelper.success(res, { data: results, count: results.length }, 'Search completed successfully');
   });
 
   /**
@@ -102,7 +102,7 @@ export class KnowledgeBaseController {
 
     const articles = KnowledgeBaseService.getPopularArticles(limit);
 
-    ApiResponseHelper.success(res, { data: articles, count: articles.length }, 'Popular articles retrieved successfully');
+    return ApiResponseHelper.success(res, { data: articles, count: articles.length }, 'Popular articles retrieved successfully');
   });
 }
 

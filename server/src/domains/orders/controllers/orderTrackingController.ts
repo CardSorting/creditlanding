@@ -42,7 +42,7 @@ export class OrderTrackingController {
     // Get notes (filtered by user role)
     const notes = await OrderNotesService.getNotes(id, req.user.id, req.user.role);
 
-    ApiResponseHelper.success(
+    return ApiResponseHelper.success(
       res,
       {
         order,
@@ -82,7 +82,7 @@ export class OrderTrackingController {
       isInternal: validated.isInternal || false,
     });
 
-    ApiResponseHelper.created(res, note, 'Order note added successfully');
+    return ApiResponseHelper.created(res, note, 'Order note added successfully');
   });
 
   /**
@@ -104,7 +104,7 @@ export class OrderTrackingController {
     await OrderService.getOrderById(id, userId);
 
     await OrderNotesService.deleteNote(noteId, req.user.id, req.user.role);
-    ApiResponseHelper.success(res, null, 'Order note deleted successfully');
+    return ApiResponseHelper.success(res, null, 'Order note deleted successfully');
   });
 }
 

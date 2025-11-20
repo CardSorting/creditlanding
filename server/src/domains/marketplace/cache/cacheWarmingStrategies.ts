@@ -411,7 +411,7 @@ export class ListingCacheWarmingStrategies {
    * Schedule periodic cache warming
    * Recommended: Run every 10-15 minutes for fresh data
    */
-  static schedulePeriodicWarming(intervalMinutes: number = 15): NodeJS.Timer {
+  static schedulePeriodicWarming(intervalMinutes: number = 15): NodeJS.Timeout {
     logger.info('Scheduling periodic cache warming', { intervalMinutes });
 
     // Initial warm

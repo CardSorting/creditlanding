@@ -128,7 +128,7 @@ export class CacheMetricsService {
         recommendation: 'Increase cache size or reduce TTL to allow more evictions',
       });
     } else if (metrics.memoryPressure > 75) {
-      if (status !== CacheHealthStatus.CRITICAL) {
+      if (status === CacheHealthStatus.HEALTHY) {
         status = CacheHealthStatus.WARNING;
       }
       issues.push({
@@ -242,7 +242,7 @@ export class CacheMetricsService {
   /**
    * Start metrics collection (periodic recording)
    */
-  static startMetricsCollection(intervalMinutes: number = 5): NodeJS.Timer {
+  static startMetricsCollection(intervalMinutes: number = 5): NodeJS.Timeout {
     logger.info('Starting cache metrics collection', { intervalMinutes });
     
     // Record initial metrics

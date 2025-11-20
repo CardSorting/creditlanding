@@ -132,7 +132,7 @@ export class WalletService {
 
       return {
         balance: wallet.balance,
-        transactions: txResult.rows,
+        transactions: txResult,
         purchases: purchaseResult.rows,
         myListings: listings,
       };

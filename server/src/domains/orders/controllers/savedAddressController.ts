@@ -36,7 +36,7 @@ export class SavedAddressController {
     }
 
     const addresses = await SavedAddressService.getAddresses(req.user.userId);
-    ApiResponseHelper.success(res, addresses, 'Saved addresses retrieved successfully');
+    return ApiResponseHelper.success(res, addresses, 'Saved addresses retrieved successfully');
   });
 
   /**
@@ -54,7 +54,7 @@ export class SavedAddressController {
     }
 
     const address = await SavedAddressService.getAddress(id, req.user.userId);
-    ApiResponseHelper.success(res, address, 'Saved address retrieved successfully');
+    return ApiResponseHelper.success(res, address, 'Saved address retrieved successfully');
   });
 
   /**
@@ -68,7 +68,7 @@ export class SavedAddressController {
 
     const validated = createAddressSchema.parse(req.body);
     const address = await SavedAddressService.createAddress(req.user.userId, validated);
-    ApiResponseHelper.created(res, address, 'Saved address created successfully');
+    return ApiResponseHelper.created(res, address, 'Saved address created successfully');
   });
 
   /**
@@ -87,7 +87,7 @@ export class SavedAddressController {
 
     const validated = updateAddressSchema.parse(req.body);
     const address = await SavedAddressService.updateAddress(id, req.user.userId, validated);
-    ApiResponseHelper.success(res, address, 'Saved address updated successfully');
+    return ApiResponseHelper.success(res, address, 'Saved address updated successfully');
   });
 
   /**
@@ -105,7 +105,7 @@ export class SavedAddressController {
     }
 
     await SavedAddressService.deleteAddress(id, req.user.userId);
-    ApiResponseHelper.success(res, null, 'Saved address deleted successfully');
+    return ApiResponseHelper.success(res, null, 'Saved address deleted successfully');
   });
 
   /**
@@ -118,7 +118,7 @@ export class SavedAddressController {
     }
 
     const address = await SavedAddressService.getDefaultAddress(req.user.userId);
-    ApiResponseHelper.success(res, address, 'Default address retrieved successfully');
+    return ApiResponseHelper.success(res, address, 'Default address retrieved successfully');
   });
 }
 

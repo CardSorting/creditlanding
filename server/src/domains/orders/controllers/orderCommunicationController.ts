@@ -46,7 +46,7 @@ export class OrderCommunicationController {
     };
 
     const communication = await OrderCommunicationService.createCommunication(input);
-    ApiResponseHelper.created(res, communication, 'Communication created successfully');
+    return ApiResponseHelper.created(res, communication, 'Communication created successfully');
   });
 
   /**

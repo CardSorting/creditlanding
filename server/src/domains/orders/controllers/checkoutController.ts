@@ -20,10 +20,10 @@ export class CheckoutController {
     }
 
     const dto = new CreateCheckoutSessionDTO();
-    const validated = dto.validate(req.body);
+    const validated = dto.validate(req.body) as any;
 
     const session = await CheckoutSessionService.createSession(req.user.userId, validated);
-    ApiResponseHelper.created(res, session, 'Checkout session created successfully');
+    return ApiResponseHelper.created(res, session, 'Checkout session created successfully');
   });
 
   /**
@@ -41,7 +41,7 @@ export class CheckoutController {
     }
 
     const session = await CheckoutSessionService.getSession(id, req.user.userId);
-    ApiResponseHelper.success(res, session, 'Checkout session retrieved successfully');
+    return ApiResponseHelper.success(res, session, 'Checkout session retrieved successfully');
   });
 
   /**
@@ -59,7 +59,7 @@ export class CheckoutController {
     }
 
     const session = await CheckoutSessionService.getActiveSession(req.user.userId, designSetId);
-    ApiResponseHelper.success(res, session || null, 'Active checkout session retrieved successfully');
+    return ApiResponseHelper.success(res, session || null, 'Active checkout session retrieved successfully');
   });
 
   /**
@@ -77,10 +77,10 @@ export class CheckoutController {
     }
 
     const dto = new UpdateCheckoutSessionDTO();
-    const validated = dto.validate(req.body);
+    const validated = dto.validate(req.body) as any;
 
     const session = await CheckoutSessionService.updateSession(id, req.user.userId, validated);
-    ApiResponseHelper.success(res, session, 'Checkout session updated successfully');
+    return ApiResponseHelper.success(res, session, 'Checkout session updated successfully');
   });
 
   /**
@@ -98,7 +98,7 @@ export class CheckoutController {
     }
 
     await CheckoutSessionService.deleteSession(id, req.user.userId);
-    ApiResponseHelper.success(res, null, 'Checkout session deleted successfully');
+    return ApiResponseHelper.success(res, null, 'Checkout session deleted successfully');
   });
 }
 

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z, ZodSchema } from 'zod';
-import { ValidationError } from '../utils/errors';
+import { ValidationError } from '../../../shared/errors';
 
 /**
  * Request validation middleware using Zod

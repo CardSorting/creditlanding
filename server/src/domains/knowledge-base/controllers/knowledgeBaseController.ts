@@ -29,7 +29,7 @@ export class KnowledgeBaseController {
       return ApiResponseHelper.notFound(res, 'Article not found');
     }
 
-    ApiResponseHelper.success(res, { data: article }, 'Article retrieved successfully');
+    return ApiResponseHelper.success(res, { data: article }, 'Article retrieved successfully');
   });
 
   /**
@@ -69,7 +69,7 @@ export class KnowledgeBaseController {
 
     const articles = KnowledgeBaseService.getAllArticles(id);
 
-    ApiResponseHelper.success(
+    return ApiResponseHelper.success(
       res,
       { data: { ...category, articles } },
       'Category retrieved successfully'
@@ -90,7 +90,7 @@ export class KnowledgeBaseController {
 
     const results = KnowledgeBaseService.searchArticles(query, limit);
 
-    ApiResponseHelper.success(res, { data: results, count: results.length }, 'Search completed successfully');
+    return ApiResponseHelper.success(res, { data: results, count: results.length }, 'Search completed successfully');
   });
 
   /**

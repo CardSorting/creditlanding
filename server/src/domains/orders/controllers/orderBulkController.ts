@@ -38,7 +38,7 @@ export class OrderBulkController {
     };
 
     const result = await OrderBulkService.executeBulkOperation(operation, req.user.id);
-    ApiResponseHelper.success(res, result, 'Bulk operation completed');
+    return ApiResponseHelper.success(res, result, 'Bulk operation completed');
   });
 }
 

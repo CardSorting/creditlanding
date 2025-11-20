@@ -6,7 +6,7 @@
 
 import { Prisma } from '@prisma/client';
 import { BaseRepository } from './BaseRepository';
-import { RecordNotFoundError } from '../utils/prismaErrors';
+import { RecordNotFoundError } from '../../../shared/utils/prismaErrors';
 
 export class CreditWalletRepository extends BaseRepository<
   'creditWallet',

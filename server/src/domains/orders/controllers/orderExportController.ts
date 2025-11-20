@@ -21,7 +21,7 @@ export class OrderExportController {
     }
 
     const dto = new OrderQueryDTO();
-    const filters = dto.validate(req.query);
+    const filters = dto.validate(req.query) as any;
 
     const exportData = await OrderExportService.exportOrders({
       format,

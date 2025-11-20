@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { config } from '../config';
-import logger from '../utils/logger';
-import { BadRequestError, InternalServerError } from '../utils/errors';
+import logger from '../../shared/utils/logger';
+import { BadRequestError, InternalServerError } from '../../shared/errors';
 
 interface BackblazeAuthContext {
   apiUrl: string;

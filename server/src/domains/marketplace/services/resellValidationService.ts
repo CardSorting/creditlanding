@@ -1,6 +1,5 @@
 import { PoolClient } from 'pg';
 import { BadRequestError } from '../../../shared/errors';
-import logger from '../../../shared/utils/logger';
 
 /**
  * Atomic service for reselling validation

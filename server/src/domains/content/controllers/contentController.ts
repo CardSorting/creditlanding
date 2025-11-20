@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
-import { Testimonial, FAQ, PricingPlan } from '../types';
+import { Testimonial, FAQ, PricingPlan } from '../../../types';
 
 export class ContentController {
   /**

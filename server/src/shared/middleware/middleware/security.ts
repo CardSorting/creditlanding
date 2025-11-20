@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { BadRequestError } from '../utils/errors';
-import { config } from '../config';
+import { BadRequestError } from '../../../shared/errors';
+import { config } from '../../../infrastructure/config';
 
 /**
  * Normalize query params to avoid HTTP parameter pollution by keeping only the first value.

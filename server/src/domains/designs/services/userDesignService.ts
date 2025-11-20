@@ -1,7 +1,7 @@
-import { neonDatabase } from './neonDatabase';
+import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { NotFoundError, BadRequestError, InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { BackblazeService } from './backblazeService';
+import { BackblazeService } from '../../../infrastructure/storage/backblazeService';
 import config from '../../../infrastructure/config';
 
 export interface UserDesign {

@@ -1,5 +1,5 @@
 import { PoolClient } from 'pg';
-import { neonDatabase } from './neonDatabase';
+import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { MarketplaceListing } from './listingTypes';

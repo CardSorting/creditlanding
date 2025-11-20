@@ -38,6 +38,7 @@ export function createMockResponse(): Partial<Response> {
 export function createMockUser(overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser {
   return {
     id: 'test-user-id',
+    userId: 'test-user-id',
     role: 'user',
     email: 'test@example.com',
     ...overrides,

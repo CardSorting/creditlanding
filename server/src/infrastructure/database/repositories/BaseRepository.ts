@@ -6,9 +6,9 @@
  */
 
 import { Prisma, PrismaClient } from '@prisma/client';
-import { prisma } from '../services/prisma';
-import { withErrorHandling } from '../utils/prismaErrors';
-import logger from '../utils/logger';
+import { prisma } from '../prisma';
+import { withErrorHandling } from '../../../shared/utils/prismaErrors';
+import logger from '../../../shared/utils/logger';
 
 export type PrismaModel = keyof Omit<
   PrismaClient,

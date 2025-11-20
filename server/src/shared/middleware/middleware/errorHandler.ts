@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppError } from '../utils/errors';
-import { ApiResponseHelper } from '../utils/response';
-import logger from '../utils/logger';
-import { config } from '../config';
+import { AppError } from '../../../shared/errors';
+import { ApiResponseHelper } from '../../../shared/utils/response';
+import logger from '../../../shared/utils/logger';
+import { config } from '../../../infrastructure/config';
 
 /**
  * Global error handling middleware

@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 import logger from '../../../shared/utils/logger';
-import { ContactFormData } from '../types';
+import { ContactFormData } from '../../../types';
 
 export class ContactController {
   /**

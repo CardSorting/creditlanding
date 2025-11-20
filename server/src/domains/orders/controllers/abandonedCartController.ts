@@ -19,7 +19,7 @@ export class AbandonedCartController {
     }
 
     const carts = await AbandonedCartService.getUserAbandonedCarts(req.user.id);
-    ApiResponseHelper.success(res, carts, 'Abandoned carts retrieved successfully');
+    return ApiResponseHelper.success(res, carts, 'Abandoned carts retrieved successfully');
   });
 
   /**
@@ -35,7 +35,7 @@ export class AbandonedCartController {
       : 100;
 
     const carts = await AbandonedCartService.getCartsForRecovery(hoursAbandoned, limit);
-    ApiResponseHelper.success(res, carts, 'Carts for recovery retrieved successfully');
+    return ApiResponseHelper.success(res, carts, 'Carts for recovery retrieved successfully');
   });
 }
 

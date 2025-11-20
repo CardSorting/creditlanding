@@ -56,7 +56,7 @@ export class TransactionService {
     limit: number = 25,
     clientOrPool?: PoolClient
   ): Promise<CreditTransaction[]> {
-    const { neonDatabase } = await import('./neonDatabase');
+    const { neonDatabase } = await import('../../../infrastructure/database/neonDatabase');
     const pool = neonDatabase.getPool();
     const executor: PoolClient | null = clientOrPool || (pool ? await pool.connect() : null);
     

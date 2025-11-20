@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 import { config } from '../config';
-import logger from '../utils/logger';
+import logger from '../../shared/utils/logger';
 import { prismaHealthCheck } from './prisma';
 
 export interface DatabaseHealth {

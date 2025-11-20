@@ -1,6 +1,7 @@
-import { SkinDesign, DesignQuery, PaginationResult } from '../types';
-import { gallery } from '../../data/mockData';
+import { SkinDesign, DesignQuery, PaginationResult } from '../../../types';
+import { gallery } from '../../../../data/mockData';
 import { parsePagination, paginate } from '../../../shared/utils/pagination';
+import { PaginationQuery } from '../../../shared/types/common';
 
 export class DesignService {
   /**
@@ -14,7 +15,11 @@ export class DesignService {
       totalEarnings: number;
     };
   } {
-    const { page, limit } = parsePagination(query);
+    const paginationQuery: PaginationQuery = {
+      page: typeof query.page === 'number' ? String(query.page) : query.page,
+      limit: typeof query.limit === 'number' ? String(query.limit) : query.limit,
+    };
+    const { page, limit } = parsePagination(paginationQuery);
     let filteredDesigns = [...gallery];
 
     // Filters

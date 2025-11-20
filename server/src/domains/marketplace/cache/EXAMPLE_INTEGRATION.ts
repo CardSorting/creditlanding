@@ -15,7 +15,7 @@ import {
   getCacheStats,
   forceRefreshCache,
   CacheInitResult,
-} from './domains/marketplace/cache';
+} from './index';
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -153,7 +153,7 @@ setupGracefulShutdown();
 // Example: GET /api/marketplace/listings
 app.get('/api/marketplace/listings', async (req, res) => {
   try {
-    const { ListingQueryService } = await import('./services/listingQueryService');
+    const { ListingQueryService } = await import('../services/listingQueryService');
     
     const result = await ListingQueryService.getListings({
       search: req.query.search as string,
@@ -178,7 +178,7 @@ app.get('/api/marketplace/listings', async (req, res) => {
 // Example: GET /api/marketplace/trending
 app.get('/api/marketplace/trending', async (req, res) => {
   try {
-    const { AggregateCacheService } = await import('./cache/aggregateCacheService');
+    const { AggregateCacheService } = await import('./aggregateCacheService');
     
     const trending = await AggregateCacheService.getTrendingListings(50);
     
@@ -194,7 +194,7 @@ app.get('/api/marketplace/trending', async (req, res) => {
 // Example: GET /api/marketplace/stats
 app.get('/api/marketplace/stats', async (req, res) => {
   try {
-    const { AggregateCacheService } = await import('./cache/aggregateCacheService');
+    const { AggregateCacheService } = await import('./aggregateCacheService');
     
     const aggregates = await AggregateCacheService.getMarketplaceAggregates();
     
@@ -228,7 +228,7 @@ function logCachePerformance() {
   
   if (stats.current.recommendations.length > 0) {
     console.log('💡 Recommendations:');
-    stats.current.recommendations.forEach(rec => {
+    stats.current.recommendations.forEach((rec: string) => {
       console.log(`  - ${rec}`);
     });
   }

@@ -494,7 +494,7 @@ export class AggregateCacheService {
   /**
    * Schedule periodic aggregate refresh
    */
-  static schedulePeriodicRefresh(intervalMinutes: number = 30): NodeJS.Timer {
+  static schedulePeriodicRefresh(intervalMinutes: number = 30): NodeJS.Timeout {
     logger.info('Scheduling periodic aggregate refresh', { intervalMinutes });
 
     // Initial refresh
