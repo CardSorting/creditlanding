@@ -5,8 +5,11 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
+import Credits from "./pages/Credits";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
+import { CreditDisplayCompact } from "./components/CreditDisplay";
+import { getWalletSummary } from "./services/marketplace";
 
 // Animated Number Component with smooth counting animation and spring physics
 function AnimatedNumber({ 
@@ -1054,6 +1057,7 @@ function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut: handleSignOut, isAuth } = useAuth();
@@ -1065,6 +1069,17 @@ function Navbar() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Load credit balance for authenticated users
+  useEffect(() => {
+    if (isAuth && user) {
+      getWalletSummary()
+        .then((wallet) => setCreditBalance(wallet.balance))
+        .catch(() => setCreditBalance(0));
+    } else {
+      setCreditBalance(null);
+    }
+  }, [isAuth, user]);
 
   // Close user menu when clicking outside
   useEffect(() => {
@@ -1125,6 +1140,17 @@ function Navbar() {
         <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)}>Marketplace</Link>
       </div>
       {isAuth && user ? (
+        <>
+          {creditBalance !== null && (
+            <Link 
+              to="/credits" 
+              className="nav-credits"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="View credit wallet"
+            >
+              <CreditDisplayCompact balance={creditBalance} />
+            </Link>
+          )}
         <div className="user-menu-container">
           <button 
             className="user-menu-button"
@@ -1162,6 +1188,20 @@ function Navbar() {
               <Link to="/marketplace" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
                 Marketplace
               </Link>
+              <Link to="/credits" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
+                <div className="flex items-center gap-2">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+                    <path d="M8 4V8L10 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                  </svg>
+                  Credit Wallet
+                  {creditBalance !== null && (
+                    <span className="ml-auto text-xs text-slate-400">
+                      {creditBalance.toLocaleString()} cr
+                    </span>
+                  )}
+                </div>
+              </Link>
               <div className="user-menu-divider"></div>
               <button className="user-menu-item" onClick={handleSignOutClick}>
                 Sign Out
@@ -1169,6 +1209,7 @@ function Navbar() {
             </div>
           )}
         </div>
+        </>
       ) : (
         <button 
           className="btn btn-primary btn-nav" 
@@ -2412,6 +2453,14 @@ function App() {
           element={
             <ProtectedRoute>
               <PersonalGallery />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/credits"
+          element={
+            <ProtectedRoute>
+              <Credits />
             </ProtectedRoute>
           }
         />

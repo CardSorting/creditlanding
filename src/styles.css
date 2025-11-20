@@ -689,6 +689,46 @@ section {
   border-radius: 10px;
 }
 
+.nav-credits {
+  display: flex;
+  align-items: center;
+  margin-right: 12px;
+  text-decoration: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.nav-credits:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+.nav-credits:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 768px) {
+  .nav-credits {
+    margin-right: 0;
+    margin-top: 8px;
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.credit-balance-container.cursor-pointer {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.credit-balance-container.cursor-pointer:hover {
+  transform: translateY(-2px);
+  opacity: 0.95;
+}
+
+.credit-balance-container.cursor-pointer:active {
+  transform: translateY(0);
+}
+
 .btn-nav {
   padding: 10px 22px;
   font-size: 14px;
@@ -8443,4 +8483,63 @@ button[aria-busy="true"]::before {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* Credit Display Animations */
+@keyframes creditPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.4);
+  }
+  50% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 8px rgba(139, 92, 246, 0);
+  }
+}
+
+@keyframes creditGlow {
+  0%, 100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes creditNumberChange {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+    color: rgb(196, 181, 253);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.credit-balance-container {
+  position: relative;
+}
+
+.credit-pulse {
+  animation: creditPulse 0.6s ease-out;
+}
+
+.credit-glow {
+  animation: creditGlow 0.6s ease-out;
+}
+
+.credit-animating {
+  animation: creditNumberChange 0.3s ease-out;
+}
+
+/* Credit Display Styles */
+.credit-balance-container .credit-pulse {
+  animation: creditPulse 0.6s ease-out;
+}
+
+.credit-balance-container .credit-glow {
+  animation: creditGlow 0.6s ease-out;
 }

@@ -7,7 +7,6 @@ import {
   ShoppingBag,
   ShieldCheck,
   Sparkles,
-  Plus,
   RefreshCw,
   History,
 } from 'lucide-react';
@@ -23,6 +22,9 @@ import {
   WalletSummary,
 } from '../services/marketplace';
 import { DesignSet, getMyDesigns } from '../services/userDesigns';
+import { CreditBalance } from '../components/CreditBalance';
+import { CreditTransactionList } from '../components/CreditTransactionList';
+import { CreditDisplayInline } from '../components/CreditDisplay';
 
 interface StatusMessage {
   type: 'success' | 'error';
@@ -225,28 +227,24 @@ const Marketplace = () => {
                 </div>
               </div>
             </div>
-            <div className="w-full max-w-sm rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur">
-              <div className="flex items-center justify-between">
-                <div className="text-sm text-slate-400">Wallet balance</div>
-                <button
-                  onClick={handleClaimCredits}
-                  className="flex items-center gap-2 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/40 hover:bg-indigo-500/30"
-                >
-                  <Plus className="h-4 w-4" />
-                  Claim daily credits
-                </button>
+            <div className="w-full max-w-sm">
+              <div className="mb-4">
+                <CreditBalance
+                  balance={wallet?.balance ?? 0}
+                  showClaimButton={true}
+                  onClaim={handleClaimCredits}
+                  isClaiming={false}
+                  size="lg"
+                  showLabel={true}
+                />
               </div>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="rounded-xl bg-gradient-to-br from-indigo-500/70 to-fuchsia-500/70 px-4 py-3 text-3xl font-bold">
-                  {wallet?.balance ?? 0}
-                </div>
-                <div className="text-sm text-slate-300">
-                  Credits ready to deploy.
-                  <div className="mt-1 text-xs text-slate-400">
-                    Daily claims have a 24h cooldown and weekly cap to prevent abuse.
-                  </div>
-                </div>
-              </div>
+              <button
+                onClick={() => navigate('/credits')}
+                className="w-full rounded-xl bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 flex items-center justify-center gap-2"
+              >
+                <History className="h-4 w-4" />
+                View Full Wallet
+              </button>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
                   <div className="text-slate-400">Listings</div>
@@ -412,31 +410,12 @@ const Marketplace = () => {
                   <h3 className="text-xl font-semibold">Credit ledger</h3>
                 </div>
               </div>
-              <div className="mt-4 space-y-3">
-                {(wallet?.transactions || []).slice(0, 6).map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-3 text-sm ring-1 ring-white/10"
-                  >
-                    <div>
-                      <div className="font-semibold text-white">{tx.description || tx.type}</div>
-                      <div className="text-xs text-slate-400">{new Date(tx.created_at).toLocaleString()}</div>
-                    </div>
-                    <div
-                      className={`text-sm font-bold ${
-                        tx.amount >= 0 ? 'text-emerald-300' : 'text-red-300'
-                      }`}
-                    >
-                      {tx.amount >= 0 ? '+' : ''}
-                      {tx.amount} cr
-                    </div>
-                  </div>
-                ))}
-                {wallet?.transactions?.length === 0 && (
-                  <div className="rounded-lg bg-white/5 p-4 text-sm text-slate-400 ring-1 ring-white/10">
-                    No credit movements yet.
-                  </div>
-                )}
+              <div className="mt-4">
+                <CreditTransactionList
+                  transactions={wallet?.transactions || []}
+                  maxItems={6}
+                  showEmptyState={true}
+                />
               </div>
             </div>
 
@@ -516,7 +495,8 @@ const Marketplace = () => {
                   </div>
                   <div className="p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/40">
+                      <span className="rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/40 flex items-center gap-1.5">
+                        <Coins className="h-3.5 w-3.5" />
                         {listing.price_credits} credits
                       </span>
                       {isOwner && (
@@ -557,7 +537,11 @@ const Marketplace = () => {
                             ? 'Listed by you'
                             : alreadyBought
                             ? 'Already purchased'
-                            : `Buy for ${listing.price_credits} credits`}
+                            : (
+                              <>
+                                Buy for <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
+                              </>
+                            )}
                         </>
                       )}
                     </button>
