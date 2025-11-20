@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "./contexts/AuthContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import CardDesigner from "./pages/CardDesigner";
+import SignIn from "./pages/SignIn";
+import SignUp from "./pages/SignUp";
 
 // Animated Number Component with smooth counting animation and spring physics
 function AnimatedNumber({ 
@@ -1047,7 +1051,10 @@ function BackToTop() {
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut: handleSignOut, isAuth } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -1056,6 +1063,34 @@ function Navbar() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    if (!showUserMenu) return;
+    
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('.user-menu-container')) {
+        setShowUserMenu(false);
+      }
+    };
+    
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [showUserMenu]);
+
+  const handleSignOutClick = async () => {
+    try {
+      await handleSignOut();
+      setShowUserMenu(false);
+    } catch (error) {
+      console.error('Failed to sign out:', error);
+    }
+  };
+
+  const handleSignInClick = () => {
+    navigate('/signin', { state: { from: location } });
+  };
 
   return (
     <nav className={`nav ${scrolled ? 'nav-scrolled' : ''}`} role="navigation" aria-label="Main navigation">
@@ -1083,9 +1118,53 @@ function Navbar() {
         ) : null}
         <Link to="/designer" onClick={() => setMobileMenuOpen(false)}>Designer</Link>
       </div>
-      <button className="btn btn-primary btn-nav" aria-label="Sign in to your account">
-        Sign In
-      </button>
+      {isAuth && user ? (
+        <div className="user-menu-container">
+          <button 
+            className="user-menu-button"
+            onClick={() => setShowUserMenu(!showUserMenu)}
+            aria-label="User menu"
+            aria-expanded={showUserMenu}
+          >
+            <div className="user-avatar">
+              {user.username?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
+            </div>
+            <span className="user-name">{user.username || user.email.split('@')[0]}</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+          </button>
+          {showUserMenu && (
+            <div className="user-menu-dropdown">
+              <div className="user-menu-header">
+                <div className="user-menu-avatar">
+                  {user.username?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
+                </div>
+                <div>
+                  <div className="user-menu-name">{user.fullName || user.username || user.email.split('@')[0]}</div>
+                  <div className="user-menu-email">{user.email}</div>
+                  <div className="user-menu-role">{user.role === 'admin' ? 'Admin' : 'Creator'}</div>
+                </div>
+              </div>
+              <div className="user-menu-divider"></div>
+              <Link to="/designer" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
+                Designer
+              </Link>
+              <button className="user-menu-item" onClick={handleSignOutClick}>
+                Sign Out
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <button 
+          className="btn btn-primary btn-nav" 
+          onClick={handleSignInClick}
+          aria-label="Sign in to your account"
+        >
+          Sign In
+        </button>
+      )}
     </nav>
   );
 }
@@ -2246,7 +2325,16 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/designer" element={<CardDesigner />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route
+          path="/designer"
+          element={
+            <ProtectedRoute>
+              <CardDesigner />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

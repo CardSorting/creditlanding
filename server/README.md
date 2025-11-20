@@ -153,7 +153,7 @@ All responses follow a consistent format:
 - **Input Validation**: All inputs validated using Zod schemas
 - **Error Sanitization**: Sensitive error details hidden in production
 - **Hardening**: Request body content-type enforcement, query normalization (prevent param pollution), version headers, `x-powered-by` disabled
-- **RBAC**: Header-driven roles (`admin`, `creator`, `user`) with protected admin diagnostics
+- **RBAC**: Header-driven roles (`admin`, `creator`) with protected admin diagnostics (creator is the default role on signup)
 
 ## 📊 Logging
 
@@ -201,7 +201,7 @@ When those values are present, the backend exposes them in `config.neonAuth` for
 ## 🔐 Authentication & RBAC (header-based placeholder)
 - Expected headers (from verified frontend/auth layer):
   - `x-user-id`: user identifier
-  - `x-user-role`: `admin` | `creator` | `user`
+  - `x-user-role`: `admin` | `creator` (creator is the default role on signup)
   - `x-user-email` (optional)
   - `Authorization: Bearer <token>` (preferred; verified using `STACK_SECRET_SERVER_KEY` when provided)
 - Admin-only routes (e.g., `/api/admin/health`) require `x-user-role: admin` and `x-user-id` to be present.

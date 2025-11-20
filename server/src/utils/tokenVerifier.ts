@@ -13,7 +13,7 @@ interface TokenClaims {
 const parseRole = (role?: string): UserRole | undefined => {
   if (!role) return undefined;
   const normalized = role.toLowerCase() as UserRole;
-  return ['admin', 'creator', 'user'].includes(normalized) ? normalized : undefined;
+  return ['admin', 'creator'].includes(normalized) ? normalized : undefined;
 };
 
 export class TokenVerifier {

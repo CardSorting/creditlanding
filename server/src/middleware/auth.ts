@@ -3,7 +3,7 @@ import { BadRequestError, ForbiddenError, UnauthorizedError } from '../utils/err
 import { UserRole, AuthenticatedUser } from '../types/auth';
 import { TokenVerifier } from '../utils/tokenVerifier';
 
-const validRoles: UserRole[] = ['admin', 'creator', 'user'];
+const validRoles: UserRole[] = ['admin', 'creator'];
 
 const parseRole = (role?: string): UserRole | undefined => {
   if (!role) return undefined;
@@ -15,7 +15,7 @@ const parseRole = (role?: string): UserRole | undefined => {
  * Attach authenticated user context from headers.
  * Expected headers from frontend:
  *  - x-user-id
- *  - x-user-role (admin|creator|user)
+ *  - x-user-role (admin|creator)
  *  - x-user-email (optional)
  */
 export const attachAuthenticatedUser = (
