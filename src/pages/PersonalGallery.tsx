@@ -26,7 +26,7 @@ const SkeletonCard = ({ index }: { index: number }) => {
       className="animate-materialize"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      <div className="relative rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-white/10 bg-slate-900 aspect-[4/3] w-full">
+      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-white/10 bg-slate-900 aspect-[4/3] w-full">
         {/* Placeholder content with gradient */}
         <div className="absolute inset-0 bg-gradient-to-br from-slate-800/50 via-slate-800/30 to-slate-900/50">
           <div className="absolute inset-0 flex items-center justify-center">
@@ -46,7 +46,7 @@ const SkeletonCard = ({ index }: { index: number }) => {
       </div>
       
       {/* Card info skeleton */}
-      <div className="mt-4 space-y-2">
+      <div className="mt-4 space-y-2 min-h-[60px]">
         <div className="relative h-5 w-3/4 rounded bg-slate-800/50 overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer"></div>
         </div>
@@ -230,12 +230,14 @@ const DesignCard = ({
   design, 
   index,
   onDelete,
-  isDeleting
+  isDeleting,
+  isFeatured = false
 }: { 
   design: UserDesign;
   index: number;
   onDelete: () => void;
   isDeleting: boolean;
+  isFeatured?: boolean;
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -280,23 +282,31 @@ const DesignCard = ({
 
   return (
     <div 
-      className="group/card animate-materialize" 
+      className={`group/card animate-materialize h-full flex flex-col ${isFeatured ? 'sm:col-span-2' : ''}`}
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div 
         ref={cardRef}
         onMouseMove={handleCardMouseMove}
         onMouseLeave={handleCardMouseLeave}
-        className="relative preserve-3d transition-transform duration-200 ease-out will-change-transform"
+        className="relative preserve-3d transition-transform duration-200 ease-out will-change-transform flex-1"
         style={{ 
           transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
         }}
       >
         {/* Ambient Glow */}
-        <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-2xl blur-2xl opacity-0 group-hover/card:opacity-20 transition-opacity duration-500 translate-z-[-20px]"></div>
+        <div className={`absolute inset-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-2xl blur-2xl opacity-0 group-hover/card:opacity-20 transition-opacity duration-500 translate-z-[-20px] ${isFeatured ? 'blur-3xl' : ''}`}></div>
+        
+        {/* Featured Badge */}
+        {isFeatured && (
+          <div className="absolute top-3 right-3 z-50 px-3 py-1 rounded-lg bg-gradient-to-r from-indigo-500/30 to-fuchsia-500/30 border border-indigo-400/50 backdrop-blur-md">
+            <Sparkles className="w-3 h-3 text-indigo-300 inline-block mr-1" />
+            <span className="text-xs font-bold text-white">Featured</span>
+          </div>
+        )}
         
         {/* Card */}
-        <div className="relative rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-white/10 bg-slate-900 aspect-[4/3] w-full">
+        <div className={`relative rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-white/10 bg-slate-900 aspect-[4/3] w-full ${isFeatured ? 'sm:aspect-[8/3]' : ''}`}>
           {/* Glossy Overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-500 z-20 pointer-events-none"></div>
           
@@ -314,31 +324,33 @@ const DesignCard = ({
             }}
           ></div>
 
-          {/* Actions Overlay */}
-          <div className="absolute inset-0 z-40 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 bg-black/40 backdrop-blur-sm flex items-center justify-center gap-3">
+          {/* Actions Overlay - Always visible on mobile, hover on desktop */}
+          <div className="absolute inset-0 z-40 opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 transition-opacity duration-300 bg-black/40 sm:bg-black/40 backdrop-blur-sm flex items-center justify-center gap-2 sm:gap-3">
             <button
               onClick={handleDownload}
-              className="p-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white transition-all hover:scale-110 backdrop-blur-md"
+              className="p-2.5 sm:p-3 bg-white/10 hover:bg-white/20 active:bg-white/30 border border-white/20 rounded-lg sm:rounded-xl text-white transition-all hover:scale-110 active:scale-95 backdrop-blur-md touch-manipulation"
               title="Download"
+              aria-label="Download design"
             >
-              <Download className="w-5 h-5" />
+              <Download className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <button
               onClick={onDelete}
               disabled={isDeleting}
-              className="p-3 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 rounded-xl text-red-300 transition-all hover:scale-110 backdrop-blur-md disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-2.5 sm:p-3 bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 border border-red-500/30 rounded-lg sm:rounded-xl text-red-300 transition-all hover:scale-110 active:scale-95 backdrop-blur-md disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
               title="Delete"
+              aria-label="Delete design"
             >
               {isDeleting ? (
-                <RefreshCw className="w-5 h-5 animate-spin" />
+                <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
               ) : (
-                <Trash2 className="w-5 h-5" />
+                <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
               )}
             </button>
           </div>
 
           {/* Variant Badge */}
-          <div className={`absolute top-3 left-3 z-50 px-2 py-1 rounded-lg text-xs font-bold backdrop-blur-md ${
+          <div className={`absolute top-2 left-2 sm:top-3 sm:left-3 z-50 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-bold backdrop-blur-md ${
             design.variant_type === 'alpha' 
               ? 'bg-indigo-500/30 border border-indigo-400/50 text-indigo-200' 
               : 'bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200'
@@ -349,13 +361,32 @@ const DesignCard = ({
       </div>
       
       {/* Card Info */}
-      <div className="mt-4 space-y-2">
-        <h3 className="text-lg font-display font-bold text-white truncate">
+      <div className={`mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 min-h-[50px] sm:min-h-[60px] flex flex-col justify-between ${isFeatured ? 'sm:min-h-[80px]' : ''}`}>
+        <h3 className={`font-display font-bold text-white truncate leading-tight ${
+          isFeatured 
+            ? 'text-base sm:text-xl md:text-2xl' 
+            : 'text-sm sm:text-base md:text-lg'
+        }`}>
           {design.name}
         </h3>
-        <p className="text-xs text-slate-400">
-          {formatDate(design.created_at)}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className={`text-slate-400 truncate ${
+            isFeatured 
+              ? 'text-xs sm:text-sm' 
+              : 'text-[10px] sm:text-xs'
+          }`}>
+            {formatDate(design.created_at)}
+          </p>
+          {isFeatured && (
+            <span className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-medium shrink-0 ${
+              design.variant_type === 'alpha' 
+                ? 'bg-indigo-500/20 text-indigo-300' 
+                : 'bg-fuchsia-500/20 text-fuchsia-300'
+            }`}>
+              {design.variant_type.toUpperCase()}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -454,74 +485,76 @@ export default function PersonalGallery() {
 
       {/* Header */}
       <header className="border-b border-white/5 bg-slate-950/50 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 flex-1">
             <button
               onClick={() => navigate('/')}
-              className="p-2 rounded-xl bg-slate-900/50 hover:bg-slate-800/50 border border-white/10 hover:border-indigo-500/50 transition-all group"
+              className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900/50 hover:bg-slate-800/50 active:bg-slate-700/50 border border-white/10 hover:border-indigo-500/50 transition-all group touch-manipulation"
+              aria-label="Go back"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-400 group-hover:text-indigo-400 transition-colors" />
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 group-hover:text-indigo-400 transition-colors" />
             </button>
-            <div className="flex items-center space-x-3">
-              <div className="relative p-2.5 rounded-xl bg-slate-900/50 shadow-lg overflow-hidden border border-white/10">
+            <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+              <div className="relative p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl bg-slate-900/50 shadow-lg overflow-hidden border border-white/10 shrink-0">
                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-600 to-violet-600 opacity-20"></div>
-                <Grid3x3 className="w-5 h-5 text-indigo-400 relative z-10" />
+                <Grid3x3 className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400 relative z-10" />
               </div>
-              <h1 className="text-xl font-display font-bold tracking-tight text-white">
+              <h1 className="text-base sm:text-lg md:text-xl font-display font-bold tracking-tight text-white truncate">
                 My <span className="text-indigo-400">Gallery</span>
               </h1>
             </div>
           </div>
           <button
             onClick={() => navigate('/designer')}
-            className="px-4 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 font-medium transition-all flex items-center gap-2"
+            className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 active:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 font-medium text-xs sm:text-sm transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 touch-manipulation"
           >
-            <Sparkles className="w-4 h-4" />
-            Create New
+            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden xs:inline">Create New</span>
+            <span className="xs:hidden">New</span>
           </button>
         </div>
       </header>
 
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main className="relative z-10 max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 md:py-8 lg:py-12">
         {/* Stats Section */}
         {loading && !stats ? (
-          <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="mb-4 sm:mb-6 md:mb-8 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <SkeletonStatsCard delay={0} />
             <SkeletonStatsCard delay={50} />
             <SkeletonStatsCard delay={100} />
           </div>
         ) : stats ? (
-          <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 animate-materialize">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-indigo-500/20 rounded-lg">
-                  <ImageIcon className="w-5 h-5 text-indigo-400" />
+          <div className="mb-4 sm:mb-6 md:mb-8 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-5 md:p-6 animate-materialize">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="p-1.5 sm:p-2 bg-indigo-500/20 rounded-lg shrink-0">
+                  <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
                 </div>
-                <div>
-                  <p className="text-sm text-slate-400">Total Designs</p>
-                  <p className="text-2xl font-bold text-white">{stats.totalDesigns}</p>
-                </div>
-              </div>
-            </div>
-            <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 animate-materialize" style={{ animationDelay: '50ms' }}>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-indigo-500/20 rounded-lg">
-                  <Layers className="w-5 h-5 text-indigo-400" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-400">Alpha Variants</p>
-                  <p className="text-2xl font-bold text-white">{stats.alphaCount}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm text-slate-400 mb-0.5 sm:mb-1">Total Designs</p>
+                  <p className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-tight">{stats.totalDesigns}</p>
                 </div>
               </div>
             </div>
-            <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 animate-materialize" style={{ animationDelay: '100ms' }}>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-fuchsia-500/20 rounded-lg">
-                  <Zap className="w-5 h-5 text-fuchsia-400" />
+            <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-5 md:p-6 animate-materialize" style={{ animationDelay: '50ms' }}>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="p-1.5 sm:p-2 bg-indigo-500/20 rounded-lg shrink-0">
+                  <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
                 </div>
-                <div>
-                  <p className="text-sm text-slate-400">Beta Variants</p>
-                  <p className="text-2xl font-bold text-white">{stats.betaCount}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm text-slate-400 mb-0.5 sm:mb-1">Alpha Variants</p>
+                  <p className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-tight">{stats.alphaCount}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-5 md:p-6 animate-materialize" style={{ animationDelay: '100ms' }}>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="p-1.5 sm:p-2 bg-fuchsia-500/20 rounded-lg shrink-0">
+                  <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-fuchsia-400" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm text-slate-400 mb-0.5 sm:mb-1">Beta Variants</p>
+                  <p className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-tight">{stats.betaCount}</p>
                 </div>
               </div>
             </div>
@@ -529,17 +562,20 @@ export default function PersonalGallery() {
         ) : null}
 
         {/* Filters */}
-        <div className="mb-8 flex items-center gap-4">
-          <Filter className="w-5 h-5 text-slate-400" />
-          <div className="flex gap-2">
+        <div className="mb-4 sm:mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 text-slate-400">
+            <Filter className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="text-xs sm:text-sm font-medium hidden sm:inline">Filter:</span>
+          </div>
+          <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0 -mx-3 sm:mx-0 px-3 sm:px-0 scrollbar-none">
             {(['all', 'alpha', 'beta'] as const).map((filterType) => (
               <button
                 key={filterType}
                 onClick={() => setFilter(filterType)}
-                className={`px-4 py-2 rounded-xl font-medium transition-all capitalize ${
+                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all capitalize whitespace-nowrap touch-manipulation active:scale-95 ${
                   filter === filterType
-                    ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300'
-                    : 'bg-slate-900/50 border border-white/10 text-slate-400 hover:bg-slate-800/50 hover:text-white'
+                    ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 shadow-sm shadow-indigo-500/20'
+                    : 'bg-slate-900/50 border border-white/10 text-slate-400 hover:bg-slate-800/50 hover:text-white active:bg-slate-700/50'
                 }`}
               >
                 {filterType}
@@ -550,19 +586,19 @@ export default function PersonalGallery() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-8 p-6 bg-red-500/5 border border-red-500/20 backdrop-blur-xl rounded-2xl flex items-start gap-4 animate-in slide-in-from-top-2 fade-in duration-300 shadow-lg shadow-red-500/10">
-            <div className="p-2 bg-red-500/10 rounded-lg shrink-0 border border-red-500/20">
-              <XCircle className="w-5 h-5 text-red-400" />
+          <div className="mb-4 sm:mb-6 md:mb-8 p-4 sm:p-5 md:p-6 bg-red-500/5 border border-red-500/20 backdrop-blur-xl rounded-xl sm:rounded-2xl flex items-start gap-3 sm:gap-4 animate-in slide-in-from-top-2 fade-in duration-300 shadow-lg shadow-red-500/10">
+            <div className="p-1.5 sm:p-2 bg-red-500/10 rounded-lg shrink-0 border border-red-500/20">
+              <XCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-400" />
             </div>
-            <div className="flex-1">
-              <h4 className="text-red-300 font-bold mb-2 font-display">Something went wrong</h4>
-              <p className="text-red-400/80 text-sm leading-relaxed mb-3">{error}</p>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-red-300 font-bold mb-1.5 sm:mb-2 font-display text-sm sm:text-base">Something went wrong</h4>
+              <p className="text-red-400/80 text-xs sm:text-sm leading-relaxed mb-2 sm:mb-3 break-words">{error}</p>
               <button
                 onClick={() => {
                   setError(null);
                   loadDesigns();
                 }}
-                className="text-xs text-red-300 hover:text-red-200 font-medium flex items-center gap-1 transition-colors"
+                className="text-xs text-red-300 hover:text-red-200 active:text-red-100 font-medium flex items-center gap-1.5 transition-colors touch-manipulation"
               >
                 <RefreshCw className="w-3 h-3" />
                 Try again
@@ -581,7 +617,7 @@ export default function PersonalGallery() {
             </div>
             
             {/* Skeleton grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
               {Array.from({ length: 8 }).map((_, index) => (
                 <SkeletonCard key={index} index={index} />
               ))}
@@ -590,22 +626,34 @@ export default function PersonalGallery() {
         ) : filteredDesigns.length === 0 ? (
           <EmptyState filter={filter} navigate={navigate} />
         ) : filterLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
             {Array.from({ length: Math.min(filteredDesigns.length || 4, 8) }).map((_, index) => (
               <SkeletonCard key={`skeleton-${index}`} index={index} />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredDesigns.map((design, index) => (
-              <DesignCard
-                key={design.id}
-                design={design}
-                index={index}
-                onDelete={() => handleDelete(design.id)}
-                isDeleting={deletingIds.has(design.id)}
-              />
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 md:gap-5 lg:gap-6 auto-rows-fr">
+            {filteredDesigns.map((design, index) => {
+              // Create visual variety: every 6th card could be featured (larger) for better balance
+              // Only feature if we have enough cards and not on mobile
+              const shouldFeature = filteredDesigns.length > 8 && index > 0 && index % 6 === 0;
+              const isFeatured = shouldFeature;
+              
+              return (
+                <div 
+                  key={design.id} 
+                  className={`${isFeatured ? 'sm:col-span-2 md:col-span-2 lg:col-span-2 xl:col-span-2' : ''} transition-all duration-300 hover:scale-[1.02]`}
+                >
+                  <DesignCard
+                    design={design}
+                    index={index}
+                    onDelete={() => handleDelete(design.id)}
+                    isDeleting={deletingIds.has(design.id)}
+                    isFeatured={isFeatured}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
       </main>
