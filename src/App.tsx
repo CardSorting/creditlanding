@@ -1118,6 +1118,9 @@ function Navbar() {
             <a href="#process" onClick={() => setMobileMenuOpen(false)}>Process</a>
           </>
         ) : null}
+        {isAuth && (
+          <Link to="/gallery" onClick={() => setMobileMenuOpen(false)}>My Gallery</Link>
+        )}
         <Link to="/designer" onClick={() => setMobileMenuOpen(false)}>Designer</Link>
         <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)}>Marketplace</Link>
       </div>
@@ -1150,12 +1153,16 @@ function Navbar() {
                 </div>
               </div>
               <div className="user-menu-divider"></div>
+              <Link to="/gallery" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
+                My Gallery
+              </Link>
               <Link to="/designer" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
                 Designer
               </Link>
               <Link to="/marketplace" className="user-menu-item" onClick={() => setShowUserMenu(false)}>
                 Marketplace
               </Link>
+              <div className="user-menu-divider"></div>
               <button className="user-menu-item" onClick={handleSignOutClick}>
                 Sign Out
               </button>
@@ -2265,42 +2272,93 @@ function FinalCTA() {
 }
 
 function Footer() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuth } = useAuth();
+  const isLandingPage = location.pathname === '/';
+
+  const handleGetStarted = () => {
+    if (isAuth) {
+      navigate('/designer');
+    } else {
+      navigate('/signup');
+    }
+  };
+
   return (
     <footer className="footer-section scroll-reveal">
       <div className="footer-content">
         <div className="footer-brand">
-          <div className="logo-glyph" />
-          <div>
-            <div className="footer-brand-name">GAL-X</div>
-            <div className="footer-tagline">Premium vinyl decals for credit cards</div>
-          </div>
+          <Link to="/" className="footer-logo-link">
+            <div className="logo-glyph" />
+            <div>
+              <div className="footer-brand-name">GAL-X</div>
+              <div className="footer-tagline">Premium vinyl decals for credit cards</div>
+            </div>
+          </Link>
         </div>
         <div className="footer-links">
           <div className="footer-column">
             <h5>Product</h5>
-            <a href="#features">Features</a>
-            <a href="#gallery">Gallery</a>
-            <a href="#process">Process</a>
-            <a href="#pricing">Pricing</a>
+            {isLandingPage ? (
+              <>
+                <a href="#features">Features</a>
+                <a href="#gallery">Gallery</a>
+                <a href="#process">Process</a>
+                <a href="#pricing">Pricing</a>
+              </>
+            ) : (
+              <>
+                <Link to="/#features">Features</Link>
+                {isAuth && <Link to="/gallery">My Gallery</Link>}
+                {isAuth && <Link to="/designer">Designer</Link>}
+                {isAuth && <Link to="/marketplace">Marketplace</Link>}
+                {!isAuth && <Link to="/#gallery">Gallery</Link>}
+                {!isAuth && <Link to="/#process">Process</Link>}
+                {!isAuth && <Link to="/#pricing">Pricing</Link>}
+              </>
+            )}
           </div>
           <div className="footer-column">
-            <h5>Company</h5>
-            <a href="#about">About</a>
-            <a href="#blog">Blog</a>
-            <a href="#careers">Careers</a>
-            <a href="#contact">Contact</a>
+            <h5>Platform</h5>
+            {isAuth ? (
+              <>
+                <Link to="/gallery">My Gallery</Link>
+                <Link to="/designer">Designer</Link>
+                <Link to="/marketplace">Marketplace</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/signin">Sign In</Link>
+                <Link to="/signup">Sign Up</Link>
+                <Link to="/">Learn More</Link>
+              </>
+            )}
           </div>
           <div className="footer-column">
             <h5>Resources</h5>
-            <a href="#docs">Documentation</a>
-            <a href="#support">Support</a>
-            <a href="#community">Community</a>
-            <a href="#api">API</a>
+            {isLandingPage ? (
+              <>
+                <a href="#features">Features</a>
+                <a href="#process">How It Works</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#faq">FAQ</a>
+              </>
+            ) : (
+              <>
+                <Link to="/">Home</Link>
+                <Link to="/#process">How It Works</Link>
+                <Link to="/#pricing">Pricing</Link>
+                <Link to="/#faq">FAQ</Link>
+              </>
+            )}
           </div>
         </div>
         <div className="footer-cta">
           <h5>Ready to start?</h5>
-          <button className="btn btn-primary">Get Started</button>
+          <button className="btn btn-primary" onClick={handleGetStarted}>
+            {isAuth ? 'Go to Designer' : 'Get Started'}
+          </button>
           <div className="footer-social">
             <a href="#" aria-label="Twitter">
               <IconX size={18} />
