@@ -11,61 +11,59 @@ import {
   Settings,
   Users,
   FileText,
-  Home,
   ChevronRight,
+  LogOut,
+  Store,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
-import { useState } from 'react';
 
 interface NavItem {
   id: string;
   label: string;
   icon: React.ReactNode;
   path: string;
-  description?: string;
 }
 
 const navItems: NavItem[] = [
   {
     id: 'dashboard',
-    label: 'Dashboard',
+    label: 'Home',
     icon: <LayoutDashboard className="w-5 h-5" />,
     path: '/admin',
-    description: 'Overview and quick stats',
   },
   {
     id: 'orders',
     label: 'Orders',
     icon: <Package className="w-5 h-5" />,
     path: '/admin/orders',
-    description: 'Manage all orders',
   },
   {
     id: 'analytics',
     label: 'Analytics',
     icon: <BarChart3 className="w-5 h-5" />,
     path: '/admin/analytics',
-    description: 'Reports and insights',
   },
   {
     id: 'users',
-    label: 'Users',
+    label: 'Customers',
     icon: <Users className="w-5 h-5" />,
     path: '/admin/users',
-    description: 'Manage users and customers',
   },
   {
     id: 'reports',
     label: 'Reports',
     icon: <FileText className="w-5 h-5" />,
     path: '/admin/reports',
-    description: 'Generate reports',
   },
+];
+
+const bottomItems: NavItem[] = [
   {
     id: 'settings',
     label: 'Settings',
     icon: <Settings className="w-5 h-5" />,
     path: '/admin/settings',
-    description: 'System configuration',
   },
 ];
 
@@ -76,7 +74,6 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSidebarProps) {
   const location = useLocation();
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
   const isActive = (path: string) => {
     if (path === '/admin') {
@@ -87,98 +84,112 @@ export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSid
 
   return (
     <aside
-      className={`bg-slate-900/95 backdrop-blur-xl border-r border-white/10 h-screen sticky top-0 transition-all duration-300 ${
-        isCollapsed ? 'w-20' : 'w-72'
-      } flex flex-col shadow-xl shadow-black/20`}
+      className={`bg-[#1a1a1a] text-[#a1a1a1] h-screen sticky top-0 flex flex-col transition-all duration-300 border-r border-zinc-800 ${
+        isCollapsed ? 'w-20' : 'w-64'
+      }`}
     >
       {/* Header */}
-      <div className="p-6 border-b border-white/10">
-        {!isCollapsed ? (
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-600/20 to-violet-600/20 shadow-lg shadow-indigo-500/10 overflow-hidden border border-indigo-500/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/30 to-violet-600/30 opacity-50"></div>
-              <Package className="w-6 h-6 text-indigo-300 relative z-10" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-lg font-display font-bold tracking-tight text-white truncate">
-                Admin Panel
-              </h1>
-              <p className="text-xs text-slate-400 mt-0.5">Management Console</p>
-            </div>
+      <div className="h-16 flex items-center px-4 border-b border-zinc-800/50 justify-between">
+        <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center w-full' : ''}`}>
+          <div className="w-8 h-8 bg-green-400 rounded-lg flex items-center justify-center shrink-0">
+            <Store className="w-5 h-5 text-zinc-900" />
           </div>
-        ) : (
-          <div className="flex justify-center">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-600/20 to-violet-600/20 shadow-lg shadow-indigo-500/10 overflow-hidden border border-indigo-500/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/30 to-violet-600/30 opacity-50"></div>
-              <Package className="w-6 h-6 text-indigo-300 relative z-10" />
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold text-zinc-100 leading-none">Store Admin</h1>
+              <p className="text-xs text-zinc-500 mt-1">manage your store</p>
             </div>
-          </div>
+          )}
+        </div>
+        {!isCollapsed && onToggleCollapse && (
+          <button 
+            onClick={onToggleCollapse}
+            className="p-1 hover:bg-zinc-800 rounded-md text-zinc-500 hover:text-zinc-300"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
         )}
       </div>
+      
+      {isCollapsed && onToggleCollapse && (
+        <button 
+          onClick={onToggleCollapse}
+          className="mx-auto mt-2 p-1 hover:bg-zinc-800 rounded-md text-zinc-500 hover:text-zinc-300"
+        >
+          <PanelLeftOpen className="w-4 h-4" />
+        </button>
+      )}
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+      {/* Main Navigation */}
+      <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-1">
+        <div className={`mb-2 px-3 text-xs font-medium uppercase tracking-wider text-zinc-600 ${isCollapsed ? 'text-center' : ''}`}>
+          {isCollapsed ? '...' : 'Menu'}
+        </div>
         {navItems.map((item) => {
           const active = isActive(item.path);
-          const hovered = hoveredItem === item.id;
 
           return (
             <NavLink
               key={item.id}
               to={item.path}
-              onMouseEnter={() => setHoveredItem(item.id)}
-              onMouseLeave={() => setHoveredItem(null)}
               className={({ isActive }) =>
-                `group relative flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+                `group flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-200 ${
                   isActive
-                    ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 shadow-md shadow-indigo-500/10'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent hover:border-white/10'
-                }`
+                    ? 'bg-zinc-800/50 text-zinc-100'
+                    : 'hover:bg-zinc-800/30 hover:text-zinc-200'
+                } ${isCollapsed ? 'justify-center' : ''}`
               }
+              title={isCollapsed ? item.label : undefined}
             >
-              <div
-                className={`shrink-0 transition-transform ${
-                  active ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-200'
-                }`}
-              >
+              <div className={`${active ? 'text-green-400' : 'text-zinc-500 group-hover:text-zinc-400'}`}>
                 {item.icon}
               </div>
               {!isCollapsed && (
-                <>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">{item.label}</div>
-                    {item.description && (
-                      <div className="text-xs text-slate-500 mt-0.5 truncate">
-                        {item.description}
-                      </div>
-                    )}
-                  </div>
-                  {active && (
-                    <ChevronRight className="w-4 h-4 text-indigo-300 shrink-0" />
-                  )}
-                </>
-              )}
-              {active && !isCollapsed && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-indigo-500 rounded-r-full" />
+                <div className="flex-1 flex items-center justify-between">
+                  <span className="text-sm font-medium">{item.label}</span>
+                  {active && <ChevronRight className="w-4 h-4 text-zinc-600" />}
+                </div>
               )}
             </NavLink>
           );
         })}
       </nav>
 
-      {/* Footer - Back to Home */}
-      <div className="p-4 border-t border-white/10">
+      {/* Bottom Actions */}
+      <div className="p-3 border-t border-zinc-800/50 space-y-1">
+        {bottomItems.map((item) => (
+          <NavLink
+            key={item.id}
+            to={item.path}
+            className={({ isActive }) =>
+              `group flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-200 ${
+                isActive
+                  ? 'bg-zinc-800/50 text-zinc-100'
+                  : 'hover:bg-zinc-800/30 hover:text-zinc-200'
+              } ${isCollapsed ? 'justify-center' : ''}`
+            }
+            title={isCollapsed ? item.label : undefined}
+          >
+            <div className="text-zinc-500 group-hover:text-zinc-400">
+              {item.icon}
+            </div>
+            {!isCollapsed && (
+              <span className="text-sm font-medium">{item.label}</span>
+            )}
+          </NavLink>
+        ))}
+        
         <NavLink
           to="/"
-          className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all border border-transparent hover:border-white/10 group"
+          className={`group flex items-center gap-3 px-3 py-2 rounded-md hover:bg-zinc-800/30 hover:text-zinc-200 transition-all duration-200 ${isCollapsed ? 'justify-center' : ''}`}
+          title={isCollapsed ? 'Back to Site' : undefined}
         >
-          <Home className="w-5 h-5 shrink-0" />
+          <LogOut className="w-5 h-5 text-zinc-500 group-hover:text-zinc-400" />
           {!isCollapsed && (
-            <span className="text-sm font-medium">Back to Home</span>
+            <span className="text-sm font-medium">Back to Site</span>
           )}
         </NavLink>
       </div>
     </aside>
   );
 }
-

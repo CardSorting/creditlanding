@@ -142,17 +142,17 @@ function AdminOrders() {
   const getStatusColor = (status: OrderStatus) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-500/20 border-yellow-500/30 text-yellow-300';
+        return 'bg-yellow-100 text-yellow-800 border border-yellow-200';
       case 'processing':
-        return 'bg-blue-500/20 border-blue-500/30 text-blue-300';
+        return 'bg-blue-100 text-blue-800 border border-blue-200';
       case 'shipped':
-        return 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300';
+        return 'bg-indigo-100 text-indigo-800 border border-indigo-200';
       case 'delivered':
-        return 'bg-green-500/20 border-green-500/30 text-green-300';
+        return 'bg-green-100 text-green-800 border border-green-200';
       case 'cancelled':
-        return 'bg-red-500/20 border-red-500/30 text-red-300';
+        return 'bg-red-100 text-red-800 border border-red-200';
       default:
-        return 'bg-slate-500/20 border-slate-500/30 text-slate-300';
+        return 'bg-gray-100 text-gray-800 border border-gray-200';
     }
   };
 
@@ -178,26 +178,26 @@ function AdminOrders() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">
-            Order <span className="text-indigo-400">Management</span>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-1">
+            Orders
           </h1>
-          <p className="text-slate-400">Manage and track all orders</p>
+          <p className="text-sm text-gray-600">Manage and track all orders</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowExportDialog(true)}
-            className="px-4 py-2 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-white/10 text-slate-300 hover:text-white font-medium text-sm transition-all flex items-center gap-2"
+            className="px-4 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium text-sm transition-colors flex items-center gap-2 shadow-sm"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export</span>
           </button>
           <button
             onClick={handleRefresh}
-            className="px-4 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 active:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 font-medium text-sm transition-all flex items-center gap-2"
+            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition-colors flex items-center gap-2 shadow-sm"
           >
             <RefreshCw className="w-4 h-4" />
             <span className="hidden sm:inline">Refresh</span>
@@ -208,58 +208,58 @@ function AdminOrders() {
       <div className="space-y-6">
               {/* Quick Stats Section - Collapsible */}
               {stats && (
-                <section className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl shadow-black/20 overflow-hidden">
+                <section className="bg-white rounded-lg border border-gray-200 shadow-sm mb-6">
                   <button
                     onClick={() => setStatsExpanded(!statsExpanded)}
-                    className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-800/30 transition-colors group"
+                    className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors group border-b border-gray-200"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                        <BarChart3 className="w-5 h-5 text-indigo-400" />
+                      <div className="p-2 rounded-lg bg-indigo-50">
+                        <BarChart3 className="w-5 h-5 text-indigo-600" />
                       </div>
                       <div className="text-left">
-                        <h2 className="text-base font-semibold text-white">Quick Overview</h2>
-                        <p className="text-xs text-slate-400">Order statistics at a glance</p>
+                        <h2 className="text-base font-semibold text-gray-900">Quick Overview</h2>
+                        <p className="text-sm text-gray-600">Order statistics at a glance</p>
                       </div>
                     </div>
                     {statsExpanded ? (
-                      <ChevronUp className="w-5 h-5 text-slate-400 group-hover:text-slate-300 transition-colors" />
+                      <ChevronUp className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" />
                     ) : (
-                      <ChevronDown className="w-5 h-5 text-slate-400 group-hover:text-slate-300 transition-colors" />
+                      <ChevronDown className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" />
                     )}
                   </button>
                   {statsExpanded && (
-                    <div className="px-6 pb-6 pt-2">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                        <div className="bg-gradient-to-br from-slate-800/60 to-slate-800/40 backdrop-blur-xl border border-white/10 rounded-xl p-4 shadow-lg hover:shadow-xl transition-all hover:border-white/20 hover:-translate-y-0.5">
-                          <div className="text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wide">Total</div>
-                          <div className="text-2xl font-bold text-white leading-tight">{stats.total}</div>
-                          <div className="text-xs text-slate-500 mt-1">All orders</div>
+                    <div className="px-6 pb-6 pt-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+                          <div className="text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wide">Total</div>
+                          <div className="text-2xl font-semibold text-gray-900 leading-tight">{stats.total}</div>
+                          <div className="text-xs text-gray-500 mt-1">All orders</div>
                         </div>
-                        <div className="bg-gradient-to-br from-yellow-500/15 to-yellow-600/10 backdrop-blur-xl border border-yellow-500/30 rounded-xl p-4 shadow-lg hover:shadow-xl transition-all hover:border-yellow-500/40 hover:-translate-y-0.5">
-                          <div className="text-xs font-medium text-yellow-400 mb-1.5 uppercase tracking-wide">Pending</div>
-                          <div className="text-2xl font-bold text-yellow-300 leading-tight">{stats.pending}</div>
-                          <div className="text-xs text-yellow-500/70 mt-1">Awaiting</div>
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+                          <div className="text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wide">Pending</div>
+                          <div className="text-2xl font-semibold text-gray-900 leading-tight">{stats.pending}</div>
+                          <div className="text-xs text-gray-500 mt-1">Awaiting</div>
                         </div>
-                        <div className="bg-gradient-to-br from-blue-500/15 to-blue-600/10 backdrop-blur-xl border border-blue-500/30 rounded-xl p-4 shadow-lg hover:shadow-xl transition-all hover:border-blue-500/40 hover:-translate-y-0.5">
-                          <div className="text-xs font-medium text-blue-400 mb-1.5 uppercase tracking-wide">Processing</div>
-                          <div className="text-2xl font-bold text-blue-300 leading-tight">{stats.processing}</div>
-                          <div className="text-xs text-blue-500/70 mt-1">In progress</div>
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+                          <div className="text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wide">Processing</div>
+                          <div className="text-2xl font-semibold text-gray-900 leading-tight">{stats.processing}</div>
+                          <div className="text-xs text-gray-500 mt-1">In progress</div>
                         </div>
-                        <div className="bg-gradient-to-br from-indigo-500/15 to-indigo-600/10 backdrop-blur-xl border border-indigo-500/30 rounded-xl p-4 shadow-lg hover:shadow-xl transition-all hover:border-indigo-500/40 hover:-translate-y-0.5">
-                          <div className="text-xs font-medium text-indigo-400 mb-1.5 uppercase tracking-wide">Shipped</div>
-                          <div className="text-2xl font-bold text-indigo-300 leading-tight">{stats.shipped}</div>
-                          <div className="text-xs text-indigo-500/70 mt-1">In transit</div>
+                        <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+                          <div className="text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wide">Shipped</div>
+                          <div className="text-2xl font-semibold text-gray-900 leading-tight">{stats.shipped}</div>
+                          <div className="text-xs text-gray-500 mt-1">In transit</div>
                         </div>
-                        <div className="bg-gradient-to-br from-green-500/15 to-green-600/10 backdrop-blur-xl border border-green-500/30 rounded-xl p-4 shadow-lg hover:shadow-xl transition-all hover:border-green-500/40 hover:-translate-y-0.5">
-                          <div className="text-xs font-medium text-green-400 mb-1.5 uppercase tracking-wide">Delivered</div>
-                          <div className="text-2xl font-bold text-green-300 leading-tight">{stats.delivered}</div>
-                          <div className="text-xs text-green-500/70 mt-1">Completed</div>
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+                          <div className="text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wide">Delivered</div>
+                          <div className="text-2xl font-semibold text-gray-900 leading-tight">{stats.delivered}</div>
+                          <div className="text-xs text-gray-500 mt-1">Completed</div>
                         </div>
-                        <div className="bg-gradient-to-br from-red-500/15 to-red-600/10 backdrop-blur-xl border border-red-500/30 rounded-xl p-4 shadow-lg hover:shadow-xl transition-all hover:border-red-500/40 hover:-translate-y-0.5">
-                          <div className="text-xs font-medium text-red-400 mb-1.5 uppercase tracking-wide">Cancelled</div>
-                          <div className="text-2xl font-bold text-red-300 leading-tight">{stats.cancelled}</div>
-                          <div className="text-xs text-red-500/70 mt-1">Terminated</div>
+                        <div className="bg-red-50 border border-red-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+                          <div className="text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wide">Cancelled</div>
+                          <div className="text-2xl font-semibold text-gray-900 leading-tight">{stats.cancelled}</div>
+                          <div className="text-xs text-gray-500 mt-1">Terminated</div>
                         </div>
                       </div>
                     </div>
@@ -268,18 +268,18 @@ function AdminOrders() {
               )}
 
               {/* Search & Filters Section - Collapsible */}
-              <section className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl shadow-black/20 overflow-hidden">
+              <section className="bg-white rounded-lg border border-gray-200 shadow-sm mb-6">
                 <button
                   onClick={() => setFiltersExpanded(!filtersExpanded)}
-                  className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-800/30 transition-colors group"
+                  className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors group border-b border-gray-200"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                      <Filter className="w-5 h-5 text-blue-400" />
+                    <div className="p-2 rounded-lg bg-blue-50">
+                      <Filter className="w-5 h-5 text-blue-600" />
                     </div>
                     <div className="text-left">
-                      <h2 className="text-base font-semibold text-white">Search & Filters</h2>
-                      <p className="text-xs text-slate-400">
+                      <h2 className="text-base font-semibold text-gray-900">Search & Filters</h2>
+                      <p className="text-sm text-gray-600">
                         {(searchTerm || Object.keys(advancedFilters).length > 0 || statusFilter !== 'all')
                           ? `${[searchTerm && 'Search', statusFilter !== 'all' && statusFilter, Object.keys(advancedFilters).length > 0 && 'Advanced'].filter(Boolean).join(', ')} active`
                           : 'Find orders quickly'}
@@ -296,22 +296,22 @@ function AdminOrders() {
                           setStatusFilter('all');
                           loadOrders();
                         }}
-                        className="text-xs px-2 py-1 bg-slate-800/60 hover:bg-slate-700/60 rounded-lg text-slate-400 hover:text-slate-300 transition-colors"
+                        className="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded text-gray-600 hover:text-gray-900 transition-colors"
                       >
                         Clear all
                       </button>
                     )}
                     {filtersExpanded ? (
-                      <ChevronUp className="w-5 h-5 text-slate-400 group-hover:text-slate-300 transition-colors" />
+                      <ChevronUp className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" />
                     ) : (
-                      <ChevronDown className="w-5 h-5 text-slate-400 group-hover:text-slate-300 transition-colors" />
+                      <ChevronDown className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" />
                     )}
                   </div>
                 </button>
                 {filtersExpanded && (
-                  <div className="px-6 pb-6 pt-2 space-y-4 border-t border-white/10">
+                  <div className="px-6 pb-6 pt-4 space-y-4">
                     <div className="relative">
-                      <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                       <input
                         type="text"
                         placeholder="Search by order number, customer name, email..."
@@ -324,7 +324,7 @@ function AdminOrders() {
                             loadOrders();
                           }
                         }}
-                        className="w-full pl-12 pr-4 py-3 bg-slate-800/60 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all shadow-sm"
+                        className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
                       />
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3">
@@ -335,8 +335,8 @@ function AdminOrders() {
                             onClick={() => setStatusFilter(status)}
                             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
                               statusFilter === status
-                                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300 shadow-md shadow-indigo-500/20'
-                                : 'bg-slate-800/60 border-white/10 text-slate-400 hover:border-white/20 hover:text-slate-300 hover:bg-slate-800/80'
+                                ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+                                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
                             }`}
                           >
                             {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -378,16 +378,16 @@ function AdminOrders() {
               )}
 
               {/* Orders Table Section */}
-              <section className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl shadow-black/20 overflow-hidden">
-                <div className="px-6 py-4 border-b border-white/10 bg-slate-800/30">
+              <section className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                        <List className="w-5 h-5 text-indigo-400" />
+                      <div className="p-2 rounded-lg bg-indigo-50">
+                        <List className="w-5 h-5 text-indigo-600" />
                       </div>
                       <div>
-                        <h2 className="text-base font-semibold text-white">Orders</h2>
-                        <p className="text-xs text-slate-400">
+                        <h2 className="text-base font-semibold text-gray-900">Orders</h2>
+                        <p className="text-sm text-gray-600">
                           {loading ? 'Loading...' : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} found`}
                         </p>
                       </div>
@@ -398,16 +398,16 @@ function AdminOrders() {
                 {loading ? (
                   <div className="p-6 space-y-3">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <div key={i} className="h-16 bg-slate-800/40 rounded-xl animate-pulse border border-white/5" />
+                      <div key={i} className="h-16 bg-gray-50 rounded-lg animate-pulse border border-gray-200" />
                     ))}
                   </div>
                 ) : orders.length === 0 ? (
                   <div className="p-12 text-center">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-800/50 mb-4 border border-white/10">
-                      <Package className="w-8 h-8 text-slate-600" />
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4 border border-gray-200">
+                      <Package className="w-8 h-8 text-gray-400" />
                     </div>
-                    <h3 className="text-lg font-semibold text-white mb-2">No orders found</h3>
-                    <p className="text-slate-400 mb-4">Try adjusting your filters or search terms</p>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No orders found</h3>
+                    <p className="text-gray-600 mb-4">Try adjusting your filters or search terms</p>
                     <button
                       onClick={() => {
                         setSearchTerm('');
@@ -415,7 +415,7 @@ function AdminOrders() {
                         setStatusFilter('all');
                         loadOrders();
                       }}
-                      className="px-4 py-2 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 rounded-lg text-sm font-medium text-indigo-300 hover:text-indigo-200 transition-all"
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
                     >
                       Clear filters
                     </button>
@@ -423,80 +423,80 @@ function AdminOrders() {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full">
-                      <thead className="bg-slate-800/40 border-b border-white/10">
+                      <thead className="bg-gray-50 border-b border-gray-200">
                         <tr>
-                          <th className="px-6 py-4 text-left">
+                          <th className="px-6 py-3 text-left">
                             <button
                               onClick={toggleSelectAll}
-                              className="p-1.5 hover:bg-slate-700/50 rounded-lg transition-colors"
+                              className="p-1.5 hover:bg-gray-100 rounded transition-colors"
                               title="Select all"
                             >
                               {selectedOrders.size === orders.length ? (
-                                <CheckSquare className="w-5 h-5 text-indigo-400" />
+                                <CheckSquare className="w-5 h-5 text-indigo-600" />
                               ) : (
-                                <Square className="w-5 h-5 text-slate-500" />
+                                <Square className="w-5 h-5 text-gray-400" />
                               )}
                             </button>
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Order
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Customer
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Design Set
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Status
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Quantity
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Date
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                             Actions
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5">
+                      <tbody className="divide-y divide-gray-200 bg-white">
                         {orders.map((order) => (
                           <tr
                             key={order.id}
-                            className={`group hover:bg-slate-800/30 transition-all cursor-pointer ${
-                              selectedOrders.has(order.id) ? 'bg-indigo-500/5 border-l-2 border-indigo-500/50' : ''
+                            className={`group hover:bg-gray-50 transition-colors cursor-pointer ${
+                              selectedOrders.has(order.id) ? 'bg-indigo-50' : ''
                             }`}
                             onClick={() => navigate(`/admin/orders/${order.id}`)}
                           >
                             <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                               <button
                                 onClick={() => toggleOrderSelection(order.id)}
-                                className="p-1.5 hover:bg-slate-700/50 rounded-lg transition-colors"
+                                className="p-1.5 hover:bg-gray-100 rounded transition-colors"
                               >
                                 {selectedOrders.has(order.id) ? (
-                                  <CheckSquare className="w-5 h-5 text-indigo-400" />
+                                  <CheckSquare className="w-5 h-5 text-indigo-600" />
                                 ) : (
-                                  <Square className="w-5 h-5 text-slate-500 group-hover:text-slate-400" />
+                                  <Square className="w-5 h-5 text-gray-400 group-hover:text-gray-600" />
                                 )}
                               </button>
                             </td>
                             <td className="px-6 py-4">
-                              <div className="font-mono text-sm font-semibold text-white">
+                              <div className="font-mono text-sm font-semibold text-gray-900">
                                 {order.order_number || order.id.slice(0, 8)}...
                               </div>
                             </td>
                             <td className="px-6 py-4">
-                              <div className="text-sm font-medium text-white">{order.shipping_name}</div>
-                              <div className="text-xs text-slate-400 mt-0.5">{order.shipping_email}</div>
+                              <div className="text-sm font-medium text-gray-900">{order.shipping_name}</div>
+                              <div className="text-xs text-gray-500 mt-0.5">{order.shipping_email}</div>
                             </td>
                             <td className="px-6 py-4">
-                              <div className="text-sm text-slate-300">{order.design_set_name || 'N/A'}</div>
+                              <div className="text-sm text-gray-700">{order.design_set_name || 'N/A'}</div>
                             </td>
                             <td className="px-6 py-4">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${getStatusColor(
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium ${getStatusColor(
                                   order.status
                                 )}`}
                               >
@@ -505,19 +505,19 @@ function AdminOrders() {
                               </span>
                             </td>
                             <td className="px-6 py-4">
-                              <div className="text-sm font-medium text-slate-300">
-                                {order.quantity} × <span className="text-slate-400 capitalize">{order.variant_type}</span>
+                              <div className="text-sm font-medium text-gray-900">
+                                {order.quantity} × <span className="text-gray-600 capitalize">{order.variant_type}</span>
                               </div>
                             </td>
                             <td className="px-6 py-4">
-                              <div className="text-sm text-slate-400">
+                              <div className="text-sm text-gray-900">
                                 {new Date(order.created_at).toLocaleDateString('en-US', {
                                   month: 'short',
                                   day: 'numeric',
                                   year: 'numeric',
                                 })}
                               </div>
-                              <div className="text-xs text-slate-500 mt-0.5">
+                              <div className="text-xs text-gray-500 mt-0.5">
                                 {new Date(order.created_at).toLocaleTimeString('en-US', {
                                   hour: '2-digit',
                                   minute: '2-digit',
@@ -527,7 +527,7 @@ function AdminOrders() {
                             <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                               <button
                                 onClick={() => navigate(`/admin/orders/${order.id}`)}
-                                className="px-4 py-2 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 rounded-lg text-sm font-medium text-indigo-300 hover:text-indigo-200 transition-all shadow-sm hover:shadow-md hover:shadow-indigo-500/20"
+                                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
                               >
                                 View
                               </button>
