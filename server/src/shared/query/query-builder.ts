@@ -15,7 +15,7 @@ export interface QueryOptions {
 }
 
 export class QueryBuilder {
-  private options: QueryOptions = {};
+  protected options: QueryOptions = {};
 
   /**
    * Set pagination

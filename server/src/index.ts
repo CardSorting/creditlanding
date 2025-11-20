@@ -20,6 +20,7 @@ import { ApiResponseHelper } from './shared/utils/response';
 import { UserDesignService } from './domains/designs/services/userDesignService';
 import { MarketplaceService } from './domains/marketplace/services/marketplaceService';
 import { RATE_LIMITS } from './shared/constants';
+import { setupSwagger } from './infrastructure/api-docs/swagger';
 
 const app = express();
 
@@ -93,6 +94,11 @@ const limiter = rateLimit({
 
 app.use('/api', limiter);
 
+// Swagger UI documentation (before API routes to avoid rate limiting)
+const swaggerRouter = express.Router();
+setupSwagger(swaggerRouter);
+app.use('/', swaggerRouter);
+
 // API routes
 app.use('/api', apiRoutes);
 
@@ -101,7 +107,8 @@ app.get('/', (_req: Request, res: Response) => {
   ApiResponseHelper.success(res, {
     message: 'GAL-X Backend API',
     version: config.api.version,
-    documentation: '/api',
+    documentation: '/api-docs',
+    apiSpec: '/api-docs.json',
     environment: config.nodeEnv,
   });
 });
