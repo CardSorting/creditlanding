@@ -633,14 +633,18 @@ function LandingPage() {
           requestAnimationFrame(() => {
             entry.target.classList.add('in-view');
             
-            // Stagger children animations with ultra-smooth timing
+            // Stagger children animations with ultra-smooth timing and varied delays
             const children = entry.target.querySelectorAll('.scroll-reveal-child');
             children.forEach((child, i) => {
+              // Varied delay based on position for more organic feel
+              const delay = i * 60 + Math.sin(i * 0.5) * 20;
               setTimeout(() => {
                 requestAnimationFrame(() => {
                   (child as HTMLElement).classList.add('in-view');
+                  // Add subtle bounce effect
+                  (child as HTMLElement).style.animation = `childRevealSpring 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
                 });
-              }, i * 50); // Smooth stagger timing
+              }, delay);
             });
             
             // Trigger section title and description animations with smooth delays
@@ -1191,43 +1195,56 @@ function Hero() {
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
       
-      // Ultra-smooth 3D rotation with enhanced interpolation
-      const rotateX = (y - centerY) / 12; // Optimized for smoother feel
-      const rotateY = (centerX - x) / 12;
-      const scale = 1.06; // Enhanced scale for more immersive effect
+      // Ultra-smooth 3D rotation with enhanced interpolation and physics-based motion
+      const rotateX = (y - centerY) / 10; // More responsive rotation
+      const rotateY = (centerX - x) / 10;
+      const scale = 1.08; // Enhanced scale for more immersive effect
       
       // Calculate mouse position relative to hero section with smooth interpolation
       const heroX = (e.clientX - heroRect.left) / heroRect.width;
       const heroY = (e.clientY - heroRect.top) / heroRect.height;
       
-      // Get current transform values for smooth interpolation
-      const currentTransform = cardRef.current.style.transform;
-      let currentRotX = 0, currentRotY = 0;
-      
-      // Extract current rotation values if they exist (for smooth interpolation)
-      const match = currentTransform.match(/rotateX\(([^)]+)\)|rotateY\(([^)]+)\)|scale3d\(([^,]+)/);
-      if (match) {
-        // Smooth interpolation for ultra-fluid motion
-        const lerpSpeed = 0.18; // Smooth interpolation speed
-        const targetRotX = rotateX;
-        const targetRotY = rotateY;
+      // Use requestAnimationFrame for ultra-smooth interpolation
+      requestAnimationFrame(() => {
+        if (!cardRef.current) return;
+        
+        // Get current rotation values from CSS custom properties for smoother interpolation
+        const currentRotX = parseFloat(cardRef.current.style.getPropertyValue('--rotate-x') || '0');
+        const currentRotY = parseFloat(cardRef.current.style.getPropertyValue('--rotate-y') || '0');
+        
+        // Enhanced smooth interpolation with adaptive lerp speed based on distance
+        const distanceX = Math.abs(rotateX - currentRotX);
+        const distanceY = Math.abs(rotateY - currentRotY);
+        
+        // Adaptive lerp speed - faster when far, slower when close for precision
+        let lerpSpeedX = 0.22;
+        let lerpSpeedY = 0.22;
+        
+        if (distanceX > 5) {
+          lerpSpeedX = 0.35; // Fast when far
+        } else if (distanceX > 2) {
+          lerpSpeedX = 0.28; // Medium
+        } else {
+          lerpSpeedX = 0.15; // Slow when close for precision
+        }
+        
+        if (distanceY > 5) {
+          lerpSpeedY = 0.35;
+        } else if (distanceY > 2) {
+          lerpSpeedY = 0.28;
+        } else {
+          lerpSpeedY = 0.15;
+        }
         
         // Apply smooth interpolation
-        const smoothRotX = currentRotX + (targetRotX - currentRotX) * lerpSpeed;
-        const smoothRotY = currentRotY + (targetRotY - currentRotY) * lerpSpeed;
+        const smoothRotX = currentRotX + (rotateX - currentRotX) * lerpSpeedX;
+        const smoothRotY = currentRotY + (rotateY - currentRotY) * lerpSpeedY;
         
         // Enhanced 3D transform with ultra-smooth perspective and depth
-        cardRef.current.style.transform = `perspective(1200px) rotateX(${smoothRotX}deg) rotateY(${smoothRotY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(35px)`;
-        
-        // Update stored values
-        currentRotX = smoothRotX;
-        currentRotY = smoothRotY;
-      } else {
-        // Initial transform
-        cardRef.current.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(35px)`;
-        currentRotX = rotateX;
-        currentRotY = rotateY;
-      }
+        cardRef.current.style.setProperty('--rotate-x', `${smoothRotX}`);
+        cardRef.current.style.setProperty('--rotate-y', `${smoothRotY}`);
+        cardRef.current.style.transform = `perspective(1200px) rotateX(${smoothRotX}deg) rotateY(${smoothRotY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(40px)`;
+      });
       
       // Enhanced dynamic glow with smooth interpolation
       const glowIntensity = Math.abs(rotateX) + Math.abs(rotateY);
@@ -1239,23 +1256,34 @@ function Hero() {
       cardRef.current.style.setProperty('--mouse-x', `${heroX * 100}%`);
       cardRef.current.style.setProperty('--mouse-y', `${heroY * 100}%`);
       
-      // Ultra-smooth floating shapes movement with enhanced parallax
+      // Ultra-smooth floating shapes movement with enhanced parallax and depth
       const shapes = heroRef.current.querySelectorAll('.floating-shape');
       shapes.forEach((shape, index) => {
-        const speed = (index + 1) * 0.25; // Optimized speed
-        const offsetX = (heroX - 0.5) * 60 * speed;
-        const offsetY = (heroY - 0.5) * 60 * speed;
+        // Different speeds for depth perception
+        const speed = (index + 1) * 0.3;
+        const depth = (index + 1) * 0.2; // Depth multiplier
+        const offsetX = (heroX - 0.5) * 80 * speed * depth;
+        const offsetY = (heroY - 0.5) * 80 * speed * depth;
         
-        // Smooth interpolation for shapes
-        const currentTransform = (shape as HTMLElement).style.transform;
-        const currentX = parseFloat(currentTransform.match(/translate\(([^,]+)px/)?.[1] || '0');
-        const currentY = parseFloat(currentTransform.match(/translate\([^,]+,([^)]+)\)/)?.[1] || '0');
-        
-        const shapeLerp = 0.15;
-        const smoothX = currentX + (offsetX - currentX) * shapeLerp;
-        const smoothY = currentY + (offsetY - currentY) * shapeLerp;
-        
-        (shape as HTMLElement).style.transform = `translate(${smoothX}px, ${smoothY}px)`;
+        // Smooth interpolation for shapes with requestAnimationFrame
+        requestAnimationFrame(() => {
+          const currentTransform = (shape as HTMLElement).style.transform;
+          const currentX = parseFloat(currentTransform.match(/translate\(([^,]+)px/)?.[1] || '0');
+          const currentY = parseFloat(currentTransform.match(/translate\([^,]+,([^)]+)\)/)?.[1] || '0');
+          
+          // Adaptive lerp speed based on distance
+          const distanceX = Math.abs(offsetX - currentX);
+          const distanceY = Math.abs(offsetY - currentY);
+          const shapeLerp = distanceX > 10 || distanceY > 10 ? 0.2 : 0.12;
+          
+          const smoothX = currentX + (offsetX - currentX) * shapeLerp;
+          const smoothY = currentY + (offsetY - currentY) * shapeLerp;
+          
+          // Add subtle rotation based on movement
+          const rotation = (smoothX + smoothY) * 0.1;
+          
+          (shape as HTMLElement).style.transform = `translate(${smoothX}px, ${smoothY}px) rotate(${rotation}deg)`;
+        });
       });
     };
 
@@ -1274,24 +1302,55 @@ function Hero() {
       }
     };
 
-    // Magnetic effect for buttons
+    // Enhanced magnetic effect for buttons with smooth interpolation
     const handleMagneticMove = (e: MouseEvent) => {
-      const magneticElements = document.querySelectorAll('.magnetic-element');
-      magneticElements.forEach((element) => {
-        const rect = element.getBoundingClientRect();
-        const x = e.clientX - (rect.left + rect.width / 2);
-        const y = e.clientY - (rect.top + rect.height / 2);
-        const distance = Math.sqrt(x * x + y * y);
-        const maxDistance = 100;
-        
-        if (distance < maxDistance) {
-          const force = (maxDistance - distance) / maxDistance;
-          const moveX = x * force * 0.3;
-          const moveY = y * force * 0.3;
-          (element as HTMLElement).style.transform = `translate(${moveX}px, ${moveY}px)`;
-        } else {
-          (element as HTMLElement).style.transform = '';
-        }
+      requestAnimationFrame(() => {
+        const magneticElements = document.querySelectorAll('.magnetic-element');
+        magneticElements.forEach((element) => {
+          const rect = element.getBoundingClientRect();
+          const x = e.clientX - (rect.left + rect.width / 2);
+          const y = e.clientY - (rect.top + rect.height / 2);
+          const distance = Math.sqrt(x * x + y * y);
+          const maxDistance = 120; // Increased magnetic field
+          
+          if (distance < maxDistance) {
+            const force = Math.pow((maxDistance - distance) / maxDistance, 1.5); // Smooth falloff curve
+            const moveX = x * force * 0.4; // Increased movement
+            const moveY = y * force * 0.4;
+            
+            // Get current transform for smooth interpolation
+            const currentTransform = (element as HTMLElement).style.transform;
+            const currentX = parseFloat(currentTransform.match(/translate\(([^,]+)px/)?.[1] || '0');
+            const currentY = parseFloat(currentTransform.match(/translate\([^,]+,([^)]+)\)/)?.[1] || '0');
+            
+            // Smooth interpolation
+            const lerpSpeed = 0.25;
+            const smoothX = currentX + (moveX - currentX) * lerpSpeed;
+            const smoothY = currentY + (moveY - currentY) * lerpSpeed;
+            
+            (element as HTMLElement).style.transform = `translate(${smoothX}px, ${smoothY}px)`;
+            
+            // Update mouse position for glow effect
+            const elementX = (e.clientX - rect.left) / rect.width;
+            const elementY = (e.clientY - rect.top) / rect.height;
+            (element as HTMLElement).style.setProperty('--mouse-x', `${elementX * 100}%`);
+            (element as HTMLElement).style.setProperty('--mouse-y', `${elementY * 100}%`);
+          } else {
+            // Smooth return to center
+            const currentTransform = (element as HTMLElement).style.transform;
+            const currentX = parseFloat(currentTransform.match(/translate\(([^,]+)px/)?.[1] || '0');
+            const currentY = parseFloat(currentTransform.match(/translate\([^,]+,([^)]+)\)/)?.[1] || '0');
+            
+            if (Math.abs(currentX) > 0.1 || Math.abs(currentY) > 0.1) {
+              const lerpSpeed = 0.2;
+              const smoothX = currentX * (1 - lerpSpeed);
+              const smoothY = currentY * (1 - lerpSpeed);
+              (element as HTMLElement).style.transform = `translate(${smoothX}px, ${smoothY}px)`;
+            } else {
+              (element as HTMLElement).style.transform = '';
+            }
+          }
+        });
       });
     };
 

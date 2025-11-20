@@ -513,12 +513,36 @@ section {
   content-visibility: auto; /* Performance optimization */
 }
 
-/* Parallax elements */
+/* Enhanced Parallax elements with multiple depth layers */
 .parallax-slow,
-.parallax-fast {
+.parallax-fast,
+.parallax-layer-1,
+.parallax-layer-2,
+.parallax-layer-3 {
   will-change: transform;
   backface-visibility: hidden;
   transform: translateZ(0);
+  transition: transform 0.1s linear;
+}
+
+.parallax-slow {
+  transition: transform 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.parallax-fast {
+  transition: transform 0.08s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.parallax-layer-1 {
+  transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.parallax-layer-2 {
+  transition: transform 0.12s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.parallax-layer-3 {
+  transition: transform 0.06s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 /* Performance optimizations for fluid scrolling */
@@ -1986,11 +2010,29 @@ button:active svg {
 .card-shine {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, transparent 30%, rgba(255, 255, 255, 0.15) 50%, transparent 70%);
+  background: linear-gradient(135deg, 
+    transparent 0%,
+    rgba(255, 255, 255, 0.05) 20%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.05) 80%,
+    transparent 100%
+  );
   transform: translateX(-100%) skewX(-20deg);
-  animation: shine 4s ease-in-out infinite;
+  animation: shine 5s cubic-bezier(0.4, 0, 0.2, 1) infinite,
+             shineGlow 3s ease-in-out infinite;
   pointer-events: none;
-  filter: blur(1px);
+  filter: blur(2px);
+  opacity: 0.8;
+  will-change: transform, opacity;
+}
+
+@keyframes shineGlow {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .hero-visual {
@@ -9418,6 +9460,11 @@ section.in-view::before {
   --ease-fluid: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
   --ease-elastic: cubic-bezier(0.68, -0.6, 0.32, 1.6);
+  --ease-smooth-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-smooth-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-smooth-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-expo-out: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-expo-in-out: cubic-bezier(1, 0, 0, 1);
 }
 
 /* Enhanced Smooth Scroll Behavior */
@@ -9459,40 +9506,96 @@ section.in-view::after {
   transform: scaleX(1);
 }
 
-/* Enhanced Scroll Reveal with Spring Physics */
+/* Enhanced Scroll Reveal with Spring Physics and Multiple Animation Types */
 .scroll-reveal {
   opacity: 0;
   transform: translateY(60px) scale(0.96) rotateX(3deg);
-  transition: opacity 1s var(--ease-spring),
-              transform 1s var(--ease-spring),
-              filter 1s var(--ease-ultra-smooth);
+  transition: opacity 1.2s var(--ease-spring),
+              transform 1.2s var(--ease-spring),
+              filter 1.2s var(--ease-ultra-smooth);
   will-change: opacity, transform, filter;
   filter: blur(4px);
   backface-visibility: hidden;
   perspective: 1000px;
   transform-style: preserve-3d;
+  transform-origin: center center;
 }
 
 .scroll-reveal.in-view {
   opacity: 1;
   transform: translateY(0) scale(1) rotateX(0deg);
   filter: blur(0);
+  animation: revealSpring 1.2s var(--ease-spring) forwards;
+}
+
+/* Advanced reveal animation with spring physics */
+@keyframes revealSpring {
+  0% {
+    opacity: 0;
+    transform: translateY(60px) scale(0.96) rotateX(3deg);
+    filter: blur(4px);
+  }
+  60% {
+    transform: translateY(-8px) scale(1.01) rotateX(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg);
+    filter: blur(0);
+  }
+}
+
+/* Staggered reveal variants */
+.scroll-reveal[data-reveal="fade-up"] {
+  transform: translateY(80px) scale(0.94);
+}
+
+.scroll-reveal[data-reveal="fade-scale"] {
+  transform: scale(0.85);
+}
+
+.scroll-reveal[data-reveal="fade-rotate"] {
+  transform: translateY(50px) rotateY(15deg) scale(0.9);
+}
+
+.scroll-reveal[data-reveal="fade-slide-left"] {
+  transform: translateX(-80px) translateY(20px);
+}
+
+.scroll-reveal[data-reveal="fade-slide-right"] {
+  transform: translateX(80px) translateY(20px);
 }
 
 .scroll-reveal-child {
   opacity: 0;
   transform: translateY(30px) scale(0.98);
-  transition: opacity 0.8s var(--ease-spring),
-              transform 0.8s var(--ease-spring);
+  transition: opacity 0.9s var(--ease-spring),
+              transform 0.9s var(--ease-spring);
   will-change: opacity, transform;
+  backface-visibility: hidden;
 }
 
 .scroll-reveal-child.in-view {
   opacity: 1;
   transform: translateY(0) scale(1);
+  animation: childRevealSpring 0.9s var(--ease-spring) forwards;
 }
 
-/* Ultra-Smooth Card Hover Effects */
+@keyframes childRevealSpring {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.98);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Ultra-Smooth Card Hover Effects with Enhanced 3D */
 .feature-card,
 .value-card,
 .gallery-item,
@@ -9500,12 +9603,47 @@ section.in-view::after {
 .pricing-card,
 .possibility-card,
 .creator-card {
-  transition: transform 0.5s var(--ease-ultra-smooth),
-              box-shadow 0.5s var(--ease-ultra-smooth),
-              filter 0.5s var(--ease-ultra-smooth);
-  will-change: transform, box-shadow;
+  transition: transform 0.6s var(--ease-ultra-smooth),
+              box-shadow 0.6s var(--ease-ultra-smooth),
+              filter 0.6s var(--ease-ultra-smooth);
+  will-change: transform, box-shadow, filter;
   backface-visibility: hidden;
   transform-style: preserve-3d;
+  perspective: 1000px;
+  position: relative;
+}
+
+.feature-card::before,
+.value-card::before,
+.gallery-item::before,
+.testimonial-card::before,
+.pricing-card::before,
+.possibility-card::before,
+.creator-card::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  background: linear-gradient(135deg,
+    rgba(124, 231, 198, 0.2) 0%,
+    rgba(143, 167, 255, 0.15) 50%,
+    rgba(246, 194, 123, 0.2) 100%
+  );
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-ultra-smooth);
+  pointer-events: none;
+  filter: blur(20px);
+  z-index: -1;
+}
+
+.feature-card:hover::before,
+.value-card:hover::before,
+.gallery-item:hover::before,
+.testimonial-card:hover::before,
+.pricing-card:hover::before,
+.possibility-card:hover::before,
+.creator-card:hover::before {
+  opacity: 0.6;
 }
 
 .feature-card:hover,
@@ -9515,15 +9653,41 @@ section.in-view::after {
 .pricing-card:hover,
 .possibility-card:hover,
 .creator-card:hover {
-  transform: translateY(-12px) translateZ(20px) scale(1.02);
-  filter: brightness(1.1);
+  transform: translateY(-12px) translateZ(20px) scale(1.02) rotateX(2deg);
+  filter: brightness(1.15) contrast(1.05);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4),
+              0 0 40px rgba(124, 231, 198, 0.2),
+              0 0 60px rgba(143, 167, 255, 0.15);
 }
 
-/* Enhanced Magnetic Interactions */
+/* Enhanced Magnetic Interactions with Smooth Interpolation */
 .magnetic-element {
-  transition: transform 0.4s var(--ease-ultra-smooth);
+  transition: transform 0.5s var(--ease-ultra-smooth);
   will-change: transform;
   backface-visibility: hidden;
+  transform-style: preserve-3d;
+  position: relative;
+}
+
+.magnetic-element::before {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(124, 231, 198, 0.15) 0%,
+    rgba(143, 167, 255, 0.1) 30%,
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-ultra-smooth);
+  pointer-events: none;
+  border-radius: inherit;
+  filter: blur(20px);
+  z-index: -1;
+}
+
+.magnetic-element:hover::before {
+  opacity: 1;
 }
 
 .magnetic-element:hover {
@@ -9581,14 +9745,42 @@ section.in-view::after {
 /* Enhanced Particle System with Multiple Layers */
 body::before {
   animation: gradientFlow 25s var(--ease-fluid) infinite alternate,
-             morphBackground 35s var(--ease-fluid) infinite;
+             morphBackground 35s var(--ease-fluid) infinite,
+             gradientPulse 20s var(--ease-fluid) infinite;
 }
 
 body::after {
-  animation: particleFloat 30s var(--ease-fluid) infinite;
+  animation: particleFloat 30s var(--ease-fluid) infinite,
+             particleShift 25s var(--ease-fluid) infinite alternate;
 }
 
-/* Additional Particle Layers */
+@keyframes gradientPulse {
+  0%, 100% {
+    opacity: 0.9;
+    filter: blur(160px);
+  }
+  50% {
+    opacity: 0.7;
+    filter: blur(180px);
+  }
+}
+
+@keyframes particleShift {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(30px, -20px);
+  }
+  66% {
+    transform: translate(-20px, 30px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Additional Particle Layers with Morphing Shapes */
 .page::before {
   content: "";
   position: fixed;
@@ -9597,11 +9789,86 @@ body::after {
     radial-gradient(circle at 15% 25%, rgba(124, 231, 198, 0.08) 0%, transparent 40%),
     radial-gradient(circle at 85% 75%, rgba(143, 167, 255, 0.08) 0%, transparent 40%),
     radial-gradient(circle at 50% 50%, rgba(246, 194, 123, 0.06) 0%, transparent 40%);
-  animation: particleLayer1 40s var(--ease-fluid) infinite;
-  filter: blur(100px);
+  animation: morphingShapes 25s var(--ease-fluid) infinite;
+  will-change: transform, filter;
+  filter: blur(80px);
+  opacity: 0.6;
+}
+
+@keyframes morphingShapes {
+  0%, 100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%;
+  }
+  25% {
+    transform: translate(50px, -30px) scale(1.15) rotate(90deg);
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+  }
+  50% {
+    transform: translate(-30px, 40px) scale(0.9) rotate(180deg);
+    border-radius: 40% 60% 70% 30% / 40% 70% 30% 60%;
+  }
+  75% {
+    transform: translate(20px, 30px) scale(1.1) rotate(270deg);
+    border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+  }
+}
+
+/* Floating Shapes Animation */
+.floating-shape {
+  position: absolute;
+  border-radius: 50%;
   pointer-events: none;
-  z-index: -3;
-  opacity: 0.7;
+  will-change: transform;
+  backface-visibility: hidden;
+  filter: blur(40px);
+  opacity: 0.4;
+  animation: floatShape 20s var(--ease-fluid) infinite;
+}
+
+.floating-shape-1 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(124, 231, 198, 0.3) 0%, transparent 70%);
+  top: 10%;
+  left: 10%;
+  animation-delay: 0s;
+  animation-duration: 25s;
+}
+
+.floating-shape-2 {
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(143, 167, 255, 0.3) 0%, transparent 70%);
+  top: 60%;
+  right: 15%;
+  animation-delay: -8s;
+  animation-duration: 30s;
+}
+
+.floating-shape-3 {
+  width: 250px;
+  height: 250px;
+  background: radial-gradient(circle, rgba(246, 194, 123, 0.25) 0%, transparent 70%);
+  bottom: 20%;
+  left: 50%;
+  animation-delay: -15s;
+  animation-duration: 35s;
+}
+
+@keyframes floatShape {
+  0%, 100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translate(30px, -40px) scale(1.1) rotate(90deg);
+  }
+  50% {
+    transform: translate(-20px, 30px) scale(0.9) rotate(180deg);
+  }
+  75% {
+    transform: translate(40px, 20px) scale(1.05) rotate(270deg);
+  }
 }
 
 .page::after {
