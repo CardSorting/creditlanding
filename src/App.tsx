@@ -1,306 +1,1946 @@
-import { useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
+
+// Custom Icon Components
+function IconSparkle({ className = "", size = 20 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={`icon-animated icon-sparkle ${className}`}>
+      <path className="sparkle-main" d="M10 2L11.5 7.5L17 9L11.5 10.5L10 16L8.5 10.5L3 9L8.5 7.5L10 2Z" fill="currentColor" opacity="0.9"/>
+      <path className="sparkle-small-1" d="M4 4L4.5 6L6 6.5L4.5 7L4 9L3.5 7L2 6.5L3.5 6L4 4Z" fill="currentColor" opacity="0.6"/>
+      <path className="sparkle-small-2" d="M16 13L16.3 14L17 14.3L16.3 14.6L16 15.6L15.7 14.6L15 14.3L15.7 14L16 13Z" fill="currentColor" opacity="0.5"/>
+    </svg>
+  );
+}
+
+function IconTrophy({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-trophy ${className}`}>
+      <path className="trophy-cup" d="M6 3H18V7C18 9.5 16.5 11.5 14.5 12C14.5 13.5 14.5 15 12 15C9.5 15 9.5 13.5 9.5 12C7.5 11.5 6 9.5 6 7V3Z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+      <path className="trophy-rim" d="M6 7H18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <path className="trophy-base" d="M9 15V19H15V15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path className="trophy-handle" d="M12 19V21" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function IconStar({ className = "", size = 20, filled = false }: { className?: string; size?: number; filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={`icon-animated icon-star ${className}`}>
+      {filled ? (
+        <path className="star-path" d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
+      ) : (
+        <path className="star-path" d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>
+      )}
+    </svg>
+  );
+}
+
+function IconRocket({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-rocket ${className}`}>
+      <path className="rocket-body" d="M12 2L15 7L20 8L15 9L12 14L9 9L4 8L9 7L12 2Z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>
+      <path className="rocket-trail" d="M12 14V22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <path className="rocket-wings" d="M8 18L12 14L16 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function IconLightning({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-lightning ${className}`}>
+      <path className="lightning-bolt" d="M13 2L4 14H12L11 22L20 10H12L13 2Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function IconPalette({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-palette ${className}`}>
+      <path className="palette-circle" d="M12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C17.5 22 22 17.5 22 12C22 6.5 17.5 2 12 2Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <circle className="palette-dot-1" cx="8" cy="10" r="1.5" fill="currentColor"/>
+      <circle className="palette-dot-2" cx="12" cy="8" r="1.5" fill="currentColor"/>
+      <circle className="palette-dot-3" cx="16" cy="10" r="1.5" fill="currentColor"/>
+      <circle className="palette-dot-4" cx="14" cy="14" r="1.5" fill="currentColor"/>
+      <circle className="palette-dot-5" cx="10" cy="16" r="1.5" fill="currentColor"/>
+    </svg>
+  );
+}
+
+function IconMoney({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-money ${className}`}>
+      <rect className="money-bill" x="4" y="6" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <circle className="money-center" cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <path className="money-line-1" d="M4 10H2M22 10H20M4 14H2M22 14H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function IconCheck({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-check ${className}`}>
+      <circle className="check-circle" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <path className="check-mark" d="M8 12L11 15L16 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function IconGlobe({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-globe ${className}`}>
+      <circle className="globe-circle" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <path className="globe-lines" d="M2 12H22M12 2C14.5 4.5 16 8 16 12C16 16 14.5 19.5 12 22C9.5 19.5 8 16 8 12C8 8 9.5 4.5 12 2Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+    </svg>
+  );
+}
+
+function IconLock({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-lock ${className}`}>
+      <rect className="lock-body" x="6" y="10" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <path className="lock-shackle" d="M8 10V7C8 4.5 9.5 3 12 3C14.5 3 16 4.5 16 7V10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <circle className="lock-keyhole" cx="12" cy="15" r="1.5" fill="currentColor"/>
+    </svg>
+  );
+}
+
+function IconRuler({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-ruler ${className}`}>
+      <path className="ruler-line-1" d="M3 8L21 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <path className="ruler-line-2" d="M3 16L21 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <path className="ruler-line-3" d="M3 12L21 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <path className="ruler-marks" d="M6 4V20M9 4V20M12 4V20M15 4V20M18 4V20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function IconPackage({ className = "", size = 24 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`icon-animated icon-package ${className}`}>
+      <path className="package-box" d="M4 8L12 4L20 8V16L12 20L4 16V8Z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>
+      <path className="package-top" d="M4 8L12 12L20 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <path className="package-side" d="M12 4V12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function IconCamera({ className = "", size = 20 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={`icon-animated icon-camera ${className}`}>
+      <rect className="camera-body" x="3" y="6" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <circle className="camera-lens" cx="10" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <path className="camera-flash" d="M7 6L6 4H4V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function IconChat({ className = "", size = 20 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={`icon-animated icon-chat ${className}`}>
+      <path className="chat-bubble" d="M17 9C17 13 13.5 16 10 16L4 19L5 14C3 12.5 3 10 3 9C3 5 6.5 2 10 2C13.5 2 17 5 17 9Z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>
+      <circle className="chat-dot-1" cx="8" cy="9" r="1" fill="currentColor"/>
+      <circle className="chat-dot-2" cx="12" cy="9" r="1" fill="currentColor"/>
+    </svg>
+  );
+}
+
+function IconX({ className = "", size = 20 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={`icon-animated icon-x ${className}`}>
+      <path className="x-line-1" d="M4 4L16 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+      <path className="x-line-2" d="M16 4L4 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+type Creator = {
+  username: string;
+  fullName: string;
+  avatar: string;
+  bio: string;
+  totalEarnings: number;
+  totalDesigns: number;
+  totalSales: number;
+  joinedDate: string;
+  specialty: string;
+  verified?: boolean;
+};
 
 type SkinDesign = {
   id: string;
   name: string;
   creator: string;
+  creatorAvatar?: string;
+  creatorFullName?: string;
+  creatorEarnings?: number;
   mood: string;
-  palette: string[];
+  colors: string[];
   likes: number;
-  downloads: number;
+  sales?: number;
+  remixes?: number;
+  featured?: boolean;
+  trending?: boolean;
+  price?: number;
+  category?: string;
+  description?: string;
 };
 
-type Stat = {
-  label: string;
-  value: string;
-  hint: string;
-};
+const creators: Creator[] = [
+  {
+    username: "@lina",
+    fullName: "Lina Evans",
+    avatar: "LE",
+    bio: "Award-winning designer specializing in holographic and iridescent finishes. Featured in Design Week 2024.",
+    totalEarnings: 124500,
+    totalDesigns: 47,
+    totalSales: 12400,
+    joinedDate: "2023-01",
+    specialty: "Premium Holographic",
+    verified: true,
+  },
+  {
+    username: "@kae",
+    fullName: "Kae Martinez",
+    avatar: "KA",
+    bio: "Nature-inspired designer creating earthy, organic card designs. 2x Featured Creator of the Month.",
+    totalEarnings: 89200,
+    totalDesigns: 38,
+    totalSales: 8900,
+    joinedDate: "2023-03",
+    specialty: "Nature & Organic",
+    verified: true,
+  },
+  {
+    username: "@dels",
+    fullName: "Delia Chen",
+    avatar: "DE",
+    bio: "Top-selling creator with expertise in iridescent foils and premium finishes. $200K+ in total earnings.",
+    totalEarnings: 210300,
+    totalDesigns: 62,
+    totalSales: 21000,
+    joinedDate: "2022-11",
+    specialty: "Iridescent Premium",
+    verified: true,
+  },
+  {
+    username: "@nara",
+    fullName: "Nara Kim",
+    avatar: "NA",
+    bio: "Liquid and fluid design specialist. Creating mesmerizing depth with gradient techniques.",
+    totalEarnings: 289000,
+    totalDesigns: 54,
+    totalSales: 28900,
+    joinedDate: "2022-09",
+    specialty: "Liquid Gradients",
+    verified: true,
+  },
+  {
+    username: "@astro",
+    fullName: "Astro Vega",
+    avatar: "AS",
+    bio: "Cosmic and stellar design master. Featured in 5 major design publications. $300K+ creator.",
+    totalEarnings: 350000,
+    totalDesigns: 71,
+    totalSales: 35000,
+    joinedDate: "2022-06",
+    specialty: "Cosmic & Stellar",
+    verified: true,
+  },
+];
 
 const gallery: SkinDesign[] = [
   {
-    id: "nebula",
+    id: "001",
     name: "Nebula Alloy",
     creator: "@lina",
-    mood: "Holographic + neon mesh",
-    palette: ["#0fffc7", "#5918df", "#111827"],
-    likes: 2_340,
-    downloads: 795
+    creatorAvatar: "LE",
+    creatorFullName: "Lina Evans",
+    creatorEarnings: 35960,
+    mood: "Holographic Mesh",
+    colors: ["#0fffc7", "#5918df"],
+    likes: 2340,
+    sales: 1240,
+    remixes: 89,
+    featured: true,
+    trending: true,
+    price: 29,
+    category: "Premium",
+    description: "A stunning holographic vinyl decal that shifts between cyan and purple. Premium finish that transforms any card.",
   },
   {
-    id: "terra",
+    id: "002",
     name: "Terra Melt",
     creator: "@kae",
-    mood: "Earthy glaze with grain",
-    palette: ["#f97316", "#fde68a", "#0f172a"],
-    likes: 1_980,
-    downloads: 612
+    creatorAvatar: "KA",
+    creatorFullName: "Kae Martinez",
+    creatorEarnings: 21408,
+    mood: "Earthy Glaze",
+    colors: ["#f97316", "#fde68a"],
+    likes: 1980,
+    sales: 892,
+    remixes: 156,
+    trending: true,
+    price: 24,
+    category: "Nature",
+    description: "Warm earth tones with a matte vinyl finish. Inspired by desert sunsets and natural textures. Easy to apply.",
   },
   {
-    id: "chrome",
+    id: "003",
     name: "Chromatic Drift",
     creator: "@dels",
-    mood: "Iridescent foil and grid",
-    palette: ["#67e8f9", "#a855f7", "#101828"],
-    likes: 2_802,
-    downloads: 901
+    creatorAvatar: "DE",
+    creatorFullName: "Delia Chen",
+    creatorEarnings: 71502,
+    mood: "Iridescent Foil",
+    colors: ["#67e8f9", "#a855f7"],
+    likes: 2802,
+    sales: 2103,
+    remixes: 234,
+    featured: true,
+    trending: true,
+    price: 34,
+    category: "Premium",
+    description: "Premium iridescent vinyl decal that shifts from cyan to purple. Precision-cut with holographic finish.",
   },
   {
-    id: "noir",
+    id: "004",
     name: "Noir Silk",
     creator: "@maro",
-    mood: "Soft-touch black with micro stripes",
-    palette: ["#0f172a", "#1e293b", "#f8fafc"],
-    likes: 1_470,
-    downloads: 544
+    creatorAvatar: "MA",
+    mood: "Matte Black",
+    colors: ["#0f172a", "#1e293b"],
+    likes: 1470,
+    sales: 654,
+    remixes: 45,
+    price: 19,
+    category: "Minimal",
   },
   {
-    id: "prism",
+    id: "005",
     name: "Prism Bloom",
     creator: "@ciel",
-    mood: "Pastel gradient with chrome chip",
-    palette: ["#a5b4fc", "#fbbf24", "#0b132b"],
-    likes: 2_118,
-    downloads: 710
+    creatorAvatar: "CI",
+    mood: "Pastel Gradient",
+    colors: ["#a5b4fc", "#fbbf24"],
+    likes: 2118,
+    sales: 1456,
+    remixes: 178,
+    trending: true,
+    price: 27,
+    category: "Vibrant",
   },
   {
-    id: "signal",
+    id: "006",
     name: "Signal Noise",
     creator: "@beam",
-    mood: "Scanlines, glitch sparks",
-    palette: ["#f43f5e", "#22c55e", "#0b1224"],
-    likes: 1_761,
-    downloads: 503
+    creatorAvatar: "BE",
+    mood: "Glitch Sparks",
+    colors: ["#f43f5e", "#22c55e"],
+    likes: 1761,
+    sales: 987,
+    remixes: 123,
+    price: 22,
+    category: "Tech",
+  },
+  {
+    id: "007",
+    name: "Ocean Depth",
+    creator: "@nara",
+    creatorAvatar: "NA",
+    mood: "Liquid Blue",
+    colors: ["#06b6d4", "#3b82f6"],
+    likes: 3245,
+    sales: 2890,
+    remixes: 312,
+    featured: true,
+    trending: true,
+    price: 32,
+    category: "Premium",
+  },
+  {
+    id: "008",
+    name: "Sunset Glow",
+    creator: "@zara",
+    creatorAvatar: "ZA",
+    mood: "Warm Gradient",
+    colors: ["#f97316", "#ec4899"],
+    likes: 1890,
+    sales: 1123,
+    remixes: 167,
+    trending: true,
+    price: 25,
+    category: "Vibrant",
+  },
+  {
+    id: "009",
+    name: "Neon Pulse",
+    creator: "@lex",
+    creatorAvatar: "LX",
+    mood: "Cyber Electric",
+    colors: ["#10b981", "#8b5cf6"],
+    likes: 2567,
+    sales: 1987,
+    remixes: 245,
+    price: 28,
+    category: "Tech",
+  },
+  {
+    id: "010",
+    name: "Frost Bloom",
+    creator: "@winter",
+    creatorAvatar: "WI",
+    mood: "Icy Elegance",
+    colors: ["#e0e7ff", "#a78bfa"],
+    likes: 1432,
+    sales: 756,
+    remixes: 98,
+    price: 21,
+    category: "Minimal",
+  },
+  {
+    id: "011",
+    name: "Cosmic Dust",
+    creator: "@astro",
+    creatorAvatar: "AS",
+    mood: "Stellar Mesh",
+    colors: ["#6366f1", "#ec4899"],
+    likes: 2987,
+    sales: 2234,
+    remixes: 289,
+    featured: true,
+    trending: true,
+    price: 35,
+    category: "Premium",
+  },
+  {
+    id: "012",
+    name: "Forest Canopy",
+    creator: "@earth",
+    creatorAvatar: "EA",
+    mood: "Organic Green",
+    colors: ["#22c55e", "#84cc16"],
+    likes: 1678,
+    sales: 923,
+    remixes: 134,
+    price: 23,
+    category: "Nature",
   }
 ];
 
-const stats: Stat[] = [
-  { label: "Skins minted", value: "84K+", hint: "Shipped globally with premium laminates" },
-  { label: "Creators", value: "12.3K", hint: "Designers, illustrators, and hobbyists" },
-  { label: "Gallery views", value: "9.4M", hint: "Organic impressions across launches" }
-];
-
 function App() {
-  const featured = useMemo(() => gallery.slice(0, 3), []);
+  const [isLoading, setIsLoading] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const scrollRef = useRef<number>(0);
+  const rafRef = useRef<number | null>(null);
+  const lastMouseMoveRef = useRef<number>(0);
+
+  useEffect(() => {
+    // Initial page load animation - faster perceived load
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+      document.body.classList.add('loaded');
+    }, 400); // Reduced from 800ms for faster perceived load
+
+    // Enhanced Intersection Observer for scroll-based animations
+    const observerOptions = {
+      threshold: [0, 0.05, 0.15, 0.3, 0.5],
+      rootMargin: '0px 0px -100px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          // Stagger children animations with smoother timing
+          const children = entry.target.querySelectorAll('.scroll-reveal-child');
+          children.forEach((child, i) => {
+            setTimeout(() => {
+              (child as HTMLElement).classList.add('in-view');
+            }, i * 40); // Faster stagger for more fluid feel
+          });
+        }
+      });
+    }, observerOptions);
+
+    const elements = document.querySelectorAll('.scroll-reveal');
+    elements.forEach((el) => observer.observe(el));
+
+    // Advanced smooth scroll with inertia and momentum
+    let lastScrollY = window.scrollY;
+    let scrollVelocity = 0;
+    let scrollAcceleration = 0;
+    const velocityHistory: number[] = [];
+    const maxHistoryLength = 5;
+    
+    const updateScrollProgress = () => {
+      const scrolled = window.scrollY;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = Math.min(100, Math.max(0, (scrolled / maxScroll) * 100));
+      
+      // Calculate scroll velocity with smoothing
+      const currentVelocity = scrolled - lastScrollY;
+      velocityHistory.push(currentVelocity);
+      if (velocityHistory.length > maxHistoryLength) {
+        velocityHistory.shift();
+      }
+      scrollVelocity = velocityHistory.reduce((a, b) => a + b, 0) / velocityHistory.length;
+      scrollAcceleration = currentVelocity - scrollVelocity;
+      lastScrollY = scrolled;
+      
+      // Dynamic interpolation based on velocity and acceleration
+      const currentProgress = scrollRef.current;
+      const diff = progress - currentProgress;
+      const absVelocity = Math.abs(scrollVelocity);
+      const absAccel = Math.abs(scrollAcceleration);
+      
+      // Adaptive momentum: faster when scrolling fast, smoother when slow
+      let momentum = 0.15; // Increased base momentum for more responsive feel
+      if (absVelocity > 5) {
+        momentum = 0.28; // Fast scroll - more responsive
+      } else if (absVelocity > 2) {
+        momentum = 0.22; // Medium scroll
+      } else if (absVelocity > 0.5) {
+        momentum = 0.18; // Slow scroll
+      }
+      
+      // Add acceleration boost for more responsive feel
+      if (absAccel > 1) {
+        momentum += 0.06;
+      }
+      
+      scrollRef.current = currentProgress + diff * momentum;
+      setScrollProgress(scrollRef.current);
+      
+      // Apply velocity-based effects to elements
+      document.documentElement.style.setProperty('--scroll-velocity', `${Math.min(10, absVelocity)}`);
+
+      // Parallax effects with smooth interpolation
+      const parallaxElements = document.querySelectorAll('.parallax-slow, .parallax-fast');
+      parallaxElements.forEach((el) => {
+        const speed = el.classList.contains('parallax-fast') ? 0.3 : 0.15;
+        const yPos = scrolled * speed;
+        (el as HTMLElement).style.transform = `translate3d(0, ${yPos}px, 0)`;
+      });
+
+      // Advanced section effects with velocity-based scaling
+      const sections = document.querySelectorAll('section');
+      sections.forEach((section) => {
+        const rect = section.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+        const sectionTop = rect.top;
+        const sectionHeight = rect.height;
+        const sectionCenter = sectionTop + sectionHeight / 2;
+        const viewportCenter = viewportHeight / 2;
+        
+        // Calculate distance from viewport center
+        const distanceFromCenter = Math.abs(sectionCenter - viewportCenter);
+        const maxDistance = viewportHeight / 2 + sectionHeight / 2;
+        
+        // Smooth opacity based on position
+        let opacity = 1;
+        if (sectionTop < viewportHeight && sectionTop > -sectionHeight) {
+          opacity = Math.max(0.4, 1 - (distanceFromCenter / maxDistance) * 0.6);
+        } else {
+          opacity = sectionTop < 0 ? 0.3 : 0.4;
+        }
+        
+        // Velocity-based scale effect for more dynamic feel
+        const scale = 1 - (distanceFromCenter / maxDistance) * 0.05;
+        const velocityScale = Math.min(1.02, 1 + Math.abs(scrollVelocity) * 0.001);
+        
+        (section as HTMLElement).style.opacity = opacity.toString();
+        (section as HTMLElement).style.transform = `scale(${Math.min(scale, velocityScale)})`;
+        (section as HTMLElement).style.transformOrigin = 'center top';
+      });
+
+      rafRef.current = requestAnimationFrame(updateScrollProgress);
+    };
+
+    // Throttled mouse tracking for smoother performance
+    const handleMouseMove = (e: MouseEvent) => {
+      const now = Date.now();
+      if (now - lastMouseMoveRef.current < 8) return; // ~120fps throttle for smoother feel
+      lastMouseMoveRef.current = now;
+
+      requestAnimationFrame(() => {
+        const cards = document.querySelectorAll('.feature-card, .value-card, .gallery-item, .testimonial-card, .pricing-card');
+        cards.forEach((card) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const moveX = (x - centerX) / centerX;
+          const moveY = (y - centerY) / centerY;
+          
+          // Enhanced smooth interpolation for mouse tracking with velocity
+          const currentXStr = (card as HTMLElement).style.getPropertyValue('--mouse-x') || '50%';
+          const currentYStr = (card as HTMLElement).style.getPropertyValue('--mouse-y') || '50%';
+          const currentX = parseFloat(currentXStr);
+          const currentY = parseFloat(currentYStr);
+          const targetX = 50 + moveX * 20; // Reduced range for smoother feel
+          const targetY = 50 + moveY * 20;
+          
+          // Adaptive interpolation based on distance (faster when far, slower when close)
+          const distanceX = Math.abs(targetX - currentX);
+          const distanceY = Math.abs(targetY - currentY);
+          const lerpSpeedX = distanceX > 5 ? 0.3 : 0.2; // Increased for more responsive feel
+          const lerpSpeedY = distanceY > 5 ? 0.3 : 0.2;
+          
+          (card as HTMLElement).style.setProperty('--mouse-x', `${currentX + (targetX - currentX) * lerpSpeedX}%`);
+          (card as HTMLElement).style.setProperty('--mouse-y', `${currentY + (targetY - currentY) * lerpSpeedY}%`);
+          
+          // Enhanced parallax effect with smoother interpolation
+          if (card.classList.contains('feature-card') || card.classList.contains('value-card')) {
+            const rotateY = moveX * 1.2; // Reduced intensity
+            const rotateX = -moveY * 1.2;
+            
+            // Smooth rotation interpolation - more responsive
+            const currentRotY = parseFloat((card as HTMLElement).style.getPropertyValue('--rotate-y') || '0');
+            const currentRotX = parseFloat((card as HTMLElement).style.getPropertyValue('--rotate-x') || '0');
+            
+            (card as HTMLElement).style.setProperty('--rotate-y', `${currentRotY + (rotateY - currentRotY) * 0.25}deg`);
+            (card as HTMLElement).style.setProperty('--rotate-x', `${currentRotX + (rotateX - currentRotX) * 0.25}deg`);
+          }
+        });
+      });
+    };
+
+    // Smooth scroll for anchor links with offset
+    const handleAnchorClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement).closest('a[href^="#"]');
+      if (target) {
+        e.preventDefault();
+        const href = target.getAttribute('href');
+        if (href && href !== '#') {
+          const element = document.querySelector(href);
+          if (element) {
+            const headerOffset = 100;
+            const elementPosition = element.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+            
+            window.scrollTo({
+              top: offsetPosition,
+              behavior: 'smooth'
+            });
+          }
+        }
+      }
+    };
+
+    // Start RAF-based scroll updates
+    rafRef.current = requestAnimationFrame(updateScrollProgress);
+    window.addEventListener('scroll', () => {
+      // Trigger RAF updates on scroll
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(updateScrollProgress);
+      }
+    }, { passive: true });
+    
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    document.addEventListener('click', handleAnchorClick);
+
+    // Keyboard navigation enhancement
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        // Close any open modals/overlays
+        document.querySelectorAll('.faq-item.open').forEach((item) => {
+          item.classList.remove('open');
+        });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      clearTimeout(timer);
+      elements.forEach((el) => observer.unobserve(el));
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
+      window.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('click', handleAnchorClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
-    <div className="page">
-      <header className="hero">
-        <nav className="nav">
-          <div className="brand">
-            <div className="glyph" />
-            <span>Skin Studio</span>
+    <>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
+      {isLoading && <LoadingScreen />}
+      <ScrollProgress progress={scrollProgress} />
+      <div className="page" id="main-content">
+        <Navbar />
+        <Hero />
+        <SocialProof />
+        <ValueProposition />
+        <Features />
+        <WhatYouDesign />
+        <DecalPossibilities />
+        <Gallery />
+        <CreatorShowcase />
+        <DesignerJourney />
+        <Process />
+        <Testimonials />
+        <PricingPreview />
+        <FAQ />
+        <FinalCTA />
+        <Footer />
+      </div>
+      <BackToTop />
+    </>
+  );
+}
+
+function LoadingScreen() {
+  return (
+    <div className="loading-screen">
+      <div className="loading-content">
+        <div className="loading-logo">
+          <div className="logo-glyph" />
+        </div>
+        <div className="loading-text">Skin Studio</div>
+        <div className="loading-bar">
+          <div className="loading-progress" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ScrollProgress({ progress }: { progress: number }) {
+  return (
+    <div className="scroll-progress-container">
+      <div 
+        className="scroll-progress-bar" 
+        style={{ width: `${progress}%` }}
+        role="progressbar"
+        aria-valuenow={Math.round(progress)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      />
+    </div>
+  );
+}
+
+function BackToTop() {
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsVisible(window.scrollY > 400);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (!isVisible) return null;
+
+  return (
+    <button 
+      className="back-to-top"
+      onClick={scrollToTop}
+      aria-label="Back to top"
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 15V5M5 10L10 5L15 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </button>
+  );
+}
+
+function Navbar() {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return (
+    <nav className={`nav ${scrolled ? 'nav-scrolled' : ''}`} role="navigation" aria-label="Main navigation">
+      <div className="nav-logo">
+        <div className="logo-glyph" aria-hidden="true" />
+        <span>Skin Studio</span>
+      </div>
+      <button 
+        className="mobile-menu-toggle"
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        aria-label="Toggle menu"
+        aria-expanded={mobileMenuOpen}
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <div className={`nav-links ${mobileMenuOpen ? 'nav-links-open' : ''}`}>
+        <a href="#gallery" onClick={() => setMobileMenuOpen(false)}>Gallery</a>
+        <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
+        <a href="#process" onClick={() => setMobileMenuOpen(false)}>Process</a>
+      </div>
+      <button className="btn btn-primary btn-nav" aria-label="Sign in to your account">
+        Sign In
+      </button>
+    </nav>
+  );
+}
+
+function Hero() {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!cardRef.current) return;
+      const rect = cardRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const rotateX = (y - centerY) / 18;
+      const rotateY = (centerX - x) / 18;
+      const scale = 1.03;
+      
+      // Enhanced 3D transform with better perspective
+      cardRef.current.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(${scale}, ${scale}, ${scale}) translateZ(20px)`;
+      
+      // Add dynamic glow based on mouse position
+      const glowIntensity = Math.abs(rotateX) + Math.abs(rotateY);
+      cardRef.current.style.setProperty('--glow-intensity', `${Math.min(glowIntensity * 0.3, 1)}`);
+    };
+
+    const handleMouseLeave = () => {
+      if (cardRef.current) {
+        cardRef.current.style.transform = 'perspective(1200px) rotateX(0) rotateY(0) scale3d(1, 1, 1) translateZ(0)';
+        cardRef.current.style.setProperty('--glow-intensity', '0');
+      }
+    };
+
+    const card = cardRef.current;
+    if (card) {
+      card.addEventListener('mousemove', handleMouseMove);
+      card.addEventListener('mouseleave', handleMouseLeave);
+    }
+
+    return () => {
+      if (card) {
+        card.removeEventListener('mousemove', handleMouseMove);
+        card.removeEventListener('mouseleave', handleMouseLeave);
+      }
+    };
+  }, []);
+
+  return (
+    <header className="hero">
+      <div className="hero-background" />
+      <div className="hero-grid">
+        <div className="hero-copy">
+          <span className="eyebrow eyebrow-animate">
+            <span className="eyebrow-dot" />
+            Premium Vinyl Decals
+          </span>
+          <h1 className="hero-title">
+            <span className="title-line">Premium vinyl decals.</span>
+            <span className="title-line">Design that transforms</span>
+            <span className="title-line">any credit card.</span>
+          </h1>
+          <p className="hero-subtitle">
+            Design custom vinyl decals with holographic foils, matte textures, and precision patterns. 
+            Create physical products that customers apply to their cards. Publish to a gallery tuned for conversion.
+          </p>
+          <div className="hero-actions">
+            <button className="btn btn-primary btn-hero-primary" aria-label="Start creating your card design">
+              <span>Start a Drop</span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </button>
+            <button className="btn btn-secondary btn-hero-secondary" aria-label="Preview a sample card design">
+              Preview Sample
+            </button>
           </div>
-          <div className="nav-links">
-            <a href="#gallery">Gallery</a>
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-            <button className="ghost">Sign in</button>
-            <button className="solid">Create a skin</button>
-          </div>
-        </nav>
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <p className="eyebrow">Custom credit card skins, built by you.</p>
-            <h1>Design bold, tactile skins and publish them to our gallery.</h1>
-            <p className="lede">
-              Blend shaders, textures, and foils without the production headaches. Publish to the
-              gallery, let the community remix, and we take care of precision-fit printing.
-            </p>
-            <div className="hero-actions">
-              <button className="solid">Start designing</button>
-              <button className="outline">Browse the gallery</button>
+          <div className="hero-stats">
+            <div className="stat-item scroll-reveal-child">
+              <div className="stat-value">12K+</div>
+              <div className="stat-label">Active Creators</div>
             </div>
-            <div className="floating-card">
-              <div className="card-chip" />
+            <div className="stat-item scroll-reveal-child">
+              <div className="stat-value">48K+</div>
+              <div className="stat-label">Skins Designed</div>
+            </div>
+            <div className="stat-item scroll-reveal-child">
+              <div className="stat-value">98%</div>
+              <div className="stat-label">Satisfaction</div>
+            </div>
+          </div>
+        </div>
+        <div className="hero-visual">
+          <div className="card-3d" ref={cardRef}>
+            <div className="card-glow" />
+            <div className="card-chip" />
+            <div className="card-details">
+              <div className="card-number">4920 •••• •••• 8291</div>
               <div className="card-meta">
-                <div>
-                  <p>Live preview</p>
-                  <span>Swap textures, emboss, add foil highlights</span>
-                </div>
-                <div className="pill">Real-time</div>
+                <span>Lina.Eth</span>
+                <span>EXP 09/28</span>
+              </div>
+            </div>
+            <div className="card-shine" />
+          </div>
+          <div className="hero-badge">
+            <div className="badge-icon">
+              <IconSparkle size={20} />
+            </div>
+            <div>
+              <div className="badge-label">Featured Design</div>
+              <div className="badge-value">Nebula Alloy</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function SocialProof() {
+  return (
+    <section className="social-proof scroll-reveal">
+      <div className="social-proof-content">
+        <div className="proof-item">
+          <div className="proof-icon">
+            <IconTrophy size={32} />
+          </div>
+          <div className="proof-text">
+            <strong>Design Award 2024</strong>
+            <span>Best Creative Tool</span>
+          </div>
+        </div>
+        <div className="proof-divider" />
+        <div className="proof-item">
+          <div className="proof-icon">
+            <IconStar size={32} filled />
+          </div>
+          <div className="proof-text">
+            <strong>4.9/5 Rating</strong>
+            <span>2,400+ Reviews</span>
+          </div>
+        </div>
+        <div className="proof-divider" />
+        <div className="proof-item">
+          <div className="proof-icon">
+            <IconRocket size={32} />
+          </div>
+          <div className="proof-text">
+            <strong>Trusted by 500+</strong>
+            <span>Leading Brands</span>
+          </div>
+        </div>
+        <div className="proof-divider" />
+        <div className="proof-item">
+          <div className="proof-icon">
+            <IconPalette size={32} />
+          </div>
+          <div className="proof-text">
+            <strong>12K+ Creators</strong>
+            <span>Active Community</span>
+          </div>
+        </div>
+        <div className="proof-divider" />
+        <div className="proof-item">
+          <div className="proof-icon">
+            <IconMoney size={32} />
+          </div>
+          <div className="proof-text">
+            <strong>$2.4M+ Earned</strong>
+            <span>By Creators</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ValueProposition() {
+  return (
+    <section className="value-prop scroll-reveal">
+      <div className="value-prop-content">
+        <div className="value-prop-header">
+          <span className="eyebrow">Why Choose Skin Studio</span>
+          <h2 className="section-title">
+            Everything you need to create<br />
+            <span className="title-accent">stunning card designs.</span>
+          </h2>
+          <p className="section-description" style={{ marginTop: '20px' }}>
+            Join a thriving community of 12,000+ creators. Share designs, remix templates, 
+            and earn together. Built for creators, by creators.
+          </p>
+        </div>
+        <div className="value-grid">
+          <div className="value-card">
+            <div className="value-icon">
+              <IconLightning size={48} />
+            </div>
+            <h3>Lightning Fast</h3>
+            <p>Design and publish in minutes, not days. Our streamlined workflow gets your skins to market faster.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconPalette size={48} />
+            </div>
+            <h3>Unlimited Creativity</h3>
+            <p>Access premium vinyl materials, holographic foils, matte textures, and custom patterns. No design experience required.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconMoney size={48} />
+            </div>
+            <h3>Earn More</h3>
+            <p>Keep 100% of your royalties. No hidden fees. We handle fulfillment, you keep the profit.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconCheck size={48} />
+            </div>
+            <h3>Precision Fit</h3>
+            <p>Every decal is designed to fit perfectly on any credit card. Automatic validation ensures proper alignment with chip windows and card numbers.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconGlobe size={48} />
+            </div>
+            <h3>Global Reach</h3>
+            <p>Ship decals worldwide from day one. We handle international logistics, packaging, and delivery.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconLock size={48} />
+            </div>
+            <h3>Secure & Private</h3>
+            <p>Bank-level encryption. Your designs and customer data are always protected.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconSparkle size={48} />
+            </div>
+            <h3>Thriving Community</h3>
+            <p>Join 12K+ creators sharing designs, remixing templates, and building together. Get feedback, inspiration, and support.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconRocket size={48} />
+            </div>
+            <h3>Remix & Resell</h3>
+            <p>Purchase community designs, customize them, and resell. Earn from your remixes while supporting fellow creators.</p>
+          </div>
+          <div className="value-card">
+            <div className="value-icon">
+              <IconStar size={48} filled />
+            </div>
+            <h3>Featured Showcase</h3>
+            <p>Top designs get featured in our gallery, driving traffic and sales. Get discovered by thousands of potential customers.</p>
+          </div>
+        </div>
+        <div className="value-cta">
+          <button className="btn btn-primary btn-large">
+            <span>Start Creating Now</span>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          <button className="btn btn-secondary btn-large">Watch Demo</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Features() {
+  return (
+    <section id="features" className="section scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">Design Tools</span>
+        <h2 className="section-title">
+          Premium vinyl decals.<br />
+          <span className="title-accent">Precision-cut results.</span>
+        </h2>
+        <p className="section-description">
+          Design vinyl decals with precision. Choose from premium materials, create custom patterns, 
+          and preview your designs before production. Every decal is precision-cut and ready to ship.
+        </p>
+      </div>
+      <div className="grid-3">
+        <FeatureCard 
+          number="01"
+          iconType="sparkle"
+          title="Design Vinyl Decals"
+          desc="Create custom decals with holographic foils, matte textures, and precision patterns. Preview how your design looks on a card before production."
+          gradient="gradient-1"
+        />
+        <FeatureCard 
+          number="02"
+          iconType="ruler"
+          title="Precision Cutting"
+          desc="Laser-precise cuts that fit perfectly around chip windows, card numbers, and logos. Every decal is cut to exact specifications."
+          gradient="gradient-2"
+        />
+        <FeatureCard 
+          number="03"
+          iconType="package"
+          title="Production & Shipping"
+          desc="We cut from premium vinyl, pack professionally, and ship worldwide. You keep creative control and royalties. Zero inventory risk."
+          gradient="gradient-3"
+        />
+      </div>
+    </section>
+  );
+}
+
+function FeatureCard({ number, iconType, title, desc, gradient }: { 
+  number: string, 
+  iconType: 'sparkle' | 'ruler' | 'package', 
+  title: string, 
+  desc: string,
+  gradient: string 
+}) {
+  const renderIcon = () => {
+    switch (iconType) {
+      case 'sparkle':
+        return <IconSparkle size={40} />;
+      case 'ruler':
+        return <IconRuler size={40} />;
+      case 'package':
+        return <IconPackage size={40} />;
+      default:
+        return <IconSparkle size={40} />;
+    }
+  };
+
+  return (
+    <div className={`feature-card ${gradient}`}>
+      <div className="feature-number">{number}</div>
+      <div className="feature-icon">{renderIcon()}</div>
+      <h3>{title}</h3>
+      <p>{desc}</p>
+      <div className="feature-arrow">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function WhatYouDesign() {
+  return (
+    <section className="what-you-design scroll-reveal">
+      <div className="what-you-design-content">
+        <div className="what-you-design-visual">
+          <div className="design-showcase-card">
+            <div className="showcase-card-glow" />
+            <div className="showcase-card-chip" />
+            <div className="showcase-card-number">4920 •••• •••• 8291</div>
+            <div className="showcase-card-meta">
+              <span>Lina.Eth</span>
+              <span>EXP 09/28</span>
+            </div>
+            <div className="showcase-card-shine" />
+            <div className="showcase-decal-overlay">
+              <div className="decal-pattern" />
+            </div>
+          </div>
+          <div className="design-showcase-badge">
+            <IconSparkle size={16} />
+            <span>Premium Vinyl Decal</span>
+          </div>
+        </div>
+        <div className="what-you-design-copy">
+          <span className="eyebrow">What You're Designing</span>
+          <h2 className="section-title">
+            Premium vinyl decals.<br />
+            <span className="title-accent">Infinite possibilities.</span>
+          </h2>
+          <p className="section-description">
+            Design custom vinyl decals that transform any credit card into a work of art. 
+            Your designs are precision-cut from premium materials and shipped directly to customers. 
+            Every decal is a physical product that customers apply to their cards—no printing, no hassle, just pure design.
+          </p>
+          <div className="what-you-design-features">
+            <div className="design-feature">
+              <IconCheck size={24} />
+              <div>
+                <h4>Premium Vinyl Materials</h4>
+                <p>Holographic, matte, gloss, and textured finishes. Professional-grade vinyl that lasts</p>
+              </div>
+            </div>
+            <div className="design-feature">
+              <IconCheck size={24} />
+              <div>
+                <h4>Precision Cut & Apply</h4>
+                <p>Laser-precise cuts that fit perfectly. Easy application with no bubbles or wrinkles</p>
+              </div>
+            </div>
+            <div className="design-feature">
+              <IconCheck size={24} />
+              <div>
+                <h4>Designer Freedom</h4>
+                <p>Create gradients, patterns, textures, and effects. Your creativity is the only limit</p>
               </div>
             </div>
           </div>
-          <div className="hero-showcase">
-            {featured.map((design, index) => (
-              <SkinPreview key={design.id} design={design} index={index} />
-            ))}
-            <div className="hero-badge">
-              <span>Trending</span>
-              <strong>Creators earning up to $9.4k/mo</strong>
+          <div className="what-you-design-cta">
+            <button className="btn btn-primary btn-large">
+              <span>Start Designing Decals</span>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DecalPossibilities() {
+  const possibilities = [
+    {
+      icon: <IconSparkle size={32} />,
+      title: "Holographic Finishes",
+      desc: "Iridescent vinyl that shifts colors in the light. Create mesmerizing depth with premium holographic materials.",
+      gradient: "gradient-1"
+    },
+    {
+      icon: <IconPalette size={32} />,
+      title: "Matte & Gloss Textures",
+      desc: "Choose from matte, gloss, or satin finishes. Mix textures to create sophisticated layered designs.",
+      gradient: "gradient-2"
+    },
+    {
+      icon: <IconRuler size={32} />,
+      title: "Precision Patterns",
+      desc: "Design intricate patterns, geometric shapes, and custom graphics. Laser-precise cutting brings your vision to life.",
+      gradient: "gradient-3"
+    },
+    {
+      icon: <IconLightning size={32} />,
+      title: "Gradient Effects",
+      desc: "Create smooth color transitions, multi-color blends, and dynamic gradients. Premium vinyl holds color perfectly.",
+      gradient: "gradient-1"
+    },
+    {
+      icon: <IconGlobe size={32} />,
+      title: "Custom Shapes",
+      desc: "Design around chip windows, card numbers, and logos. Precision-cut decals fit perfectly on any card.",
+      gradient: "gradient-2"
+    },
+    {
+      icon: <IconPackage size={32} />,
+      title: "Easy Application",
+      desc: "Premium adhesive ensures bubble-free application. Your designs arrive ready to apply in minutes.",
+      gradient: "gradient-3"
+    }
+  ];
+
+  return (
+    <section className="decal-possibilities scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">What's Possible</span>
+        <h2 className="section-title">
+          Premium vinyl decals.<br />
+          <span className="title-accent">Infinite creative freedom.</span>
+        </h2>
+        <p className="section-description">
+          Design with premium vinyl materials that offer endless possibilities. From holographic foils to matte textures, 
+          your creativity is the only limit. Every decal is precision-cut and professionally finished.
+        </p>
+      </div>
+      <div className="possibilities-grid">
+        {possibilities.map((item, index) => (
+          <div key={index} className={`possibility-card ${item.gradient} scroll-reveal`} style={{ animationDelay: `${index * 0.1}s` }}>
+            <div className="possibility-icon">{item.icon}</div>
+            <h3>{item.title}</h3>
+            <p>{item.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DesignerJourney() {
+  const steps = [
+    {
+      number: "01",
+      title: "Design Your Decal",
+      desc: "Use our advanced editor to create your vinyl decal design. Experiment with gradients, patterns, textures, and effects. Preview how it looks on a card in real-time.",
+      icon: <IconPalette size={40} />
+    },
+    {
+      number: "02",
+      title: "Choose Materials",
+      desc: "Select from premium vinyl options: holographic, matte, gloss, or textured finishes. Each material offers unique visual properties and application characteristics.",
+      icon: <IconSparkle size={40} />
+    },
+    {
+      number: "03",
+      title: "Precision Production",
+      desc: "We laser-cut your design from premium vinyl with pixel-perfect accuracy. Every decal is inspected for quality and precision before shipping.",
+      icon: <IconRuler size={40} />
+    },
+    {
+      number: "04",
+      title: "Ship & Earn",
+      desc: "Your decals are packaged professionally and shipped worldwide. You earn royalties on every sale while we handle fulfillment and logistics.",
+      icon: <IconPackage size={40} />
+    }
+  ];
+
+  return (
+    <section className="designer-journey scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">The Designer Journey</span>
+        <h2 className="section-title">
+          From concept to decal.<br />
+          <span className="title-accent">Your creative process.</span>
+        </h2>
+        <p className="section-description">
+          See how designers go from idea to physical product. Every step is designed to give you maximum creative freedom 
+          while we handle the technical complexity of production and fulfillment.
+        </p>
+      </div>
+      <div className="journey-steps">
+        {steps.map((step, index) => (
+          <div key={index} className="journey-step scroll-reveal" style={{ animationDelay: `${index * 0.15}s` }}>
+            <div className="journey-step-number">{step.number}</div>
+            <div className="journey-step-icon">{step.icon}</div>
+            <div className="journey-step-content">
+              <h3>{step.title}</h3>
+              <p>{step.desc}</p>
+            </div>
+            {index < steps.length - 1 && (
+              <div className="journey-connector">
+                <svg width="2" height="60" viewBox="0 0 2 60" fill="none">
+                  <path d="M1 0L1 60" stroke="url(#gradient)" strokeWidth="2" strokeLinecap="round"/>
+                  <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#7ce7c6" />
+                      <stop offset="100%" stopColor="#8fa7ff" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Gallery() {
+  const totalSales = gallery.reduce((sum, item) => sum + (item.sales || 0), 0);
+  const totalRemixes = gallery.reduce((sum, item) => sum + (item.remixes || 0), 0);
+  const totalEarnings = gallery.reduce((sum, item) => sum + ((item.price || 0) * (item.sales || 0) * 0.7), 0);
+
+  return (
+    <section id="gallery" className="section scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">Community Gallery</span>
+        <h2 className="section-title">
+          Credit card designs that sell.<br />
+          <span className="title-accent">Created by artists, for artists.</span>
+        </h2>
+        <p className="section-description">
+          Every design in our gallery is a real vinyl decal created by our community. 
+          These are actual premium decals that customers receive and apply to their cards. 
+          Browse designs, remix templates, or create your own. Each decal is precision-cut and ready to ship.
+        </p>
+        <div className="gallery-stats">
+          <div className="gallery-stat-item">
+            <div className="gallery-stat-value">{gallery.length}+</div>
+            <div className="gallery-stat-label">Decal Designs</div>
+          </div>
+          <div className="gallery-stat-item">
+            <div className="gallery-stat-value">{totalSales.toLocaleString()}+</div>
+            <div className="gallery-stat-label">Decals Sold</div>
+          </div>
+          <div className="gallery-stat-item">
+            <div className="gallery-stat-value">{totalRemixes.toLocaleString()}+</div>
+            <div className="gallery-stat-label">Remixes</div>
+          </div>
+          <div className="gallery-stat-item">
+            <div className="gallery-stat-value">${(totalEarnings / 1000).toFixed(0)}K+</div>
+            <div className="gallery-stat-label">Creator Earnings</div>
+          </div>
+          <div className="gallery-stat-item">
+            <div className="gallery-stat-value">12+</div>
+            <div className="gallery-stat-label">Vinyl Types</div>
+          </div>
+        </div>
+      </div>
+      <div className="gallery-grid">
+        {gallery.map((item, index) => (
+          <GalleryItem key={item.id} item={item} index={index} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function GalleryItem({ item, index }: { item: SkinDesign, index: number }) {
+  return (
+    <div 
+      className={`gallery-item scroll-reveal ${item.featured ? 'gallery-item-featured' : ''} ${item.trending ? 'gallery-item-trending' : ''}`}
+      style={{ animationDelay: `${index * 0.1}s` }}
+    >
+      {(item.featured || item.trending) && (
+        <div className="gallery-badges">
+          {item.featured && (
+            <span className="gallery-badge gallery-badge-featured">
+              <IconSparkle size={12} />
+              Featured
+            </span>
+          )}
+          {item.trending && (
+            <span className="gallery-badge gallery-badge-trending">
+              <IconRocket size={12} />
+              Trending
+            </span>
+          )}
+        </div>
+      )}
+      <div className="gallery-preview">
+        <div 
+          className="gallery-card-visual"
+          style={{
+            background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})`,
+          }}
+        >
+          <div className="card-chip-mini" />
+          <div className="card-shimmer" />
+        </div>
+        <div className="gallery-overlay-content">
+          <button className="btn-gallery-action" aria-label="View details">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M9 1V17M1 9H17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+          </button>
+          <button className="btn-gallery-action" aria-label="Add to favorites">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M3 9L7 13L15 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div className="gallery-details">
+        <div className="gallery-header">
+          <div>
+            <h4>{item.name}</h4>
+            {item.category && (
+              <span className="gallery-category">{item.category}</span>
+            )}
+          </div>
+          <span className="gallery-mood">{item.mood}</span>
+        </div>
+        <div className="gallery-creator-section">
+          <div className="gallery-creator-avatar">
+            {item.creatorAvatar || item.creator.charAt(1).toUpperCase()}
+          </div>
+          <div className="gallery-creator-info">
+            <span className="gallery-creator">{item.creator}</span>
+            {item.creatorFullName && (
+              <span className="gallery-creator-name">{item.creatorFullName}</span>
+            )}
+            {item.creatorEarnings && (
+              <span className="gallery-creator-earnings">${(item.creatorEarnings / 1000).toFixed(0)}K earned</span>
+            )}
+          </div>
+        </div>
+        {item.description && (
+          <p className="gallery-description">{item.description}</p>
+        )}
+        <div className="gallery-metrics">
+          <div className="gallery-metric">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 12L3.08 7.5C1.5 5.5 1.5 2.5 3.5 1C4.5 0.5 5.5 0.75 6.5 1.5L7 2L7.5 1.5C8.5 0.75 9.5 0.5 10.5 1C12.5 2.5 12.5 5.5 10.92 7.5L7 12Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <span>{item.likes.toLocaleString()}</span>
+          </div>
+          {item.sales !== undefined && (
+            <div className="gallery-metric">
+              <IconMoney size={14} />
+              <span>{item.sales.toLocaleString()}</span>
+            </div>
+          )}
+          {item.remixes !== undefined && (
+            <div className="gallery-metric">
+              <IconPalette size={14} />
+              <span>{item.remixes}</span>
+            </div>
+          )}
+        </div>
+        {item.price !== undefined && (
+          <div className="gallery-price">
+            <span className="gallery-price-amount">${item.price}</span>
+            <span className="gallery-price-label">per design</span>
+          </div>
+        )}
+        <div className="gallery-palette">
+          {item.colors.map((color, i) => (
+            <span key={i} style={{ background: color }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Process() {
+  return (
+    <section id="process" className="section scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">How It Works</span>
+        <h2 className="section-title">
+          From concept to decal.<br />
+          <span className="title-accent">In three simple steps.</span>
+        </h2>
+      </div>
+      <div className="process-steps">
+        <div className="process-step scroll-reveal">
+          <div className="step-number">01</div>
+          <div className="step-content">
+            <h3>Design</h3>
+            <p>Use our advanced editor to create your vinyl decal. Choose materials, apply gradients, patterns, and effects with real-time preview.</p>
+          </div>
+        </div>
+        <div className="process-connector" />
+        <div className="process-step scroll-reveal">
+          <div className="step-number">02</div>
+          <div className="step-content">
+            <h3>Validate</h3>
+            <p>Our system automatically checks fit and alignment. Get instant feedback on chip windows, card numbers, and precision cutting requirements.</p>
+          </div>
+        </div>
+        <div className="process-connector" />
+        <div className="process-step scroll-reveal">
+          <div className="step-number">03</div>
+          <div className="step-content">
+            <h3>Launch</h3>
+            <p>Publish to your gallery or ours. We handle precision cutting from premium vinyl, packaging, and shipping. You earn royalties on every sale.</p>
+          </div>
+        </div>
+      </div>
+      <div className="process-cta">
+        <button className="btn btn-primary btn-large">Get Started Free</button>
+      </div>
+    </section>
+  );
+}
+
+function CreatorShowcase() {
+  const topCreators = creators.slice(0, 4);
+
+  return (
+    <section className="creator-showcase scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">Creator Success Stories</span>
+        <h2 className="section-title">
+          Real creators. Real earnings.<br />
+          <span className="title-accent">Real credit cards.</span>
+        </h2>
+        <p className="section-description">
+          Meet the artists designing physical credit card skins that customers actually receive. 
+          These creators have built successful businesses designing custom card finishes.
+        </p>
+      </div>
+      <div className="creator-grid">
+        {topCreators.map((creator, index) => (
+          <div key={creator.username} className="creator-card scroll-reveal" style={{ animationDelay: `${index * 0.1}s` }}>
+            <div className="creator-card-header">
+              <div className="creator-avatar-large">
+                {creator.avatar}
+                {creator.verified && (
+                  <div className="creator-verified">
+                    <IconCheck size={14} />
+                  </div>
+                )}
+              </div>
+              <div className="creator-info">
+                <div className="creator-name-row">
+                  <h4>{creator.fullName}</h4>
+                  {creator.verified && <span className="creator-badge-verified">Verified</span>}
+                </div>
+                <p className="creator-username">{creator.username}</p>
+                <p className="creator-specialty">{creator.specialty}</p>
+              </div>
+            </div>
+            <p className="creator-bio">{creator.bio}</p>
+            <div className="creator-metrics">
+              <div className="creator-metric">
+                <div className="creator-metric-value">${(creator.totalEarnings / 1000).toFixed(0)}K</div>
+                <div className="creator-metric-label">Total Earnings</div>
+              </div>
+              <div className="creator-metric">
+                <div className="creator-metric-value">{creator.totalDesigns}</div>
+                <div className="creator-metric-label">Decal Designs</div>
+              </div>
+              <div className="creator-metric">
+                <div className="creator-metric-value">{creator.totalSales.toLocaleString()}+</div>
+                <div className="creator-metric-label">Decals Sold</div>
+              </div>
+            </div>
+            <div className="creator-joined">
+              <span>Joined {new Date(creator.joinedDate + "-01").toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
             </div>
           </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Testimonials() {
+  const testimonials = [
+    {
+      name: "Lina Evans",
+      role: "Top Creator",
+      company: "@lina",
+      avatar: "LE",
+      earnings: "$124K+",
+      text: "I've earned over $124K designing vinyl decals. The platform makes it so easy—I just design, and Skin Studio handles precision cutting and shipping. My customers love the premium vinyl quality!",
+      rating: 5,
+      verified: true,
+    },
+    {
+      name: "Delia Chen",
+      role: "Premium Designer",
+      company: "@dels",
+      avatar: "DE",
+      earnings: "$210K+",
+      text: "As a designer, I love that I'm creating actual physical decals. Every design I sell becomes a premium vinyl skin that transforms someone's card. The creative possibilities are endless—holographic, matte, textured—and I keep 85%!",
+      rating: 5,
+      verified: true,
+    },
+    {
+      name: "Astro Vega",
+      role: "Featured Creator",
+      company: "@astro",
+      avatar: "AS",
+      earnings: "$350K+",
+      text: "I've built a full-time business designing vinyl decals. The creative freedom is incredible—I can experiment with holographic foils, matte finishes, and custom patterns. The remix feature lets me build on others' work. Best decision I ever made!",
+      rating: 5,
+      verified: true,
+    }
+  ];
+
+  return (
+    <section className="testimonials scroll-reveal">
+      <div className="section-header">
+        <span className="eyebrow">Creator Success Stories</span>
+        <h2 className="section-title">
+          Real earnings from real designs.<br />
+          <span className="title-accent">See what's possible.</span>
+        </h2>
+        <p className="section-description">
+          These creators are designing premium vinyl decals that customers receive and apply to their cards. 
+          Every testimonial includes real earnings from actual decal sales. See what's possible with premium vinyl materials.
+        </p>
+      </div>
+      <div className="testimonials-grid">
+        {testimonials.map((testimonial, index) => (
+          <div key={index} className="testimonial-card scroll-reveal" style={{ animationDelay: `${index * 0.1}s` }}>
+            <div className="testimonial-rating">
+              {Array.from({ length: testimonial.rating }).map((_, i) => (
+                <span key={i}>
+                  <IconStar size={18} filled />
+                </span>
+              ))}
+            </div>
+            <p className="testimonial-text">"{testimonial.text}"</p>
+            <div className="testimonial-author">
+              <div className="testimonial-avatar">{testimonial.avatar}</div>
+              <div>
+                <div className="testimonial-name-row">
+                  <div className="testimonial-name">{testimonial.name}</div>
+                  {testimonial.verified && (
+                    <div className="testimonial-verified">
+                      <IconCheck size={12} />
+                    </div>
+                  )}
+                </div>
+                <div className="testimonial-role">{testimonial.role} • {testimonial.company}</div>
+                {testimonial.earnings && (
+                  <div className="testimonial-earnings">{testimonial.earnings} earned</div>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PricingPreview() {
+  return (
+    <section className="pricing-preview scroll-reveal">
+      <div className="pricing-content">
+        <div className="pricing-header">
+          <span className="eyebrow">Simple Pricing</span>
+          <h2 className="section-title">
+            Start free. Scale as you grow.<br />
+            <span className="title-accent">No hidden fees.</span>
+          </h2>
         </div>
-        <div className="stat-row">
-          {stats.map((stat) => (
-            <StatCard key={stat.label} {...stat} />
+        <div className="pricing-cards">
+          <div className="pricing-card">
+            <div className="pricing-badge">Most Popular</div>
+            <h3>Creator</h3>
+            <div className="pricing-price">
+              <span className="price-amount">$0</span>
+              <span className="price-period">/month</span>
+            </div>
+            <ul className="pricing-features">
+              <li>✓ Unlimited designs</li>
+              <li>✓ Basic templates</li>
+              <li>✓ 70% royalty rate</li>
+              <li>✓ Community gallery</li>
+              <li>✓ Email support</li>
+            </ul>
+            <button className="btn btn-primary btn-large">Start Free</button>
+          </div>
+          <div className="pricing-card pricing-card-featured">
+            <div className="pricing-badge featured">Best Value</div>
+            <h3>Pro</h3>
+            <div className="pricing-price">
+              <span className="price-amount">$29</span>
+              <span className="price-period">/month</span>
+            </div>
+            <ul className="pricing-features">
+              <li>✓ Everything in Creator</li>
+              <li>✓ Premium templates</li>
+              <li>✓ 85% royalty rate</li>
+              <li>✓ Advanced effects</li>
+              <li>✓ Priority support</li>
+              <li>✓ Custom branding</li>
+            </ul>
+            <button className="btn btn-primary btn-large">Start Pro Trial</button>
+          </div>
+          <div className="pricing-card">
+            <div className="pricing-badge">Enterprise</div>
+            <h3>Studio</h3>
+            <div className="pricing-price">
+              <span className="price-amount">Custom</span>
+            </div>
+            <ul className="pricing-features">
+              <li>✓ Everything in Pro</li>
+              <li>✓ White-label options</li>
+              <li>✓ 90% royalty rate</li>
+              <li>✓ API access</li>
+              <li>✓ Dedicated support</li>
+              <li>✓ Volume discounts</li>
+            </ul>
+            <button className="btn btn-secondary btn-large">Contact Sales</button>
+          </div>
+        </div>
+        <div className="pricing-note">
+          <p>All plans include free shipping, no setup fees, and 30-day money-back guarantee.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FAQ() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  const faqs = [
+    {
+      question: "How long does it take to receive my cards?",
+      answer: "Standard shipping takes 5-7 business days. Express shipping (2-3 days) is available for an additional fee. International orders typically take 10-14 business days."
+    },
+    {
+      question: "What card issuers do you support?",
+      answer: "We support all major issuers including Visa, Mastercard, American Express, and Discover. Our system automatically validates designs against each issuer's specifications."
+    },
+    {
+      question: "Can I sell my designs in your marketplace?",
+      answer: "Yes! You can publish your designs to our community gallery where other creators can purchase and remix them. You earn royalties on every sale."
+    },
+    {
+      question: "Do I need design experience to use Skin Studio?",
+      answer: "Not at all! Our intuitive editor includes templates, drag-and-drop tools, and AI-powered suggestions. Many successful creators started with zero design experience."
+    },
+    {
+      question: "What's your return policy?",
+      answer: "We offer a 30-day money-back guarantee on all plans. If you're not satisfied, contact us within 30 days for a full refund, no questions asked."
+    },
+    {
+      question: "How do royalties work?",
+      answer: "You set the price for your designs. When someone purchases, you receive your royalty percentage (70-90% depending on your plan) directly to your account. Payments are processed weekly."
+    }
+  ];
+
+  return (
+    <section className="faq scroll-reveal">
+      <div className="faq-content">
+        <div className="section-header">
+          <span className="eyebrow">Got Questions?</span>
+          <h2 className="section-title">
+            Everything you need to know.<br />
+            <span className="title-accent">All in one place.</span>
+          </h2>
+        </div>
+        <div className="faq-list">
+          {faqs.map((faq, index) => (
+            <div key={index} className={`faq-item ${openIndex === index ? 'open' : ''}`}>
+              <button 
+                className="faq-question"
+                onClick={() => setOpenIndex(openIndex === index ? null : index)}
+              >
+                <span>{faq.question}</span>
+                <svg 
+                  className="faq-icon" 
+                  width="20" 
+                  height="20" 
+                  viewBox="0 0 20 20" 
+                  fill="none"
+                >
+                  <path 
+                    d="M5 7.5L10 12.5L15 7.5" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              <div className="faq-answer">
+                <p>{faq.answer}</p>
+              </div>
+            </div>
           ))}
         </div>
-      </header>
-
-      <main>
-        <section id="features" className="section features">
-          <div className="section-heading">
-            <p className="eyebrow">Built for texture nerds</p>
-            <h2>Expressive tools with production-ready outputs.</h2>
-            <p className="lede">
-              Control grain depth, laminate finishes, and align cuts to real card dimensions.
-              Export-ready files go straight to our print pipeline.
-            </p>
-          </div>
-          <div className="feature-grid">
-            <FeatureCard
-              title="Real-time renderer"
-              copy="Blend gradients, noise, foil, and spot UV layers. See how light bends before you print."
-              tag="WebGL preview"
-            />
-            <FeatureCard
-              title="Precision-fit templates"
-              copy="Every major issuer supported. We auto-align chips, numbers, and corners so your design hugs the card."
-              tag="Auto dimensions"
-            />
-            <FeatureCard
-              title="Dropship handled"
-              copy="We print, cut, pack, and ship. You keep the creative control and royalties."
-              tag="Logistics done"
-            />
-          </div>
-        </section>
-
-        <section id="gallery" className="section gallery">
-          <div className="section-heading">
-            <p className="eyebrow">Community gallery</p>
-            <h2>Shop, remix, and spotlight creator skins.</h2>
-            <p className="lede">
-              Curated sets from the community. Each skin lists finishes, palette, and download stats
-              so you know what resonates before releasing.
-            </p>
-          </div>
-          <div className="gallery-grid">
-            {gallery.map((design) => (
-              <GalleryCard key={design.id} design={design} />
-            ))}
-          </div>
-        </section>
-
-        <section id="how" className="section timeline">
-          <div className="section-heading">
-            <p className="eyebrow">Launch in days</p>
-            <h2>How creators ship skins with Skin Studio.</h2>
-            <p className="lede">
-              Sketch, preview, publish. We handle the rest - no minimum order quantities, no sourcing
-              woes.
-            </p>
-          </div>
-          <div className="steps">
-            <Step index={1} title="Design" body="Start from a blank slate or remix a gallery favorite. Build with layers, foil, and die-cuts." />
-            <Step index={2} title="Publish" body="Share to your profile. Collect preorders or open downloads with licensing controls." />
-            <Step index={3} title="Ship" body="We print and ship direct. Track production status and royalties in real time." />
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer">
-        <div>
-          <div className="brand">
-            <div className="glyph" />
-            <span>Skin Studio</span>
-          </div>
-          <p className="lede">Credit card skins, custom-built and precision-fitted. Join the creator rollout.</p>
+        <div className="faq-cta">
+          <p>Still have questions?</p>
+          <button className="btn btn-secondary">Contact Support</button>
         </div>
-        <div className="footer-actions">
-          <button className="solid">Create a skin</button>
-          <button className="outline">Explore gallery</button>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </section>
   );
 }
 
-function SkinPreview({ design, index }: { design: SkinDesign; index: number }) {
+function FinalCTA() {
   return (
-    <div className={`skin-card depth-${index}`}>
-      <div className="skin-top">
-        <div className="skin-id">{design.id}</div>
-        <div className="skin-chip" />
-      </div>
-      <div className="skin-body">
-        <p className="skin-name">{design.name}</p>
-        <p className="skin-mood">{design.mood}</p>
-        <div className="palette">
-          {design.palette.map((swatch) => (
-            <span key={swatch} style={{ backgroundColor: swatch }} />
-          ))}
+    <section className="final-cta scroll-reveal">
+      <div className="final-cta-content">
+        <div className="final-cta-badge">Limited Time</div>
+        <h2 className="final-cta-title">
+          Ready to create your first design?
+        </h2>
+        <p className="final-cta-subtitle">
+          Join 12,000+ creators already designing premium vinyl decals. Start free, no credit card required.
+        </p>
+        <div className="final-cta-actions">
+          <button className="btn btn-primary btn-large btn-cta-primary">
+            <span>Start Creating Free</span>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          <button className="btn btn-secondary btn-large">Schedule Demo</button>
+        </div>
+        <div className="final-cta-trust">
+          <div className="trust-item">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
+            </svg>
+            <span>No credit card required</span>
+          </div>
+          <div className="trust-item">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
+            </svg>
+            <span>30-day money-back guarantee</span>
+          </div>
+          <div className="trust-item">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5L10 1Z" fill="currentColor"/>
+            </svg>
+            <span>Cancel anytime</span>
+          </div>
         </div>
       </div>
-      <div className="skin-footer">
-        <span>{design.creator}</span>
-        <div className="badge">{design.likes.toLocaleString()} likes</div>
-      </div>
-    </div>
+    </section>
   );
 }
 
-function StatCard({ label, value, hint }: Stat) {
+function Footer() {
   return (
-    <div className="stat-card">
-      <p className="label">{label}</p>
-      <p className="value">{value}</p>
-      <p className="hint">{hint}</p>
-    </div>
-  );
-}
-
-function FeatureCard({ title, copy, tag }: { title: string; copy: string; tag: string }) {
-  return (
-    <div className="feature-card">
-      <div className="tag">{tag}</div>
-      <h3>{title}</h3>
-      <p>{copy}</p>
-      <div className="divider" />
-      <div className="cta">{"Open designer >"}</div>
-    </div>
-  );
-}
-
-function GalleryCard({ design }: { design: SkinDesign }) {
-  return (
-    <article className="gallery-card">
-      <div className="gallery-image">
-        <div className="skin-chip micro" />
-        <div className="gallery-overlay">
-          <span className="pill">Finishes</span>
-          <p>{design.mood}</p>
+    <footer className="footer-section scroll-reveal">
+      <div className="footer-content">
+        <div className="footer-brand">
+          <div className="logo-glyph" />
+          <div>
+            <div className="footer-brand-name">Skin Studio</div>
+            <div className="footer-tagline">Premium vinyl decals for credit cards</div>
+          </div>
         </div>
-        <div className="palette floating">
-          {design.palette.map((swatch) => (
-            <span key={swatch} style={{ backgroundColor: swatch }} />
-          ))}
+        <div className="footer-links">
+          <div className="footer-column">
+            <h5>Product</h5>
+            <a href="#features">Features</a>
+            <a href="#gallery">Gallery</a>
+            <a href="#process">Process</a>
+            <a href="#pricing">Pricing</a>
+          </div>
+          <div className="footer-column">
+            <h5>Company</h5>
+            <a href="#about">About</a>
+            <a href="#blog">Blog</a>
+            <a href="#careers">Careers</a>
+            <a href="#contact">Contact</a>
+          </div>
+          <div className="footer-column">
+            <h5>Resources</h5>
+            <a href="#docs">Documentation</a>
+            <a href="#support">Support</a>
+            <a href="#community">Community</a>
+            <a href="#api">API</a>
+          </div>
+        </div>
+        <div className="footer-cta">
+          <h5>Ready to start?</h5>
+          <button className="btn btn-primary">Get Started</button>
+          <div className="footer-social">
+            <a href="#" aria-label="Twitter">
+              <IconX size={18} />
+            </a>
+            <a href="#" aria-label="Instagram">
+              <IconCamera size={18} />
+            </a>
+            <a href="#" aria-label="Discord">
+              <IconChat size={18} />
+            </a>
+          </div>
         </div>
       </div>
-      <div className="gallery-meta">
-        <div>
-          <h4>{design.name}</h4>
-          <p className="creator">{design.creator}</p>
-        </div>
-        <div className="stats">
-          <span>Likes {design.likes.toLocaleString()}</span>
-          <span>DL {design.downloads.toLocaleString()}</span>
+      <div className="footer-bottom">
+        <div>© 2025 Skin Studio. All rights reserved.</div>
+        <div className="footer-legal">
+          <a href="#privacy">Privacy</a>
+          <a href="#terms">Terms</a>
+          <a href="#cookies">Cookies</a>
         </div>
       </div>
-    </article>
-  );
-}
-
-function Step({ index, title, body }: { index: number; title: string; body: string }) {
-  return (
-    <div className="step">
-      <div className="step-number">0{index}</div>
-      <div>
-        <h3>{title}</h3>
-        <p>{body}</p>
-      </div>
-    </div>
+    </footer>
   );
 }
 
