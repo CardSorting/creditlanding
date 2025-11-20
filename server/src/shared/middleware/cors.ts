@@ -1,165 +1,120 @@
+/**
+ * CORS Middleware
+ * Centralized CORS configuration and middleware setup
+ * 
+ * Features:
+ * - Environment-aware configuration
+ * - Origin validation with pattern matching
+ * - Security logging and metrics
+ * - Preflight request optimization
+ * - Comprehensive error handling
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { config } from '../../infrastructure/config';
 import logger from '../utils/logger';
+import {
+  CORS_ALLOWED_METHODS,
+  CORS_ALLOWED_HEADERS,
+  CORS_EXPOSED_HEADERS,
+  CORS_MAX_AGE,
+  CORS_OPTIONS_SUCCESS_STATUS,
+} from '../constants/cors';
+import {
+  parseCorsOrigins,
+  validateCorsConfiguration,
+  createCorsOriginValidator,
+  getCorsConfigSummary,
+  corsMetrics,
+} from '../utils/cors';
+import type { CorsConfig } from '../types/cors';
 
 /**
- * Validates if an origin is allowed based on the configured CORS origins
+ * CORS configuration instance (cached after first initialization)
  */
-function isOriginAllowed(
-  origin: string | undefined,
-  allowedOrigins: string | string[]
-): boolean {
-  if (!origin) {
-    return false;
-  }
-
-  // If wildcard is allowed (development only)
-  if (allowedOrigins === '*') {
-    return true;
-  }
-
-  // If single origin
-  if (typeof allowedOrigins === 'string') {
-    return origin === allowedOrigins;
-  }
-
-  // If array of origins
-  return allowedOrigins.includes(origin);
-}
+let corsConfig: CorsConfig | null = null;
 
 /**
- * Normalizes origin by removing trailing slashes and ensuring protocol
+ * Initializes and validates CORS configuration
  */
-function normalizeOrigin(origin: string): string {
-  return origin.replace(/\/+$/, '');
-}
-
-/**
- * Creates a CORS origin validation function
- */
-function createOriginValidator(allowedOrigins: string | string[]) {
-  return (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) {
-      // In production, be more strict - only allow no-origin for specific cases
-      if (config.nodeEnv === 'production' && config.cors.credentials) {
-        callback(null, false);
-        return;
-      }
-      callback(null, true);
-      return;
-    }
-
-    const normalizedOrigin = normalizeOrigin(origin);
-    const isAllowed = isOriginAllowed(normalizedOrigin, allowedOrigins);
-
-    // Log rejected origins for security monitoring (in production)
-    if (!isAllowed && config.nodeEnv === 'production') {
-      logger.warn('CORS request rejected', {
-        origin: normalizedOrigin,
-        allowedOrigins: Array.isArray(allowedOrigins) ? allowedOrigins : [allowedOrigins],
-        path: 'CORS',
-      });
-    }
-
-    // Log allowed origins in development for debugging
-    if (isAllowed && config.nodeEnv === 'development') {
-      logger.debug('CORS request allowed', {
-        origin: normalizedOrigin,
-      });
-    }
-
-    callback(null, isAllowed);
-  };
-}
-
-/**
- * Normalizes allowed origins configuration
- */
-function normalizeAllowedOrigins(origins: string | string[]): string | string[] {
-  if (origins === '*') {
-    return '*';
+function initializeCorsConfig(): CorsConfig {
+  if (corsConfig) {
+    return corsConfig;
   }
 
-  if (typeof origins === 'string') {
-    return normalizeOrigin(origins);
-  }
-
-  return origins.map(normalizeOrigin);
-}
-
-/**
- * Validates CORS configuration for security
- */
-function validateCorsConfig(): void {
-  const { origin, credentials } = config.cors;
-
-  // Security check: Don't allow wildcard with credentials in production
-  if (config.nodeEnv === 'production' && origin === '*' && credentials) {
-    logger.warn(
-      'CORS Security Warning: Wildcard origin with credentials enabled is insecure. ' +
-      'Please specify allowed origins explicitly.'
+  // Parse and validate origins
+  let origin: import('../types/cors').CorsOrigin;
+  try {
+    origin = parseCorsOrigins(
+      process.env.CORS_ORIGIN,
+      config.nodeEnv
     );
+  } catch (error) {
+    // In production, fail fast on invalid CORS config
+    if (config.nodeEnv === 'production') {
+      throw error;
+    }
+    // In development/test, log warning and use wildcard
+    console.warn('Invalid CORS configuration, using wildcard for development', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    origin = '*';
   }
 
-  // Warn if no origins specified in production
-  if (config.nodeEnv === 'production' && origin === '*') {
-    logger.warn(
-      'CORS Security Warning: Wildcard origin is allowed. ' +
-      'Consider specifying allowed origins for better security.'
-    );
-  }
-}
+  // Validate configuration for security
+  validateCorsConfiguration(origin, config.cors.credentials, config.nodeEnv);
 
-/**
- * Enhanced CORS middleware with better validation and logging
- */
-export function setupCors() {
-  // Validate configuration on startup
-  validateCorsConfig();
-
-  const normalizedOrigins = normalizeAllowedOrigins(config.cors.origin);
-
-  // Log CORS configuration on startup
-  logger.info('CORS configuration', {
-    environment: config.nodeEnv,
-    origins: normalizedOrigins === '*' ? '*' : Array.isArray(normalizedOrigins) ? normalizedOrigins : [normalizedOrigins],
+  // Create configuration object
+  corsConfig = {
+    origin,
     credentials: config.cors.credentials,
-    maxAge: 86400, // 24 hours
+    methods: CORS_ALLOWED_METHODS,
+    allowedHeaders: CORS_ALLOWED_HEADERS,
+    exposedHeaders: CORS_EXPOSED_HEADERS,
+    maxAge: CORS_MAX_AGE,
+    optionsSuccessStatus: CORS_OPTIONS_SUCCESS_STATUS,
+  };
+
+  // Log configuration on startup
+  const summary = getCorsConfigSummary(origin);
+  logger.info('CORS configuration initialized', {
+    environment: config.nodeEnv,
+    originType: summary.type,
+    originCount: summary.count,
+    origins: summary.origins,
+    credentials: config.cors.credentials,
+    maxAge: CORS_MAX_AGE,
+    methods: CORS_ALLOWED_METHODS.length,
+    allowedHeaders: CORS_ALLOWED_HEADERS.length,
+    exposedHeaders: CORS_EXPOSED_HEADERS.length,
   });
 
+  return corsConfig;
+}
+
+/**
+ * Sets up CORS middleware with enhanced validation and logging
+ * 
+ * @returns Express CORS middleware
+ */
+export function setupCors() {
+  const corsConfiguration = initializeCorsConfig();
+
   return cors({
-    origin: createOriginValidator(normalizedOrigins),
-    credentials: config.cors.credentials,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'X-Request-ID',
-      'X-API-Version',
-      'X-Client-Version',
-      'X-Client-Name',
-      'x-user-id',
-      'x-user-role',
-      'x-user-email',
-      'Idempotency-Key',
-    ],
-    exposedHeaders: [
-      'X-Request-ID',
-      'X-API-Version',
-      'X-RateLimit-Limit',
-      'X-RateLimit-Remaining',
-      'X-RateLimit-Reset',
-    ],
-    maxAge: 86400, // Cache preflight requests for 24 hours
-    optionsSuccessStatus: 200, // Some legacy browsers (IE11) choke on 204
+    origin: createCorsOriginValidator(corsConfiguration.origin),
+    credentials: corsConfiguration.credentials,
+    methods: corsConfiguration.methods as string[],
+    allowedHeaders: corsConfiguration.allowedHeaders as string[],
+    exposedHeaders: corsConfiguration.exposedHeaders as string[],
+    maxAge: corsConfiguration.maxAge,
+    optionsSuccessStatus: corsConfiguration.optionsSuccessStatus,
   });
 }
 
 /**
  * CORS error handler middleware
- * Handles CORS-related errors and provides better error messages
+ * Handles CORS-related errors and provides informative error messages
  */
 export function corsErrorHandler(
   err: Error,
@@ -173,6 +128,7 @@ export function corsErrorHandler(
       origin: req.headers.origin,
       path: req.path,
       method: req.method,
+      userAgent: req.headers['user-agent'],
     });
 
     res.status(403).json({
@@ -180,6 +136,16 @@ export function corsErrorHandler(
       error: 'CORS_ERROR',
       message: 'Cross-origin request blocked. Please check your CORS configuration.',
       timestamp: new Date().toISOString(),
+      ...(config.nodeEnv === 'development' && {
+        details: {
+          origin: req.headers.origin,
+          allowedOrigins: corsConfig?.origin === '*' 
+            ? '*' 
+            : Array.isArray(corsConfig?.origin) 
+            ? corsConfig.origin 
+            : [corsConfig?.origin],
+        },
+      }),
     });
     return;
   }
@@ -187,3 +153,58 @@ export function corsErrorHandler(
   next(err);
 }
 
+/**
+ * CORS health check endpoint handler
+ * Returns current CORS configuration and metrics (development only)
+ */
+export function corsHealthCheck(req: Request, res: Response): void {
+  if (config.nodeEnv === 'production') {
+    res.status(404).json({
+      success: false,
+      error: 'NOT_FOUND',
+      message: 'Endpoint not available in production',
+    });
+    return;
+  }
+
+  const metrics = corsMetrics.getMetrics();
+  const summary = corsConfig ? getCorsConfigSummary(corsConfig.origin) : null;
+
+  res.json({
+    success: true,
+    data: {
+      configuration: corsConfig
+        ? {
+            originType: summary?.type,
+            originCount: summary?.count,
+            credentials: corsConfig.credentials,
+            maxAge: corsConfig.maxAge,
+          }
+        : null,
+      metrics: {
+        totalRequests: metrics.totalRequests,
+        allowedRequests: metrics.allowedRequests,
+        rejectedRequests: metrics.rejectedRequests,
+        rejectionRate:
+          metrics.totalRequests > 0
+            ? (
+                (metrics.rejectedRequests / metrics.totalRequests) *
+                100
+              ).toFixed(2) + '%'
+            : '0%',
+        topRejectedOrigins: Array.from(metrics.rejectedOrigins.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([origin, count]) => ({ origin, count })),
+        lastRejectedOrigin: metrics.lastRejectedOrigin,
+      },
+    },
+  });
+}
+
+/**
+ * Resets CORS metrics (useful for testing)
+ */
+export function resetCorsMetrics(): void {
+  corsMetrics.reset();
+}

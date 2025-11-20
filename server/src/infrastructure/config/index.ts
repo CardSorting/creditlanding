@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import { parseCorsOrigins } from '../../shared/utils/cors';
 
 // Load environment variables
 dotenv.config();
@@ -75,54 +76,9 @@ const envSchema = z.object({
 });
 
 /**
- * Parses and validates CORS origin configuration
- * Supports:
- * - Single origin: "https://galx.ai"
- * - Multiple origins (comma-separated): "https://galx.ai,https://www.galx.ai"
- * - Wildcard (development only): "*"
+ * CORS origin parsing is now handled by the centralized CORS utility
+ * See: server/src/shared/utils/cors.ts
  */
-const parseCorsOrigin = (value?: string, nodeEnv: NodeEnv = 'development'): string | string[] => {
-  // Default to wildcard for development, empty array for production (will be handled by validation)
-  if (!value) {
-    return nodeEnv === 'production' ? [] : '*';
-  }
-
-  // Handle wildcard explicitly
-  if (value.trim() === '*') {
-    if (nodeEnv === 'production') {
-      throw new Error(
-        'CORS wildcard origin (*) is not allowed in production. ' +
-        'Please specify allowed origins explicitly via CORS_ORIGIN environment variable.'
-      );
-    }
-    return '*';
-  }
-
-  // Parse comma-separated origins
-  const origins = value
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-    .map((origin) => {
-      // Validate URL format
-      try {
-        const url = new URL(origin);
-        // Ensure HTTPS in production (except localhost)
-        if (nodeEnv === 'production' && url.protocol !== 'https:' && !url.hostname.includes('localhost')) {
-          throw new Error(`CORS origin must use HTTPS in production: ${origin}`);
-        }
-        return origin.replace(/\/+$/, ''); // Remove trailing slashes
-      } catch (error) {
-        throw new Error(`Invalid CORS origin format: ${origin}. Must be a valid URL.`);
-      }
-    });
-
-  if (origins.length === 0) {
-    throw new Error('CORS_ORIGIN must contain at least one valid origin');
-  }
-
-  return origins.length === 1 ? origins[0] : origins;
-};
 
 const getConfig = (): Config => {
   const env = envSchema.safeParse(process.env);
@@ -135,9 +91,10 @@ const getConfig = (): Config => {
   const nodeEnv = env.data.NODE_ENV as NodeEnv;
 
   // Parse CORS origin with environment-aware defaults
+  // Use centralized CORS utility for parsing
   let corsOrigin: string | string[];
   try {
-    corsOrigin = parseCorsOrigin(env.data.CORS_ORIGIN, nodeEnv);
+    corsOrigin = parseCorsOrigins(env.data.CORS_ORIGIN, nodeEnv);
   } catch (error) {
     // In production, fail fast on invalid CORS config
     if (nodeEnv === 'production') {

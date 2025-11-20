@@ -13,7 +13,11 @@ import {
   attachApiVersion,
   attachAuthenticatedUser,
 } from './shared/middleware';
-import { setupCors, corsErrorHandler } from './shared/middleware/cors';
+import {
+  setupCors,
+  corsErrorHandler,
+  corsHealthCheck,
+} from './shared/middleware/cors';
 import { config } from './infrastructure/config';
 import logger from './shared/utils/logger';
 import { ApiResponseHelper } from './shared/utils/response';
@@ -99,6 +103,11 @@ app.get('/', (_req: Request, res: Response) => {
     environment: config.nodeEnv,
   });
 });
+
+// CORS health check endpoint (development only)
+if (config.nodeEnv !== 'production') {
+  app.get('/api/cors/health', corsHealthCheck);
+}
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

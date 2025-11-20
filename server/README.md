@@ -130,12 +130,38 @@ See `.env.example` for required environment variables:
 ### CORS Security Features
 
 The CORS implementation includes:
-- ✅ **Origin Validation**: Validates and normalizes all origins
+- ✅ **Centralized Configuration**: All CORS logic in dedicated modules
+- ✅ **Origin Validation**: Validates and normalizes all origins with URL format checking
+- ✅ **Pattern Matching**: Supports wildcard subdomain patterns (e.g., `*.galx.ai`)
 - ✅ **Environment-Aware**: Stricter validation in production
 - ✅ **Security Logging**: Logs rejected origins in production for monitoring
+- ✅ **Metrics Collection**: Tracks CORS requests, rejections, and top rejected origins
 - ✅ **Preflight Caching**: 24-hour cache for preflight requests (reduces overhead)
 - ✅ **HTTPS Enforcement**: Production origins must use HTTPS (except localhost)
 - ✅ **Wildcard Protection**: Prevents insecure wildcard usage with credentials
+- ✅ **Health Check Endpoint**: `/api/cors/health` for monitoring (development only)
+- ✅ **Type Safety**: Full TypeScript types for CORS configuration
+
+### CORS Architecture
+
+The CORS system is organized into:
+- **Constants** (`shared/constants/cors.ts`): All CORS-related constants
+- **Types** (`shared/types/cors.ts`): TypeScript type definitions
+- **Utilities** (`shared/utils/cors.ts`): Core validation and parsing logic
+- **Middleware** (`shared/middleware/cors.ts`): Express middleware setup
+
+### CORS Health Check
+
+In development, you can check CORS metrics at:
+```
+GET /api/cors/health
+```
+
+Returns configuration summary and request metrics including:
+- Total/allowed/rejected request counts
+- Rejection rate percentage
+- Top rejected origins
+- Last rejected origin timestamp
 
 ## Testing Structure
 
