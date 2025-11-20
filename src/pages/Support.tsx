@@ -24,12 +24,18 @@ import {
   getCategories, 
   getPopularArticles, 
   searchArticles,
+  getArticles,
   KnowledgeBaseArticle,
   KnowledgeBaseCategory,
   ArticleSearchResult
 } from '../services/knowledgeBase';
 import { SearchHighlight } from '../components/SearchHighlight';
 import { ApiStatusBanner } from '../components/ApiStatusBanner';
+import { SearchSuggestions } from '../components/SearchSuggestions';
+import { BookmarkButton } from '../components/BookmarkButton';
+import { RecentlyViewedArticles } from '../components/RecentlyViewedArticles';
+import { addRecentSearch, clearRecentSearches, getBookmarks } from '../utils/knowledgeBase';
+import { Filter, Bookmark as BookmarkIcon } from 'lucide-react';
 
 type ElementType = React.ElementType;
 
@@ -66,21 +72,28 @@ export default function Support() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [popularArticles, setPopularArticles] = useState<KnowledgeBaseArticle[]>([]);
+  const [allArticles, setAllArticles] = useState<KnowledgeBaseArticle[]>([]);
   const [categories, setCategories] = useState<KnowledgeBaseCategory[]>([]);
   const [searchResults, setSearchResults] = useState<ArticleSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [showBookmarks, setShowBookmarks] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       try {
-        const [popular, cats] = await Promise.all([
+        const [popular, cats, all] = await Promise.all([
           getPopularArticles(4),
           getCategories(),
+          getArticles(),
         ]);
         setPopularArticles(popular);
         setCategories(cats);
+        setAllArticles(all);
       } catch (error) {
         // Error handling is done in the service layer with fallback data
         // Still set loading to false so UI can render
@@ -97,14 +110,17 @@ export default function Support() {
     if (!searchQuery.trim()) {
       setSearchResults([]);
       setIsSearching(false);
+      setShowSuggestions(true);
       return;
     }
 
     const performSearch = async () => {
       setIsSearching(true);
+      setShowSuggestions(false);
       try {
         const results = await searchArticles(searchQuery, 10);
         setSearchResults(results);
+        addRecentSearch(searchQuery);
       } catch (error) {
         console.error('Search failed:', error);
         setSearchResults([]);
@@ -117,7 +133,7 @@ export default function Support() {
     return () => clearTimeout(debounceTimer);
   }, [searchQuery]);
 
-  // Keyboard shortcuts
+  // Enhanced keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Cmd/Ctrl + K to focus search
@@ -126,6 +142,7 @@ export default function Support() {
         const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
         if (searchInput) {
           searchInput.focus();
+          searchInput.select();
         }
       }
       // Escape to clear search
@@ -136,20 +153,61 @@ export default function Support() {
           searchInput.blur();
         }
       }
+      // Arrow down to navigate search results
+      if (e.key === 'ArrowDown' && searchResults.length > 0 && document.activeElement?.tagName === 'INPUT') {
+        e.preventDefault();
+        const firstResult = document.querySelector('[data-search-result]') as HTMLElement;
+        if (firstResult) {
+          firstResult.focus();
+        }
+      }
+      // '/' to focus search (when not typing in input)
+      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
+        if (searchInput) {
+          searchInput.focus();
+        }
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchQuery]);
+  }, [searchQuery, searchResults]);
 
 
   const handleArticleClick = (article: KnowledgeBaseArticle) => {
     navigate(`/support/article/${article.slug}`);
   };
 
+  const handleSearchSelect = (query: string) => {
+    setSearchQuery(query);
+    setShowSuggestions(false);
+  };
+
   const formatReadingTime = (article: KnowledgeBaseArticle) => {
     return `${article.readingTime || 5} min read`;
   };
+
+  const getAllTags = () => {
+    const tagSet = new Set<string>();
+    allArticles.forEach(article => {
+      article.tags.forEach(tag => tagSet.add(tag));
+    });
+    return Array.from(tagSet).sort();
+  };
+
+  const filteredArticles = showBookmarks 
+    ? getBookmarks().map(bookmark => 
+        allArticles.find(a => a.id === bookmark.articleId)
+      ).filter((a): a is KnowledgeBaseArticle => a !== undefined)
+    : selectedCategory 
+      ? allArticles.filter(a => a.category === selectedCategory)
+      : popularArticles;
+
+  const displayArticles = selectedTag
+    ? filteredArticles.filter(a => a.tags.includes(selectedTag))
+    : filteredArticles;
 
 
   return (
@@ -160,7 +218,7 @@ export default function Support() {
         <div className="absolute -left-40 top-10 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl" />
         <div className="absolute right-20 top-32 h-96 w-96 rounded-full bg-fuchsia-500/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-6xl px-6 py-16 space-y-10">
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-16 space-y-8 sm:space-y-10">
           <div className="flex items-center justify-between gap-4">
             <Link
               to="/"
@@ -203,37 +261,138 @@ export default function Support() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-4 md:flex-row md:items-center">
-              <label className="relative flex-1" htmlFor="kb-search">
-                <Search className={`absolute left-3 top-3.5 h-5 w-5 ${isSearching ? 'text-indigo-400 animate-pulse' : 'text-slate-400'}`} aria-hidden="true" />
-                <input
-                  id="kb-search"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search articles, policies, or troubleshooting... (⌘K)"
-                  aria-label="Search knowledge base articles"
-                  aria-describedby="search-hint"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-4 text-base text-white placeholder:text-slate-400 focus:border-indigo-400 focus:bg-slate-900/60 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 transition"
-                />
-                <span id="search-hint" className="sr-only">Press Cmd+K or Ctrl+K to focus search</span>
-                {searchQuery && (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                <label className="relative flex-1" htmlFor="kb-search">
+                  <Search className={`absolute left-3 top-3.5 h-5 w-5 ${isSearching ? 'text-indigo-400 animate-pulse' : 'text-slate-400'}`} aria-hidden="true" />
+                  <input
+                    id="kb-search"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                    placeholder="Search articles, policies, or troubleshooting... (⌘K or /)"
+                    aria-label="Search knowledge base articles"
+                    aria-describedby="search-hint"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-4 text-base text-white placeholder:text-slate-400 focus:border-indigo-400 focus:bg-slate-900/60 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 transition"
+                  />
+                  <span id="search-hint" className="sr-only">Press Cmd+K or Ctrl+K to focus search</span>
+                  {searchQuery && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery('');
+                        setShowSuggestions(true);
+                      }}
+                      className="absolute right-3 top-3.5 text-slate-400 hover:text-white transition"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  )}
+                  {showSuggestions && (
+                    <SearchSuggestions
+                      query={searchQuery}
+                      articles={allArticles}
+                      onSelect={handleSearchSelect}
+                      onClear={() => {
+                        clearRecentSearches();
+                        setShowSuggestions(false);
+                      }}
+                    />
+                  )}
+                </label>
+                <div className="flex gap-3">
                   <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-3.5 text-slate-400 hover:text-white transition"
+                    onClick={() => setShowFilters(!showFilters)}
+                    className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                      showFilters || selectedTag || selectedCategory
+                        ? 'bg-indigo-500/30 text-white ring-2 ring-indigo-400/50'
+                        : 'bg-white/5 text-slate-300 ring-1 ring-white/10 hover:bg-white/10'
+                    }`}
                   >
-                    <X className="h-5 w-5" />
+                    <Filter className="h-4 w-4" />
+                    Filters
                   </button>
-                )}
-              </label>
-              <div className="grid w-full gap-3 md:w-auto md:grid-cols-2">
-                <button className="flex items-center justify-center gap-2 rounded-xl bg-indigo-500/20 px-4 py-3 text-sm font-medium text-white ring-1 ring-indigo-300/40 transition hover:bg-indigo-500/30">
+                  <button
+                    onClick={() => setShowBookmarks(!showBookmarks)}
+                    className={`relative flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                      showBookmarks
+                        ? 'bg-amber-500/30 text-amber-200 ring-2 ring-amber-400/50'
+                        : 'bg-white/5 text-slate-300 ring-1 ring-white/10 hover:bg-white/10'
+                    }`}
+                  >
+                    <BookmarkIcon className="h-4 w-4" />
+                    Saved
+                    {getBookmarks().length > 0 && (
+                      <span className="ml-1 rounded-full bg-indigo-500/30 px-2 py-0.5 text-[10px] font-bold text-indigo-200 ring-1 ring-indigo-400/40">
+                        {getBookmarks().length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+              
+              {(showFilters || selectedTag || selectedCategory) && (
+                <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl border border-white/10 bg-white/5">
+                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Filters:</span>
+                  {selectedCategory && (
+                    <button
+                      onClick={() => setSelectedCategory(null)}
+                      className="inline-flex items-center gap-2 rounded-lg bg-indigo-500/20 px-3 py-1.5 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/40"
+                    >
+                      {categories.find(c => c.id === selectedCategory)?.name || selectedCategory}
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {selectedTag && (
+                    <button
+                      onClick={() => setSelectedTag(null)}
+                      className="inline-flex items-center gap-2 rounded-lg bg-fuchsia-500/20 px-3 py-1.5 text-xs font-semibold text-fuchsia-200 ring-1 ring-fuchsia-400/40"
+                    >
+                      {selectedTag}
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {(selectedCategory || selectedTag) && (
+                    <button
+                      onClick={() => {
+                        setSelectedCategory(null);
+                        setSelectedTag(null);
+                      }}
+                      className="text-xs text-slate-400 hover:text-white transition"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                  {showFilters && !selectedTag && (
+                    <div className="flex flex-wrap gap-2">
+                      {getAllTags().slice(0, 8).map(tag => (
+                        <button
+                          key={tag}
+                          onClick={() => setSelectedTag(tag)}
+                          className="rounded-lg bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 ring-1 ring-white/10 hover:bg-fuchsia-500/20 hover:text-fuchsia-200 hover:ring-fuchsia-400/40 transition"
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid w-full gap-3 sm:grid-cols-2">
+                <button className="flex items-center justify-center gap-2 rounded-xl bg-indigo-500/20 px-4 py-3 text-sm font-medium text-white ring-1 ring-indigo-300/40 transition hover:bg-indigo-500/30 active:scale-95">
                   <MessageCircle className="h-4 w-4" />
-                  Live chat (9am–9pm PT)
+                  <span className="hidden sm:inline">Live chat (9am–9pm PT)</span>
+                  <span className="sm:hidden">Live chat</span>
                 </button>
-                <button className="flex items-center justify-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm font-medium text-white ring-1 ring-white/10 transition hover:bg-white/10">
+                <button className="flex items-center justify-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm font-medium text-white ring-1 ring-white/10 transition hover:bg-white/10 active:scale-95">
                   <Mail className="h-4 w-4" />
-                  Email support@gal-x.com
+                  <span className="hidden sm:inline">Email support@gal-x.com</span>
+                  <span className="sm:hidden">Email</span>
                 </button>
               </div>
             </div>
@@ -263,43 +422,69 @@ export default function Support() {
                 {searchResults.length > 0 ? (
                   <div className="space-y-3">
                     {searchResults.map((result) => (
-                      <button
+                      <div
                         key={result.article.id}
-                        onClick={() => handleArticleClick(result.article)}
-                        className="group w-full text-left rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-5 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-0.5"
+                        data-search-result
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleArticleClick(result.article);
+                          }
+                        }}
+                        className="group relative rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-5 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 cursor-pointer"
                       >
-                        <div className="flex items-start justify-between gap-4 mb-3">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
-                              {result.article.category.replace('-', ' ')}
-                            </span>
-                            <span className="text-xs font-medium text-slate-400 flex items-center gap-1">
-                              <Clock3 className="h-3 w-3" />
-                              {formatReadingTime(result.article)}
-                            </span>
+                        <div className="absolute top-4 right-4">
+                          <BookmarkButton article={result.article} />
+                        </div>
+                        <div
+                          onClick={() => handleArticleClick(result.article)}
+                          className="w-full"
+                        >
+                          <div className="flex items-start justify-between gap-4 mb-3 pr-10">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
+                                {result.article.category.replace('-', ' ')}
+                              </span>
+                              <span className="text-xs font-medium text-slate-400 flex items-center gap-1">
+                                <Clock3 className="h-3 w-3" />
+                                {formatReadingTime(result.article)}
+                              </span>
+                            </div>
+                            {result.article.featured && (
+                              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 ring-1 ring-amber-400/30">
+                                Featured
+                              </span>
+                            )}
                           </div>
-                          {result.article.featured && (
-                            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 ring-1 ring-amber-400/30">
-                              Featured
-                            </span>
+                          <h4 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors">
+                            <SearchHighlight text={result.article.title} query={searchQuery} />
+                          </h4>
+                          <p className="text-sm text-slate-300 leading-relaxed mb-3">
+                            <SearchHighlight text={result.article.description} query={searchQuery} />
+                          </p>
+                          {result.highlights.length > 0 && (
+                            <div className="mt-3 pt-3 border-t border-white/5 rounded-lg bg-indigo-500/5 p-3">
+                              <div className="flex items-start gap-2 mb-1">
+                                <span className="text-[10px] font-semibold text-indigo-300 uppercase tracking-wider">Quick Answer</span>
+                              </div>
+                              <p className="text-xs text-slate-300 leading-relaxed">
+                                "<SearchHighlight text={result.highlights[0].substring(0, 150) + (result.highlights[0].length > 150 ? '...' : '')} query={searchQuery} />"
+                              </p>
+                            </div>
                           )}
-                        </div>
-                        <h4 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors">
-                          <SearchHighlight text={result.article.title} query={searchQuery} />
-                        </h4>
-                        <p className="text-sm text-slate-300 leading-relaxed mb-3">
-                          <SearchHighlight text={result.article.description} query={searchQuery} />
-                        </p>
-                        {result.highlights.length > 0 && (
-                          <div className="mt-3 pt-3 border-t border-white/5 text-xs text-slate-400 italic leading-relaxed">
-                            "<SearchHighlight text={result.highlights[0].substring(0, 120) + '...'} query={searchQuery} />"
+                          <div className="mt-4 flex items-center justify-between">
+                            <div className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                              Read article
+                              <span className="transition group-hover:translate-x-1">→</span>
+                            </div>
+                            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="text-xs text-slate-500">
+                                {result.article.viewCount.toLocaleString()} views
+                              </span>
+                            </div>
                           </div>
-                        )}
-                        <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
-                          Read article
-                          <span className="transition group-hover:translate-x-1">→</span>
                         </div>
-                      </button>
+                      </div>
                     ))}
                   </div>
                 ) : !isSearching && (
@@ -356,39 +541,78 @@ export default function Support() {
                     <div className="mt-6 flex items-center justify-center py-12">
                       <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
                     </div>
+                  ) : displayArticles.length === 0 && showBookmarks ? (
+                    <div className="text-center py-12">
+                      <BookmarkIcon className="h-16 w-16 text-slate-600 mx-auto mb-4" />
+                      <p className="text-slate-300 font-medium text-lg mb-2">No saved articles yet</p>
+                      <p className="text-sm text-slate-500">Bookmark articles to save them for later</p>
+                    </div>
                   ) : (
                     <div className="grid gap-4 md:grid-cols-2">
-                      {popularArticles.map((article, index) => (
-                        <button
+                      {displayArticles.map((article, index) => (
+                        <div
                           key={article.id}
-                          onClick={() => handleArticleClick(article)}
-                          className="group relative text-left rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-6 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-1"
+                          className="group relative rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-6 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-1"
                         >
-                          <div className="absolute top-4 right-4 text-4xl font-black text-slate-800/20 group-hover:text-indigo-500/20 transition-colors">
-                            {String(index + 1).padStart(2, '0')}
+                          <div className="absolute top-4 right-4 flex items-center gap-2">
+                            <BookmarkButton article={article} />
+                            {!showBookmarks && (
+                              <div className="text-4xl font-black text-slate-800/20 group-hover:text-indigo-500/20 transition-colors">
+                                {String(index + 1).padStart(2, '0')}
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2 mb-4">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
-                              {article.category.replace('-', ' ')}
-                            </span>
-                            <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
-                              <Clock3 className="h-3 w-3" />
-                              {formatReadingTime(article)}
-                            </span>
-                          </div>
-                          <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors pr-8">{article.title}</h3>
-                          <p className="text-sm text-slate-300 leading-relaxed mb-4">{article.description}</p>
-                          <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
-                            Read article
-                            <span className="transition group-hover:translate-x-1">→</span>
-                          </div>
-                        </button>
+                          <button
+                            onClick={() => handleArticleClick(article)}
+                            className="w-full text-left"
+                          >
+                            <div className="flex items-center gap-2 mb-4 flex-wrap">
+                              <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-[10px] font-bold text-indigo-100 ring-1 ring-indigo-400/40 uppercase tracking-wider">
+                                {article.category.replace('-', ' ')}
+                              </span>
+                              <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+                                <Clock3 className="h-3 w-3" />
+                                {formatReadingTime(article)}
+                              </span>
+                              {article.featured && (
+                                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 ring-1 ring-amber-400/30">
+                                  Featured
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors pr-16">{article.title}</h3>
+                            <p className="text-sm text-slate-300 leading-relaxed mb-4">{article.description}</p>
+                            {article.tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mb-4">
+                                {article.tags.slice(0, 3).map(tag => (
+                                  <span
+                                    key={tag}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedTag(tag);
+                                      setShowFilters(true);
+                                    }}
+                                    className="inline-flex items-center rounded-md bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-400 ring-1 ring-white/10 hover:bg-fuchsia-500/20 hover:text-fuchsia-200 hover:ring-fuchsia-400/40 transition cursor-pointer"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                              Read article
+                              <span className="transition group-hover:translate-x-1">→</span>
+                            </div>
+                          </button>
+                        </div>
                       ))}
                     </div>
                   )}
                 </div>
 
                 <div className="space-y-4">
+                  <RecentlyViewedArticles articles={allArticles} />
+                  
                   <div className="rounded-2xl bg-gradient-to-br from-indigo-500/20 via-slate-900 to-slate-950 p-6 ring-1 ring-indigo-400/40 backdrop-blur">
                     <div className="mb-3 flex items-center gap-2">
                       <LifeBuoy className="h-6 w-6 text-indigo-200" />

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Copy, Check } from 'lucide-react';
 
 interface MarkdownRendererProps {
   content: string;
@@ -37,15 +38,13 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
 
     const flushCodeBlock = () => {
       if (codeBlock.length > 0) {
+        const codeContent = codeBlock.join('\n');
         elements.push(
-          <pre
+          <CodeBlock
             key={`code-${elements.length}`}
-            className="mb-4 rounded-lg bg-slate-800/60 p-4 overflow-x-auto border border-white/10"
-          >
-            <code className="text-sm text-slate-200 font-mono whitespace-pre">
-              {codeBlock.join('\n')}
-            </code>
-          </pre>
+            code={codeContent}
+            language={codeLanguage}
+          />
         );
         codeBlock = [];
         inCodeBlock = false;
@@ -82,7 +81,8 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
           <h1
             key={`h1-${idx}`}
             id={slugify(trimmedLine.substring(2))}
-            className="text-3xl font-semibold mt-8 mb-4 text-white scroll-mt-20"
+            className="text-3xl font-semibold mt-8 mb-4 text-white"
+            style={{ scrollMarginTop: '5rem' }}
           >
             {parseInline(trimmedLine.substring(2))}
           </h1>
@@ -96,7 +96,8 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
           <h2
             key={`h2-${idx}`}
             id={slugify(trimmedLine.substring(3))}
-            className="text-2xl font-semibold mt-6 mb-3 text-white scroll-mt-20"
+            className="text-2xl font-semibold mt-6 mb-3 text-white"
+            style={{ scrollMarginTop: '5rem' }}
           >
             {parseInline(trimmedLine.substring(3))}
           </h2>
@@ -110,7 +111,8 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
           <h3
             key={`h3-${idx}`}
             id={slugify(trimmedLine.substring(4))}
-            className="text-xl font-semibold mt-4 mb-2 text-white scroll-mt-20"
+            className="text-xl font-semibold mt-4 mb-2 text-white"
+            style={{ scrollMarginTop: '5rem' }}
           >
             {parseInline(trimmedLine.substring(4))}
           </h3>
@@ -173,6 +175,127 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
 }
 
 /**
+ * Inline code component with copy button on hover
+ */
+function InlineCode({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const [showCopy, setShowCopy] = useState(false);
+
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy code:', err);
+    }
+  };
+
+  return (
+    <code
+      className="group relative rounded bg-white/10 px-2 py-1 text-sm text-indigo-300 font-mono inline-block"
+      onMouseEnter={() => setShowCopy(true)}
+      onMouseLeave={() => {
+        setShowCopy(false);
+        setCopied(false);
+      }}
+    >
+      {code}
+      {showCopy && (
+        <button
+          onClick={handleCopy}
+          className="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-1 rounded-md bg-slate-900 text-xs font-medium text-slate-300 hover:text-white transition-all opacity-0 group-hover:opacity-100 pointer-events-auto border border-white/10 shadow-lg backdrop-blur-sm"
+          aria-label="Copy code"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3 w-3 text-emerald-400" />
+              <span className="text-emerald-400">Copied!</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+      )}
+    </code>
+  );
+}
+
+/**
+ * Code block component with copy button
+ */
+function CodeBlock({ code, language }: { code: string; language: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy code:', err);
+    }
+  };
+
+  return (
+    <div className="group relative mb-4 rounded-lg bg-slate-800/60 border border-white/10 overflow-hidden">
+      {language && (
+        <div className="flex items-center justify-between px-4 py-2 bg-slate-900/60 border-b border-white/10">
+          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            {language}
+          </span>
+          <button
+            onClick={handleCopy}
+            className="flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+            aria-label="Copy code"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="text-emerald-400">Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+      <pre className={`${language ? 'p-4' : 'p-4'} overflow-x-auto`}>
+        <code className="text-sm text-slate-200 font-mono whitespace-pre">
+          {code}
+        </code>
+      </pre>
+      {!language && (
+        <button
+          onClick={handleCopy}
+          className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-900/80 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-all opacity-0 group-hover:opacity-100 backdrop-blur-sm border border-white/10"
+          aria-label="Copy code"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-emerald-400">Copied!</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Parse inline markdown (bold, italic, code, links)
  */
 function parseInline(text: string): React.ReactNode {
@@ -181,14 +304,12 @@ function parseInline(text: string): React.ReactNode {
 
   // Pattern: **bold**, *italic*, `code`, [link](url)
   const patterns = [
-    { regex: /\*\*(.+?)\*\*/g, render: (match: string) => <strong key={`strong-${currentIndex++}`} className="font-semibold text-white">{match}</strong> },
-    { regex: /\*(.+?)\*/g, render: (match: string) => <em key={`em-${currentIndex++}`} className="italic">{match}</em> },
-    { regex: /`([^`]+)`/g, render: (match: string) => (
-      <code key={`code-${currentIndex++}`} className="rounded bg-white/10 px-2 py-1 text-sm text-indigo-300 font-mono">
-        {match}
-      </code>
+    { regex: /\*\*(.+?)\*\*/g, render: (content: string) => <strong key={`strong-${currentIndex++}`} className="font-semibold text-white">{content}</strong> },
+    { regex: /\*(.+?)\*/g, render: (content: string) => <em key={`em-${currentIndex++}`} className="italic">{content}</em> },
+    { regex: /`([^`]+)`/g, render: (content: string) => (
+      <InlineCode key={`code-${currentIndex++}`} code={content} />
     )},
-    { regex: /\[([^\]]+)\]\(([^)]+)\)/g, render: (match: string, text: string, url: string) => (
+    { regex: /\[([^\]]+)\]\(([^)]+)\)/g, render: (_match: string, text: string, url: string) => (
       <a
         key={`link-${currentIndex++}`}
         href={url}
@@ -214,18 +335,20 @@ function parseInline(text: string): React.ReactNode {
         render: () => {
           if (match![0].startsWith('[')) {
             const linkMatch = match![0].match(/\[([^\]]+)\]\(([^)]+)\)/);
-            return render(linkMatch![0], linkMatch![1], linkMatch![2]);
+            if (linkMatch) {
+              return (render as (match: string, text: string, url: string) => React.ReactNode)(linkMatch[0], linkMatch[1], linkMatch[2]);
+            }
           }
           if (match![0].startsWith('**')) {
-            return render(match![1]);
+            return (render as (content: string) => React.ReactNode)(match![1]);
           }
-          if (match![0].startsWith('*')) {
-            return render(match![1]);
+          if (match![0].startsWith('*') && !match![0].startsWith('**')) {
+            return (render as (content: string) => React.ReactNode)(match![1]);
           }
           if (match![0].startsWith('`')) {
-            return render(match![1]);
+            return (render as (content: string) => React.ReactNode)(match![1]);
           }
-          return render(match![1]);
+          return (render as (content: string) => React.ReactNode)(match![1]);
         },
       });
     }

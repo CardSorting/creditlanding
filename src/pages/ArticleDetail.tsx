@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Clock, Eye, Tag, User, BookOpenCheck, Share2, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Clock, Eye, Tag, User, BookOpenCheck, Share2, Copy, Check, Printer } from 'lucide-react';
 import { getArticle, getRelatedArticles, KnowledgeBaseArticle } from '../services/knowledgeBase';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { TableOfContents } from '../components/TableOfContents';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { ReadingProgress } from '../components/ReadingProgress';
+import { ArticleFeedbackComponent } from '../components/ArticleFeedback';
+import { BookmarkButton } from '../components/BookmarkButton';
+import { ArticleStats } from '../components/ArticleStats';
+import { addRecentlyViewed } from '../utils/knowledgeBase';
 
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +29,14 @@ export default function ArticleDetail() {
           setArticle(articleData);
           const related = await getRelatedArticles(articleData.id);
           setRelatedArticles(related);
+          
+          // Track recently viewed
+          addRecentlyViewed({
+            id: articleData.id,
+            title: articleData.title,
+            slug: articleData.slug,
+            category: articleData.category,
+          });
           
           // Update document title and meta tags for SEO
           document.title = `${articleData.title} | GAL-X Knowledge Base`;
@@ -150,12 +163,13 @@ export default function ArticleDetail() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
+      <ReadingProgress articleId={article.id} contentLength={article.content.length} />
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />
         <div className="absolute -left-40 top-10 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl" />
         <div className="absolute right-20 top-32 h-96 w-96 rounded-full bg-fuchsia-500/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-6 py-16">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-16">
           <Breadcrumbs
             items={[
               { label: 'Support', href: '/support' },
@@ -232,32 +246,44 @@ export default function ArticleDetail() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 pt-6 border-t border-white/10">
-                  <button
-                    onClick={handleShare}
-                    className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500/20 to-indigo-600/20 px-4 py-2.5 text-sm font-semibold text-indigo-100 ring-1 ring-indigo-400/30 transition hover:from-indigo-500/30 hover:to-indigo-600/30 hover:ring-indigo-400/50"
-                    aria-label="Share this article"
-                  >
-                    <Share2 className="h-4 w-4" />
-                    Share
-                  </button>
-                  <button
-                    onClick={() => copyToClipboard(window.location.href)}
-                    className="flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-white/20"
-                    aria-label="Copy article URL"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-4 w-4 text-emerald-400" />
-                        Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4" />
-                        Copy Link
-                      </>
-                    )}
-                  </button>
+                <div className="space-y-4 pt-6 border-t border-white/10">
+                  <ArticleStats article={article} />
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <BookmarkButton article={article} variant="button" />
+                    <button
+                      onClick={handleShare}
+                      className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500/20 to-indigo-600/20 px-4 py-2.5 text-sm font-semibold text-indigo-100 ring-1 ring-indigo-400/30 transition hover:from-indigo-500/30 hover:to-indigo-600/30 hover:ring-indigo-400/50"
+                      aria-label="Share this article"
+                    >
+                      <Share2 className="h-4 w-4" />
+                      Share
+                    </button>
+                    <button
+                      onClick={() => copyToClipboard(window.location.href)}
+                      className="flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-white/20"
+                      aria-label="Copy article URL"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="h-4 w-4 text-emerald-400" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4" />
+                          Copy Link
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => window.print()}
+                      className="flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-white/20"
+                      aria-label="Print article"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Print
+                    </button>
+                  </div>
                 </div>
               </header>
 
@@ -282,9 +308,11 @@ export default function ArticleDetail() {
                 </div>
               )}
 
-              <div className="prose prose-invert prose-lg max-w-none mb-8">
+              <div className="mb-8">
                 <MarkdownRenderer content={article.content} />
               </div>
+
+              <ArticleFeedbackComponent articleId={article.id} className="mt-12" />
 
               {relatedArticles.length > 0 && (
                 <div className="mt-14 pt-10 border-t-2 border-white/10">
@@ -329,10 +357,32 @@ export default function ArticleDetail() {
               )}
             </article>
 
-            <aside className="lg:sticky lg:top-24 h-fit">
+            <aside className="lg:sticky lg:top-24 h-fit space-y-4">
               <div className="rounded-2xl bg-slate-900/60 p-6 ring-1 ring-white/10 backdrop-blur">
                 <TableOfContents content={article.content} />
               </div>
+              {relatedArticles.length > 0 && (
+                <div className="hidden lg:block rounded-2xl bg-slate-900/60 p-6 ring-1 ring-white/10 backdrop-blur">
+                  <div className="flex items-center gap-2 mb-4">
+                    <BookOpenCheck className="h-5 w-5 text-indigo-300" />
+                    <h3 className="text-sm font-bold text-white uppercase tracking-wider">Quick Links</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {relatedArticles.slice(0, 3).map((related) => (
+                      <Link
+                        key={related.id}
+                        to={`/support/article/${related.slug}`}
+                        className="block rounded-lg border border-white/10 bg-white/5 p-3 transition-all hover:border-indigo-400/50 hover:bg-indigo-500/10 group"
+                      >
+                        <h4 className="text-sm font-semibold text-white mb-1 group-hover:text-indigo-200 transition-colors overflow-hidden text-ellipsis" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                          {related.title}
+                        </h4>
+                        <p className="text-xs text-slate-400 overflow-hidden text-ellipsis whitespace-nowrap">{related.description}</p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </aside>
           </div>
         </div>

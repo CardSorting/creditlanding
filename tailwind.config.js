@@ -42,6 +42,7 @@ export default {
         'orbit-y': 'orbit-y 7s linear infinite',
         'materialize': 'materialize 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
         'border-beam': 'border-beam 3s linear infinite',
+        'fadeIn': 'fadeIn 0.2s ease-out forwards',
       },
       keyframes: {
         'zoom-in': {
@@ -105,6 +106,10 @@ export default {
         },
         'border-beam': {
           '100%': { offsetDistance: '100%' },
+        },
+        'fadeIn': {
+          'from': { opacity: '0', transform: 'translateX(-8px)' },
+          'to': { opacity: '1', transform: 'translateX(0)' },
         },
       },
     },
