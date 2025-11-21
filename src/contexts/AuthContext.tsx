@@ -1,5 +1,6 @@
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useUser } from '@stackframe/react';
+import { auth } from '../lib/auth';
 
 // User interface matching the existing User type
 export interface User {
@@ -42,30 +43,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const loading = stackUser === undefined;
 
   // Convert Stack user to our User format
-  const user: User | null = stackUser ? {
-    id: stackUser.id,
-    email: stackUser.primaryEmail || '',
-    username: stackUser.clientMetadata?.username as string | undefined,
-    fullName: stackUser.clientMetadata?.fullName as string | undefined,
-    role: (stackUser.clientMetadata?.role as 'admin' | 'creator') || 'creator',
-  } : null;
+  const user: User | null = useMemo(() => {
+    if (!stackUser) return null;
+    
+    return {
+      id: stackUser.id,
+      email: stackUser.primaryEmail || '',
+      username: stackUser.clientMetadata?.username as string | undefined,
+      fullName: stackUser.clientMetadata?.fullName as string | undefined,
+      role: (stackUser.clientMetadata?.role as 'admin' | 'creator') || 'creator',
+    };
+  }, [stackUser]);
 
   const handleSignIn = async (_email: string, _password: string) => {
-    // Redirect to Stack Auth sign-in handler
-    // Parameters are kept for API compatibility but not used (Stack Auth handles auth flow)
-    window.location.href = '/handler/sign-in';
+    // Use centralized auth flow
+    auth.signIn();
   };
 
   const handleSignUp = async (_email: string, _password: string, _username: string, _fullName: string) => {
-    // Redirect to Stack Auth sign-up handler
-    // Parameters are kept for API compatibility but not used (Stack Auth handles auth flow)
-    window.location.href = '/handler/sign-up';
+    // Use centralized auth flow
+    auth.signUp();
   };
 
   const handleSignOut = async () => {
-    if (stackUser) {
-      await stackUser.signOut();
-    }
+    await auth.signOut();
   };
 
   const refreshUser = async () => {

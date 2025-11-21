@@ -27,7 +27,7 @@ import OrderDecal from "./pages/OrderDecal";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import OrderHistory from "./pages/OrderHistory";
 import OrderTracking from "./pages/OrderTracking";
-import { stackClientApp } from "./stack";
+import { stackClientApp } from "./lib/auth";
 
 function HandlerRoutes() {
   const location = useLocation();

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { BadRequestError, ForbiddenError, UnauthorizedError } from '../errors';
+import { ForbiddenError, UnauthorizedError } from '../errors';
 import { UserRole, AuthenticatedUser } from '../../types/auth';
-import { getUserFromRequest } from '../../infrastructure/auth/stackServerApp';
+import { getAuthUser } from '../../lib/auth';
 
 const validRoles: UserRole[] = ['admin', 'creator'];
 
@@ -27,10 +27,10 @@ export const attachAuthenticatedUser = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // Get user from Stack Auth
-    const stackUser = await getUserFromRequest(req);
-    if (stackUser) {
-      req.user = stackUser;
+    // Get user from centralized auth module
+    const user = await getAuthUser(req);
+    if (user) {
+      req.user = user;
     }
     // If no user found, req.user remains undefined
     // Routes can check req.user to determine if authentication is required
@@ -43,6 +43,7 @@ export const attachAuthenticatedUser = async (
 
 /**
  * Require one of the allowed roles.
+ * @deprecated Use requireRoleMiddleware from server/src/lib/auth/middleware.ts instead
  */
 export const requireRoles = (...roles: UserRole[]) => {
   return (req: Request, _res: Response, next: NextFunction): void => {
