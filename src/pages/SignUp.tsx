@@ -155,42 +155,35 @@ export default function SignUp() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <div className="auth-back">
-          <Link to="/" className="auth-back-link">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path
-                d="M12.5 15L7.5 10L12.5 5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Back to home
-          </Link>
-        </div>
-
-        <div className="auth-content">
-          <div className="auth-header">
-            <Link to="/" className="auth-logo">
-              <div className="logo-glyph" aria-hidden="true" />
-              <span>GALX</span>
+    <div className="min-h-screen flex items-center justify-center p-4 bg-bg">
+      <div className="w-full max-w-sm">
+        {/* Auth Card */}
+        <div className="bg-surface/50 border border-border/50 rounded-lg p-8 shadow-sm">
+          {/* Logo */}
+          <div className="flex justify-center mb-6">
+            <Link to="/" className="text-xl font-semibold text-text">
+              GALX
             </Link>
-            <h1>Create your account</h1>
-            <p>Join GALX and start creating premium vinyl decals. All new accounts start as Creators.</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="auth-form">
+          {/* Header */}
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-semibold text-text mb-1">Create an account</h1>
+            <p className="text-sm text-muted">Get started with GALX</p>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="auth-error" role="alert">
+              <div className="p-3 rounded-md bg-red-500/10 border border-red-500/30 text-red-400 text-sm" role="alert">
                 {error}
               </div>
             )}
 
-            <div className="form-group">
-              <label htmlFor="signup-email">Email</label>
+            <div>
+              <label htmlFor="signup-email" className="block text-sm font-normal text-text mb-1.5">
+                Email address
+              </label>
               <input
                 ref={emailInputRef}
                 id="signup-email"
@@ -206,22 +199,28 @@ export default function SignUp() {
                   }
                 }}
                 required
-                placeholder="you@example.com"
+                placeholder="name@example.com"
                 disabled={loading}
                 autoComplete="email"
                 aria-invalid={!!emailError}
                 aria-describedby={emailError ? 'signup-email-error' : undefined}
-                className={emailError ? 'input-error' : ''}
+                className={`w-full px-3 py-2 rounded-md bg-bg border text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-accent transition-all text-sm ${
+                  emailError 
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' 
+                    : 'border-border focus:border-accent'
+                }`}
               />
               {emailError && (
-                <div id="signup-email-error" className="form-error" role="alert">
+                <div id="signup-email-error" className="mt-1 text-red-400 text-xs" role="alert">
                   {emailError}
                 </div>
               )}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="signup-fullname">Full Name</label>
+            <div>
+              <label htmlFor="signup-fullname" className="block text-sm font-normal text-text mb-1.5">
+                Full name
+              </label>
               <input
                 id="signup-fullname"
                 type="text"
@@ -241,17 +240,23 @@ export default function SignUp() {
                 autoComplete="name"
                 aria-invalid={!!fullNameError}
                 aria-describedby={fullNameError ? 'signup-fullname-error' : undefined}
-                className={fullNameError ? 'input-error' : ''}
+                className={`w-full px-3 py-2 rounded-md bg-bg border text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-accent transition-all text-sm ${
+                  fullNameError 
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' 
+                    : 'border-border focus:border-accent'
+                }`}
               />
               {fullNameError && (
-                <div id="signup-fullname-error" className="form-error" role="alert">
+                <div id="signup-fullname-error" className="mt-1 text-red-400 text-xs" role="alert">
                   {fullNameError}
                 </div>
               )}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="signup-username">Username</label>
+            <div>
+              <label htmlFor="signup-username" className="block text-sm font-normal text-text mb-1.5">
+                Username
+              </label>
               <input
                 id="signup-username"
                 type="text"
@@ -272,14 +277,18 @@ export default function SignUp() {
                 autoComplete="username"
                 aria-invalid={!!usernameError}
                 aria-describedby={usernameError ? 'signup-username-error' : undefined}
-                className={usernameError ? 'input-error' : ''}
+                className={`w-full px-3 py-2 rounded-md bg-bg border text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-accent transition-all text-sm ${
+                  usernameError 
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' 
+                    : 'border-border focus:border-accent'
+                }`}
               />
               {usernameError ? (
-                <div id="signup-username-error" className="form-error" role="alert">
+                <div id="signup-username-error" className="mt-1 text-red-400 text-xs" role="alert">
                   {usernameError}
                 </div>
               ) : (
-                <small>3-20 characters, letters, numbers, and underscores only</small>
+                <p className="mt-1 text-xs text-muted">3-20 characters, letters, numbers, and underscores only</p>
               )}
             </div>
 
@@ -298,7 +307,7 @@ export default function SignUp() {
 
             <PasswordInput
               id="signup-confirm-password"
-              label="Confirm Password"
+              label="Confirm password"
               value={confirmPassword}
               onChange={setConfirmPassword}
               placeholder="Confirm your password"
@@ -308,65 +317,32 @@ export default function SignUp() {
               error={passwordMatchError}
             />
 
-            {error && (
-              <div className="auth-error" role="alert">
-                {error}
-              </div>
-            )}
-
             <button
               type="submit"
-              className="btn btn-primary btn-large"
+              className="w-full px-4 py-2 rounded-md bg-accent text-bg font-medium hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
               disabled={loading || !!emailError || !!usernameError || !!fullNameError || !!passwordMatchError || passwordStrength.score < 2}
               aria-busy={loading}
             >
               {loading ? (
                 <>
-                  <span className="spinner" aria-hidden="true" />
+                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
                   Creating account...
                 </>
               ) : (
-                'Create Account'
+                'Create account'
               )}
             </button>
           </form>
 
-          <div className="auth-footer">
-            <p>
-              Already have an account?{' '}
-              <Link to="/signin" className="auth-link">
-                Sign in
-              </Link>
-            </p>
-          </div>
-        </div>
-
-        <div className="auth-visual">
-          <div className="auth-visual-content">
-            <div className="auth-card-preview">
-              <div className="card-3d">
-                <div className="card-glow" />
-                <div className="card-chip" />
-                <div className="card-details">
-                  <div className="card-number">4920 •••• •••• 8291</div>
-                  <div className="card-meta">
-                    <span>GALX</span>
-                    <span>EXP 09/28</span>
-                  </div>
-                </div>
-                <div className="card-shine" />
-              </div>
-            </div>
-            <div className="auth-visual-text">
-              <h3>Start Your Journey</h3>
-              <p>Join thousands of creators designing premium vinyl decals. No design experience required.</p>
-              <ul className="auth-features">
-                <li>✓ Unlimited designs</li>
-                <li>✓ 70% royalty rate</li>
-                <li>✓ Global shipping</li>
-                <li>✓ Zero setup fees</li>
-              </ul>
-            </div>
+          {/* Footer */}
+          <div className="mt-6 text-center text-sm">
+            <span className="text-muted">Already have an account? </span>
+            <Link to="/signin" className="text-accent hover:underline transition-colors">
+              Sign in
+            </Link>
           </div>
         </div>
       </div>

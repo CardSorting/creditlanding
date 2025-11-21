@@ -93,42 +93,35 @@ export default function SignIn() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <div className="auth-back">
-          <Link to="/" className="auth-back-link">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path
-                d="M12.5 15L7.5 10L12.5 5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Back to home
-          </Link>
-        </div>
-
-        <div className="auth-content">
-          <div className="auth-header">
-            <Link to="/" className="auth-logo">
-              <div className="logo-glyph" aria-hidden="true" />
-              <span>GALX</span>
+    <div className="min-h-screen flex items-center justify-center p-4 bg-bg">
+      <div className="w-full max-w-sm">
+        {/* Auth Card */}
+        <div className="bg-surface/50 border border-border/50 rounded-lg p-8 shadow-sm">
+          {/* Logo */}
+          <div className="flex justify-center mb-6">
+            <Link to="/" className="text-xl font-semibold text-text">
+              GALX
             </Link>
-            <h1>Welcome back</h1>
-            <p>Sign in to your account to continue creating premium vinyl decals.</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="auth-form">
+          {/* Header */}
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-semibold text-text mb-1">Sign in</h1>
+            <p className="text-sm text-muted">to your account</p>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="auth-error" role="alert">
+              <div className="p-3 rounded-md bg-red-500/10 border border-red-500/30 text-red-400 text-sm" role="alert">
                 {error}
               </div>
             )}
 
-            <div className="form-group">
-              <label htmlFor="email">Email</label>
+            <div>
+              <label htmlFor="email" className="block text-sm font-normal text-text mb-1.5">
+                Email address
+              </label>
               <input
                 ref={emailInputRef}
                 id="email"
@@ -144,15 +137,19 @@ export default function SignIn() {
                   }
                 }}
                 required
-                placeholder="you@example.com"
+                placeholder="name@example.com"
                 disabled={loading}
                 autoComplete="email"
                 aria-invalid={!!emailError}
                 aria-describedby={emailError ? 'email-error' : undefined}
-                className={emailError ? 'input-error' : ''}
+                className={`w-full px-3 py-2 rounded-md bg-bg border text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-accent transition-all text-sm ${
+                  emailError 
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' 
+                    : 'border-border focus:border-accent'
+                }`}
               />
               {emailError && (
-                <div id="email-error" className="form-error" role="alert">
+                <div id="email-error" className="mt-1 text-red-400 text-xs" role="alert">
                   {emailError}
                 </div>
               )}
@@ -170,74 +167,48 @@ export default function SignIn() {
               error={error && !emailError ? error : undefined}
             />
 
-            <div className="form-options">
-              <label className="checkbox-label">
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   disabled={loading}
+                  className="w-4 h-4 rounded border-border bg-bg text-accent focus:ring-1 focus:ring-accent cursor-pointer disabled:cursor-not-allowed"
                 />
-                <span>Remember me</span>
+                <span className="text-muted">Remember me</span>
               </label>
-              <Link to="/forgot-password" className="forgot-password-link">
+              <Link to="/forgot-password" className="text-accent hover:underline transition-colors text-xs">
                 Forgot password?
               </Link>
             </div>
 
-            {error && !emailError && (
-              <div className="auth-error" role="alert">
-                {error}
-              </div>
-            )}
-
             <button
               type="submit"
-              className="btn btn-primary btn-large"
+              className="w-full px-4 py-2 rounded-md bg-accent text-bg font-medium hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
               disabled={loading || !!emailError}
               aria-busy={loading}
             >
               {loading ? (
                 <>
-                  <span className="spinner" aria-hidden="true" />
+                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
                   Signing in...
                 </>
               ) : (
-                'Sign In'
+                'Sign in'
               )}
             </button>
           </form>
 
-          <div className="auth-footer">
-            <p>
-              Don't have an account?{' '}
-              <Link to="/signup" className="auth-link">
-                Sign up
-              </Link>
-            </p>
-          </div>
-        </div>
-
-        <div className="auth-visual">
-          <div className="auth-visual-content">
-            <div className="auth-card-preview">
-              <div className="card-3d">
-                <div className="card-glow" />
-                <div className="card-chip" />
-                <div className="card-details">
-                  <div className="card-number">4920 •••• •••• 8291</div>
-                  <div className="card-meta">
-                    <span>GALX</span>
-                    <span>EXP 09/28</span>
-                  </div>
-                </div>
-                <div className="card-shine" />
-              </div>
-            </div>
-            <div className="auth-visual-text">
-              <h3>Join 12,000+ Creators</h3>
-              <p>Design and sell premium vinyl decals for credit cards. Start earning today.</p>
-            </div>
+          {/* Footer */}
+          <div className="mt-6 text-center text-sm">
+            <span className="text-muted">Don't have an account? </span>
+            <Link to="/signup" className="text-accent hover:underline transition-colors">
+              Sign up
+            </Link>
           </div>
         </div>
       </div>

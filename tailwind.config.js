@@ -132,8 +132,19 @@ export default {
           'to': { opacity: '1', transform: 'translateX(0)' },
         },
       },
+      perspective: {
+        '1000': '1000px',
+      },
     },
   },
-  plugins: [],
+  plugins: [
+    function({ addUtilities }) {
+      addUtilities({
+        '.preserve-3d': {
+          'transform-style': 'preserve-3d',
+        },
+      });
+    },
+  ],
 }
 
