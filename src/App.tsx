@@ -9,6 +9,8 @@ import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
 import Drops from "./pages/Drops";
 import DropsCreate from "./pages/DropsCreate";
+import DropCollection from "./pages/DropCollection";
+import SecondaryMarketplace from "./pages/SecondaryMarketplace";
 import SellerDrops from "./pages/SellerDrops";
 import SellerDashboard from "./pages/SellerDashboard";
 import Credits from "./pages/Credits";
@@ -91,6 +93,22 @@ function App() {
           <Route
             path="/drops/seller/:sellerId"
             element={<SellerDrops />}
+          />
+          <Route
+            path="/drops/collection"
+            element={
+              <ProtectedRoute>
+                <DropCollection />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/drops/marketplace"
+            element={
+              <ProtectedRoute>
+                <SecondaryMarketplace />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/seller"

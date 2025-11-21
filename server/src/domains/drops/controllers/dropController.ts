@@ -8,9 +8,14 @@
 import { Request, Response } from 'express';
 import { ListingQueryService } from '../../marketplace/services/listingQueryService';
 import { DropService } from '../services/dropService';
+import { DropOwnershipService } from '../services/dropOwnershipService';
+import { DropTransferService } from '../services/dropTransferService';
+import { DropActivityService } from '../services/dropActivityService';
+import { DropSecondaryMarketService } from '../services/dropSecondaryMarketService';
+import { DropAnalyticsService } from '../services/dropAnalyticsService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
-import { BadRequestError } from '../../../shared/errors';
+import { BadRequestError, UnauthorizedError } from '../../../shared/errors';
 
 /**
  * Controller for drop operations
@@ -223,6 +228,300 @@ export class DropController {
   static updateDropStatuses = asyncHandler(async (req: Request, res: Response) => {
     const updatedCount = await DropService.updateAllDropStatuses();
     ApiResponseHelper.success(res, { updatedCount }, 'Drop statuses updated');
+  });
+
+  /**
+   * GET /api/v1/drops/collection
+   * Get current user's drop collection (NFT-style wallet view)
+   */
+  static getMyCollection = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { limit, offset, collectionName, rarity, listingId } = req.query;
+
+    const result = await DropOwnershipService.getUserCollection(user.id, {
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+      collectionName: collectionName as string | undefined,
+      rarity: rarity as string | undefined,
+      listingId: listingId as string | undefined,
+    });
+
+    ApiResponseHelper.success(res, result, 'Collection retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/collection/stats
+   * Get collection statistics for current user
+   */
+  static getCollectionStats = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const stats = await DropOwnershipService.getCollectionStats(user.id);
+    ApiResponseHelper.success(res, stats, 'Collection statistics retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/collection/:tokenId
+   * Get specific ownership token details
+   */
+  static getOwnershipToken = asyncHandler(async (req: Request, res: Response) => {
+    const { tokenId } = req.params;
+
+    if (!tokenId) {
+      throw new BadRequestError('Token ID is required');
+    }
+
+    const token = await DropOwnershipService.getOwnershipToken(tokenId);
+    if (!token) {
+      throw new BadRequestError('Ownership token not found');
+    }
+
+    ApiResponseHelper.success(res, token, 'Ownership token retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/:listingId/tokens
+   * Get all ownership tokens for a specific drop
+   */
+  static getDropTokens = asyncHandler(async (req: Request, res: Response) => {
+    const { listingId } = req.params;
+    const { limit, offset } = req.query;
+
+    if (!listingId) {
+      throw new BadRequestError('Listing ID is required');
+    }
+
+    const result = await DropOwnershipService.getDropTokens(listingId, {
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+    });
+
+    ApiResponseHelper.success(res, result, 'Drop tokens retrieved');
+  });
+
+  /**
+   * POST /api/v1/drops/collection/:tokenId/transfer
+   * Transfer ownership token to another user
+   */
+  static transferToken = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { tokenId } = req.params;
+    const { toUserId, transferType, transferPrice, note } = req.body;
+
+    if (!toUserId) {
+      throw new BadRequestError('Recipient user ID is required');
+    }
+
+    const transfer = await DropTransferService.transferToken(tokenId, user.id, toUserId, {
+      transferType,
+      transferPrice,
+      note,
+    });
+
+    ApiResponseHelper.success(res, transfer, 'Token transferred successfully');
+  });
+
+  /**
+   * GET /api/v1/drops/collection/:tokenId/transfers
+   * Get transfer history (provenance) for a token
+   */
+  static getTransferHistory = asyncHandler(async (req: Request, res: Response) => {
+    const { tokenId } = req.params;
+    const history = await DropTransferService.getTransferHistory(tokenId);
+    ApiResponseHelper.success(res, history, 'Transfer history retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/collection/transfers
+   * Get user's transfer history
+   */
+  static getUserTransferHistory = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { limit, offset, direction } = req.query;
+    const result = await DropTransferService.getUserTransferHistory(user.id, {
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+      direction: direction as 'sent' | 'received' | 'all' | undefined,
+    });
+
+    ApiResponseHelper.success(res, result, 'Transfer history retrieved');
+  });
+
+  /**
+   * POST /api/v1/drops/collection/:tokenId/list
+   * List an owned token for sale (secondary market)
+   */
+  static listForSale = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { tokenId } = req.params;
+    const { priceCredits } = req.body;
+
+    if (!priceCredits || priceCredits <= 0) {
+      throw new BadRequestError('Valid price is required');
+    }
+
+    const listing = await DropSecondaryMarketService.listForSale(tokenId, user.id, priceCredits);
+    ApiResponseHelper.success(res, listing, 'Token listed for sale');
+  });
+
+  /**
+   * POST /api/v1/drops/listings/:listingId/purchase
+   * Purchase a listed token from secondary market
+   */
+  static purchaseListing = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { listingId } = req.params;
+    const result = await DropSecondaryMarketService.purchaseListing(listingId, user.id);
+    ApiResponseHelper.success(res, result, 'Token purchased successfully');
+  });
+
+  /**
+   * DELETE /api/v1/drops/listings/:listingId
+   * Cancel a listing
+   */
+  static cancelListing = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    if (!user || !user.id) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { listingId } = req.params;
+    await DropSecondaryMarketService.cancelListing(listingId, user.id);
+    ApiResponseHelper.success(res, {}, 'Listing cancelled');
+  });
+
+  /**
+   * GET /api/v1/drops/listings
+   * Get active secondary market listings
+   */
+  static getActiveListings = asyncHandler(async (req: Request, res: Response) => {
+    const { limit, offset, listingId, sellerId, minPrice, maxPrice } = req.query;
+    const result = await DropSecondaryMarketService.getActiveListings({
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+      listingId: listingId as string | undefined,
+      sellerId: sellerId as string | undefined,
+      minPrice: minPrice ? parseInt(minPrice as string, 10) : undefined,
+      maxPrice: maxPrice ? parseInt(maxPrice as string, 10) : undefined,
+    });
+
+    ApiResponseHelper.success(res, result, 'Listings retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/collection/:tokenId/activity
+   * Get activity feed for a token
+   */
+  static getTokenActivity = asyncHandler(async (req: Request, res: Response) => {
+    const { tokenId } = req.params;
+    const { limit, offset } = req.query;
+    const result = await DropActivityService.getTokenActivity(tokenId, {
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+    });
+
+    ApiResponseHelper.success(res, result, 'Activity feed retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/activity
+   * Get recent activity feed (global or user-specific)
+   */
+  static getRecentActivity = asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    const { limit, offset, activityType } = req.query;
+
+    let result;
+    if (user?.id) {
+      // User-specific activity
+      result = await DropActivityService.getUserActivity(user.id, {
+        limit: limit ? parseInt(limit as string, 10) : undefined,
+        offset: offset ? parseInt(offset as string, 10) : undefined,
+      });
+    } else {
+      // Global activity
+      result = await DropActivityService.getRecentActivity({
+        limit: limit ? parseInt(limit as string, 10) : undefined,
+        offset: offset ? parseInt(offset as string, 10) : undefined,
+        activityType: activityType as any,
+      });
+    }
+
+    ApiResponseHelper.success(res, result, 'Activity feed retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/:listingId/analytics
+   * Get collection analytics (floor price, volume, rarity distribution)
+   */
+  static getCollectionAnalytics = asyncHandler(async (req: Request, res: Response) => {
+    const { listingId } = req.params;
+    const analytics = await DropAnalyticsService.getCollectionAnalytics(listingId);
+    if (!analytics) {
+      throw new BadRequestError('Collection not found');
+    }
+    ApiResponseHelper.success(res, analytics, 'Analytics retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/collection/:tokenId/rarity
+   * Get rarity score for a token
+   */
+  static getTokenRarity = asyncHandler(async (req: Request, res: Response) => {
+    const { tokenId } = req.params;
+    const rarity = await DropAnalyticsService.calculateRarityScore(tokenId);
+    if (!rarity) {
+      throw new BadRequestError('Token not found');
+    }
+    ApiResponseHelper.success(res, rarity, 'Rarity score retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/:listingId/rarity-rankings
+   * Get rarity rankings for a collection
+   */
+  static getRarityRankings = asyncHandler(async (req: Request, res: Response) => {
+    const { listingId } = req.params;
+    const { limit, offset } = req.query;
+    const result = await DropAnalyticsService.getRarityRankings(listingId, {
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+    });
+
+    ApiResponseHelper.success(res, result, 'Rarity rankings retrieved');
+  });
+
+  /**
+   * GET /api/v1/drops/:listingId/floor-price
+   * Get floor price for a drop collection
+   */
+  static getFloorPrice = asyncHandler(async (req: Request, res: Response) => {
+    const { listingId } = req.params;
+    const floorPrice = await DropSecondaryMarketService.getFloorPrice(listingId);
+    ApiResponseHelper.success(res, { floorPrice }, 'Floor price retrieved');
   });
 }
 

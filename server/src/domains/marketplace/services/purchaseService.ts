@@ -6,7 +6,8 @@ import { MarketplaceListing } from './listingTypes';
 import { WalletService } from './walletService';
 import { StockService } from './stockService';
 import { CreditService } from './creditService';
-import { DropService } from './dropService';
+import { DropService } from '../../drops/services/dropService';
+import { DropOwnershipService } from '../../drops/services/dropOwnershipService';
 
 /**
  * Atomic service for purchase operations
@@ -157,6 +158,29 @@ export class PurchaseService {
       listing.id,
       listing.stock_available
     );
+
+    // Create ownership token if this is a drop (NFT-style ownership)
+    if (listing.is_drop) {
+      try {
+        await DropOwnershipService.createOwnershipToken(
+          client,
+          purchase.rows[0].id,
+          listing.id,
+          listing.design_set_id,
+          buyerId,
+          price
+        );
+      } catch (error: any) {
+        logger.error('Failed to create ownership token for drop purchase', {
+          error: error?.message,
+          purchaseId: purchase.rows[0].id,
+          listingId: listing.id,
+          buyerId,
+        });
+        // Don't fail the purchase if ownership token creation fails
+        // The purchase is still valid, ownership token is just metadata
+      }
+    }
 
     return {
       buyerWallet: updatedBuyer,

@@ -5,7 +5,7 @@
  * All drop-related API calls use /api/v1/drops endpoints (not /api/v1/marketplace/drops)
  */
 
-import { apiGet, apiPost } from '../utils/api';
+import { apiGet, apiPost, apiDelete } from '../utils/api';
 
 export interface DropInfo {
   isDrop: boolean;
@@ -150,5 +150,381 @@ export const createDrop = async (payload: {
  */
 export const updateDropStatuses = async (): Promise<{ updatedCount: number }> => {
   return apiPost<{ updatedCount: number }>('/api/v1/drops/update-statuses');
+};
+
+// ============================================
+// NFT-Style Ownership & Collection APIs
+// ============================================
+
+export interface DropOwnershipToken {
+  id: string;
+  listingId: string;
+  designSetId: string;
+  ownerId: string;
+  purchaseId: string;
+  tokenNumber: number;
+  acquiredAt: string;
+  purchasePrice: number;
+  createdAt: string;
+  updatedAt: string;
+  listing: {
+    id: string;
+    title: string;
+    description?: string | null;
+    sellerId: string;
+    sellerHandle?: string | null;
+    priceCredits: number;
+    dropCollectionName?: string | null;
+    dropRarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
+    dropTraits?: Array<{ trait_type: string; value: string }> | null;
+    dropStatus?: string | null;
+    createdAt: string;
+  };
+}
+
+export interface CollectionResponse {
+  tokens: DropOwnershipToken[];
+  total: number;
+}
+
+export interface CollectionStats {
+  totalTokens: number;
+  totalCollections: number;
+  rarityBreakdown: Record<string, number>;
+}
+
+/**
+ * Get user's drop collection (NFT-style wallet view)
+ * Uses /api/v1/drops/collection
+ */
+export const fetchMyCollection = async (params?: {
+  limit?: number;
+  offset?: number;
+  collectionName?: string;
+  rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+  listingId?: string;
+}): Promise<CollectionResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  if (params?.collectionName) query.append('collectionName', params.collectionName);
+  if (params?.rarity) query.append('rarity', params.rarity);
+  if (params?.listingId) query.append('listingId', params.listingId);
+  
+  const qs = query.toString();
+  return apiGet<CollectionResponse>(`/api/v1/drops/collection${qs ? `?${qs}` : ''}`);
+};
+
+/**
+ * Get collection statistics
+ * Uses /api/v1/drops/collection/stats
+ */
+export const fetchCollectionStats = async (): Promise<CollectionStats> => {
+  return apiGet<CollectionStats>('/api/v1/drops/collection/stats');
+};
+
+/**
+ * Get specific ownership token details
+ * Uses /api/v1/drops/collection/:tokenId
+ */
+export const fetchOwnershipToken = async (tokenId: string): Promise<DropOwnershipToken> => {
+  return apiGet<DropOwnershipToken>(`/api/v1/drops/collection/${tokenId}`);
+};
+
+/**
+ * Get all tokens for a specific drop
+ * Uses /api/v1/drops/:listingId/tokens
+ */
+export const fetchDropTokens = async (
+  listingId: string,
+  params?: {
+    limit?: number;
+    offset?: number;
+  }
+): Promise<CollectionResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  
+  const qs = query.toString();
+  return apiGet<CollectionResponse>(`/api/v1/drops/${listingId}/tokens${qs ? `?${qs}` : ''}`);
+};
+
+// ============================================
+// NFT-Style Features: Transfer & Activity
+// ============================================
+
+export type TransferType = 'purchase' | 'transfer' | 'gift' | 'sale';
+
+export interface TransferRecord {
+  id: string;
+  ownershipId: string;
+  fromOwnerId: string;
+  toOwnerId: string;
+  transferType: TransferType;
+  transferPrice: number | null;
+  transferredAt: string;
+  note: string | null;
+  transactionId: string | null;
+}
+
+export interface TransferHistoryResponse {
+  transfers: TransferRecord[];
+  total: number;
+}
+
+export type ActivityType = 'mint' | 'transfer' | 'list' | 'sale' | 'cancel' | 'offer';
+
+export interface ActivityRecord {
+  id: string;
+  ownershipId: string;
+  activityType: ActivityType;
+  actorId: string;
+  relatedUserId: string | null;
+  price: number | null;
+  createdAt: string;
+  metadata: any | null;
+}
+
+export interface ActivityResponse {
+  activities: ActivityRecord[];
+  total: number;
+}
+
+/**
+ * Transfer ownership token to another user
+ * Uses /api/v1/drops/collection/:tokenId/transfer
+ */
+export const transferToken = async (
+  tokenId: string,
+  payload: {
+    toUserId: string;
+    transferType?: TransferType;
+    transferPrice?: number;
+    note?: string;
+  }
+): Promise<TransferRecord> => {
+  return apiPost<TransferRecord>(`/api/v1/drops/collection/${tokenId}/transfer`, payload);
+};
+
+/**
+ * Get transfer history (provenance) for a token
+ * Uses /api/v1/drops/collection/:tokenId/transfers
+ */
+export const fetchTransferHistory = async (tokenId: string): Promise<TransferRecord[]> => {
+  return apiGet<TransferRecord[]>(`/api/v1/drops/collection/${tokenId}/transfers`);
+};
+
+/**
+ * Get user's transfer history
+ * Uses /api/v1/drops/collection/transfers
+ */
+export const fetchUserTransferHistory = async (params?: {
+  limit?: number;
+  offset?: number;
+  direction?: 'sent' | 'received' | 'all';
+}): Promise<TransferHistoryResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  if (params?.direction) query.append('direction', params.direction);
+  
+  const qs = query.toString();
+  return apiGet<TransferHistoryResponse>(`/api/v1/drops/collection/transfers${qs ? `?${qs}` : ''}`);
+};
+
+/**
+ * Get activity feed for a token
+ * Uses /api/v1/drops/collection/:tokenId/activity
+ */
+export const fetchTokenActivity = async (
+  tokenId: string,
+  params?: {
+    limit?: number;
+    offset?: number;
+  }
+): Promise<ActivityResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  
+  const qs = query.toString();
+  return apiGet<ActivityResponse>(`/api/v1/drops/collection/${tokenId}/activity${qs ? `?${qs}` : ''}`);
+};
+
+/**
+ * Get recent activity feed (global or user-specific)
+ * Uses /api/v1/drops/activity
+ */
+export const fetchRecentActivity = async (params?: {
+  limit?: number;
+  offset?: number;
+  activityType?: ActivityType;
+}): Promise<ActivityResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  if (params?.activityType) query.append('activityType', params.activityType);
+  
+  const qs = query.toString();
+  return apiGet<ActivityResponse>(`/api/v1/drops/activity${qs ? `?${qs}` : ''}`);
+};
+
+// ============================================
+// NFT-Style Features: Secondary Market
+// ============================================
+
+export interface SecondaryListing {
+  id: string;
+  ownershipId: string;
+  sellerId: string;
+  priceCredits: number;
+  status: 'active' | 'sold' | 'cancelled';
+  createdAt: string;
+  updatedAt: string;
+  endedAt: string | null;
+  buyerId: string | null;
+  purchaseTransactionId: string | null;
+  ownership?: {
+    id: string;
+    tokenNumber: number;
+    listingId: string;
+    designSetId: string;
+    ownerId: string;
+    acquiredAt: string;
+    purchasePrice: number;
+  };
+}
+
+export interface SecondaryListingsResponse {
+  listings: SecondaryListing[];
+  total: number;
+}
+
+/**
+ * List an owned token for sale (secondary market)
+ * Uses /api/v1/drops/collection/:tokenId/list
+ */
+export const listTokenForSale = async (
+  tokenId: string,
+  priceCredits: number
+): Promise<SecondaryListing> => {
+  return apiPost<SecondaryListing>(`/api/v1/drops/collection/${tokenId}/list`, { priceCredits });
+};
+
+/**
+ * Get active secondary market listings
+ * Uses /api/v1/drops/listings
+ */
+export const fetchActiveListings = async (params?: {
+  limit?: number;
+  offset?: number;
+  listingId?: string;
+  sellerId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}): Promise<SecondaryListingsResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  if (params?.listingId) query.append('listingId', params.listingId);
+  if (params?.sellerId) query.append('sellerId', params.sellerId);
+  if (params?.minPrice) query.append('minPrice', params.minPrice.toString());
+  if (params?.maxPrice) query.append('maxPrice', params.maxPrice.toString());
+  
+  const qs = query.toString();
+  return apiGet<SecondaryListingsResponse>(`/api/v1/drops/listings${qs ? `?${qs}` : ''}`);
+};
+
+/**
+ * Purchase a listed token from secondary market
+ * Uses /api/v1/drops/listings/:listingId/purchase
+ */
+export const purchaseSecondaryListing = async (
+  listingId: string
+): Promise<{ listing: SecondaryListing; purchase: any }> => {
+  return apiPost<{ listing: SecondaryListing; purchase: any }>(
+    `/api/v1/drops/listings/${listingId}/purchase`,
+    {}
+  );
+};
+
+/**
+ * Cancel a listing
+ * Uses /api/v1/drops/listings/:listingId
+ */
+export const cancelListing = async (listingId: string): Promise<void> => {
+  return apiDelete(`/api/v1/drops/listings/${listingId}`);
+};
+
+// ============================================
+// NFT-Style Features: Analytics & Rarity
+// ============================================
+
+export interface RarityScore {
+  tokenId: string;
+  tokenNumber: number;
+  rarityScore: number;
+  traitRarity: Record<string, number>;
+  overallRank: number;
+}
+
+export interface RarityRankingsResponse {
+  rankings: RarityScore[];
+  total: number;
+}
+
+export interface CollectionAnalytics {
+  totalTokens: number;
+  totalOwners: number;
+  floorPrice: number | null;
+  averagePrice: number | null;
+  totalVolume: number;
+  salesCount: number;
+  rarityDistribution: Record<string, number>;
+  traitDistribution: Record<string, Record<string, number>>;
+}
+
+/**
+ * Get collection analytics
+ * Uses /api/v1/drops/:listingId/analytics
+ */
+export const fetchCollectionAnalytics = async (listingId: string): Promise<CollectionAnalytics> => {
+  return apiGet<CollectionAnalytics>(`/api/v1/drops/${listingId}/analytics`);
+};
+
+/**
+ * Get rarity score for a token
+ * Uses /api/v1/drops/collection/:tokenId/rarity
+ */
+export const fetchTokenRarity = async (tokenId: string): Promise<RarityScore> => {
+  return apiGet<RarityScore>(`/api/v1/drops/collection/${tokenId}/rarity`);
+};
+
+/**
+ * Get rarity rankings for a collection
+ * Uses /api/v1/drops/:listingId/rarity-rankings
+ */
+export const fetchRarityRankings = async (
+  listingId: string,
+  params?: {
+    limit?: number;
+    offset?: number;
+  }
+): Promise<RarityRankingsResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  
+  const qs = query.toString();
+  return apiGet<RarityRankingsResponse>(`/api/v1/drops/${listingId}/rarity-rankings${qs ? `?${qs}` : ''}`);
+};
+
+/**
+ * Get floor price for a drop collection
+ * Uses /api/v1/drops/:listingId/floor-price
+ */
+export const fetchFloorPrice = async (listingId: string): Promise<{ floorPrice: number | null }> => {
+  return apiGet<{ floorPrice: number | null }>(`/api/v1/drops/${listingId}/floor-price`);
 };
 

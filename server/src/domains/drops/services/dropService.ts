@@ -134,6 +134,27 @@ export class DropService {
   }
 
   /**
+   * Validate that a drop can be purchased
+   */
+  static validateDropPurchase(dropInfo: DropInfo): void {
+    if (!dropInfo.isDrop) {
+      return; // Not a drop, no validation needed
+    }
+
+    if (!dropInfo.isLive) {
+      throw new BadRequestError('This drop is not yet live');
+    }
+
+    if (!dropInfo.canPurchase) {
+      throw new BadRequestError('This drop cannot be purchased at this time');
+    }
+
+    if (dropInfo.stockAvailable !== null && dropInfo.stockAvailable <= 0) {
+      throw new BadRequestError('This drop is sold out');
+    }
+  }
+
+  /**
    * Get drop information with calculated status and timing
    */
   static getDropInfo(

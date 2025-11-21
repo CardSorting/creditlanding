@@ -238,6 +238,7 @@ model MarketplaceListing {
   // Relations
   purchases DesignSetPurchase[]
   tags ListingTag[]
+  dropOwnerships DropOwnership[]
 
   // Constraints
   /// PARTIAL UNIQUE: Only one active listing per design set
@@ -309,6 +310,7 @@ model DesignSetPurchase {
 
   // Relations
   listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  dropOwnership DropOwnership?
 
   /// PARTIAL UNIQUE: Idempotency key uniqueness (when not null)
   /// SQL: CREATE UNIQUE INDEX ux_purchases_idempotency ON design_set_purchases(idempotency_key)
@@ -465,4 +467,209 @@ model ListingTag {
   /// Composite: Popular tags query
   @@index([tagId, listingId], map: "idx_listing_tag_composite")
   @@map("listing_tags")
+}
+
+/// NFT-style drop ownership tracking
+/// Each purchase of a drop creates a unique ownership token (similar to NFT token IDs)
+/// This enables wallet-style collection viewing and individual token tracking
+model DropOwnership {
+  /// Unique ownership token ID (like NFT token ID)
+  /// Format: UUID for uniqueness and traceability
+  id String @id @default(uuid()) @db.Uuid
+
+  /// The drop listing that was purchased
+  listingId String @map("listing_id") @db.Uuid
+
+  /// Design set ID (denormalized for quick queries)
+  designSetId String @map("design_set_id") @db.Uuid
+
+  /// Owner's user ID (current owner)
+  ownerId String @map("owner_id") @db.VarChar(255)
+
+  /// Purchase record reference (links to original purchase)
+  purchaseId String @map("purchase_id") @db.Uuid
+
+  /// Token number within the drop collection (1, 2, 3...)
+  /// Represents the mint number/edition number
+  tokenNumber Int @map("token_number") @db.Integer
+
+  /// When this token was acquired (minted)
+  acquiredAt DateTime @default(now()) @map("acquired_at") @db.Timestamptz(6)
+
+  /// Purchase price at time of acquisition (for provenance)
+  purchasePrice Int @map("purchase_price") @db.Integer
+
+  /// Ownership creation timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Last modification timestamp
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  purchase DesignSetPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+
+  // Constraints
+  /// Each purchase creates exactly one ownership token
+  @@unique([purchaseId], map: "ux_drop_ownership_purchase")
+  /// Token numbers must be unique within a listing
+  @@unique([listingId, tokenNumber], map: "ux_drop_ownership_token")
+
+  // Indexes
+  /// Query user's collection (wallet view)
+  @@index([ownerId, acquiredAt(sort: Desc)], map: "idx_drop_ownership_owner")
+  /// Query all tokens for a specific drop
+  @@index([listingId, tokenNumber(sort: Asc)], map: "idx_drop_ownership_listing")
+  /// Query by design set (for collection grouping)
+  @@index([designSetId], map: "idx_drop_ownership_design_set")
+  /// Composite: User's collection by design set
+  @@index([ownerId, designSetId], map: "idx_drop_ownership_owner_set")
+  /// Composite: Collection filtering by listing
+  @@index([ownerId, listingId], map: "idx_drop_ownership_owner_listing")
+  
+  // Relations for NFT-style features
+  transfers DropOwnershipTransfer[]
+  secondaryListings DropOwnershipListing[]
+  activities DropOwnershipActivity[]
+  
+  @@map("drop_ownership")
+}
+
+/// NFT-style ownership transfer history (provenance tracking)
+/// Tracks all transfers of ownership tokens between users
+/// Similar to blockchain transaction history
+model DropOwnershipTransfer {
+  /// Unique transfer identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// The ownership token being transferred
+  ownershipId String @map("ownership_id") @db.Uuid
+
+  /// Previous owner (from)
+  fromOwnerId String @map("from_owner_id") @db.VarChar(255)
+
+  /// New owner (to)
+  toOwnerId String @map("to_owner_id") @db.VarChar(255)
+
+  /// Transfer type: 'purchase', 'transfer', 'gift', 'sale'
+  transferType String @map("transfer_type") @db.VarChar(20)
+
+  /// Transfer price (if sold/transferred for credits)
+  transferPrice Int? @map("transfer_price") @db.Integer
+
+  /// Transfer timestamp (immutable)
+  transferredAt DateTime @default(now()) @map("transferred_at") @db.Timestamptz(6)
+
+  /// Optional note/message from transfer
+  note String? @db.Text
+
+  /// Transaction reference (if part of a purchase)
+  transactionId String? @map("transaction_id") @db.Uuid
+
+  // Relations
+  ownership DropOwnership @relation(fields: [ownershipId], references: [id], onDelete: Cascade)
+
+  // Indexes
+  /// Query transfer history for a token
+  @@index([ownershipId, transferredAt(sort: Desc)], map: "idx_drop_transfer_ownership")
+  /// Query transfers by user (sent/received)
+  @@index([fromOwnerId, transferredAt(sort: Desc)], map: "idx_drop_transfer_from")
+  @@index([toOwnerId, transferredAt(sort: Desc)], map: "idx_drop_transfer_to")
+  /// Query transfers by type
+  @@index([transferType, transferredAt(sort: Desc)], map: "idx_drop_transfer_type")
+  @@map("drop_ownership_transfers")
+}
+
+/// Secondary market listings for owned tokens
+/// Allows users to list their owned tokens for sale (like OpenSea)
+model DropOwnershipListing {
+  /// Unique listing identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// The ownership token being listed
+  ownershipId String @map("ownership_id") @db.Uuid
+
+  /// Seller's user ID
+  sellerId String @map("seller_id") @db.VarChar(255)
+
+  /// Listing price in credits
+  priceCredits Int @map("price_credits") @db.Integer
+
+  /// Listing status: 'active', 'sold', 'cancelled'
+  status String @default("active") @map("status") @db.VarChar(20)
+
+  /// When listing was created
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// When listing was updated
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  /// When listing was sold/cancelled
+  endedAt DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  /// Buyer ID (if sold)
+  buyerId String? @map("buyer_id") @db.VarChar(255)
+
+  /// Purchase transaction ID (if sold)
+  purchaseTransactionId String? @map("purchase_transaction_id") @db.Uuid
+
+  // Relations
+  ownership DropOwnership @relation(fields: [ownershipId], references: [id], onDelete: Cascade)
+
+  // Constraints
+  /// Only one active listing per token
+  @@unique([ownershipId, status], map: "ux_drop_listing_active") where: status = 'active'
+
+  // Indexes
+  /// Query active listings
+  @@index([status, createdAt(sort: Desc)], map: "idx_drop_listing_status")
+  /// Query seller's listings
+  @@index([sellerId, status], map: "idx_drop_listing_seller")
+  /// Query listings by price (for floor price calculation)
+  @@index([status, priceCredits(sort: Asc)], map: "idx_drop_listing_price")
+  /// Query listings for a specific drop collection
+  @@index([ownershipId, status], map: "idx_drop_listing_ownership")
+  @@map("drop_ownership_listings")
+}
+
+/// Activity log for ownership tokens (NFT-style activity feed)
+/// Tracks all events: purchases, transfers, listings, sales
+model DropOwnershipActivity {
+  /// Unique activity identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// The ownership token this activity relates to
+  ownershipId String @map("ownership_id") @db.Uuid
+
+  /// Activity type: 'mint', 'transfer', 'list', 'sale', 'cancel', 'offer'
+  activityType String @map("activity_type") @db.VarChar(20)
+
+  /// User who performed the activity
+  actorId String @map("actor_id") @db.VarChar(255)
+
+  /// Related user (recipient, buyer, etc.)
+  relatedUserId String? @map("related_user_id") @db.VarChar(255)
+
+  /// Activity price/value (if applicable)
+  price Int? @db.Integer
+
+  /// Activity timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Additional metadata (JSON)
+  metadata Json? @db.JsonB
+
+  // Relations
+  ownership DropOwnership @relation(fields: [ownershipId], references: [id], onDelete: Cascade)
+
+  // Indexes
+  /// Query activity feed for a token
+  @@index([ownershipId, createdAt(sort: Desc)], map: "idx_drop_activity_ownership")
+  /// Query user's activity feed
+  @@index([actorId, createdAt(sort: Desc)], map: "idx_drop_activity_actor")
+  /// Query activity by type
+  @@index([activityType, createdAt(sort: Desc)], map: "idx_drop_activity_type")
+  /// Query recent activity across all tokens
+  @@index([createdAt(sort: Desc)], map: "idx_drop_activity_recent")
+  @@map("drop_ownership_activities")
 }
