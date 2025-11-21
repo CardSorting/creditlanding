@@ -11,6 +11,8 @@ import SellerDashboard from "./pages/SellerDashboard";
 import Credits from "./pages/Credits";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
+import SignInPage from "./pages/SignInPage";
+import SignUpPage from "./pages/SignUpPage";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Support from "./pages/Support";
@@ -46,8 +48,11 @@ function App() {
               <Routes>
                 <Route path="/handler/*" element={<HandlerRoutes />} />
                 <Route path="/" element={<LandingPageMinimal />} />
-                <Route path="/signin" element={<SignIn />} />
-                <Route path="/signup" element={<SignUp />} />
+                <Route path="/signin" element={<SignInPage />} />
+                <Route path="/signup" element={<SignUpPage />} />
+                {/* Legacy routes - redirect to new pages */}
+                <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/sign-up" element={<SignUp />} />
           <Route
             path="/designer"
             element={

@@ -20,6 +20,9 @@ export {
 export { AuthProvider, useAuth } from '../../contexts/AuthContext';
 export type { User } from '../../contexts/AuthContext';
 
+// Import functions for use in auth object
+import { getCurrentUser as getCurrentUserUtil, getUserRole as getUserRoleUtil } from '../../utils/auth';
+
 // Auth flow helpers
 export const auth = {
   /**
@@ -37,10 +40,24 @@ export const auth = {
   },
 
   /**
+   * Sign in with OAuth provider
+   */
+  signInWithOAuth: (provider: 'github' | 'google') => {
+    window.location.href = `/handler/sign-in?provider=${provider}`;
+  },
+
+  /**
+   * Sign up with OAuth provider
+   */
+  signUpWithOAuth: (provider: 'github' | 'google') => {
+    window.location.href = `/handler/sign-up?provider=${provider}`;
+  },
+
+  /**
    * Sign out current user
    */
   signOut: async () => {
-    const user = await getCurrentUser();
+    const user = await getCurrentUserUtil();
     if (user) {
       await user.signOut();
     }
@@ -50,7 +67,7 @@ export const auth = {
    * Check if user has admin role
    */
   isAdmin: async (): Promise<boolean> => {
-    const role = await getUserRole();
+    const role = await getUserRoleUtil();
     return role === 'admin';
   },
 
@@ -58,7 +75,7 @@ export const auth = {
    * Check if user has creator role
    */
   isCreator: async (): Promise<boolean> => {
-    const role = await getUserRole();
+    const role = await getUserRoleUtil();
     return role === 'creator';
   },
 
@@ -66,7 +83,7 @@ export const auth = {
    * Check if user has specific role
    */
   hasRole: async (role: 'admin' | 'creator'): Promise<boolean> => {
-    const userRole = await getUserRole();
+    const userRole = await getUserRoleUtil();
     return userRole === role;
   },
 };

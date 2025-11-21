@@ -258,6 +258,13 @@ VITE_STACK_PROJECT_ID=your_project_id
 VITE_STACK_PUBLISHABLE_CLIENT_KEY=your_client_key
 STACK_SECRET_SERVER_KEY=your_secret_key
 
+# OAuth Providers (GitHub, Google)
+# Enable OAuth providers in Stack Auth dashboard:
+# 1. Go to Settings → OAuth Providers
+# 2. Enable GitHub and/or Google
+# 3. Use Shared Keys for development, or configure your own OAuth apps for production
+# See docs/server/STACK_AUTH_OAUTH_QUICK_START.md for details
+
 # AI Integration (Google Gemini)
 GEMINI_API_KEY=your_gemini_api_key
 
