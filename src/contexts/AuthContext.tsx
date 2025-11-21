@@ -1,5 +1,5 @@
 import React, { createContext, useContext, ReactNode } from 'react';
-import { useUser, useStackApp } from '@stackframe/react';
+import { useUser } from '@stackframe/react';
 
 // User interface matching the existing User type
 export interface User {
@@ -36,7 +36,10 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const stackUser = useUser();
-  const stackApp = useStackApp();
+
+  // Determine loading state: Stack Auth is loading when user is undefined (not null)
+  // null means not authenticated, undefined means still checking
+  const loading = stackUser === undefined;
 
   // Convert Stack user to our User format
   const user: User | null = stackUser ? {
@@ -47,13 +50,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     role: (stackUser.clientMetadata?.role as 'admin' | 'creator') || 'creator',
   } : null;
 
-  const handleSignIn = async (email: string, password: string) => {
+  const handleSignIn = async (_email: string, _password: string) => {
     // Redirect to Stack Auth sign-in handler
+    // Parameters are kept for API compatibility but not used (Stack Auth handles auth flow)
     window.location.href = '/handler/sign-in';
   };
 
-  const handleSignUp = async (email: string, password: string, username: string, fullName: string) => {
+  const handleSignUp = async (_email: string, _password: string, _username: string, _fullName: string) => {
     // Redirect to Stack Auth sign-up handler
+    // Parameters are kept for API compatibility but not used (Stack Auth handles auth flow)
     window.location.href = '/handler/sign-up';
   };
 
@@ -65,12 +70,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const refreshUser = async () => {
     // Stack Auth automatically refreshes user state
-    // This is a no-op but kept for API compatibility
+    // This is a no-op for API compatibility
+    // Stack Auth handles refresh automatically via its hooks
   };
 
   const value: AuthContextType = {
     user,
-    loading: stackApp.loading,
+    loading,
     isAuth: !!stackUser,
     signIn: handleSignIn,
     signUp: handleSignUp,

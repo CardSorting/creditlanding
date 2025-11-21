@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { BadRequestError, ForbiddenError, UnauthorizedError } from '../errors';
 import { UserRole, AuthenticatedUser } from '../../types/auth';
-import { TokenVerifier } from '../utils/tokenVerifier';
+import { getUserFromRequest } from '../../infrastructure/auth/stackServerApp';
 
 const validRoles: UserRole[] = ['admin', 'creator'];
 
@@ -12,42 +12,33 @@ const parseRole = (role?: string): UserRole | undefined => {
 };
 
 /**
- * Attach authenticated user context from headers.
- * Expected headers from frontend:
- *  - x-user-id
- *  - x-user-role (admin|creator)
- *  - x-user-email (optional)
+ * Attach authenticated user context from Stack Auth.
+ * 
+ * Stack Auth tokens are extracted from:
+ *  - Authorization: Bearer <token> header (preferred)
+ *  - Cookies (automatic via Stack Auth tokenStore)
+ * 
+ * This middleware requires Stack Auth to be properly configured.
+ * If no valid token is found, req.user will be undefined.
  */
-export const attachAuthenticatedUser = (
+export const attachAuthenticatedUser = async (
   req: Request,
   _res: Response,
   next: NextFunction
-): void => {
-  // Prefer verified token if available
-  const tokenUser = TokenVerifier.getUserFromRequest(req);
-  if (tokenUser) {
-    req.user = tokenUser;
-    return next();
+): Promise<void> => {
+  try {
+    // Get user from Stack Auth
+    const stackUser = await getUserFromRequest(req);
+    if (stackUser) {
+      req.user = stackUser;
+    }
+    // If no user found, req.user remains undefined
+    // Routes can check req.user to determine if authentication is required
+
+    next();
+  } catch (error) {
+    next(error);
   }
-
-  const role = parseRole(req.header('x-user-role') || undefined);
-  const userId = req.header('x-user-id') || undefined;
-  const email = req.header('x-user-email') || undefined;
-
-  if (req.header('x-user-role') && !role) {
-    throw new BadRequestError('Invalid role supplied');
-  }
-
-  if (role && !userId) {
-    throw new BadRequestError('User ID header is required when providing a role');
-  }
-
-  if (role && userId) {
-    const user: AuthenticatedUser = { id: userId, userId, role, ...(email && { email }) };
-    req.user = user;
-  }
-
-  next();
 };
 
 /**

@@ -253,8 +253,9 @@ DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require&sslac
 
 # Authentication (Stack Auth)
 # Get these from Stack Auth dashboard after provisioning Neon Auth
-NEXT_PUBLIC_STACK_PROJECT_ID=your_project_id
-NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY=your_client_key
+# Note: Frontend uses VITE_ prefix (for Vite), backend uses STACK_ prefix
+VITE_STACK_PROJECT_ID=your_project_id
+VITE_STACK_PUBLISHABLE_CLIENT_KEY=your_client_key
 STACK_SECRET_SERVER_KEY=your_secret_key
 
 # AI Integration (Google Gemini)

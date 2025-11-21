@@ -1,8 +1,15 @@
-import { apiGet, apiPost, ApiError } from '../utils/api';
-
 /**
- * Authentication service for handling signup, signin, and token management
+ * @deprecated This service is deprecated. Use Stack Auth directly via AuthContext or stackClientApp.
+ * 
+ * Stack Auth handles authentication automatically via:
+ * - AuthContext (src/contexts/AuthContext.tsx) for React components
+ * - stackClientApp (src/stack.ts) for direct access
+ * - /handler/* routes for sign-in/sign-up flows
+ * 
+ * This file is kept for backward compatibility but should not be used in new code.
  */
+
+import { stackClientApp } from '../stack';
 
 export interface User {
   id: string;
@@ -12,189 +19,74 @@ export interface User {
   role: 'admin' | 'creator';
 }
 
-export interface SignUpRequest {
-  email: string;
-  password: string;
-  username: string;
-  fullName: string;
-}
-
-export interface SignInRequest {
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  token: string;
-  user: User;
-}
-
-const persistAuth = (authData: AuthResponse) => {
-  if (authData.token) {
-    localStorage.setItem('auth_token', authData.token);
-    localStorage.setItem('auth_user', JSON.stringify(authData.user));
-  }
-};
-
-const interpretAuthError = (error: unknown, customMessages?: Partial<Record<number, string>>): Error => {
-  if (error instanceof ApiError) {
-    const serverMessage =
-      (typeof error.details === 'object' && error.details && (error.details as any).message) ||
-      (typeof error.details === 'object' && error.details && (error.details as any).error);
-    const statusMessage = (error.status && customMessages?.[error.status]) || null;
-
-    if (statusMessage) {
-      return new Error(statusMessage);
-    }
-
-    if (error.status === 429) {
-      return new Error('Too many requests. Please wait a moment and retry.');
-    }
-    if (error.status === 401) {
-      return new Error('Invalid credentials. Please check your email and password.');
-    }
-    if (error.status === 403) {
-      return new Error('Account is disabled. Please contact support.');
-    }
-    if (error.status && error.status >= 500) {
-      return new Error('Server error. Please try again shortly.');
-    }
-
-    return new Error(serverMessage || error.message);
-  }
-
-  if (error instanceof Error) {
-    return error;
-  }
-
-  return new Error('Unexpected authentication error. Please try again.');
-};
-
 /**
- * Sign up a new user
+ * @deprecated Use Stack Auth's built-in sign-in flow via /handler/sign-in
  */
-export const signUp = async (data: SignUpRequest): Promise<AuthResponse> => {
-  try {
-    const authData = await apiPost<AuthResponse>('/api/auth/signup', data, {
-      skipAuth: true,
-      timeoutMs: 20000,
-    });
-
-    persistAuth(authData);
-    return authData;
-  } catch (error) {
-    throw interpretAuthError(error, {
-      409: 'An account with this email or username already exists.',
-      400: 'Invalid input. Please check your information.',
-    });
-  }
+export const signIn = async (): Promise<void> => {
+  console.warn('signIn from auth.ts is deprecated. Use Stack Auth sign-in handler at /handler/sign-in');
+  window.location.href = '/handler/sign-in';
 };
 
 /**
- * Sign in an existing user
+ * @deprecated Use Stack Auth's built-in sign-up flow via /handler/sign-up
  */
-export const signIn = async (data: SignInRequest): Promise<AuthResponse> => {
-  try {
-    const authData = await apiPost<AuthResponse>('/api/auth/signin', data, {
-      skipAuth: true,
-      timeoutMs: 20000,
-    });
-
-    persistAuth(authData);
-    return authData;
-  } catch (error) {
-    throw interpretAuthError(error, {
-      429: 'Too many sign-in attempts. Please wait a moment and try again.',
-      401: 'Invalid email or password.',
-      403: 'Account is disabled. Please contact support.',
-    });
-  }
+export const signUp = async (): Promise<void> => {
+  console.warn('signUp from auth.ts is deprecated. Use Stack Auth sign-up handler at /handler/sign-up');
+  window.location.href = '/handler/sign-up';
 };
 
 /**
- * Sign out the current user
+ * @deprecated Use Stack Auth's built-in sign-out via user.signOut() or /handler/sign-out
  */
 export const signOut = async (): Promise<void> => {
-  const token = getToken();
-
-  // Clear local storage first
-  localStorage.removeItem('auth_token');
-  localStorage.removeItem('auth_user');
-
-  // Call backend signout if token exists
-  if (token) {
-    try {
-      await apiPost('/api/auth/signout', undefined, {
-        skipAuth: true,
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-    } catch (error) {
-      // Ignore backend errors during signout - we've already cleared local storage
-      console.warn('Failed to call signout endpoint:', error);
-    }
+  const user = await stackClientApp.getUser();
+  if (user) {
+    await user.signOut();
   }
 };
 
 /**
- * Get the current user profile
+ * @deprecated Use getCurrentUser() from src/utils/auth.ts or useUser() hook
  */
 export const getCurrentUser = async (): Promise<User | null> => {
-  const token = getToken();
+  const user = await stackClientApp.getUser();
+  if (!user) return null;
 
-  if (!token) {
-    return null;
-  }
-
-  try {
-    const user = await apiGet<User>('/api/auth/me');
-    if (user) {
-      localStorage.setItem('auth_user', JSON.stringify(user));
-    }
-    return user || null;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
-      clearAuth();
-      return null;
-    }
-    console.error('Failed to get current user:', error);
-    return null;
-  }
+  return {
+    id: user.id,
+    email: user.primaryEmail || '',
+    username: user.clientMetadata?.username as string | undefined,
+    fullName: user.clientMetadata?.fullName as string | undefined,
+    role: (user.clientMetadata?.role as 'admin' | 'creator') || 'creator',
+  };
 };
 
 /**
- * Get stored authentication token
+ * @deprecated Use getAuthToken() from src/utils/auth.ts
  */
-export const getToken = (): string | null => {
-  return localStorage.getItem('auth_token');
+export const getToken = async (): Promise<string | null> => {
+  const { getAuthToken } = await import('../utils/auth');
+  return getAuthToken();
 };
 
 /**
- * Get stored user from localStorage
+ * @deprecated Stack Auth manages user state automatically. Use useUser() hook instead.
  */
-export const getStoredUser = (): User | null => {
-  const userStr = localStorage.getItem('auth_user');
-  if (!userStr) return null;
-
-  try {
-    return JSON.parse(userStr) as User;
-  } catch {
-    return null;
-  }
+export const getStoredUser = async (): Promise<User | null> => {
+  return getCurrentUser();
 };
 
 /**
- * Clear all authentication data
+ * @deprecated Stack Auth handles this automatically. No manual clearing needed.
  */
 export const clearAuth = (): void => {
-  localStorage.removeItem('auth_token');
-  localStorage.removeItem('auth_user');
+  console.warn('clearAuth is deprecated. Stack Auth handles auth state automatically.');
 };
 
 /**
- * Check if user is authenticated
+ * @deprecated Use isAuthenticated() from src/utils/auth.ts or useUser() hook
  */
-export const isAuthenticated = (): boolean => {
-  return !!getToken();
+export const isAuthenticated = async (): Promise<boolean> => {
+  const user = await stackClientApp.getUser();
+  return user !== null;
 };

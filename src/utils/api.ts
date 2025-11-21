@@ -1,21 +1,10 @@
 import packageJson from '../../package.json';
+import { getAuthToken } from './auth';
 
 const DEFAULT_API_URL = 'http://localhost:3000';
 const APP_VERSION = import.meta.env.VITE_APP_VERSION || packageJson.version || 'dev';
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'galx-landing';
 const REQUEST_TIMEOUT_MS = 15000;
-
-const getToken = (): string | null => localStorage.getItem('auth_token');
-
-const getStoredUser = (): { id: string; email?: string; role: string } | null => {
-  const userStr = localStorage.getItem('auth_user');
-  if (!userStr) return null;
-  try {
-    return JSON.parse(userStr);
-  } catch {
-    return null;
-  }
-};
 
 const inferApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
@@ -121,23 +110,17 @@ export const apiRequest = async <T = any>(
 
   // Add authentication if not skipped
   if (!skipAuth) {
-    const token = getToken();
-    const user = getStoredUser();
-
-    // Prefer Bearer token if available
-    if (token) {
-      requestHeaders['Authorization'] = `Bearer ${token}`;
-    }
-
-    // Fallback to header-based auth if no token but user exists
-    if (!token && user) {
-      requestHeaders['x-user-id'] = user.id;
-      if (user.role) {
-        requestHeaders['x-user-role'] = user.role;
+    try {
+      // Get token from Stack Auth
+      const token = await getAuthToken();
+      if (token) {
+        requestHeaders['Authorization'] = `Bearer ${token}`;
       }
-      if (user.email) {
-        requestHeaders['x-user-email'] = user.email;
-      }
+      // Note: Stack Auth also manages tokens via cookies automatically
+      // The Bearer token is optional but preferred for explicit auth
+    } catch (error) {
+      console.warn('Failed to get auth token for API request:', error);
+      // Continue without auth - backend will handle unauthorized requests
     }
   }
 
@@ -178,6 +161,7 @@ export const apiRequest = async <T = any>(
       ...fetchOptions,
       headers: requestHeaders,
       signal: controller?.signal || callerSignal,
+      credentials: 'include', // Include cookies for Stack Auth token management
     });
 
     if (timeoutId) {
@@ -196,11 +180,10 @@ export const apiRequest = async <T = any>(
     }
 
     if (!response.ok) {
-      // Handle 401 Unauthorized - token might be invalid
+      // Handle 401 Unauthorized - redirect to sign in
       if (response.status === 401) {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('auth_user');
         window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+        // Stack Auth will handle the redirect via its own mechanisms
       }
 
       const message =

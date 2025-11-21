@@ -1,9 +1,11 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import path from 'path';
 import { parseCorsOrigins } from '../../shared/utils/cors';
 
-// Load environment variables
-dotenv.config();
+// Load environment variables from root .env file
+// This ensures we load from the project root, not the server directory
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 type NodeEnv = 'development' | 'production' | 'test';
 type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly';

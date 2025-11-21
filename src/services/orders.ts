@@ -3,6 +3,7 @@
  */
 
 import { apiPost, apiGet, apiPatch, apiDelete, ApiRequestOptions } from '../utils/api';
+import { getAuthToken } from '../utils/auth';
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 export type VariantType = 'alpha' | 'beta' | 'both';
@@ -281,11 +282,13 @@ export const exportOrders = async (
     }
   });
   
+  const token = await getAuthToken();
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/admin/orders/export?${queryParams.toString()}`, {
     method: 'GET',
     headers: {
-      'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+      ...(token && { 'Authorization': `Bearer ${token}` }),
     },
+    credentials: 'include', // Include cookies for Stack Auth
   });
   
   if (!response.ok) {
@@ -419,11 +422,13 @@ export const getOrderInvoicePDF = async (
   orderId: string,
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
+  const token = await getAuthToken();
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/invoice/pdf`, {
     method: 'GET',
     headers: {
-      'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+      ...(token && { 'Authorization': `Bearer ${token}` }),
     },
+    credentials: 'include', // Include cookies for Stack Auth
   });
   
   if (!response.ok) {
@@ -444,11 +449,13 @@ export const getOrderPackingListPDF = async (
   orderId: string,
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
+  const token = await getAuthToken();
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/packing-list/pdf`, {
     method: 'GET',
     headers: {
-      'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+      ...(token && { 'Authorization': `Bearer ${token}` }),
     },
+    credentials: 'include', // Include cookies for Stack Auth
   });
   
   if (!response.ok) {
@@ -471,11 +478,13 @@ export const getOrderReceiptPDF = async (
   orderId: string,
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
+  const token = await getAuthToken();
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/receipt/pdf`, {
     method: 'GET',
     headers: {
-      'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+      ...(token && { 'Authorization': `Bearer ${token}` }),
     },
+    credentials: 'include', // Include cookies for Stack Auth
   });
   
   if (!response.ok) {
