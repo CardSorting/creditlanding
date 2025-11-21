@@ -12,16 +12,10 @@ This guide explains how to apply all database migrations safely.
 
 All migrations are in `prisma/migrations/` directory:
 
-1. `20250101000004_fix_active_listing_constraint` - Fix unique constraint
-2. `20250101000005_performance_indexes` - Performance indexes
-3. `20250101000006_advanced_features` - Full-text search & materialized views
-4. `20250101000007_enum_migration_preparation` - Enum validation
-5. `20250101000008_database_functions` - Core database functions
-6. `20250101000009_helper_views` - Helper views
-7. `20250101000010_schema_consistency` - Additional constraints
-8. `20250101000011_additional_functions` - Additional functions
-9. `20250101000012_view_optimization` - View optimization
-10. `20250101000013_enum_migration_implementation` - Enum migration
+1. `20250115000000_consolidated_schema` - Complete consolidated migration
+   - Includes all tables, indexes, constraints, functions, views, and materialized views
+   - Single migration representing the complete schema state
+   - Idempotent (safe to run multiple times with IF NOT EXISTS checks)
 
 ---
 
@@ -40,10 +34,11 @@ npx prisma migrate dev
 ### Manual Application
 
 ```bash
-# Apply migrations in order
-psql $DATABASE_URL -f prisma/migrations/20250101000004_fix_active_listing_constraint/migration.sql
-psql $DATABASE_URL -f prisma/migrations/20250101000005_performance_indexes/migration.sql
-# ... continue for all migrations
+# Apply consolidated migration
+psql $DATABASE_URL -f prisma/migrations/20250115000000_consolidated_schema/migration.sql
+
+# Refresh materialized views after migration
+psql $DATABASE_URL -c "SELECT refresh_all_analytics_views();"
 ```
 
 ---
@@ -80,185 +75,43 @@ Before applying migrations:
 
 ## 📝 Migration Details
 
-### Migration 1: Fix Active Listing Constraint
+### Consolidated Migration
 
-**File:** `20250101000004_fix_active_listing_constraint/migration.sql`
+**File:** `20250115000000_consolidated_schema/migration.sql`
 
-**Changes:**
-- Updates unique constraint to include `seller_id`
-- Allows different sellers to list same design set
-- Prevents same seller from multiple active listings
+**Includes:**
+- All database tables (Credits, Marketplace, Drops, User domains)
+- All indexes (50+ indexes including composite, partial, and GIN indexes)
+- All constraints (check constraints, unique constraints, foreign keys)
+- All database functions (18+ functions for common operations)
+- All helper views (6 views for simplified queries)
+- All materialized views (4 views for analytics)
+- All monitoring views (4 views for performance monitoring)
+- Enum types (prepared for future migration)
 
-**Impact:** Low - Index recreation only
+**Impact:** Complete schema setup
 
-**Downtime:** None (uses `IF NOT EXISTS`)
+**Downtime:** Minimal - Uses `IF NOT EXISTS` checks for idempotency
 
----
-
-### Migration 2: Performance Indexes
-
-**File:** `20250101000005_performance_indexes/migration.sql`
-
-**Changes:**
-- Adds 15+ composite indexes
-- Optimizes common query patterns
-
-**Impact:** Medium - Index creation may take time
-
-**Downtime:** Minimal - Indexes created concurrently where possible
-
-**Estimated Time:** 1-5 minutes (depends on table size)
-
----
-
-### Migration 3: Advanced Features
-
-**File:** `20250101000006_advanced_features/migration.sql`
-
-**Changes:**
-- Adds GIN indexes for full-text search
-- Creates materialized views
-- Adds refresh function
-
-**Impact:** Medium - Index and view creation
-
-**Downtime:** Minimal - Concurrent operations
-
-**Estimated Time:** 2-10 minutes
+**Estimated Time:** 5-15 minutes (depends on database size)
 
 **Post-Migration:**
 ```sql
 -- Refresh materialized views
 SELECT refresh_all_analytics_views();
-```
 
----
-
-### Migration 4: Enum Migration Preparation
-
-**File:** `20250101000007_enum_migration_preparation/migration.sql`
-
-**Changes:**
-- Adds check constraints for enum validation
-- Validates data before enum migration
-
-**Impact:** Low - Constraint addition only
-
-**Downtime:** None
-
-**Validation:**
-```sql
--- Check for invalid values
-SELECT enum_migration_status();
-```
-
----
-
-### Migration 5: Database Functions
-
-**File:** `20250101000008_database_functions/migration.sql`
-
-**Changes:**
-- Creates 10+ database functions
-- Centralizes common operations
-
-**Impact:** Low - Function creation only
-
-**Downtime:** None
-
-**Verification:**
-```sql
--- Check functions created
+-- Verify functions
 SELECT proname FROM pg_proc 
-WHERE proname LIKE 'user_%' OR proname LIKE 'get_%';
-```
+WHERE proname LIKE 'user_%' OR proname LIKE 'get_%' OR proname LIKE 'can_%';
 
----
-
-### Migration 6: Helper Views
-
-**File:** `20250101000009_helper_views/migration.sql`
-
-**Changes:**
-- Creates 6 helper views
-- Simplifies common queries
-
-**Impact:** Low - View creation only
-
-**Downtime:** None
-
-**Verification:**
-```sql
--- Check views created
+-- Verify views
 SELECT viewname FROM pg_views 
 WHERE schemaname = 'public' AND viewname LIKE 'v_%';
+
+-- Verify materialized views
+SELECT matviewname FROM pg_matviews 
+WHERE schemaname = 'public';
 ```
-
----
-
-### Migration 7: Schema Consistency
-
-**File:** `20250101000010_schema_consistency/migration.sql`
-
-**Changes:**
-- Adds check constraints
-- Improves data integrity
-
-**Impact:** Low - Constraint addition
-
-**Downtime:** None
-
-**Note:** May fail if existing data violates constraints
-
----
-
-### Migration 8: Additional Functions
-
-**File:** `20250101000011_additional_functions/migration.sql`
-
-**Changes:**
-- Adds 8+ additional functions
-- Expands function coverage
-
-**Impact:** Low - Function creation only
-
-**Downtime:** None
-
----
-
-### Migration 9: View Optimization
-
-**File:** `20250101000012_view_optimization/migration.sql`
-
-**Changes:**
-- Adds indexes on materialized views
-- Creates monitoring views
-
-**Impact:** Low - Index and view creation
-
-**Downtime:** Minimal
-
-**Setup:**
-```sql
--- Enable pg_stat_statements (if not enabled)
-CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
-```
-
----
-
-### Migration 10: Enum Migration
-
-**File:** `20250101000013_enum_migration_implementation/migration.sql`
-
-**Changes:**
-- Creates enum types
-- Prepares for column migration
-
-**Impact:** Low - Type creation only
-
-**Downtime:** None
-
-**Note:** Column migration is commented out - execute when ready
 
 ---
 
@@ -291,9 +144,7 @@ grep -i "DROP\|ALTER\|DELETE" prisma/migrations/*/migration.sql
 npx prisma migrate deploy
 
 # Or manually
-for migration in prisma/migrations/*/migration.sql; do
-  psql $DATABASE_URL -f "$migration"
-done
+psql $DATABASE_URL -f prisma/migrations/20250115000000_consolidated_schema/migration.sql
 ```
 
 ### Step 4: Verify
