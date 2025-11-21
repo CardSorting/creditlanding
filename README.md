@@ -1,8 +1,8 @@
-# GAL-X Landing Page
+# GALX Platform
 
 <div align="center">
 
-**A modern platform for designing premium vinyl decals for credit cards**
+**A modern, production-ready platform for designing premium vinyl decals for credit cards**
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
@@ -19,7 +19,17 @@
 
 ## 📋 Overview
 
-GAL-X is a comprehensive platform that enables designers to create, preview, and sell premium vinyl decals for credit cards. The platform features an intuitive card designer with AI-powered image editing, a marketplace for sharing designs, and a complete e-commerce system with credits and royalties.
+**GALX** is a modern, production-ready platform that enables designers to create, preview, and sell premium vinyl decals for credit cards. The platform features an intuitive card designer with AI-powered image editing, a marketplace for sharing designs, and a complete e-commerce system with credits and royalties.
+
+### Current Status
+
+✅ **Production Ready** - Fully functional platform with clean architecture  
+✅ **Modern Stack** - Latest versions of React, TypeScript, Tailwind CSS v4  
+✅ **Authentication** - Stack Auth integration for secure user management  
+✅ **Database** - PostgreSQL with Prisma ORM for type-safe database access  
+✅ **API** - RESTful backend with domain-driven design architecture  
+✅ **Documentation** - Comprehensive documentation organized in `docs/` directory  
+✅ **Code Quality** - Clean codebase with legacy components removed
 
 ### What You Can Do
 
@@ -87,9 +97,11 @@ The application will be available at:
 ### First Steps
 
 1. **Configure Environment** - Set up your `.env` file (see [Configuration](#-configuration))
-2. **Start Services** - Run `npm start` to launch both frontend and backend
-3. **Access Designer** - Navigate to `/designer` to start creating designs
-4. **Explore Marketplace** - Check out `/marketplace` to see available designs
+2. **Set Up Database** - Run `npm run prisma:generate` to generate Prisma Client
+3. **Start Services** - Run `npm start` to launch both frontend and backend
+4. **Access Landing Page** - Navigate to `/` to see the modern landing page
+5. **Access Designer** - Navigate to `/designer` to start creating designs
+6. **Explore Marketplace** - Check out `/marketplace` to see available designs
 
 ## 🛠️ Development
 
@@ -129,43 +141,77 @@ npm run preview        # Preview production build locally
 #### Code Quality
 ```bash
 npm run lint           # Run ESLint
+npm run check:circular # Check for circular dependencies
+```
+
+#### Database (Prisma)
+```bash
+npm run prisma:generate    # Generate Prisma Client
+npm run prisma:migrate:dev # Create and apply migrations
+npm run prisma:studio      # Open Prisma Studio (database GUI)
+npm run prisma:format      # Format Prisma schema
+npm run prisma:validate    # Validate Prisma schema
 ```
 
 ### Project Structure
 
 ```
 landingpage/
-├── docs/                      # 📚 Documentation
-│   ├── getting-started/      # Quick start guides
-│   ├── development/           # Development tools & scripts
-│   ├── websocket/             # WebSocket/HMR docs
-│   ├── styling/               # CSS & styling guides
-│   ├── implementation/         # Implementation reports
-│   └── server/                # Backend documentation
+├── docs/                       # 📚 Comprehensive Documentation
+│   ├── deployment/             # Deployment guides & checklists
+│   ├── development/            # Development tools & scripts
+│   ├── getting-started/        # Quick start guides
+│   ├── implementation/         # Implementation reports & guides
+│   ├── marketplace/            # Marketplace-specific docs
+│   ├── migration/               # Migration guides (Tailwind, etc.)
+│   ├── server/                  # Backend documentation
+│   ├── styling/                # CSS & styling guides
+│   └── websocket/              # WebSocket/HMR configuration
 │
-├── src/                        # 🎨 Frontend React application
+├── src/                        # 🎨 Frontend React Application
 │   ├── components/            # Reusable React components
+│   │   ├── admin/             # Admin panel components
+│   │   ├── checkout/          # Checkout flow components
+│   │   ├── gallery/           # Gallery components
+│   │   ├── icons/             # Icon components
+│   │   ├── landing/           # Landing page components
+│   │   └── marketplace/       # Marketplace components
 │   ├── pages/                 # Page components
+│   │   ├── LandingPageMinimal.tsx  # Modern landing page
 │   │   ├── CardDesigner.tsx   # Main design tool
 │   │   ├── Marketplace.tsx    # Design marketplace
 │   │   ├── PersonalGallery.tsx # User's designs
-│   │   └── ...
+│   │   └── Admin*.tsx         # Admin pages
 │   ├── services/              # API services & integrations
-│   ├── contexts/              # React contexts (Auth, etc.)
+│   ├── contexts/              # React contexts (Auth)
+│   ├── hooks/                 # Custom React hooks
 │   ├── utils/                 # Utility functions
-│   └── styles.css             # Global styles
+│   └── styles-minimal.css     # Global styles
 │
-├── server/                     # 🔧 Backend Express server
+├── server/                     # 🔧 Backend Express Server
 │   ├── src/
-│   │   ├── controllers/       # Route controllers
-│   │   ├── services/          # Business logic
-│   │   ├── middleware/        # Express middleware
-│   │   ├── routes/             # API routes
-│   │   ├── utils/              # Utilities
-│   │   └── types/              # TypeScript types
+│   │   ├── api/               # API versioning layer
+│   │   ├── domains/           # Domain-driven design structure
+│   │   │   ├── admin/         # Admin domain
+│   │   │   ├── content/       # Content domain
+│   │   │   ├── creators/      # Creators domain
+│   │   │   ├── designs/       # Designs domain
+│   │   │   ├── gemini/        # Gemini AI integration
+│   │   │   ├── knowledge-base/ # Knowledge base
+│   │   │   └── marketplace/   # Marketplace domain
+│   │   ├── infrastructure/    # Infrastructure layer
+│   │   │   ├── config/        # Configuration
+│   │   │   ├── database/      # Database layer (Prisma)
+│   │   │   └── storage/       # Storage services
+│   │   └── shared/           # Shared utilities
 │   └── dist/                   # Compiled JavaScript
 │
-├── scripts/                    # 🔨 Utility scripts
+├── prisma/                     # 🗄️ Database Schema
+│   ├── schema.prisma          # Prisma schema definition
+│   └── migrations/            # Database migrations
+│
+├── scripts/                    # 🔨 Utility Scripts
+│   ├── deploy.sh              # Deployment script
 │   └── port-manager.sh         # Port management utility
 │
 ├── start.sh                    # 🚀 Startup script
@@ -173,7 +219,7 @@ landingpage/
 ├── cleanup.sh                  # 🧹 Cleanup script
 │
 ├── vite.config.ts              # Vite configuration
-├── tailwind.config.js          # Tailwind CSS config
+├── tailwind.config.js          # Tailwind CSS v4 config
 ├── tsconfig.json               # TypeScript config
 └── package.json                # Dependencies & scripts
 ```
@@ -206,8 +252,9 @@ RATE_LIMIT_MAX=100
 DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require&sslaccept=strict
 
 # Authentication (Stack Auth)
-VITE_STACK_PROJECT_ID=your_project_id
-VITE_STACK_PUBLISHABLE_CLIENT_KEY=your_client_key
+# Get these from Stack Auth dashboard after provisioning Neon Auth
+NEXT_PUBLIC_STACK_PROJECT_ID=your_project_id
+NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY=your_client_key
 STACK_SECRET_SERVER_KEY=your_secret_key
 
 # AI Integration (Google Gemini)
@@ -233,7 +280,7 @@ For WebSocket/HMR configuration in Docker, WSL2, or cloud environments, see:
 
 ## 📚 Documentation
 
-Comprehensive documentation is available in the [`docs/`](./docs/) directory:
+Comprehensive documentation is organized in the [`docs/`](./docs/) directory:
 
 ### Getting Started
 - **[WebSocket Quick Start](./docs/getting-started/QUICK_START_WEBSOCKET.md)** - Quick reference for WebSocket/HMR setup
@@ -241,6 +288,21 @@ Comprehensive documentation is available in the [`docs/`](./docs/) directory:
 ### Development
 - **[Scripts Guide](./docs/development/SCRIPTS.md)** - Complete guide to development scripts
 - **[Port Management](./docs/development/PORT_MANAGEMENT.md)** - Advanced port management system
+
+### Deployment
+- **[Deployment Guide](./docs/deployment/DEPLOYMENT.md)** - Production deployment instructions
+- **[Deployment Checklist](./docs/deployment/DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist
+- **[Fly.io Improvements](./docs/deployment/FLY_IO_IMPROVEMENTS.md)** - Fly.io deployment optimizations
+
+### Migration Guides
+- **[Migration Progress](./docs/migration/MIGRATION_PROGRESS.md)** - Overall migration status
+- **[Tailwind Migration](./docs/migration/TAILWIND_MIGRATION_SUMMARY.md)** - Tailwind CSS v4 migration
+- **[Tailwind Conversion](./docs/migration/TAILWIND_CONVERSION_GUIDE.md)** - Conversion guide
+
+### Implementation
+- **[Implementation Checklist](./docs/implementation/IMPLEMENTATION_CHECKLIST.md)** - Feature implementation status
+- **[Admin Panel](./docs/implementation/ADMIN_PANEL_IMPLEMENTATION.md)** - Admin panel implementation
+- **[Animated Numbers](./docs/implementation/ANIMATED_NUMBERS_IMPLEMENTATION.md)** - Animation implementation
 
 ### WebSocket & HMR
 - **[WebSocket Configuration](./docs/websocket/WEBSOCKET_CONFIGURATION.md)** - Comprehensive configuration guide
@@ -254,7 +316,9 @@ Comprehensive documentation is available in the [`docs/`](./docs/) directory:
 ### Backend
 - **[Server README](./docs/server/README.md)** - Backend server documentation
 - **[Backend Requirements](./docs/server/BACKEND_REQUIREMENTS.md)** - API specifications
-- **[Server Improvements](./docs/server/IMPROVEMENTS.md)** - Backend enhancements
+- **[Prisma Setup](./docs/server/PRISMA_SETUP.md)** - Database setup guide
+- **[Prisma Best Practices](./docs/server/PRISMA_BEST_PRACTICES.md)** - Database best practices
+- **[Schema Reference](./docs/server/SCHEMA_QUICK_REFERENCE.md)** - Database schema quick reference
 
 See the [Documentation Index](./docs/README.md) for a complete list.
 
@@ -264,30 +328,35 @@ See the [Documentation Index](./docs/README.md) for a complete list.
 - **React 18.3** - UI library
 - **TypeScript 5.6** - Type safety
 - **Vite 5.4** - Build tool and dev server
-- **Tailwind CSS 4.1** - Utility-first CSS framework
+- **Tailwind CSS 4.1** - Utility-first CSS framework (latest version)
 - **React Router 6.26** - Client-side routing
 - **Lucide React** - Icon library
+- **Stack Auth** - Authentication UI components
 
 ### Backend
 - **Express 4.18** - Web framework
-- **TypeScript** - Type-safe server code
+- **TypeScript 5.6** - Type-safe server code
 - **PostgreSQL** - Database (via Neon)
-- **Winston** - Logging
+- **Prisma 6.19** - Type-safe ORM and database toolkit
+- **Winston** - Structured logging
 - **Zod** - Schema validation
 - **Helmet** - Security headers
 - **CORS** - Cross-origin resource sharing
+- **Swagger** - API documentation
 
 ### Integrations
-- **Google Gemini AI** - Image editing and generation
-- **Stack Auth** - Authentication system
-- **Backblaze B2** - File storage
-- **Neon** - Serverless PostgreSQL
+- **Google Gemini AI** - AI-powered image editing and generation
+- **Stack Auth** - Modern authentication system (replaces NextAuth)
+- **Backblaze B2** - Object storage for file uploads
+- **Neon** - Serverless PostgreSQL database
+- **Prisma** - Next-generation ORM for type-safe database access
 
 ### Development Tools
 - **ESLint** - Code linting
 - **TypeScript ESLint** - TypeScript-specific linting
 - **tsx** - TypeScript execution
 - **PostCSS** - CSS processing
+- **Prisma Studio** - Database GUI (`npm run prisma:studio`)
 
 ## 🐛 Troubleshooting
 
@@ -370,6 +439,33 @@ npm run server:start
 4. Configure CORS for your domain
 5. Set up SSL/TLS certificates
 
+## 🎯 Project Status
+
+### ✅ Completed Features
+- Modern landing page with minimal design
+- Card designer with AI-powered editing
+- Marketplace for buying/selling designs
+- Personal gallery for user designs
+- Admin panel for order management
+- Authentication with Stack Auth
+- Credits system for transactions
+- Knowledge base support system
+- Responsive design (mobile-first)
+- Production-ready deployment setup
+
+### 🧹 Recent Improvements
+- **Code Cleanup** - Removed 36+ legacy components
+- **Documentation** - Organized all docs into structured directories
+- **Architecture** - Domain-driven design backend structure
+- **Type Safety** - Full TypeScript coverage with Prisma
+- **Modern Stack** - Upgraded to Tailwind CSS v4
+
+### 🔄 Current Focus
+- Production deployment optimization
+- Performance improvements
+- Enhanced error handling
+- API documentation with Swagger
+
 ## 🤝 Contributing
 
 We welcome contributions! Here's how you can help:
@@ -378,17 +474,20 @@ We welcome contributions! Here's how you can help:
 2. **Create a feature branch** (`git checkout -b feature/amazing-feature`)
 3. **Make your changes**
 4. **Run linting** (`npm run lint`)
-5. **Commit your changes** (`git commit -m 'Add amazing feature'`)
-6. **Push to the branch** (`git push origin feature/amazing-feature`)
-7. **Open a Pull Request**
+5. **Check for circular dependencies** (`npm run check:circular`)
+6. **Commit your changes** (`git commit -m 'Add amazing feature'`)
+7. **Push to the branch** (`git push origin feature/amazing-feature`)
+8. **Open a Pull Request**
 
 ### Development Guidelines
 
 - Follow TypeScript best practices
 - Write meaningful commit messages
 - Update documentation for new features
-- Add tests for new functionality
+- Follow domain-driven design principles for backend
+- Use Prisma for all database operations
 - Follow the existing code style
+- Keep components modular and reusable
 
 ## 📝 License
 
