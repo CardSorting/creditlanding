@@ -1,10 +1,12 @@
 import { Request, Response } from 'express';
 import { ListingService } from '../services/listingService';
 import { ListingQueryService } from '../services/listingQueryService';
+import { PurchaseService } from '../services/purchaseService';
 import { DropService } from '../services/dropService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 import { UnauthorizedError, BadRequestError } from '../../../shared/errors';
+import { PAGINATION } from '../constants';
 
 /**
  * Controller for marketplace listing operations
@@ -40,7 +42,8 @@ export class ListingController {
       }
     }
 
-    const listings = await ListingService.getListings({
+    // Use ListingQueryService for paginated results with metadata
+    const result = await ListingQueryService.getListings({
       status: status as any,
       sellerId: sellerId as string | undefined,
       search: search as string | undefined,
@@ -49,12 +52,12 @@ export class ListingController {
       maxPrice: maxPrice ? parseInt(maxPrice as string, 10) : undefined,
       sortBy: sortBy as any,
       sortOrder: sortOrder as 'asc' | 'desc' | undefined,
-      limit: limit ? parseInt(limit as string, 10) : undefined,
-      offset: offset ? parseInt(offset as string, 10) : undefined,
+      limit: limit ? parseInt(limit as string, 10) : PAGINATION.DEFAULT_LIMIT,
+      offset: offset ? parseInt(offset as string, 10) : 0,
       buyerId,
     });
 
-    ApiResponseHelper.success(res, listings, 'Marketplace listings retrieved');
+    ApiResponseHelper.success(res, result, 'Marketplace listings retrieved');
   });
 
   /**
@@ -126,7 +129,8 @@ export class ListingController {
     const { listingId } = req.params;
     const { idempotencyKey } = req.body;
     
-    const result = await ListingService.purchaseListing(
+    // Use PurchaseService directly for better separation of concerns
+    const result = await PurchaseService.executePurchase(
       listingId,
       req.user.id,
       idempotencyKey
@@ -141,7 +145,7 @@ export class ListingController {
    * @deprecated Use DropController.getUpcomingDrops instead
    */
   static getUpcomingDrops = asyncHandler(async (req: Request, res: Response) => {
-    const { limit = 20, offset = 0 } = req.query;
+    const { limit = PAGINATION.DEFAULT_LIMIT, offset = 0 } = req.query;
     
     const listings = await ListingQueryService.getListingsArray({
       status: 'active',
@@ -182,7 +186,7 @@ export class ListingController {
    * @deprecated Use DropController.getLiveDrops instead
    */
   static getLiveDrops = asyncHandler(async (req: Request, res: Response) => {
-    const { limit = 20, offset = 0 } = req.query;
+    const { limit = PAGINATION.DEFAULT_LIMIT, offset = 0 } = req.query;
     
     const listings = await ListingQueryService.getListingsArray({
       status: 'active',

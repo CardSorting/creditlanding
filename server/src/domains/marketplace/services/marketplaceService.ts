@@ -2,80 +2,58 @@ import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
+import {
+  PRICE,
+  CREDIT_CLAIM,
+  ERROR_MESSAGES,
+  TRANSACTION,
+  LISTING_STATUS,
+  TRANSACTION_TYPE,
+} from '../constants';
+import type {
+  MarketplaceListing,
+  MarketplaceListingWithDesigns,
+  CreditWallet,
+  CreditTransaction,
+  MarketplacePurchase,
+  WalletSummary,
+  ListingStatus,
+} from '../types';
 
-export type ListingStatus = 'active' | 'paused' | 'sold_out';
+// Re-export types for backward compatibility
+export type {
+  ListingStatus,
+  MarketplaceListing,
+  MarketplaceListingWithDesigns,
+  CreditWallet,
+  CreditTransaction,
+  MarketplacePurchase,
+  WalletSummary,
+};
 
-export interface MarketplaceListing {
-  id: string;
-  design_set_id: string;
-  seller_id: string;
-  seller_handle?: string | null;
-  title: string;
-  description?: string | null;
-  price_credits: number;
-  status: ListingStatus;
-  total_sales: number;
-  stock_limit?: number | null;
-  stock_available?: number | null;
-  created_at: Date;
-  updated_at: Date;
-}
-
-export interface ListingDesignPreview {
-  id: string;
-  name: string;
-  variant_type: 'alpha' | 'beta';
-  image_data_url: string;
-}
-
-export interface MarketplaceListingWithDesigns extends MarketplaceListing {
-  designs: ListingDesignPreview[];
-  purchased?: boolean;
-}
-
-export interface CreditWallet {
-  user_id: string;
-  balance: number;
-  updated_at: Date;
-}
-
-export interface CreditTransaction {
-  id: string;
-  user_id: string;
-  amount: number;
-  type: 'purchase_debit' | 'sale_credit' | 'credit_grant' | 'refund';
-  description?: string | null;
-  related_listing_id?: string | null;
-  counterparty_id?: string | null;
-  created_at: Date;
-}
-
-export interface MarketplacePurchase {
-  id: string;
-  listing_id: string;
-  buyer_id: string;
-  seller_id: string;
-  design_set_id: string;
-  credits_spent: number;
-  created_at: Date;
-}
-
-export interface WalletSummary {
-  balance: number;
-  transactions: CreditTransaction[];
-  purchases: MarketplacePurchase[];
-  myListings: MarketplaceListingWithDesigns[];
-}
-
-const DAILY_CLAIM_AMOUNT = 200;
-const DAILY_CLAIM_COOLDOWN_HOURS = 24;
-const WEEKLY_CLAIM_CAP = 1200;
-const MIN_LISTING_PRICE = 10;
-const MAX_LISTING_PRICE = 100_000;
-
+/**
+ * Marketplace Service (Legacy)
+ * 
+ * ⚠️ DEPRECATED: This service contains legacy patterns with mixed responsibilities.
+ * 
+ * For new code, use specialized services instead:
+ * - `ListingService` for listing operations
+ * - `ListingQueryService` for querying listings
+ * - `PurchaseService` for purchases
+ * - `WalletService` for wallet operations
+ * - `CreditService` for credit operations
+ * 
+ * This service is kept for:
+ * - Table initialization (`initializeTables()`)
+ * - Backward compatibility during migration
+ * 
+ * @deprecated Use specialized services instead
+ */
 export class MarketplaceService {
   /**
    * Create tables for marketplace + wallet flows.
+   * 
+   * This method is still used for initialization and should remain.
    */
   static async initializeTables(): Promise<void> {
     const pool = neonDatabase.getPool();
@@ -173,11 +151,11 @@ export class MarketplaceService {
   }
 
   private static validatePrice(priceCredits: number) {
-    if (priceCredits < MIN_LISTING_PRICE) {
-      throw new BadRequestError(`Price must be at least ${MIN_LISTING_PRICE} credits`);
+    if (priceCredits < PRICE.MIN_LISTING_PRICE) {
+      throw new BadRequestError(`Price must be at least ${PRICE.MIN_LISTING_PRICE} credits`);
     }
-    if (priceCredits > MAX_LISTING_PRICE) {
-      throw new BadRequestError(`Price cannot exceed ${MAX_LISTING_PRICE} credits`);
+    if (priceCredits > PRICE.MAX_LISTING_PRICE) {
+      throw new BadRequestError(`Price cannot exceed ${PRICE.MAX_LISTING_PRICE} credits`);
     }
   }
 
@@ -193,11 +171,11 @@ export class MarketplaceService {
     }
   ): Promise<CreditWallet> {
     if (!Number.isInteger(delta)) {
-      throw new BadRequestError('Credit delta must be an integer');
+      throw new BadRequestError(ERROR_MESSAGES.INVALID_CREDIT_DELTA);
     }
 
     if (delta === 0) {
-      throw new BadRequestError('Amount must be non-zero');
+      throw new BadRequestError(ERROR_MESSAGES.ZERO_AMOUNT);
     }
 
     await this.ensureWallet(userId, client);
@@ -214,11 +192,11 @@ export class MarketplaceService {
 
     const wallet = updated.rows[0];
     if (!wallet) {
-      throw new InternalServerError('Failed to update wallet');
+      throw new InternalServerError(ERROR_MESSAGES.FAILED_WALLET_UPDATE);
     }
 
     if (wallet.balance < 0) {
-      throw new BadRequestError('Insufficient credits for this operation');
+      throw new BadRequestError(ERROR_MESSAGES.INSUFFICIENT_CREDITS_FOR_OPERATION);
     }
 
     await client.query(
@@ -246,7 +224,7 @@ export class MarketplaceService {
   static async getWalletSummary(userId: string): Promise<WalletSummary> {
     const pool = neonDatabase.getPool();
     if (!pool) {
-      throw new InternalServerError('Database connection not available');
+      throw new InternalServerError(ERROR_MESSAGES.DATABASE_CONNECTION_UNAVAILABLE);
     }
 
     const client = await pool.connect();
@@ -301,6 +279,8 @@ export class MarketplaceService {
 
   /**
    * Create a listing for a design set owned by the seller.
+   * 
+   * @deprecated Use ListingService.createListing() instead
    */
   static async createListing(
     sellerId: string,
@@ -315,15 +295,15 @@ export class MarketplaceService {
   ): Promise<MarketplaceListingWithDesigns> {
     const pool = neonDatabase.getPool();
     if (!pool) {
-      throw new InternalServerError('Database connection not available');
+      throw new InternalServerError(ERROR_MESSAGES.DATABASE_CONNECTION_UNAVAILABLE);
     }
 
     if (!sellerId) {
-      throw new BadRequestError('Seller ID is required');
+      throw new BadRequestError(ERROR_MESSAGES.SELLER_ID_REQUIRED);
     }
 
     if (!input.designSetId || !input.title || !input.priceCredits) {
-      throw new BadRequestError('designSetId, title, and priceCredits are required');
+      throw new BadRequestError(ERROR_MESSAGES.REQUIRED_FIELDS_MISSING);
     }
 
     this.validatePrice(input.priceCredits);
@@ -331,7 +311,7 @@ export class MarketplaceService {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+      await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${TRANSACTION.ISOLATION_LEVEL}`);
 
       // Validate ownership of the design set
       const setCheck = await client.query<{ design_set_id: string }>(
@@ -625,6 +605,8 @@ export class MarketplaceService {
 
   /**
    * Get marketplace listings with optional filters.
+   * 
+   * @deprecated Use ListingQueryService.getListings() instead for pagination support
    */
   static async getListings(
     params: {
@@ -653,7 +635,7 @@ export class MarketplaceService {
         values.push(params.status);
         conditions.push(`ml.status = $${values.length}`);
       } else if (!params.includeInactive) {
-        conditions.push(`ml.status = 'active'`);
+        conditions.push(`ml.status = '${LISTING_STATUS.ACTIVE}'`);
       }
 
       if (params.sellerId) {
@@ -723,6 +705,8 @@ export class MarketplaceService {
 
   /**
    * Purchase a listing using credits.
+   * 
+   * @deprecated Use PurchaseService.executePurchase() instead
    */
   static async purchaseListing(
     listingId: string,
@@ -731,13 +715,13 @@ export class MarketplaceService {
   ) {
     const pool = neonDatabase.getPool();
     if (!pool) {
-      throw new InternalServerError('Database connection not available');
+      throw new InternalServerError(ERROR_MESSAGES.DATABASE_CONNECTION_UNAVAILABLE);
     }
 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+      await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${TRANSACTION.ISOLATION_LEVEL}`);
 
       const listingResult = await client.query<MarketplaceListing>(
         `SELECT * FROM marketplace_listings WHERE id = $1 FOR UPDATE`,
@@ -750,18 +734,18 @@ export class MarketplaceService {
 
       const listing = listingResult.rows[0];
 
-      if (listing.status !== 'active') {
-        throw new BadRequestError('Listing is not active');
+      if (listing.status !== LISTING_STATUS.ACTIVE) {
+        throw new BadRequestError(ERROR_MESSAGES.LISTING_NOT_ACTIVE);
       }
 
       if (listing.seller_id === buyerId) {
-        throw new BadRequestError('You cannot purchase your own listing');
+        throw new BadRequestError(ERROR_MESSAGES.CANNOT_PURCHASE_OWN_LISTING);
       }
 
       // Check stock availability if stock is limited
       if (listing.stock_available !== null && listing.stock_available !== undefined) {
         if (listing.stock_available <= 0) {
-          throw new BadRequestError('This listing is out of stock');
+          throw new BadRequestError(ERROR_MESSAGES.OUT_OF_STOCK);
         }
       }
 
@@ -771,14 +755,14 @@ export class MarketplaceService {
       );
 
       if (alreadyPurchased.rows.length > 0) {
-        throw new BadRequestError('You already purchased this design set');
+        throw new BadRequestError(ERROR_MESSAGES.ALREADY_PURCHASED);
       }
 
       const buyerWallet = await this.ensureWallet(buyerId, client);
       const sellerWallet = await this.ensureWallet(listing.seller_id, client);
 
       if (buyerWallet.balance < listing.price_credits) {
-        throw new BadRequestError('Insufficient credits to purchase this set');
+        throw new BadRequestError(ERROR_MESSAGES.INSUFFICIENT_CREDITS);
       }
 
       const price = listing.price_credits;
@@ -812,11 +796,11 @@ export class MarketplaceService {
         [listingId, buyerId]
       );
       if (dupCheck.rows.length > 0) {
-        throw new BadRequestError('You already purchased this design set');
+        throw new BadRequestError(ERROR_MESSAGES.ALREADY_PURCHASED);
       }
 
       const updatedBuyer = await this.adjustWalletAndRecordTx(client, buyerId, -price, {
-        type: 'purchase_debit',
+        type: TRANSACTION_TYPE.PURCHASE_DEBIT,
         description: `Purchased ${listing.title} for ${price} credits`,
         relatedListingId: listingId,
         counterpartyId: listing.seller_id,
@@ -827,7 +811,7 @@ export class MarketplaceService {
         listing.seller_id,
         price,
         {
-          type: 'sale_credit',
+          type: TRANSACTION_TYPE.SALE_CREDIT,
           description: `Sold ${listing.title} for ${price} credits`,
           relatedListingId: listingId,
           counterpartyId: buyerId,
@@ -880,7 +864,7 @@ export class MarketplaceService {
       await client.query('ROLLBACK');
 
       if (error?.code === '23505') {
-        throw new BadRequestError('You already purchased this design set');
+        throw new BadRequestError(ERROR_MESSAGES.ALREADY_PURCHASED);
       }
 
       if (error instanceof BadRequestError || error instanceof NotFoundError) {
@@ -900,17 +884,19 @@ export class MarketplaceService {
 
   /**
    * Controlled daily credit claim with cooldown and weekly cap.
+   * 
+   * @deprecated Use CreditService.claimDailyCredits() instead
    */
   static async claimDailyCredits(userId: string): Promise<CreditWallet> {
     const pool = neonDatabase.getPool();
     if (!pool) {
-      throw new InternalServerError('Database connection not available');
+      throw new InternalServerError(ERROR_MESSAGES.DATABASE_CONNECTION_UNAVAILABLE);
     }
 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+      await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${TRANSACTION.ISOLATION_LEVEL}`);
       const wallet = await this.ensureWallet(userId, client);
 
       // Enforce cooldown: 1 claim per 24h
@@ -919,15 +905,15 @@ export class MarketplaceService {
           SELECT COUNT(*) as count
           FROM credit_transactions
           WHERE user_id = $1
-            AND type = 'credit_grant'
+            AND type = '${TRANSACTION_TYPE.CREDIT_GRANT}'
             AND description = 'daily_claim'
-            AND created_at > (CURRENT_TIMESTAMP - INTERVAL '${DAILY_CLAIM_COOLDOWN_HOURS} HOURS')
+            AND created_at > (CURRENT_TIMESTAMP - INTERVAL '${CREDIT_CLAIM.DAILY_CLAIM_COOLDOWN_HOURS} HOURS')
         `,
         [userId]
       );
 
       if (parseInt(recentClaim.rows[0]?.count || '0', 10) > 0) {
-        throw new BadRequestError('You can only claim free credits once every 24 hours');
+        throw new BadRequestError(ERROR_MESSAGES.DAILY_CLAIM_COOLDOWN);
       }
 
       // Enforce rolling weekly cap
@@ -936,7 +922,7 @@ export class MarketplaceService {
           SELECT COALESCE(SUM(amount), 0) as total
           FROM credit_transactions
           WHERE user_id = $1
-            AND type = 'credit_grant'
+            AND type = '${TRANSACTION_TYPE.CREDIT_GRANT}'
             AND description = 'daily_claim'
             AND created_at > (CURRENT_TIMESTAMP - INTERVAL '7 DAYS')
         `,
@@ -944,12 +930,12 @@ export class MarketplaceService {
       );
 
       const claimedThisWeek = parseInt(weeklyTotal.rows[0]?.total || '0', 10);
-      if (claimedThisWeek + DAILY_CLAIM_AMOUNT > WEEKLY_CLAIM_CAP) {
-        throw new BadRequestError('Weekly free-credit cap reached. Try again next week.');
+      if (claimedThisWeek + CREDIT_CLAIM.DAILY_CLAIM_AMOUNT > CREDIT_CLAIM.WEEKLY_CLAIM_CAP) {
+        throw new BadRequestError(ERROR_MESSAGES.WEEKLY_CLAIM_CAP_REACHED);
       }
 
-      const updated = await this.adjustWalletAndRecordTx(client, userId, DAILY_CLAIM_AMOUNT, {
-        type: 'credit_grant',
+      const updated = await this.adjustWalletAndRecordTx(client, userId, CREDIT_CLAIM.DAILY_CLAIM_AMOUNT, {
+        type: TRANSACTION_TYPE.CREDIT_GRANT,
         description: 'daily_claim',
       });
 

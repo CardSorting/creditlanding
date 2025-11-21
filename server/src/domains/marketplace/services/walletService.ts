@@ -3,51 +3,38 @@ import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { ListingQueryService } from './listingQueryService';
-import { MarketplaceListingWithDesigns } from './listingTypes';
 import { CreditService } from './creditService';
 import { TransactionService } from './transactionService';
+import { PAGINATION, ERROR_MESSAGES } from '../constants';
+import type {
+  CreditWallet,
+  CreditTransaction,
+  MarketplacePurchase,
+  WalletSummary,
+  MarketplaceListingWithDesigns,
+} from '../types';
+import { withTransaction, getDatabasePool } from '../utils/database';
 
-export interface CreditWallet {
-  user_id: string;
-  balance: number;
-  updated_at: Date;
-}
-
-export interface CreditTransaction {
-  id: string;
-  user_id: string;
-  amount: number;
-  type: 'purchase_debit' | 'sale_credit' | 'credit_grant' | 'refund';
-  description?: string | null;
-  related_listing_id?: string | null;
-  counterparty_id?: string | null;
-  created_at: Date;
-}
-
-export interface MarketplacePurchase {
-  id: string;
-  listing_id: string;
-  buyer_id: string;
-  seller_id: string;
-  design_set_id: string;
-  credits_spent: number;
-  created_at: Date;
-}
-
-export interface WalletSummary {
-  balance: number;
-  transactions: CreditTransaction[];
-  purchases: MarketplacePurchase[];
-  myListings: MarketplaceListingWithDesigns[];
-}
-
-const DAILY_CLAIM_AMOUNT = 200;
-const DAILY_CLAIM_COOLDOWN_HOURS = 24;
-const WEEKLY_CLAIM_CAP = 1200;
+// Re-export types for backward compatibility
+export type {
+  CreditWallet,
+  CreditTransaction,
+  MarketplacePurchase,
+  WalletSummary,
+};
 
 /**
- * Service for wallet and seller operations
- * Handles: wallet management, credit transactions, daily claims, seller listings
+ * Wallet Service
+ * 
+ * Responsibilities:
+ * - Wallet management (ensure wallet exists)
+ * - Wallet summary (balance, transactions, purchases, listings)
+ * - Seller listings queries
+ * 
+ * Does NOT:
+ * - Process transactions (delegates to CreditService)
+ * - Record transactions (delegates to TransactionService)
+ * - Adjust balances (delegates to CreditService)
  */
 export class WalletService {
   /**
@@ -101,26 +88,19 @@ export class WalletService {
    * Get wallet summary including balance, transactions, purchases, and listings
    */
   static async getWalletSummary(userId: string): Promise<WalletSummary> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database connection not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
+    return await withTransaction(async (client) => {
       const wallet = await this.ensureWallet(userId, client);
 
-      const txResult = await TransactionService.getTransactions(userId, 25, client);
+      const txResult = await TransactionService.getTransactions(userId, PAGINATION.TRANSACTION_LIMIT, client);
 
       const purchaseResult = await client.query<MarketplacePurchase>(
         `
           SELECT * FROM design_set_purchases
           WHERE buyer_id = $1
           ORDER BY created_at DESC
-          LIMIT 25
+          LIMIT $2
         `,
-        [userId]
+        [userId, PAGINATION.TRANSACTION_LIMIT]
       );
 
       const listingsResult = await ListingQueryService.getListings(
@@ -128,24 +108,13 @@ export class WalletService {
         client
       );
 
-      await client.query('COMMIT');
-
       return {
         balance: wallet.balance,
         transactions: txResult,
         purchases: purchaseResult.rows,
         myListings: listingsResult.listings,
       };
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      logger.error('Failed to get wallet summary', {
-        error: error?.message,
-        userId,
-      });
-      throw new InternalServerError('Failed to fetch wallet summary');
-    } finally {
-      client.release();
-    }
+    });
   }
 
   /**
@@ -172,18 +141,9 @@ export class WalletService {
    * Get wallet information for a user
    */
   static async getWallet(userId: string): Promise<CreditWallet> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database connection not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      const wallet = await this.ensureWallet(userId, client);
-      return wallet;
-    } finally {
-      client.release();
-    }
+    return await withTransaction(async (client) => {
+      return await this.ensureWallet(userId, client);
+    });
   }
 
   /**
@@ -191,27 +151,10 @@ export class WalletService {
    * Delegates to CreditService
    */
   static async claimDailyCredits(userId: string): Promise<CreditWallet> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database connection not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
-      
+    return await withTransaction(async (client) => {
       await this.ensureWallet(userId, client);
-      const wallet = await CreditService.claimDailyCredits(client, userId);
-
-      await client.query('COMMIT');
-      return wallet;
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+      return await CreditService.claimDailyCredits(client, userId);
+    });
   }
 
   /**

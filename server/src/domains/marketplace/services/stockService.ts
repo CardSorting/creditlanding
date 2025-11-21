@@ -1,20 +1,28 @@
 import { PoolClient } from 'pg';
 import { BadRequestError } from '../../../shared/errors';
+import { validateStockLimit } from '../utils/validators';
+import { ERROR_MESSAGES } from '../constants';
 
 /**
- * Atomic service for stock management
- * Single Responsibility: Handle stock operations and validation
+ * Stock Service
+ * 
+ * Responsibilities:
+ * - Validate stock limits
+ * - Calculate initial stock
+ * - Decrement stock on purchase
+ * - Check stock status
+ * 
+ * Does NOT:
+ * - Create listings (delegates to ListingService)
+ * - Handle purchases (delegates to PurchaseService)
  */
 export class StockService {
   /**
    * Validate stock limit value
+   * @deprecated Use validateStockLimit from utils/validators instead
    */
   static validateStockLimit(stockLimit: number | null | undefined): void {
-    if (stockLimit !== undefined && stockLimit !== null) {
-      if (stockLimit < 1) {
-        throw new BadRequestError('Stock limit must be at least 1');
-      }
-    }
+    validateStockLimit(stockLimit);
   }
 
   /**
@@ -93,7 +101,7 @@ export class StockService {
     );
 
     if (result.rows.length === 0) {
-      throw new BadRequestError('Listing not found');
+      throw new BadRequestError(ERROR_MESSAGES.LISTING_NOT_FOUND);
     }
 
     const { stock_available, stock_limit } = result.rows[0];

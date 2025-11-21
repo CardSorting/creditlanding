@@ -2,57 +2,32 @@ import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { MarketplaceListingWithDesigns, ListingStatus } from './listingTypes';
 import { TagService } from './tagService';
 import { ListingCacheManager } from '../cache/listingCacheManager';
 import { SearchQueryTrackingService } from './searchQueryTrackingService';
+import { PAGINATION, LISTING_STATUS } from '../constants';
+import type {
+  MarketplaceListingWithDesigns,
+  ListingStatus,
+  ListingQueryParams,
+  ListingQueryResult,
+} from '../types';
 
 // Re-export types for convenience
-export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns } from './listingTypes';
+export type { ListingStatus, MarketplaceListingWithDesigns, ListingQueryParams, ListingQueryResult } from '../types';
 
 /**
- * Query result with pagination metadata
- */
-export interface ListingQueryResult {
-  listings: MarketplaceListingWithDesigns[];
-  pagination: {
-    total: number;
-    limit: number;
-    offset: number;
-    hasMore: boolean;
-  };
-  performance?: {
-    queryTimeMs: number;
-    cacheHit: boolean;
-  };
-}
-
-/**
- * Query parameters for listing queries
- */
-export interface ListingQueryParams {
-  status?: ListingStatus;
-  sellerId?: string;
-  listingId?: string;
-  search?: string;
-  tags?: string[];
-  minPrice?: number;
-  maxPrice?: number;
-  includeInactive?: boolean;
-  buyerId?: string;
-  sortBy?: 'relevance' | 'price' | 'sales' | 'created' | 'updated';
-  sortOrder?: 'asc' | 'desc';
-  limit?: number;
-  offset?: number;
-  cursor?: string; // For cursor-based pagination
-  enableCache?: boolean; // Default: true
-  cacheTTL?: number; // Default: 300 seconds (5 minutes)
-  queryTimeout?: number; // Default: 30000ms (30 seconds)
-}
-
-/**
- * Atomic service for querying marketplace listings (read-only operations)
- * Single Responsibility: Retrieve and filter listings
+ * Listing Query Service
+ * 
+ * Responsibilities:
+ * - Query listings with filters (status, seller, search, tags, price)
+ * - Pagination and sorting
+ * - Search functionality
+ * - Cache management
+ * 
+ * Does NOT:
+ * - Create or modify listings (delegates to ListingService)
+ * - Handle purchases (delegates to PurchaseService)
  * 
  * Scalability Features:
  * - Query result caching with TTL
@@ -90,7 +65,8 @@ export class ListingQueryService {
         const queryTimeMs = Math.round(performance.now() - startTime);
         logger.debug('Listing query cache hit', { queryTimeMs });
         return {
-          ...cached,
+          listings: cached.listings,
+          pagination: cached.pagination,
           performance: {
             queryTimeMs,
             cacheHit: true,

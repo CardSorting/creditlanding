@@ -1,7 +1,7 @@
 import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { ListingCacheManager, ListingAggregates } from './listingCacheManager';
-import { MarketplaceListingWithDesigns } from '../services/listingTypes';
+import type { MarketplaceListingWithDesigns } from '../types';
 import logger from '../../../shared/utils/logger';
 
 /**

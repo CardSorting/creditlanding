@@ -1,6 +1,6 @@
 import { advancedCache } from '../../../shared/cache/advanced-memory-cache';
 import { CacheKeyBuilder } from '../../../shared/cache/cache.interface';
-import { MarketplaceListingWithDesigns, ListingStatus } from '../services/listingTypes';
+import type { MarketplaceListingWithDesigns, ListingStatus } from '../types';
 import { ListingQueryResult, ListingQueryParams } from '../services/listingQueryService';
 import logger from '../../../shared/utils/logger';
 

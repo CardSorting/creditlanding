@@ -1,15 +1,26 @@
 import { PoolClient } from 'pg';
 import { BadRequestError, InternalServerError } from '../../../shared/errors';
-import { CreditWallet } from './walletService';
 import { TransactionService } from './transactionService';
-
-const DAILY_CLAIM_AMOUNT = 200;
-const DAILY_CLAIM_COOLDOWN_HOURS = 24;
-const WEEKLY_CLAIM_CAP = 1200;
+import {
+  CREDIT_CLAIM,
+  ERROR_MESSAGES,
+  TRANSACTION_TYPE,
+} from '../constants';
+import type { CreditWallet, TransactionType } from '../types';
+import { validateCreditAmount } from '../utils/validators';
+import { parseCount, safeParseInt } from '../utils/serviceHelpers';
 
 /**
- * Atomic service for credit operations
- * Single Responsibility: Manage credit balances and claims
+ * Credit Service
+ * 
+ * Responsibilities:
+ * - Adjust credit balances (atomic operations)
+ * - Daily credit claims
+ * - Credit claim validation (cooldown, weekly cap)
+ * 
+ * Does NOT:
+ * - Record transactions (delegates to TransactionService)
+ * - Handle wallet summaries (delegates to WalletService)
  */
 export class CreditService {
   /**
@@ -20,13 +31,7 @@ export class CreditService {
     userId: string,
     delta: number
   ): Promise<CreditWallet> {
-    if (!Number.isInteger(delta)) {
-      throw new BadRequestError('Credit delta must be an integer');
-    }
-
-    if (delta === 0) {
-      throw new BadRequestError('Amount must be non-zero');
-    }
+    validateCreditAmount(delta);
 
     const updated = await client.query<CreditWallet>(
       `
@@ -40,11 +45,11 @@ export class CreditService {
 
     const wallet = updated.rows[0];
     if (!wallet) {
-      throw new InternalServerError('Failed to update wallet');
+      throw new InternalServerError(ERROR_MESSAGES.FAILED_WALLET_UPDATE);
     }
 
     if (wallet.balance < 0) {
-      throw new BadRequestError('Insufficient credits for this operation');
+      throw new BadRequestError(ERROR_MESSAGES.INSUFFICIENT_CREDITS_FOR_OPERATION);
     }
 
     return wallet;
@@ -58,7 +63,7 @@ export class CreditService {
     userId: string,
     delta: number,
     tx: {
-      type: 'purchase_debit' | 'sale_credit' | 'credit_grant' | 'refund';
+      type: TransactionType;
       description: string;
       relatedListingId?: string | null;
       counterpartyId?: string | null;
@@ -94,15 +99,15 @@ export class CreditService {
         SELECT COUNT(*) as count
         FROM credit_transactions
         WHERE user_id = $1
-          AND type = 'credit_grant'
+          AND type = '${TRANSACTION_TYPE.CREDIT_GRANT}'
           AND description = 'daily_claim'
-          AND created_at > (CURRENT_TIMESTAMP - INTERVAL '${DAILY_CLAIM_COOLDOWN_HOURS} HOURS')
+          AND created_at > (CURRENT_TIMESTAMP - INTERVAL '${CREDIT_CLAIM.DAILY_CLAIM_COOLDOWN_HOURS} HOURS')
       `,
       [userId]
     );
 
-    if (parseInt(recentClaim.rows[0]?.count || '0', 10) > 0) {
-      throw new BadRequestError('You can only claim free credits once every 24 hours');
+    if (parseCount(recentClaim.rows) > 0) {
+      throw new BadRequestError(ERROR_MESSAGES.DAILY_CLAIM_COOLDOWN);
     }
 
     // Check weekly cap
@@ -111,16 +116,16 @@ export class CreditService {
         SELECT COALESCE(SUM(amount), 0) as total
         FROM credit_transactions
         WHERE user_id = $1
-          AND type = 'credit_grant'
+          AND type = '${TRANSACTION_TYPE.CREDIT_GRANT}'
           AND description = 'daily_claim'
           AND created_at > (CURRENT_TIMESTAMP - INTERVAL '7 DAYS')
       `,
       [userId]
     );
 
-    const claimedThisWeek = parseInt(weeklyTotal.rows[0]?.total || '0', 10);
-    if (claimedThisWeek + DAILY_CLAIM_AMOUNT > WEEKLY_CLAIM_CAP) {
-      throw new BadRequestError('Weekly free-credit cap reached. Try again next week.');
+    const claimedThisWeek = safeParseInt(weeklyTotal.rows[0]?.total);
+    if (claimedThisWeek + CREDIT_CLAIM.DAILY_CLAIM_AMOUNT > CREDIT_CLAIM.WEEKLY_CLAIM_CAP) {
+      throw new BadRequestError(ERROR_MESSAGES.WEEKLY_CLAIM_CAP_REACHED);
     }
   }
 
@@ -136,9 +141,9 @@ export class CreditService {
     return await this.adjustBalanceWithTransaction(
       client,
       userId,
-      DAILY_CLAIM_AMOUNT,
+      CREDIT_CLAIM.DAILY_CLAIM_AMOUNT,
       {
-        type: 'credit_grant',
+        type: TRANSACTION_TYPE.CREDIT_GRANT,
         description: 'daily_claim',
       }
     );

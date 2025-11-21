@@ -1,8 +1,12 @@
 import { PoolClient } from 'pg';
 import { BadRequestError, InternalServerError } from '../../../shared/errors';
-import { CreditTransaction } from './walletService';
+import { ERROR_MESSAGES } from '../constants';
+import type { CreditTransaction, TransactionType } from '../types';
+import { validateTransactionAmount } from '../utils/validators';
+import { getDatabasePool } from '../utils/database';
 
-export type TransactionType = 'purchase_debit' | 'sale_credit' | 'credit_grant' | 'refund';
+// Re-export type for backward compatibility
+export type { TransactionType } from '../types';
 
 /**
  * Atomic service for recording credit transactions
@@ -23,13 +27,7 @@ export class TransactionService {
       counterpartyId?: string | null;
     } = {}
   ): Promise<void> {
-    if (!Number.isInteger(amount)) {
-      throw new BadRequestError('Transaction amount must be an integer');
-    }
-
-    if (amount === 0) {
-      throw new BadRequestError('Transaction amount must be non-zero');
-    }
+    validateTransactionAmount(amount);
 
     await client.query(
       `
@@ -56,18 +54,8 @@ export class TransactionService {
     limit: number = 25,
     clientOrPool?: PoolClient
   ): Promise<CreditTransaction[]> {
-    const { neonDatabase } = await import('../../../infrastructure/database/neonDatabase');
-    const pool = neonDatabase.getPool();
-    const executor: PoolClient | null = clientOrPool || (pool ? await pool.connect() : null);
-    
-    if (!executor) {
-      throw new InternalServerError('Database connection not available');
-    }
-
-    const shouldRelease = !clientOrPool;
-
-    try {
-      const result = await executor.query<CreditTransaction>(
+    if (clientOrPool) {
+      const result = await clientOrPool.query<CreditTransaction>(
         `
           SELECT * FROM credit_transactions
           WHERE user_id = $1
@@ -76,12 +64,24 @@ export class TransactionService {
         `,
         [userId, limit]
       );
+      return result.rows;
+    }
 
+    const pool = getDatabasePool();
+    const client = await pool.connect();
+    try {
+      const result = await client.query<CreditTransaction>(
+        `
+          SELECT * FROM credit_transactions
+          WHERE user_id = $1
+          ORDER BY created_at DESC
+          LIMIT $2
+        `,
+        [userId, limit]
+      );
       return result.rows;
     } finally {
-      if (shouldRelease && executor) {
-        executor.release();
-      }
+      client.release();
     }
   }
 }

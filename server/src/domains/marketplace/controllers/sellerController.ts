@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { WalletService } from '../services/walletService';
-import { ListingService } from '../services/listingService';
+import { ListingQueryService } from '../services/listingQueryService';
+import { CreditService } from '../services/creditService';
+import { withTransaction } from '../utils/database';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 import { UnauthorizedError } from '../../../shared/errors';
@@ -32,23 +34,28 @@ export class SellerController {
       throw new UnauthorizedError('Authentication required');
     }
 
-    const listings = await ListingService.getListings({
+    // Use ListingQueryService for paginated results
+    const result = await ListingQueryService.getListings({
       sellerId: req.user.id,
+      includeInactive: true,
+      buyerId: req.user.id, // Include purchased status
     });
 
-    ApiResponseHelper.success(res, listings, 'Seller listings retrieved');
+    ApiResponseHelper.success(res, result, 'Seller listings retrieved');
   });
 
   /**
    * POST /api/marketplace/seller/credits/claim
-   * Claim credits from wallet
+   * Claim daily free credits
    */
   static claimCredits = asyncHandler(async (req: Request, res: Response) => {
     if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
 
-    const result = await WalletService.claimCredits(req.user.id);
-    ApiResponseHelper.success(res, result, 'Credits claimed');
+    // Use WalletService which handles transaction internally
+    const wallet = await WalletService.claimDailyCredits(req.user.id);
+
+    ApiResponseHelper.success(res, wallet, 'Daily credits claimed');
   });
 }

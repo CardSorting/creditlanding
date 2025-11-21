@@ -2,16 +2,26 @@ import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { MarketplaceListing } from './listingTypes';
 import { WalletService } from './walletService';
 import { StockService } from './stockService';
 import { CreditService } from './creditService';
 import { DropService } from '../../drops/services/dropService';
 import { DropOwnershipService } from '../../drops/services/dropOwnershipService';
+import { LISTING_STATUS, ERROR_MESSAGES } from '../constants';
+import type { MarketplaceListing } from '../types';
 
 /**
- * Atomic service for purchase operations
- * Single Responsibility: Handle purchase transactions
+ * Purchase Service
+ * 
+ * Responsibilities:
+ * - Validate purchase eligibility
+ * - Process purchase transactions
+ * - Coordinate with wallet, stock, and drop services
+ * 
+ * Does NOT:
+ * - Manage listings (delegates to ListingService)
+ * - Handle queries (delegates to ListingQueryService)
+ * - Manage stock directly (delegates to StockService)
  */
 export class PurchaseService {
   /**
@@ -28,23 +38,23 @@ export class PurchaseService {
     );
 
     if (listingResult.rows.length === 0) {
-      throw new NotFoundError('Listing not found');
+      throw new NotFoundError(ERROR_MESSAGES.LISTING_NOT_FOUND);
     }
 
     const listing = listingResult.rows[0];
 
-    if (listing.status !== 'active') {
-      throw new BadRequestError('Listing is not active');
+    if (listing.status !== LISTING_STATUS.ACTIVE) {
+      throw new BadRequestError(ERROR_MESSAGES.LISTING_NOT_ACTIVE);
     }
 
     if (listing.seller_id === buyerId) {
-      throw new BadRequestError('You cannot purchase your own listing');
+      throw new BadRequestError(ERROR_MESSAGES.CANNOT_PURCHASE_OWN_LISTING);
     }
 
     // Check stock availability
     const stockStatus = await StockService.getStockStatus(client, listingId);
     if (stockStatus.isOutOfStock) {
-      throw new BadRequestError('This listing is out of stock');
+      throw new BadRequestError(ERROR_MESSAGES.OUT_OF_STOCK);
     }
 
     // Validate drop availability if this is a drop
@@ -63,7 +73,7 @@ export class PurchaseService {
     // Check buyer wallet balance
     const buyerWallet = await WalletService.ensureWallet(buyerId, client);
     if (buyerWallet.balance < listing.price_credits) {
-      throw new BadRequestError('Insufficient credits to purchase this set');
+      throw new BadRequestError(ERROR_MESSAGES.INSUFFICIENT_CREDITS);
     }
 
     // Check for duplicate purchase
@@ -72,7 +82,7 @@ export class PurchaseService {
       [listingId, buyerId]
     );
     if (dupCheck.rows.length > 0) {
-      throw new BadRequestError('You already purchased this design set');
+      throw new BadRequestError(ERROR_MESSAGES.ALREADY_PURCHASED);
     }
 
     return listing;

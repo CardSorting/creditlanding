@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { TagService } from '../services/tagService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
+import { PAGINATION } from '../constants';
 import { UnauthorizedError } from '../../../shared/errors';
 
 /**
@@ -38,7 +39,7 @@ export class TagController {
    * Get popular tags (most used)
    */
   static getPopularTags = asyncHandler(async (req: Request, res: Response) => {
-    const limit = parseInt(req.query.limit as string) || 20;
+    const limit = parseInt(req.query.limit as string) || PAGINATION.TAG_LIMIT;
     const tags = await TagService.getPopularTags(limit);
 
     ApiResponseHelper.success(res, tags, 'Popular tags retrieved successfully');

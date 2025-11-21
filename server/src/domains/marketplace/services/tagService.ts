@@ -2,15 +2,11 @@ import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
+import { PAGINATION } from '../constants';
+import type { Tag } from '../types';
 
-export interface Tag {
-  id: string;
-  name: string;
-  displayName: string;
-  category?: string | null;
-  usageCount: number;
-  created_at: Date;
-}
+// Re-export types for backward compatibility
+export type { Tag } from '../types';
 
 export interface TagWithListings extends Tag {
   listingsCount?: number;
@@ -185,7 +181,7 @@ export class TagService {
       const validSortFields = ['name', 'usage_count', 'created_at'];
       const sortBy = validSortFields.includes(options.sortBy || '') ? options.sortBy : 'usage_count';
       const sortOrder = options.sortOrder === 'asc' ? 'ASC' : 'DESC';
-      const limit = options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 50;
+      const limit = options.limit && options.limit > 0 ? Math.min(options.limit, PAGINATION.MAX_LIMIT) : PAGINATION.TAG_LIMIT;
 
       const query = `
         SELECT * FROM tags
@@ -214,7 +210,7 @@ export class TagService {
    * Get popular tags (most used)
    */
   static async getPopularTags(
-    limit: number = 20,
+    limit: number = PAGINATION.TAG_LIMIT,
     clientOrPool?: PoolClient
   ): Promise<Tag[]> {
     return this.getTags(

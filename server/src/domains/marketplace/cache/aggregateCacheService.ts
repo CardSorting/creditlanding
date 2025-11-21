@@ -1,6 +1,6 @@
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { ListingCacheManager, ListingAggregates } from './listingCacheManager';
-import { MarketplaceListingWithDesigns } from '../services/listingTypes';
+import type { MarketplaceListingWithDesigns } from '../types';
 import { SearchQueryTrackingService } from '../services/searchQueryTrackingService';
 import logger from '../../../shared/utils/logger';
 

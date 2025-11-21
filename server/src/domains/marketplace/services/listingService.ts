@@ -1,30 +1,37 @@
 import { PoolClient } from 'pg';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
-import { BadRequestError, InternalServerError } from '../../../shared/errors';
-import logger from '../../../shared/utils/logger';
+import { BadRequestError } from '../../../shared/errors';
 import { ListingQueryService } from './listingQueryService';
-import { MarketplaceListing, MarketplaceListingWithDesigns, ListingStatus } from './listingTypes';
 import { ResellValidationService } from './resellValidationService';
-import { StockService } from './stockService';
 import { PurchaseService } from './purchaseService';
 import { TagService } from './tagService';
-import { DropService, DropConfig } from './dropService';
+import { ERROR_MESSAGES, LISTING_STATUS } from '../constants';
+import type { MarketplaceListing, MarketplaceListingWithDesigns, ListingStatus } from '../types';
+import { withTransaction } from '../utils/database';
+import { validateListingCreation, validateSellerId } from '../utils/validators';
+import { configureDropFields } from '../utils/dropHelpers';
 
 // Re-export types for backward compatibility
-export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns } from './listingTypes';
-
-const MIN_LISTING_PRICE = 10;
-const MAX_LISTING_PRICE = 100_000;
+export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns } from '../types';
 
 /**
  * Service for marketplace listing operations
- * Orchestrates atomic services for listing management
+ * 
+ * Responsibilities:
+ * - Orchestrate listing creation
+ * - Coordinate validation across services
+ * - Delegate to specialized services for queries and purchases
+ * 
+ * Does NOT:
+ * - Handle queries (delegates to ListingQueryService)
+ * - Handle purchases (delegates to PurchaseService)
+ * - Handle stock management (delegates to StockService)
  */
 export class ListingService {
   /**
    * Get marketplace listings with optional filters
-   * Delegates to ListingQueryService
+   * 
    * @deprecated For pagination metadata, use ListingQueryService.getListings directly
+   * This method is kept for backward compatibility but should be replaced with ListingQueryService
    */
   static async getListings(
     params: {
@@ -72,25 +79,10 @@ export class ListingService {
       traits?: Array<{ trait_type: string; value: string }>;
     }
   ): Promise<MarketplaceListingWithDesigns> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database connection not available');
-    }
+    validateSellerId(sellerId);
+    validateListingCreation(input);
 
-    if (!sellerId) {
-      throw new BadRequestError('Seller ID is required');
-    }
-
-    if (!input.designSetId || !input.title || !input.priceCredits) {
-      throw new BadRequestError('designSetId, title, and priceCredits are required');
-    }
-
-    this.validatePrice(input.priceCredits);
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+    return await withTransaction(async (client) => {
 
       // Validate ownership of the design set
       const setCheck = await client.query<{ design_set_id: string }>(
@@ -120,74 +112,28 @@ export class ListingService {
         `
           SELECT id, status
           FROM marketplace_listings 
-          WHERE design_set_id = $1 AND seller_id = $2 AND status = 'active'
+          WHERE design_set_id = $1 AND seller_id = $2 AND status = $3
           LIMIT 1
           FOR UPDATE
         `,
-        [input.designSetId, sellerId]
+        [input.designSetId, sellerId, LISTING_STATUS.ACTIVE]
       );
 
       if (activeCheck.rows.length > 0) {
         throw new BadRequestError('An active listing for this set already exists');
       }
 
-      // Handle drop configuration
-      const isDrop = input.isDrop === true;
-      let dropStartTime: Date | null = null;
-      let dropEndTime: Date | null = null;
-      let dropStatus: string | null = null;
-      let dropTeaser: string | null = null;
-      let dropCollectionName: string | null = null;
-      let dropRarity: string | null = null;
-      let dropTraits: any = null;
-      let stockLimit: number | null = null;
-      let stockAvailable: number | null = null;
-
-      if (isDrop) {
-        // Validate drop configuration
-        if (!input.dropStartTime) {
-          throw new BadRequestError('dropStartTime is required for drops');
-        }
-
-        dropStartTime = input.dropStartTime instanceof Date 
-          ? input.dropStartTime 
-          : new Date(input.dropStartTime);
-        
-        dropEndTime = input.dropEndTime 
-          ? (input.dropEndTime instanceof Date ? input.dropEndTime : new Date(input.dropEndTime))
-          : null;
-
-        // Stock limit is required for drops (scarcity)
-        if (!input.stockLimit || input.stockLimit < 1) {
-          throw new BadRequestError('Stock limit is required for drops (minimum 1)');
-        }
-
-        stockLimit = input.stockLimit;
-        stockAvailable = stockLimit;
-
-        // Validate drop config
-        DropService.validateDropConfig({
-          dropStartTime,
-          dropEndTime,
-          stockLimit,
-          dropTeaser: input.dropTeaser,
-        });
-
-        dropTeaser = input.dropTeaser || null;
-        dropStatus = DropService.calculateDropStatus(dropStartTime, dropEndTime, stockAvailable, stockLimit);
-        
-        // NFT-style metadata (drops only)
-        dropCollectionName = (input as any).collectionName || null;
-        dropRarity = (input as any).rarity || null;
-        dropTraits = (input as any).traits && Array.isArray((input as any).traits) && (input as any).traits.length > 0
-          ? JSON.stringify((input as any).traits)
-          : null;
-      } else {
-        // Regular listing: validate and calculate stock using atomic service
-      StockService.validateStockLimit(input.stockLimit);
-        stockLimit = input.stockLimit !== undefined ? input.stockLimit : null;
-        stockAvailable = StockService.calculateInitialStock(stockLimit);
-      }
+      // Configure drop fields (handles both regular listings and drops)
+      const dropConfig = configureDropFields({
+        isDrop: input.isDrop,
+        dropStartTime: input.dropStartTime,
+        dropEndTime: input.dropEndTime,
+        dropTeaser: input.dropTeaser,
+        stockLimit: input.stockLimit,
+        collectionName: input.collectionName,
+        rarity: input.rarity,
+        traits: input.traits,
+      });
 
       const result = await client.query<MarketplaceListing>(
         `
@@ -219,16 +165,16 @@ export class ListingService {
           input.title,
           input.description || null,
           input.priceCredits,
-          stockLimit,
-          stockAvailable,
-          isDrop,
-          dropStartTime,
-          dropEndTime,
-          dropStatus,
-          dropTeaser,
-          dropCollectionName,
-          dropRarity,
-          dropTraits,
+          dropConfig.stockLimit,
+          dropConfig.stockAvailable,
+          dropConfig.isDrop,
+          dropConfig.dropStartTime,
+          dropConfig.dropEndTime,
+          dropConfig.dropStatus,
+          dropConfig.dropTeaser,
+          dropConfig.dropCollectionName,
+          dropConfig.dropRarity,
+          dropConfig.dropTraits,
         ]
       );
 
@@ -236,8 +182,6 @@ export class ListingService {
       if (input.tags && input.tags.length > 0) {
         await TagService.associateTagsWithListing(result.rows[0].id, input.tags, client);
       }
-
-      await client.query('COMMIT');
 
       const listing = result.rows[0];
       
@@ -249,39 +193,7 @@ export class ListingService {
       
       const listings = await this.getListings({ listingId: listing.id });
       return listings[0];
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      
-      if (error?.code === '40001' || error?.code === '40P01') {
-        logger.warn('Transaction serialization failure, should retry', {
-          sellerId,
-          designSetId: input.designSetId,
-          errorCode: error.code,
-        });
-        throw new BadRequestError(
-          'Transaction conflict detected. Please try again in a moment.'
-        );
-      }
-      
-      if (error?.code === '23505') {
-        throw new BadRequestError('An active listing for this set already exists');
-      }
-      
-      if (error instanceof BadRequestError) {
-        throw error;
-      }
-      
-      logger.error('Failed to create listing', {
-        error: error?.message,
-        errorCode: error?.code,
-        stack: error?.stack,
-        sellerId,
-        designSetId: input.designSetId,
-      });
-      throw new InternalServerError('Failed to create listing');
-    } finally {
-      client.release();
-    }
+    });
   }
 
   /**
@@ -296,13 +208,5 @@ export class ListingService {
     return PurchaseService.executePurchase(listingId, buyerId, idempotencyKey);
   }
 
-  private static validatePrice(priceCredits: number) {
-    if (priceCredits < MIN_LISTING_PRICE) {
-      throw new BadRequestError(`Price must be at least ${MIN_LISTING_PRICE} credits`);
-    }
-    if (priceCredits > MAX_LISTING_PRICE) {
-      throw new BadRequestError(`Price cannot exceed ${MAX_LISTING_PRICE} credits`);
-    }
-  }
 }
 
