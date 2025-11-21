@@ -8,6 +8,7 @@ import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
 import Drops from "./pages/Drops";
+import SellerDrops from "./pages/SellerDrops";
 import SellerDashboard from "./pages/SellerDashboard";
 import Credits from "./pages/Credits";
 import SignIn from "./pages/SignIn";
@@ -77,6 +78,10 @@ function App() {
                 <Drops />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/drops/seller/:sellerId"
+            element={<SellerDrops />}
           />
           <Route
             path="/seller"

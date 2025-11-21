@@ -195,3 +195,28 @@ export const fetchLiveDrops = async (params?: {
   const qs = query.toString();
   return apiGet<MarketplaceListing[]>(`/api/v1/marketplace/drops/live${qs ? `?${qs}` : ''}`);
 };
+
+/**
+ * Fetch drops by seller ID (all drops - upcoming, live, and ended)
+ */
+export const fetchSellerDrops = async (sellerId: string, params?: {
+  limit?: number;
+  offset?: number;
+  status?: 'upcoming' | 'live' | 'ended' | 'all';
+}): Promise<MarketplaceListing[]> => {
+  const query = new URLSearchParams();
+  query.append('sellerId', sellerId);
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  if (params?.status && params.status !== 'all') {
+    // Filter by drop status
+    query.append('dropStatus', params.status);
+  }
+  
+  const qs = query.toString();
+  // Use the listings endpoint with sellerId filter - drops will be filtered client-side or server-side
+  const listings = await apiGet<MarketplaceListing[]>(`/api/v1/marketplace/listings?${qs}`);
+  
+  // Filter to only drops
+  return listings.filter(listing => listing.is_drop === true);
+};

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { 
   Store, 
   TrendingUp, 
@@ -16,12 +16,16 @@ import {
   DollarSign,
   Package,
   Activity,
-  BarChart3
+  BarChart3,
+  Zap,
+  Share2,
+  ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getWalletSummary, MarketplaceListing, WalletSummary } from '../services/marketplace';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { StatusMessage } from '../components/marketplace/StatusMessage';
+import { SellerDropPromo } from '../components/drops/SellerDropPromo';
 
 interface StatusMessage {
   type: 'success' | 'error';
@@ -217,13 +221,26 @@ export default function SellerDashboard() {
                     Manage and monitor your marketplace listings
                   </p>
                 </div>
-                <button
-                  onClick={() => navigate('/marketplace#create-listing')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-200 ring-2 ring-indigo-400/50 hover:bg-indigo-500/30 hover:ring-indigo-400/70 transition-all shadow-lg shadow-indigo-500/20"
-                >
-                  <Plus className="h-4 w-4" />
-                  New Listing
-                </button>
+                <div className="flex items-center gap-3">
+                  {user?.id && (
+                    <Link
+                      to={`/drops/seller/${user.id}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-5 py-2.5 text-sm font-bold text-amber-200 ring-2 ring-amber-400/50 hover:from-amber-500/30 hover:to-fuchsia-500/30 hover:ring-amber-400/70 transition-all shadow-lg shadow-amber-500/20"
+                    >
+                      <Zap className="h-4 w-4" />
+                      View Drops Page
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  )}
+                  <button
+                    onClick={() => navigate('/marketplace#create-listing')}
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-200 ring-2 ring-indigo-400/50 hover:bg-indigo-500/30 hover:ring-indigo-400/70 transition-all shadow-lg shadow-indigo-500/20"
+                  >
+                    <Plus className="h-4 w-4" />
+                    New Listing
+                  </button>
+                </div>
               </div>
 
               {listings.length === 0 ? (
@@ -413,6 +430,62 @@ export default function SellerDashboard() {
               )}
             </div>
 
+            {/* Drop Promotion */}
+            {user?.id && (() => {
+              const drops = listings.filter(l => l.is_drop === true);
+              // Enrich drops with dropInfo if not already present
+              const enrichedDrops = drops.map(listing => {
+                if (listing.dropInfo) return listing;
+                // Calculate dropInfo client-side if not provided
+                const dropStartTime = listing.drop_start_time ? new Date(listing.drop_start_time) : null;
+                const dropEndTime = listing.drop_end_time ? new Date(listing.drop_end_time) : null;
+                const now = new Date();
+                let dropStatus: 'upcoming' | 'live' | 'ended' | null = null;
+                
+                if (dropStartTime) {
+                  if (dropEndTime && now > dropEndTime) {
+                    dropStatus = 'ended';
+                  } else if (now >= dropStartTime) {
+                    dropStatus = 'live';
+                  } else {
+                    dropStatus = 'upcoming';
+                  }
+                }
+                
+                return {
+                  ...listing,
+                  dropInfo: {
+                    isDrop: true,
+                    dropStartTime: dropStartTime?.toISOString() || null,
+                    dropEndTime: dropEndTime?.toISOString() || null,
+                    dropStatus,
+                    dropTeaser: listing.drop_teaser || null,
+                    stockLimit: listing.stock_limit || null,
+                    stockAvailable: listing.stock_available || null,
+                    timeUntilStart: dropStartTime && dropStatus === 'upcoming' 
+                      ? Math.max(0, dropStartTime.getTime() - now.getTime())
+                      : null,
+                    timeUntilEnd: dropEndTime && dropStatus === 'live'
+                      ? Math.max(0, dropEndTime.getTime() - now.getTime())
+                      : null,
+                    isLive: dropStatus === 'live',
+                    canPurchase: dropStatus === 'live' && (listing.stock_available === null || (listing.stock_available || 0) > 0),
+                  },
+                };
+              });
+              const liveDrops = enrichedDrops.filter(d => d.dropInfo?.dropStatus === 'live');
+              return drops.length > 0 ? (
+                <div className="mb-6">
+                  <SellerDropPromo
+                    sellerId={user.id}
+                    sellerHandle={user.username || undefined}
+                    dropCount={drops.length}
+                    liveDropCount={liveDrops.length}
+                  />
+                </div>
+              ) : null;
+            })()}
+
             {/* Quick Actions */}
             <div className="rounded-2xl bg-slate-900/80 backdrop-blur-sm p-6 ring-1 ring-white/10">
               <h3 className="text-xl font-bold text-white mb-6 pb-4 border-b border-white/5">Quick Actions</h3>
@@ -517,14 +590,29 @@ function ListingRow({ listing, onAction }: ListingRowProps) {
     ? `${listing.stock_available || 0} / ${listing.stock_limit}`
     : 'Unlimited';
 
+  const isDrop = listing.is_drop === true;
+  const dropStatus = listing.dropInfo?.dropStatus;
+
   return (
-    <div className="rounded-xl bg-gradient-to-br from-white/5 to-white/[0.02] p-5 ring-1 ring-white/10 hover:bg-white/10 hover:ring-white/20 transition-all group">
+    <div className={`rounded-xl bg-gradient-to-br from-white/5 to-white/[0.02] p-5 ring-1 transition-all group ${
+      isDrop ? 'ring-amber-400/30 hover:ring-amber-400/50' : 'ring-white/10 hover:ring-white/20'
+    } ${isDrop ? 'hover:bg-amber-500/5' : 'hover:bg-white/10'}`}>
       <div className="flex items-start justify-between gap-6">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-3">
+          <div className="flex items-center gap-3 mb-3 flex-wrap">
             <h4 className="text-xl font-bold text-white truncate group-hover:text-indigo-300 transition-colors">
               {listing.title}
             </h4>
+            {isDrop && (
+              <span className={`rounded-full px-3 py-1.5 text-xs font-bold ring-2 shrink-0 flex items-center gap-1.5 ${
+                dropStatus === 'live' ? 'bg-amber-500/20 text-amber-200 ring-amber-400/50 animate-pulse' :
+                dropStatus === 'upcoming' ? 'bg-indigo-500/20 text-indigo-200 ring-indigo-400/50' :
+                'bg-slate-500/20 text-slate-200 ring-slate-400/50'
+              }`}>
+                <Zap className="h-3 w-3" />
+                {dropStatus === 'live' ? 'LIVE DROP' : dropStatus === 'upcoming' ? 'UPCOMING' : 'ENDED'}
+              </span>
+            )}
             <span className={`rounded-full px-3 py-1.5 text-xs font-bold ring-2 shrink-0 ${statusColors[listing.status]}`}>
               {listing.status.replace('_', ' ')}
             </span>
@@ -563,6 +651,16 @@ function ListingRow({ listing, onAction }: ListingRowProps) {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {isDrop && (
+            <Link
+              to={`/drops/seller/${listing.seller_id}`}
+              target="_blank"
+              className="rounded-xl bg-amber-500/10 p-2.5 text-amber-300 ring-2 ring-amber-400/30 hover:bg-amber-500/20 hover:ring-amber-400/50 transition-all"
+              title="View on drops page"
+            >
+              <Share2 className="h-4 w-4" />
+            </Link>
+          )}
           {listing.status === 'active' ? (
             <button
               onClick={() => onAction(listing.id, 'pause')}
