@@ -343,38 +343,6 @@ export class DropController {
   });
 
   /**
-   * POST /api/v1/drops/collection/:tokenId/transfer
-   * Transfer ownership token to another user
-   * Now includes proper validation and safety checks
-   */
-  static transferToken = asyncHandler(async (req: Request, res: Response) => {
-    const user = (req as any).user;
-    if (!user || !user.id) {
-      throw new UnauthorizedError('Authentication required');
-    }
-
-    const { tokenId } = req.params;
-    const { toUserId, transferType, note } = req.body;
-
-    if (!toUserId) {
-      throw new BadRequestError('Recipient user ID is required');
-    }
-
-    // Validate recipient exists
-    const recipientExists = await DropUserLookupService.validateRecipient(toUserId);
-    if (!recipientExists) {
-      throw new BadRequestError('Recipient user does not exist or is invalid');
-    }
-
-    const transfer = await DropTransferService.transferToken(tokenId, user.id, toUserId, {
-      transferType,
-      note,
-    });
-
-    ApiResponseHelper.success(res, transfer, 'Token transferred successfully');
-  });
-
-  /**
    * GET /api/v1/drops/collection/:tokenId/transfers
    * Get transfer history (provenance) for a token
    */

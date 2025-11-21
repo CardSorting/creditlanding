@@ -326,24 +326,9 @@ export const lookupUser = async (userId: string): Promise<UserLookupResult> => {
 };
 
 /**
- * Transfer ownership token to another user
- * Uses /api/v1/drops/collection/:tokenId/transfer
- * Note: Sale transfers must use the secondary marketplace instead
- */
-export const transferToken = async (
-  tokenId: string,
-  payload: {
-    toUserId: string;
-    transferType?: 'transfer' | 'gift'; // Sale removed - use marketplace instead
-    note?: string;
-  }
-): Promise<TransferRecord> => {
-  return apiPost<TransferRecord>(`/api/v1/drops/collection/${tokenId}/transfer`, payload);
-};
-
-/**
  * Get transfer history (provenance) for a token
  * Uses /api/v1/drops/collection/:tokenId/transfers
+ * Note: Manual transfers have been removed - transfers now only occur through the secondary marketplace
  */
 export const fetchTransferHistory = async (tokenId: string): Promise<TransferRecord[]> => {
   return apiGet<TransferRecord[]>(`/api/v1/drops/collection/${tokenId}/transfers`);

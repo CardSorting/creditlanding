@@ -5,31 +5,15 @@
  */
 
 import { PoolClient } from 'pg';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
+import { ActivityRecord, ActivityLogInput, ActivityType, ActivityOptions, PaginationOptions } from '../types';
+import { getDatabasePool } from '../utils/database';
+import { stringifyMetadata, parseMetadata } from '../utils/database';
+import { PAGINATION } from '../constants';
 
-export type ActivityType = 'mint' | 'transfer' | 'list' | 'sale' | 'cancel' | 'offer';
-
-export interface ActivityRecord {
-  id: string;
-  ownershipId: string;
-  activityType: ActivityType;
-  actorId: string;
-  relatedUserId: string | null;
-  price: number | null;
-  createdAt: Date;
-  metadata: any | null;
-}
-
-export interface ActivityLogInput {
-  ownershipId: string;
-  activityType: ActivityType;
-  actorId: string;
-  relatedUserId?: string | null;
-  price?: number | null;
-  metadata?: any;
-}
+// Re-export types for backward compatibility
+export type { ActivityType, ActivityRecord, ActivityLogInput };
 
 /**
  * Service for tracking drop ownership activities
@@ -55,7 +39,7 @@ export class DropActivityService {
           input.actorId,
           input.relatedUserId || null,
           input.price || null,
-          input.metadata ? JSON.stringify(input.metadata) : null,
+          stringifyMetadata(input.metadata),
         ]
       );
     } catch (error: any) {
@@ -72,20 +56,13 @@ export class DropActivityService {
    */
   static async getTokenActivity(
     tokenId: string,
-    options?: {
-      limit?: number;
-      offset?: number;
-    }
+    options?: PaginationOptions
   ): Promise<{
     activities: ActivityRecord[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 50;
+    const pool = getDatabasePool();
+    const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
     const offset = options?.offset || 0;
 
     try {
@@ -116,9 +93,7 @@ export class DropActivityService {
       // Parse metadata JSON
       const activities = result.rows.map(activity => ({
         ...activity,
-        metadata: typeof activity.metadata === 'string' 
-          ? JSON.parse(activity.metadata) 
-          : activity.metadata,
+        metadata: parseMetadata(activity.metadata),
       }));
 
       return { activities, total };
@@ -136,20 +111,13 @@ export class DropActivityService {
    */
   static async getUserActivity(
     userId: string,
-    options?: {
-      limit?: number;
-      offset?: number;
-    }
+    options?: PaginationOptions
   ): Promise<{
     activities: ActivityRecord[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 50;
+    const pool = getDatabasePool();
+    const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
     const offset = options?.offset || 0;
 
     try {
@@ -180,9 +148,7 @@ export class DropActivityService {
       // Parse metadata JSON
       const activities = result.rows.map(activity => ({
         ...activity,
-        metadata: typeof activity.metadata === 'string' 
-          ? JSON.parse(activity.metadata) 
-          : activity.metadata,
+        metadata: parseMetadata(activity.metadata),
       }));
 
       return { activities, total };
@@ -199,21 +165,13 @@ export class DropActivityService {
    * Get recent activity across all tokens (global feed)
    */
   static async getRecentActivity(
-    options?: {
-      limit?: number;
-      offset?: number;
-      activityType?: ActivityType;
-    }
+    options?: ActivityOptions
   ): Promise<{
     activities: ActivityRecord[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 50;
+    const pool = getDatabasePool();
+    const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
     const offset = options?.offset || 0;
 
     try {
@@ -254,9 +212,7 @@ export class DropActivityService {
       // Parse metadata JSON
       const activities = result.rows.map(activity => ({
         ...activity,
-        metadata: typeof activity.metadata === 'string' 
-          ? JSON.parse(activity.metadata) 
-          : activity.metadata,
+        metadata: parseMetadata(activity.metadata),
       }));
 
       return { activities, total };

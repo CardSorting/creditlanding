@@ -4,18 +4,15 @@
  * Validates recipient users exist and returns user info
  */
 
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { stackServerApp } from '../../../infrastructure/auth/stackServerApp';
+import { UserLookupResult } from '../types';
+import { getDatabasePool } from '../utils/database';
+import { PAGINATION } from '../constants';
 
-export interface UserLookupResult {
-  userId: string;
-  email: string | null;
-  displayName: string | null;
-  username: string | null;
-  exists: boolean;
-}
+// Re-export types for backward compatibility
+export type { UserLookupResult };
 
 /**
  * Service for user lookup and validation
@@ -30,10 +27,7 @@ export class DropUserLookupService {
       // Try to get user from Stack Auth
       // Note: Stack Auth doesn't have a direct getUserById, so we'll check via database
       // For now, we'll validate by checking if user has any activity in our system
-      const pool = neonDatabase.getPool();
-      if (!pool) {
-        throw new InternalServerError('Database pool not available');
-      }
+      const pool = getDatabasePool();
 
       // Check if user exists by looking for any record of them
       // Check credit_wallets table (all users should have a wallet)
@@ -74,11 +68,8 @@ export class DropUserLookupService {
    * Search users by username/email (for transfer recipient search)
    * This is a simplified version - in production, you'd want a proper user search API
    */
-  static async searchUsers(query: string, limit: number = 10): Promise<UserLookupResult[]> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+  static async searchUsers(query: string, limit: number = PAGINATION.USER_SEARCH_LIMIT): Promise<UserLookupResult[]> {
+    const pool = getDatabasePool();
 
     try {
       // Search in marketplace_listings for seller handles (denormalized user info)

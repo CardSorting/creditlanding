@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { DropOwnershipToken } from '../../services/drops';
-import { Package, Calendar, Coins, Hash, Send, ShoppingBag, TrendingUp } from 'lucide-react';
+import { Package, Calendar, Coins, Hash, ShoppingBag, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getPrimaryDropImage } from '../../utils/dropImageUtils';
 
 interface DropCollectionCardProps {
   token: DropOwnershipToken;
-  onTransfer?: (tokenId: string) => void;
   onListForSale?: (tokenId: string) => void;
   onViewActivity?: (tokenId: string) => void;
 }
@@ -50,7 +49,6 @@ const rarityLabels: Record<string, string> = {
 
 export function DropCollectionCard({ 
   token, 
-  onTransfer, 
   onListForSale,
   onViewActivity 
 }: DropCollectionCardProps) {
@@ -200,33 +198,17 @@ export function DropCollectionCard({
 
         {/* Action Buttons */}
         <div className="mt-3 space-y-2">
-          {isOwner && (
-            <div className="grid grid-cols-2 gap-2">
-              {onTransfer && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTransfer(token.id);
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-800/60 border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700/60 transition-all"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  Transfer
-                </button>
-              )}
-              {onListForSale && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onListForSale(token.id);
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-400/30 px-3 py-2 text-xs font-semibold text-white hover:from-green-500/30 hover:to-emerald-500/30 transition-all"
-                >
-                  <ShoppingBag className="h-3.5 w-3.5" />
-                  List
-                </button>
-              )}
-            </div>
+          {isOwner && onListForSale && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onListForSale(token.id);
+              }}
+              className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-400/30 px-3 py-2 text-xs font-semibold text-white hover:from-green-500/30 hover:to-emerald-500/30 transition-all"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              List for Sale
+            </button>
           )}
           <div className="flex gap-2">
             <button

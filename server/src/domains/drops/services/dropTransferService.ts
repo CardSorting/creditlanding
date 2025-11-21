@@ -1,198 +1,28 @@
 /**
  * Drop Transfer Service
- * Handles NFT-style ownership transfers
- * Mirrors blockchain transfer functionality without blockchain
+ * Handles transfer history and provenance tracking for NFT-style drops
+ * Note: Manual transfers have been removed - transfers now only occur through the secondary marketplace
  */
 
-import { PoolClient } from 'pg';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
-import { BadRequestError, InternalServerError, NotFoundError, UnauthorizedError } from '../../../shared/errors';
+import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { DropOwnershipService } from './dropOwnershipService';
-import { DropActivityService } from './dropActivityService';
-import { DropUserLookupService } from './dropUserLookupService';
+import { TransferRecord, TransferType, TransferHistoryOptions, PaginationOptions } from '../types';
+import { getDatabasePool } from '../utils/database';
+import { PAGINATION } from '../constants';
 
-export type TransferType = 'purchase' | 'transfer' | 'gift' | 'sale';
-
-export interface TransferRecord {
-  id: string;
-  ownershipId: string;
-  fromOwnerId: string;
-  toOwnerId: string;
-  transferType: TransferType;
-  transferPrice: number | null;
-  transferredAt: Date;
-  note: string | null;
-  transactionId: string | null;
-}
+// Re-export types for backward compatibility
+export type { TransferType, TransferRecord };
 
 /**
- * Service for transferring drop ownership tokens
+ * Service for tracking transfer history (provenance)
+ * Manual transfers have been removed - all transfers now go through the secondary marketplace
  */
 export class DropTransferService {
-  /**
-   * Transfer ownership token to another user
-   */
-  static async transferToken(
-    tokenId: string,
-    fromUserId: string,
-    toUserId: string,
-    options?: {
-      transferType?: TransferType;
-      transferPrice?: number;
-      note?: string;
-    }
-  ): Promise<TransferRecord> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
-
-      // Validate recipient exists BEFORE starting transfer
-      const recipientExists = await DropUserLookupService.validateRecipient(toUserId);
-      if (!recipientExists) {
-        throw new BadRequestError('Recipient user does not exist or is invalid');
-      }
-
-      if (fromUserId === toUserId) {
-        throw new BadRequestError('Cannot transfer token to yourself');
-      }
-
-      // Verify current ownership WITHIN transaction using FOR UPDATE lock
-      // This prevents race conditions where ownership changes between check and update
-      const ownershipResult = await client.query<{
-        id: string;
-        owner_id: string;
-        listing_id: string;
-      }>(
-        `
-          SELECT id, owner_id, listing_id
-          FROM drop_ownership
-          WHERE id = $1
-          FOR UPDATE
-        `,
-        [tokenId]
-      );
-
-      if (ownershipResult.rows.length === 0) {
-        throw new NotFoundError('Ownership token not found');
-      }
-
-      const ownership = ownershipResult.rows[0];
-
-      if (ownership.owner_id !== fromUserId) {
-        throw new UnauthorizedError('You do not own this token');
-      }
-
-      // Check if token is listed for sale (cannot transfer listed tokens)
-      const listingCheck = await client.query<{ id: string }>(
-        `
-          SELECT id
-          FROM drop_ownership_listings
-          WHERE ownership_id = $1 AND status = 'active'
-          FOR UPDATE
-        `,
-        [tokenId]
-      );
-
-      if (listingCheck.rows.length > 0) {
-        throw new BadRequestError('Cannot transfer a token that is currently listed for sale. Please cancel the listing first.');
-      }
-
-      // Update ownership atomically
-      await client.query(
-        `
-          UPDATE drop_ownership
-          SET owner_id = $1, updated_at = NOW()
-          WHERE id = $2 AND owner_id = $3
-        `,
-        [toUserId, tokenId, fromUserId]
-      );
-
-      // Verify update succeeded
-      const verifyResult = await client.query<{ owner_id: string }>(
-        `SELECT owner_id FROM drop_ownership WHERE id = $1`,
-        [tokenId]
-      );
-
-      if (verifyResult.rows.length === 0 || verifyResult.rows[0].owner_id !== toUserId) {
-        throw new InternalServerError('Transfer failed: ownership update verification failed');
-      }
-
-      // Record transfer
-      const transferType = options?.transferType || 'transfer';
-      
-      // Validate transfer type
-      if (transferType === 'sale') {
-        // Sale transfers should use the secondary marketplace instead
-        throw new BadRequestError('Sale transfers must be done through the secondary marketplace. Use the "List for Sale" feature instead.');
-      }
-
-      const transferResult = await client.query<TransferRecord>(
-        `
-          INSERT INTO drop_ownership_transfers (
-            ownership_id, from_owner_id, to_owner_id, transfer_type, transfer_price, note
-          ) VALUES ($1, $2, $3, $4, $5, $6)
-          RETURNING *
-        `,
-        [
-          tokenId,
-          fromUserId,
-          toUserId,
-          transferType,
-          null, // Transfer price is null for direct transfers (sales use marketplace)
-          options?.note || null,
-        ]
-      );
-
-      const transfer = transferResult.rows[0];
-
-      // Log activity
-      await DropActivityService.logActivity(client, {
-        ownershipId: tokenId,
-        activityType: 'transfer',
-        actorId: fromUserId,
-        relatedUserId: toUserId,
-        price: null, // Direct transfers don't have prices
-        metadata: {
-          transferType,
-          note: options?.note,
-        },
-      });
-
-      await client.query('COMMIT');
-      logger.info(`Transferred token ${tokenId} from ${fromUserId} to ${toUserId}`);
-
-      return transfer;
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      logger.error('Failed to transfer token', {
-        error: error?.message,
-        tokenId,
-        fromUserId,
-        toUserId,
-      });
-      throw error instanceof BadRequestError || error instanceof NotFoundError || error instanceof UnauthorizedError
-        ? error
-        : new InternalServerError('Failed to transfer token');
-    } finally {
-      client.release();
-    }
-  }
-
   /**
    * Get transfer history for a token (provenance)
    */
   static async getTransferHistory(tokenId: string): Promise<TransferRecord[]> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       const result = await pool.query<TransferRecord>(
@@ -220,21 +50,13 @@ export class DropTransferService {
    */
   static async getUserTransferHistory(
     userId: string,
-    options?: {
-      limit?: number;
-      offset?: number;
-      direction?: 'sent' | 'received' | 'all';
-    }
+    options?: TransferHistoryOptions
   ): Promise<{
     transfers: TransferRecord[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 50;
+    const pool = getDatabasePool();
+    const limit = options?.limit || PAGINATION.TRANSFER_LIMIT;
     const offset = options?.offset || 0;
     const direction = options?.direction || 'all';
 

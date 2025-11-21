@@ -14,34 +14,12 @@
 import { PoolClient } from 'pg';
 import { BadRequestError, InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
+import { DropStatus, DropConfig, DropInfo, DropTrait } from '../types';
+import { validateDropConfig as validateConfig } from '../validators/dropValidators';
+import { withTransaction, getDatabasePool, parseTraits } from '../utils/database';
 
-export type DropStatus = 'upcoming' | 'live' | 'ended';
-
-export interface DropConfig {
-  dropStartTime: Date;
-  dropEndTime?: Date | null;
-  stockLimit: number; // Required for drops (scarcity)
-  dropTeaser?: string;
-}
-
-export interface DropInfo {
-  isDrop: boolean;
-  dropStartTime?: Date | null;
-  dropEndTime?: Date | null;
-  dropStatus?: DropStatus | null;
-  dropTeaser?: string | null;
-  stockLimit?: number | null;
-  stockAvailable?: number | null;
-  timeUntilStart?: number | null; // milliseconds until start
-  timeUntilEnd?: number | null; // milliseconds until end
-  isLive: boolean;
-  canPurchase: boolean;
-  // NFT-style metadata
-  collectionName?: string | null;
-  rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
-  traits?: Array<{ trait_type: string; value: string }> | null;
-}
+// Re-export types for backward compatibility
+export type { DropStatus, DropConfig, DropInfo };
 
 /**
  * Service for managing scarce sales drops
@@ -49,55 +27,11 @@ export interface DropInfo {
  */
 export class DropService {
   /**
-   * Minimum time in advance a drop can be scheduled (1 hour)
-   */
-  private static readonly MIN_SCHEDULE_ADVANCE_MS = 60 * 60 * 1000;
-
-  /**
-   * Maximum time in advance a drop can be scheduled (90 days)
-   */
-  private static readonly MAX_SCHEDULE_ADVANCE_MS = 90 * 24 * 60 * 60 * 1000;
-
-  /**
    * Validate drop configuration
+   * Delegates to centralized validator
    */
   static validateDropConfig(config: DropConfig): void {
-    const now = new Date();
-    const startTime = config.dropStartTime;
-
-    // Start time must be in the future
-    if (startTime <= now) {
-      throw new BadRequestError('Drop start time must be in the future');
-    }
-
-    // Minimum advance notice (1 hour)
-    const timeUntilStart = startTime.getTime() - now.getTime();
-    if (timeUntilStart < this.MIN_SCHEDULE_ADVANCE_MS) {
-      throw new BadRequestError(
-        `Drop must be scheduled at least 1 hour in advance. Earliest available: ${new Date(now.getTime() + this.MIN_SCHEDULE_ADVANCE_MS).toISOString()}`
-      );
-    }
-
-    // Maximum advance notice (90 days)
-    if (timeUntilStart > this.MAX_SCHEDULE_ADVANCE_MS) {
-      throw new BadRequestError('Drop cannot be scheduled more than 90 days in advance');
-    }
-
-    // End time validation
-    if (config.dropEndTime) {
-      if (config.dropEndTime <= startTime) {
-        throw new BadRequestError('Drop end time must be after start time');
-      }
-    }
-
-    // Stock limit validation
-    if (!config.stockLimit || config.stockLimit < 1) {
-      throw new BadRequestError('Stock limit is required for drops (minimum 1)');
-    }
-
-    if (config.stockLimit > 10000) {
-      throw new BadRequestError('Stock limit cannot exceed 10,000 units');
-    }
+    validateConfig(config);
   }
 
   /**
@@ -202,18 +136,7 @@ export class DropService {
     const canPurchase = isLive && (stockAvailable === null || stockAvailable > 0);
 
     // Parse traits from JSONB if present
-    let traits: Array<{ trait_type: string; value: string }> | null = null;
-    if (listing.drop_traits) {
-      try {
-        if (typeof listing.drop_traits === 'string') {
-          traits = JSON.parse(listing.drop_traits);
-        } else if (Array.isArray(listing.drop_traits)) {
-          traits = listing.drop_traits;
-        }
-      } catch (e) {
-        logger.warn('Failed to parse drop_traits JSON', e);
-      }
-    }
+    const traits = listing.drop_traits ? parseTraits(listing.drop_traits) : null;
 
     return {
       isDrop: true,
@@ -304,16 +227,8 @@ export class DropService {
    * Update all drop statuses (called by scheduler)
    */
   static async updateAllDropStatuses(): Promise<number> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const client = await pool.connect();
-    let updatedCount = 0;
-
-    try {
-      await client.query('BEGIN');
+    return withTransaction(async (client) => {
+      let updatedCount = 0;
 
       // Get all active drops
       const result = await client.query<{ id: string }>(
@@ -333,16 +248,9 @@ export class DropService {
         }
       }
 
-      await client.query('COMMIT');
       logger.info(`Updated ${updatedCount} drop statuses`);
       return updatedCount;
-    } catch (error) {
-      await client.query('ROLLBACK');
-      logger.error('Error updating drop statuses:', error);
-      throw new InternalServerError('Failed to update drop statuses');
-    } finally {
-      client.release();
-    }
+    });
   }
 }
 

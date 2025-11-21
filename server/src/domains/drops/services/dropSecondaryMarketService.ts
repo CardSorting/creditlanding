@@ -5,25 +5,18 @@
  */
 
 import { PoolClient } from 'pg';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError, NotFoundError, UnauthorizedError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { DropOwnershipService } from './dropOwnershipService';
 import { DropActivityService } from './dropActivityService';
 import { PurchaseService } from '../../marketplace/services/purchaseService';
+import { SecondaryListing, SecondaryMarketQueryOptions } from '../types';
+import { withTransaction, getDatabasePool, parseJsonData } from '../utils/database';
+import { validatePrice, validatePagination } from '../validators/dropValidators';
+import { ERROR_MESSAGES } from '../constants';
 
-export interface SecondaryListing {
-  id: string;
-  ownershipId: string;
-  sellerId: string;
-  priceCredits: number;
-  status: 'active' | 'sold' | 'cancelled';
-  createdAt: Date;
-  updatedAt: Date;
-  endedAt: Date | null;
-  buyerId: string | null;
-  purchaseTransactionId: string | null;
-}
+// Re-export types for backward compatibility
+export type { SecondaryListing };
 
 /**
  * Service for secondary market listings
@@ -37,24 +30,18 @@ export class DropSecondaryMarketService {
     sellerId: string,
     priceCredits: number
   ): Promise<SecondaryListing> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    validatePrice(priceCredits);
 
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+    return withTransaction(async (client) => {
 
       // Verify ownership
       const ownership = await DropOwnershipService.getOwnershipToken(tokenId);
       if (!ownership) {
-        throw new NotFoundError('Ownership token not found');
+        throw new NotFoundError(ERROR_MESSAGES.OWNERSHIP_TOKEN_NOT_FOUND);
       }
 
       if (ownership.ownerId !== sellerId) {
-        throw new UnauthorizedError('You do not own this token');
+        throw new UnauthorizedError(ERROR_MESSAGES.NOT_TOKEN_OWNER);
       }
 
       // Check for existing active listing
@@ -69,12 +56,7 @@ export class DropSecondaryMarketService {
       );
 
       if (existingListing.rows.length > 0) {
-        throw new BadRequestError('This token is already listed for sale');
-      }
-
-      // Validate price
-      if (priceCredits <= 0) {
-        throw new BadRequestError('Price must be greater than 0');
+        throw new BadRequestError(ERROR_MESSAGES.TOKEN_ALREADY_LISTED);
       }
 
       // Create listing
@@ -101,24 +83,10 @@ export class DropSecondaryMarketService {
         },
       });
 
-      await client.query('COMMIT');
       logger.info(`Listed token ${tokenId} for sale at ${priceCredits} credits`);
 
       return listing;
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      logger.error('Failed to list token for sale', {
-        error: error?.message,
-        tokenId,
-        sellerId,
-        priceCredits,
-      });
-      throw error instanceof BadRequestError || error instanceof NotFoundError || error instanceof UnauthorizedError
-        ? error
-        : new InternalServerError('Failed to list token for sale');
-    } finally {
-      client.release();
-    }
+    });
   }
 
   /**
@@ -128,14 +96,7 @@ export class DropSecondaryMarketService {
     listingId: string,
     userId: string
   ): Promise<void> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
+    return withTransaction(async (client) => {
 
       // Verify listing ownership
       const listingResult = await client.query<{ ownership_id: string; seller_id: string; status: string }>(
@@ -182,21 +143,8 @@ export class DropSecondaryMarketService {
         },
       });
 
-      await client.query('COMMIT');
       logger.info(`Cancelled listing ${listingId}`);
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      logger.error('Failed to cancel listing', {
-        error: error?.message,
-        listingId,
-        userId,
-      });
-      throw error instanceof BadRequestError || error instanceof NotFoundError || error instanceof UnauthorizedError
-        ? error
-        : new InternalServerError('Failed to cancel listing');
-    } finally {
-      client.release();
-    }
+    });
   }
 
   /**
@@ -209,15 +157,7 @@ export class DropSecondaryMarketService {
     listing: SecondaryListing;
     purchase: any;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+    return withTransaction(async (client) => {
 
       // Get listing
       const listingResult = await client.query<{
@@ -362,7 +302,6 @@ export class DropSecondaryMarketService {
         },
       });
 
-      await client.query('COMMIT');
       logger.info(`Purchased token ${listing.ownership_id} from listing ${listingId}`);
 
       return {
@@ -374,42 +313,18 @@ export class DropSecondaryMarketService {
           priceCredits: listing.price_credits,
         },
       };
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      logger.error('Failed to purchase listing', {
-        error: error?.message,
-        listingId,
-        buyerId,
-      });
-      throw error instanceof BadRequestError || error instanceof NotFoundError
-        ? error
-        : new InternalServerError('Failed to purchase listing');
-    } finally {
-      client.release();
-    }
+    });
   }
 
   /**
    * Get active listings
    */
-  static async getActiveListings(options?: {
-    limit?: number;
-    offset?: number;
-    listingId?: string;
-    sellerId?: string;
-    minPrice?: number;
-    maxPrice?: number;
-  }): Promise<{
+  static async getActiveListings(options?: SecondaryMarketQueryOptions): Promise<{
     listings: Array<SecondaryListing & { ownership: any }>;
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 50;
-    const offset = options?.offset || 0;
+    const pool = getDatabasePool();
+    const { limit, offset } = validatePagination(options);
 
     try {
       const conditions: string[] = ["dol.status = 'active'"];
@@ -512,7 +427,7 @@ export class DropSecondaryMarketService {
           purchaseTransactionId: row.purchase_transaction_id,
         };
         
-        const ownership = typeof row.ownership === 'string' ? JSON.parse(row.ownership) : row.ownership;
+        const ownership = parseJsonData(row.ownership) || {};
         
         return {
           ...listing,
@@ -533,10 +448,7 @@ export class DropSecondaryMarketService {
    * Get floor price for a drop collection
    */
   static async getFloorPrice(listingId: string): Promise<number | null> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       const result = await pool.query<{ floor_price: number | null }>(

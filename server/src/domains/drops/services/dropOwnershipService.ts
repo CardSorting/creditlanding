@@ -5,39 +5,15 @@
  */
 
 import { PoolClient } from 'pg';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { DropActivityService } from './dropActivityService';
+import { DropOwnershipToken, DropOwnershipWithListing, PaginationOptions } from '../types';
+import { getDatabasePool, parseJsonData } from '../utils/database';
+import { PAGINATION } from '../constants';
 
-export interface DropOwnershipToken {
-  id: string;
-  listingId: string;
-  designSetId: string;
-  ownerId: string;
-  purchaseId: string;
-  tokenNumber: number;
-  acquiredAt: Date;
-  purchasePrice: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface DropOwnershipWithListing extends DropOwnershipToken {
-  listing: {
-    id: string;
-    title: string;
-    description?: string | null;
-    sellerId: string;
-    sellerHandle?: string | null;
-    priceCredits: number;
-    dropCollectionName?: string | null;
-    dropRarity?: string | null;
-    dropTraits?: any | null;
-    dropStatus?: string | null;
-    createdAt: Date;
-  };
-}
+// Re-export types for backward compatibility
+export type { DropOwnershipToken, DropOwnershipWithListing };
 
 /**
  * Service for managing drop ownership (NFT-style tokens)
@@ -138,12 +114,8 @@ export class DropOwnershipService {
     tokens: DropOwnershipWithListing[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 50;
+    const pool = getDatabasePool();
+    const limit = options?.limit || PAGINATION.DEFAULT_LIMIT;
     const offset = options?.offset || 0;
 
     try {
@@ -240,8 +212,8 @@ export class DropOwnershipService {
 
       // Parse JSON listing field and designs
       const tokens = tokensResult.rows.map(row => {
-        const parsedListing = typeof row.listing === 'string' ? JSON.parse(row.listing) : row.listing;
-        const parsedDesigns = typeof row.designs === 'string' ? JSON.parse(row.designs) : (row.designs || []);
+        const parsedListing = parseJsonData(row.listing) || {};
+        const parsedDesigns = parseJsonData<Array<any>>(row.designs) || [];
         return {
           ...row,
           listing: {
@@ -265,10 +237,7 @@ export class DropOwnershipService {
    * Get ownership token by ID
    */
   static async getOwnershipToken(tokenId: string): Promise<DropOwnershipWithListing | null> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       const result = await pool.query<DropOwnershipWithListing & { designs: any }>(
@@ -326,8 +295,8 @@ export class DropOwnershipService {
       }
 
       const row = result.rows[0];
-      const parsedListing = typeof row.listing === 'string' ? JSON.parse(row.listing) : row.listing;
-      const parsedDesigns = typeof row.designs === 'string' ? JSON.parse(row.designs) : (row.designs || []);
+      const parsedListing = parseJsonData(row.listing) || {};
+      const parsedDesigns = parseJsonData<Array<any>>(row.designs) || [];
       return {
         ...row,
         listing: {
@@ -357,12 +326,8 @@ export class DropOwnershipService {
     tokens: DropOwnershipToken[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
-
-    const limit = options?.limit || 100;
+    const pool = getDatabasePool();
+    const limit = options?.limit || PAGINATION.MAX_LIMIT;
     const offset = options?.offset || 0;
 
     try {
@@ -404,10 +369,7 @@ export class DropOwnershipService {
    * Check if user owns a specific drop
    */
   static async checkOwnership(userId: string, listingId: string): Promise<boolean> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       const result = await pool.query<{ count: string }>(
@@ -438,10 +400,7 @@ export class DropOwnershipService {
     totalCollections: number;
     rarityBreakdown: Record<string, number>;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       // Get total tokens
@@ -501,4 +460,6 @@ export class DropOwnershipService {
     }
   }
 }
+
+// Remove legacy import
 

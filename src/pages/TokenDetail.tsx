@@ -26,13 +26,11 @@ import {
   Sparkles,
   Layers,
   Trophy,
-  Send,
   ShoppingBag,
   Clock,
   Gift,
   X,
 } from 'lucide-react';
-import { TransferTokenModal } from '../components/drops/TransferTokenModal';
 import { ListForSaleModal } from '../components/drops/ListForSaleModal';
 
 type Tab = 'details' | 'traits' | 'activity' | 'provenance';
@@ -83,7 +81,6 @@ export default function TokenDetail() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [imageError, setImageError] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [listModalOpen, setListModalOpen] = useState(false);
 
   useEffect(() => {
@@ -367,14 +364,7 @@ export default function TokenDetail() {
 
             {/* Owner Actions */}
             {isOwner && (
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => setTransferModalOpen(true)}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-slate-800/60 border border-white/10 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700/60 transition-all"
-                >
-                  <Send className="h-4 w-4" />
-                  Transfer
-                </button>
+              <div className="flex gap-3">
                 <button
                   onClick={() => setListModalOpen(true)}
                   className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-400/30 px-4 py-3 text-sm font-semibold text-white hover:from-green-500/30 hover:to-emerald-500/30 transition-all"
@@ -553,21 +543,6 @@ export default function TokenDetail() {
           </div>
         </div>
       </div>
-
-      {/* Transfer Modal */}
-      {transferModalOpen && (
-        <TransferTokenModal
-          tokenId={token.id}
-          tokenTitle={token.listing.title}
-          tokenNumber={token.tokenNumber}
-          isOpen={transferModalOpen}
-          onClose={() => setTransferModalOpen(false)}
-          onSuccess={() => {
-            // Reload token data
-            window.location.reload();
-          }}
-        />
-      )}
 
       {/* List for Sale Modal */}
       {listModalOpen && (

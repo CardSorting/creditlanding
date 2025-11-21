@@ -23,7 +23,6 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { DropCollectionCard } from '../components/drops/DropCollectionCard';
-import { TransferTokenModal } from '../components/drops/TransferTokenModal';
 import { ListForSaleModal } from '../components/drops/ListForSaleModal';
 
 type RarityFilter = 'all' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
@@ -44,7 +43,6 @@ const DropCollection = () => {
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const limit = 24;
-  const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [listModalOpen, setListModalOpen] = useState(false);
   const [selectedToken, setSelectedToken] = useState<DropOwnershipToken | null>(null);
 
@@ -404,10 +402,6 @@ const DropCollection = () => {
                 <DropCollectionCard
                   key={token.id}
                   token={token}
-                  onTransfer={() => {
-                    setSelectedToken(token);
-                    setTransferModalOpen(true);
-                  }}
                   onListForSale={() => {
                     setSelectedToken(token);
                     setListModalOpen(true);
@@ -450,23 +444,6 @@ const DropCollection = () => {
           </div>
         )}
       </div>
-
-      {/* Transfer Modal */}
-      {selectedToken && (
-        <TransferTokenModal
-          tokenId={selectedToken.id}
-          tokenTitle={selectedToken.listing.title}
-          tokenNumber={selectedToken.tokenNumber}
-          isOpen={transferModalOpen}
-          onClose={() => {
-            setTransferModalOpen(false);
-            setSelectedToken(null);
-          }}
-          onSuccess={() => {
-            refreshCollection();
-          }}
-        />
-      )}
 
       {/* List for Sale Modal */}
       {selectedToken && (

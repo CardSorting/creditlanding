@@ -276,51 +276,8 @@ router.get('/users/search', DropController.searchUsers);
 router.get('/users/:userId', DropController.lookupUser);
 
 // ============================================
-// NFT-Style Features: Transfer & Activity
+// NFT-Style Features: Transfer History & Activity
 // ============================================
-
-/**
- * @swagger
- * /api/v1/drops/collection/{tokenId}/transfer:
- *   post:
- *     summary: Transfer ownership token
- *     description: Transfer an owned token to another user (NFT-style transfer)
- *     tags: [Drops]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: tokenId
- *         required: true
- *         schema:
- *           type: string
- *         description: Ownership token ID
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - toUserId
- *             properties:
- *               toUserId:
- *                 type: string
- *                 description: Recipient user ID (must exist and be validated)
- *               transferType:
- *                 type: string
- *                 enum: [transfer, gift]
- *                 description: Transfer type (sale transfers must use secondary marketplace)
- *               note:
- *                 type: string
- *                 description: Optional note/message
- *     responses:
- *       200:
- *         description: Token transferred successfully
- *       401:
- *         description: Authentication required
- */
-router.post('/collection/:tokenId/transfer', DropController.transferToken);
 
 /**
  * @swagger

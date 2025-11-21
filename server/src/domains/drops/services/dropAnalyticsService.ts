@@ -5,10 +5,11 @@
  */
 
 import { PoolClient } from 'pg';
-import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { DropSecondaryMarketService } from './dropSecondaryMarketService';
+import { getDatabasePool, parseTraits } from '../utils/database';
+import { PAGINATION } from '../constants';
 
 export interface RarityScore {
   tokenId: string;
@@ -38,10 +39,7 @@ export class DropAnalyticsService {
    * Uses trait frequency analysis (like Rarity.tools)
    */
   static async calculateRarityScore(tokenId: string): Promise<RarityScore | null> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       // Get token and its listing
@@ -97,22 +95,6 @@ export class DropAnalyticsService {
       if (totalTokens === 0) {
         return null;
       }
-
-      // Parse traits
-      const parseTraits = (traitsJson: any): Array<{ trait_type: string; value: string }> => {
-        if (!traitsJson) return [];
-        if (typeof traitsJson === 'string') {
-          try {
-            return JSON.parse(traitsJson);
-          } catch {
-            return [];
-          }
-        }
-        if (Array.isArray(traitsJson)) {
-          return traitsJson;
-        }
-        return [];
-      };
 
       const tokenTraits = parseTraits(token.drop_traits);
 
@@ -177,10 +159,7 @@ export class DropAnalyticsService {
    * Get collection analytics for a drop
    */
   static async getCollectionAnalytics(listingId: string): Promise<CollectionAnalytics | null> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     try {
       // Get basic stats
@@ -245,16 +224,7 @@ export class DropAnalyticsService {
       const traitDistribution: Record<string, Record<string, number>> = {};
       
       traitResult.rows.forEach(row => {
-        let traits: Array<{ trait_type: string; value: string }> = [];
-        if (typeof row.drop_traits === 'string') {
-          try {
-            traits = JSON.parse(row.drop_traits);
-          } catch {
-            return;
-          }
-        } else if (Array.isArray(row.drop_traits)) {
-          traits = row.drop_traits;
-        }
+        const traits = parseTraits(row.drop_traits);
 
         traits.forEach(trait => {
           if (!traitDistribution[trait.trait_type]) {
@@ -297,10 +267,7 @@ export class DropAnalyticsService {
     rankings: RarityScore[];
     total: number;
   }> {
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database pool not available');
-    }
+    const pool = getDatabasePool();
 
     const limit = options?.limit || 50;
     const offset = options?.offset || 0;
