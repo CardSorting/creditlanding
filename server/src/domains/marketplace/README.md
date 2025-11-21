@@ -122,18 +122,18 @@ const params = builder.getParams();
 
 ## Migration from Legacy Code
 
-### Old Pattern (MarketplaceService)
-```typescript
-// ❌ Don't use
-await MarketplaceService.createListing(...);
-await MarketplaceService.purchaseListing(...);
-```
+### Legacy Code Removed ✅
 
-### New Pattern (Specialized Services)
+All legacy `MarketplaceService` business logic methods have been removed. Only `initializeTables()` remains for database initialization.
+
+### Current Pattern (Specialized Services)
 ```typescript
-// ✅ Use instead
+// ✅ Use specialized services
 await ListingService.createListing(...);
 await PurchaseService.executePurchase(...);
+await ListingQueryService.getListings(...);
+await WalletService.getWalletSummary(...);
+await CreditService.claimDailyCredits(...);
 ```
 
 See [SERVICE_MATRIX.md](./SERVICE_MATRIX.md) for complete migration guide.

@@ -113,9 +113,6 @@ const summary = await WalletService.getWalletSummary(userId);
 
 ## Migration Checklist
 
-- [ ] Replace `MarketplaceService.createListing()` → `ListingService.createListing()`
-- [ ] Replace `MarketplaceService.purchaseListing()` → `PurchaseService.executePurchase()`
-- [ ] Replace `MarketplaceService.getWalletSummary()` → `WalletService.getWalletSummary()`
-- [ ] Replace `MarketplaceService.claimDailyCredits()` → `CreditService.claimDailyCredits()`
+✅ **Migration Complete** - All legacy methods have been removed from `MarketplaceService`.
 - [ ] Replace `ListingService.getListings()` → `ListingQueryService.getListings()` (for pagination)
 

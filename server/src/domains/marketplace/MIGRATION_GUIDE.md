@@ -6,16 +6,17 @@ Complete guide for migrating from `MarketplaceService` to specialized services.
 
 The marketplace domain has been refactored to use specialized services with clear responsibilities. This guide helps you migrate existing code.
 
-## Migration Checklist
+## Migration Status: ✅ COMPLETE
 
-- [ ] Replace `MarketplaceService.getListings()` → `ListingQueryService.getListings()`
-- [ ] Replace `MarketplaceService.createListing()` → `ListingService.createListing()`
-- [ ] Replace `MarketplaceService.purchaseListing()` → `PurchaseService.executePurchase()`
-- [ ] Replace `MarketplaceService.getWalletSummary()` → `WalletService.getWalletSummary()`
-- [ ] Replace `MarketplaceService.claimDailyCredits()` → `CreditService.claimDailyCredits()`
-- [ ] Update imports to use specialized services
-- [ ] Update error handling if needed
-- [ ] Test all migrated endpoints
+All legacy code has been removed. The following methods are no longer available:
+
+- ❌ `MarketplaceService.getListings()` - **REMOVED** → Use `ListingQueryService.getListings()`
+- ❌ `MarketplaceService.createListing()` - **REMOVED** → Use `ListingService.createListing()`
+- ❌ `MarketplaceService.purchaseListing()` - **REMOVED** → Use `PurchaseService.executePurchase()`
+- ❌ `MarketplaceService.getWalletSummary()` - **REMOVED** → Use `WalletService.getWalletSummary()`
+- ❌ `MarketplaceService.claimDailyCredits()` - **REMOVED** → Use `CreditService.claimDailyCredits()`
+
+**Note:** `MarketplaceService.initializeTables()` is still available and used for database initialization.
 
 ## Detailed Migrations
 
