@@ -67,9 +67,25 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
         }`}
       >
         <div className="container mx-auto px-4 md:px-6 lg:px-8">
-          <div className="flex items-center justify-center md:justify-between h-16 md:h-20">
+          <div className="flex items-center justify-between h-16 md:h-20">
+            {/* Desktop Logo */}
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5 }}
+              className="hidden md:flex items-center gap-2 group cursor-pointer"
+            >
+              <div className="w-9 h-9 bg-gradient-to-br from-[#5ad1f5] via-[#66d9f0] to-[#7ce7c6] rounded-xl shadow-lg shadow-primary-500/30 flex items-center justify-center text-[#030510] font-black text-xl shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                <span className="relative z-10 text-[#030510]">G</span>
+              </div>
+              <h1 className="text-xl font-bold tracking-tight">
+                <span className="bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent">GALX</span>
+              </h1>
+            </motion.div>
+
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-6">
+            <nav className="hidden md:flex items-center gap-6 md:ml-12 lg:ml-16">
               {navItems.map((item, index) => {
                 const Icon = item.icon;
                 const content = (
@@ -130,6 +146,21 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
                   Get Started
                 </Button>
               </motion.div>
+            </motion.div>
+
+            {/* Mobile Logo */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+              className="md:hidden flex items-center gap-2"
+            >
+              <div className="w-8 h-8 bg-gradient-to-br from-[#5ad1f5] via-[#66d9f0] to-[#7ce7c6] rounded-lg shadow-lg shadow-primary-500/30 flex items-center justify-center text-[#030510] font-black text-lg">
+                <span className="relative z-10 text-[#030510]">G</span>
+              </div>
+              <h1 className="text-lg font-bold tracking-tight">
+                <span className="bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent">GALX</span>
+              </h1>
             </motion.div>
 
             {/* Mobile Menu Button */}
