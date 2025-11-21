@@ -1,510 +1,1069 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { Button } from './Button';
-import { ArrowRight, Upload, Palette, Sparkles, Zap, MousePointerClick, Layers, Star, Wand2 } from 'lucide-react';
-import { ART_STYLES } from '../constants';
+import { Sparkles, Zap, Palette, ArrowRight, Users, Shield, Repeat2, ArrowRightLeft, User, Play } from 'lucide-react';
+
+// Import images
+import heroBg from '../../../generated_images/abstract_digital_art_transformation_background.png';
+import cyberpunkImg from '../../../generated_images/cyberpunk_style_avatar_portrait.png';
+import oilImg from '../../../generated_images/renaissance_oil_painting_style_avatar.png';
+import animeImg from '../../../generated_images/anime_style_avatar_portrait.png';
+import pixarImg from '../../../generated_images/3d_pixar_style_avatar.png';
+import minimalImg from '../../../generated_images/minimal_vector_avatar_style.png';
+import fashionImg from '../../../generated_images/high-fashion_editorial_portrait.png';
+import watercolorImg from '../../../generated_images/watercolor_impressionist_avatar.png';
+import vaporwaveImg from '../../../generated_images/vaporwave_retro_aesthetic_avatar.png';
+import comicImg from '../../../generated_images/ink_comic_line_art_avatar.png';
+import fantasyImg from '../../../generated_images/fantasy_draped-light_portrait.png';
 
 interface LandingStepProps {
   onStart: () => void;
 }
 
-const Icons: Record<string, React.FC<any>> = {
-  Zap, Palette, Grid: Layers, Sparkles, Brush: Palette, Box: Layers, PenTool: Palette, Star: Sparkles
-};
-
-export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
-  const [activeWordIndex, setActiveWordIndex] = useState(0);
-  const [isCardHovered, setIsCardHovered] = useState(false);
+// Ambient Background Component
+function AmbientBackground() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number }>>([]);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
-  const mouseMoveTimeoutRef = useRef<number | null>(null);
+  const { scrollYProgress } = useScroll();
   
-  const words = ["Essence", "Mythos", "Aura", "Echo"];
-  const marqueeStyles = [...ART_STYLES, ...ART_STYLES]; // Double for seamless scroll
-
-  // Check for reduced motion preference
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mediaQuery.matches);
-    
-    const handleChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  // Intersection Observer for performance optimization (can be used for lazy loading animations)
-  useEffect(() => {
-    if (!sectionRef.current || prefersReducedMotion) return;
-    
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        // Can be used to trigger animations only when visible
-        if (entry.isIntersecting) {
-          // Animations are handled via CSS, but this could trigger additional effects
-        }
-      },
-      { threshold: 0.1 }
-    );
-    
-    observer.observe(sectionRef.current);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion]);
-
-  // Word cycling effect with smoother transitions
-  useEffect(() => {
-    if (prefersReducedMotion) return;
-    
-    const interval = setInterval(() => {
-      setActiveWordIndex((prev) => (prev + 1) % words.length);
-    }, 3200);
-    return () => clearInterval(interval);
-  }, [words.length, prefersReducedMotion]);
-
-  // Optimized mouse tracking with throttling
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (prefersReducedMotion) return;
-    
-    if (mouseMoveTimeoutRef.current) {
-      cancelAnimationFrame(mouseMoveTimeoutRef.current);
-    }
-    
-    mouseMoveTimeoutRef.current = requestAnimationFrame(() => {
-      setMousePosition({
-        x: (e.clientX / window.innerWidth - 0.5) * 20,
-        y: (e.clientY / window.innerHeight - 0.5) * 20,
-      });
-    });
-  }, [prefersReducedMotion]);
+  const y1 = useTransform(scrollYProgress, [0, 1], [0, -200]);
+  const y2 = useTransform(scrollYProgress, [0, 1], [0, -400]);
+  const rotate = useTransform(scrollYProgress, [0, 1], [0, 45]);
 
   useEffect(() => {
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      if (mouseMoveTimeoutRef.current) {
-        cancelAnimationFrame(mouseMoveTimeoutRef.current);
-      }
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({ x: e.clientX, y: e.clientY });
     };
-  }, [handleMouseMove]);
 
-  // Generate floating particles (reduced for performance)
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setParticles([]);
-      return;
-    }
-    
-    const particleCount = window.innerWidth < 768 ? 10 : 20;
-    const newParticles = Array.from({ length: particleCount }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      delay: Math.random() * 5,
-    }));
-    setParticles(newParticles);
-  }, [prefersReducedMotion]);
-
-  // Handle keyboard navigation for scroll
-  const handleScrollToStyles = useCallback(() => {
-    const stylesSection = document.getElementById('styles');
-    if (stylesSection) {
-      stylesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
   return (
-    <div className="w-full flex flex-col relative overflow-hidden">
-       {/* Hero Section */}
-       <section 
-         ref={sectionRef}
-         className="relative min-h-[90vh] flex items-center justify-center overflow-visible"
-         aria-label="Hero section"
-       >
-          {/* Enhanced Abstract background blobs with parallax */}
-          <div 
-            className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-gradient-to-br from-primary-400/25 via-primary-500/20 to-purple-400/25 rounded-full blur-[120px] mix-blend-multiply transition-transform duration-1000 ease-out"
-            style={{ 
-              transform: prefersReducedMotion ? 'none' : `translate(${mousePosition.x * 0.5}px, ${mousePosition.y * 0.5}px)`,
-              animation: prefersReducedMotion ? 'none' : 'blob 10s infinite'
-            }}
-            aria-hidden="true"
-          ></div>
-          <div 
-            className="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-gradient-to-br from-purple-400/25 via-pink-400/20 to-primary-400/25 rounded-full blur-[120px] mix-blend-multiply transition-transform duration-1000 ease-out"
-            style={{ 
-              transform: prefersReducedMotion ? 'none' : `translate(${-mousePosition.x * 0.5}px, ${-mousePosition.y * 0.5}px)`,
-              animation: prefersReducedMotion ? 'none' : 'blob 10s infinite 2s'
-            }}
-            aria-hidden="true"
-          ></div>
-          
-          {/* Floating particles */}
-          {!prefersReducedMotion && particles.map((particle) => (
-            <div
-              key={particle.id}
-              className="absolute w-2 h-2 rounded-full bg-primary-400/30 blur-sm animate-float"
-              style={{
-                left: `${particle.x}%`,
-                top: `${particle.y}%`,
-                animationDelay: `${particle.delay}s`,
-                animationDuration: `${8 + Math.random() * 4}s`,
-              }}
-              aria-hidden="true"
-            />
-          ))}
-          
-          {/* Grid overlay for depth */}
-          <div className="absolute inset-0 bg-grid-slate-100 opacity-[0.03] pointer-events-none" aria-hidden="true"></div>
+    <div className="fixed inset-0 pointer-events-none overflow-hidden bg-black -z-10">
+      <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/20 via-black to-black" />
 
-          <div className="max-w-7xl mx-auto px-6 w-full grid lg:grid-cols-2 gap-12 lg:gap-20 items-center relative z-10">
-            
-            {/* Left: Copy */}
-            <div className="text-left space-y-8 relative z-10">
-              <div 
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 border border-primary-100/50 shadow-lg shadow-primary-500/10 backdrop-blur-xl hover:scale-105 transition-transform duration-300 group"
-                style={{ animation: prefersReducedMotion ? 'none' : 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}
-                role="banner"
-                aria-label="Product badge"
-              >
-                 <Sparkles className="w-4 h-4 text-primary-500 group-hover:rotate-180 transition-transform duration-500" aria-hidden="true" />
-                 <span className="text-xs font-bold text-gray-800 tracking-wide uppercase">GALX AI Avatar Generator</span>
-                 <div className="absolute inset-0 rounded-full bg-gradient-to-r from-primary-500/0 via-primary-500/10 to-primary-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" aria-hidden="true"></div>
-              </div>
+      <motion.div
+        animate={{
+          x: mousePosition.x * 0.05,
+          y: mousePosition.y * 0.05,
+        }}
+        style={{ y: y1, rotate }}
+        transition={{ type: "spring", damping: 50, stiffness: 50, mass: 2 }}
+        className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[150px] mix-blend-screen"
+      />
+      
+      <motion.div
+        animate={{
+          x: mousePosition.x * -0.08,
+          y: mousePosition.y * -0.08,
+        }}
+        style={{ y: y2, rotate: useTransform(scrollYProgress, [0, 1], [0, -45]) }}
+        transition={{ type: "spring", damping: 40, stiffness: 40, mass: 1.5 }}
+        className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[180px] mix-blend-screen"
+      />
 
-              <h1 
-                className="text-6xl sm:text-7xl lg:text-8xl font-black text-gray-900 tracking-tight leading-[0.95]"
-                style={{ animation: prefersReducedMotion ? 'none' : 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards 100ms' }}
-              >
-                <span className="block mb-2">Manifest your</span>
-                <span className="relative inline-block min-w-[320px] h-[1.1em] overflow-hidden">
-                  {/* Animated gradient background glow */}
-                  <span className="absolute inset-0 bg-gradient-to-r from-primary-500 via-purple-500 via-pink-500 to-primary-500 blur-3xl opacity-40 animate-gradient bg-[length:200%_auto]"></span>
-                  
-                  {/* Word container with enhanced transitions */}
-                  <span className="relative inline-block" aria-live="polite" aria-atomic="true">
-                    {words.map((word, idx) => (
-                      <span 
-                         key={idx} 
-                         className={`absolute left-0 top-0 inline-block transform origin-center
-                           ${prefersReducedMotion 
-                             ? 'transition-opacity duration-300'
-                             : 'transition-all duration-1000 ease-[cubic-bezier(0.34,1.56,0.64,1)]'
-                           }
-                           ${idx === activeWordIndex 
-                             ? 'opacity-100 translate-y-0 blur-0 scale-100 rotate-0' 
-                             : idx < activeWordIndex
-                               ? 'opacity-0 -translate-y-16 blur-lg scale-75 -rotate-12'
-                               : 'opacity-0 translate-y-16 blur-lg scale-75 rotate-12'
-                           }
-                         `}
-                         style={{
-                           transitionDelay: idx === activeWordIndex ? '0ms' : '0ms',
-                         }}
-                      >
-                        <span className="relative inline-block">
-                          {/* Text with animated gradient */}
-                          <span 
-                            className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 via-purple-600 to-pink-600"
-                            style={{ 
-                              backgroundSize: prefersReducedMotion ? '100%' : '200% auto',
-                              animation: prefersReducedMotion ? 'none' : 'text-shimmer 2.5s ease-out infinite alternate'
-                            }}
-                          >
-                            {word}
-                          </span>
-                          {/* Decorative dot with pulse */}
-                          <span 
-                            className="inline-block w-3 h-3 rounded-full bg-gradient-to-br from-primary-500 to-purple-500 ml-2 align-middle opacity-80"
-                            style={{ animation: prefersReducedMotion ? 'none' : 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
-                            aria-hidden="true"
-                          ></span>
-                        </span>
-                      </span>
-                    ))}
-                    {/* Invisible placeholder for consistent sizing */}
-                    <span className="opacity-0 pointer-events-none" aria-hidden="true">
-                      {words[0]}.
-                    </span>
-                  </span>
-                  
-                  {/* Shimmer overlay effect */}
-                  {!prefersReducedMotion && (
-                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-shimmer pointer-events-none" aria-hidden="true"></span>
-                  )}
-                </span>
-              </h1>
+      {Array.from({ length: 30 }).map((_, i) => (
+        <motion.div
+          key={i}
+          initial={{
+            opacity: 0,
+            scale: 0,
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+          }}
+          animate={{
+            opacity: [0, 0.8, 0],
+            scale: [0, 1.5, 0],
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+          }}
+          transition={{
+            duration: 3 + Math.random() * 5,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: Math.random() * 3,
+          }}
+          className="absolute w-1 h-1 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+        />
+      ))}
 
-              <p 
-                className="text-lg sm:text-xl text-gray-600 max-w-2xl leading-relaxed font-medium"
-                style={{ animation: prefersReducedMotion ? 'none' : 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards 200ms' }}
-              >
-                <span className="block mb-3 text-gray-500 italic text-base" role="text">
-                  "The lens captures reality. We capture potential."
-                </span>
-                <span className="block">
-                  Fuse <strong className="font-bold text-gray-800">biometric precision</strong> with <strong className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-purple-600">artistic chaos</strong> to generate avatars that don't just look like you—they <strong className="font-bold text-gray-800 relative">
-                    feel
-                    <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-gradient-to-r from-primary-500 to-purple-500 opacity-60" aria-hidden="true"></span>
-                  </strong> like you.
-                </span>
-              </p>
+      <div 
+        className="absolute inset-0 opacity-[0.03]"
+          style={{
+          backgroundImage: `linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)`,
+          backgroundSize: '60px 60px',
+          maskImage: 'radial-gradient(circle at center, black, transparent 80%)'
+        }} 
+      />
+    </div>
+  );
+}
 
-              <div 
-                className="flex flex-wrap gap-4 pt-4"
-                style={{ animation: prefersReducedMotion ? 'none' : 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards 300ms' }}
-              >
-                 <Button 
-                   size="lg" 
-                   onClick={onStart} 
-                   className="rounded-full text-lg px-10 py-6 shadow-xl shadow-primary-500/30 hover:shadow-2xl hover:shadow-primary-500/50 hover:scale-105 transition-all duration-300 relative overflow-hidden group focus:outline-none focus:ring-4 focus:ring-primary-500/50"
-                   aria-label="Begin creating your avatar"
-                 >
-                   <span className="absolute inset-0 bg-gradient-to-r from-primary-500/0 via-white/20 to-primary-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" aria-hidden="true"></span>
-                   <span className="relative z-10 flex items-center">
-                     Begin Creation <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
-                   </span>
-                 </Button>
-                 <Button 
-                   variant="secondary" 
-                   size="lg" 
-                   className="rounded-full text-lg px-10 py-6 bg-white/70 backdrop-blur-xl border-gray-200/50 hover:bg-white/90 hover:border-primary-200 hover:scale-105 transition-all duration-300 shadow-lg focus:outline-none focus:ring-4 focus:ring-primary-500/50" 
-                   onClick={handleScrollToStyles}
-                   aria-label="Explore available art styles"
-                 >
-                   Explore Styles
-                 </Button>
-              </div>
-            </div>
+// Section Divider Component
+function SectionDivider({ direction = "down" }: { direction?: "up" | "down" }) {
+  const isDown = direction === "down";
 
-            {/* Right: Enhanced 3D Visual */}
-            <div 
-              className="relative h-[500px] perspective-1000 hidden lg:flex items-center justify-center"
-              style={{ 
-                transform: prefersReducedMotion ? 'none' : `translate(${mousePosition.x * 0.3}px, ${mousePosition.y * 0.3}px)`,
-                animation: prefersReducedMotion ? 'none' : 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards 500ms'
-              }}
-              aria-label="Style preview cards"
+              return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true }}
+      className="relative h-32 bg-gradient-to-b from-black via-black to-black overflow-hidden"
+    >
+      <motion.div
+        animate={{ opacity: [0.3, 0.6, 0.3] }}
+        transition={{ duration: 1.5, repeat: Infinity }}
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-px bg-gradient-to-r from-transparent via-purple-500 to-transparent blur-lg"
+      />
+
+      <svg
+        viewBox="0 0 1200 100"
+        className="w-full h-full"
+        preserveAspectRatio="none"
+      >
+        <motion.path
+          d={
+            isDown
+              ? "M0,0 Q300,50 600,50 T1200,50 L1200,100 L0,100 Z"
+              : "M0,50 Q300,0 600,0 T1200,0 L1200,100 L0,100 Z"
+          }
+          fill="url(#dividerGradient)"
+          initial={{ pathLength: 0, opacity: 0 }}
+          whileInView={{ pathLength: 1, opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+        />
+        <defs>
+          <linearGradient id="dividerGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="rgb(24,24,27)" stopOpacity="0.3" />
+            <stop offset="50%" stopColor="rgb(24,24,27)" stopOpacity="1" />
+            <stop offset="100%" stopColor="rgb(0,0,0)" stopOpacity="1" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <motion.div
+        initial={{ scaleX: 0, opacity: 0 }}
+        whileInView={{ scaleX: 1, opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ delay: 0.15, duration: 0.5, ease: "easeOut" }}
+        className="absolute top-1/2 -translate-y-1/2 w-80 h-0.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-transparent via-purple-500 to-transparent"
+      />
+    </motion.div>
+  );
+}
+
+// Hero Section
+function HeroSection({ onStart }: { onStart: () => void }) {
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, [0, 1000], [0, 400]);
+  const opacity = useTransform(scrollY, [0, 500], [1, 0]);
+  const scale = useTransform(scrollY, [0, 1000], [1, 1.2]);
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.08,
+        delayChildren: 0.15,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 30, filter: "blur(10px)" },
+    visible: {
+      opacity: 1,
+      y: 0,
+      filter: "blur(0px)",
+      transition: {
+        duration: 0.5,
+        ease: [0.4, 0, 0.2, 1] as const,
+      },
+    },
+  };
+
+  return (
+    <section className="relative min-h-screen w-full overflow-hidden flex items-center justify-center bg-black/0 perspective-[1000px]">
+      <motion.div style={{ y, scale }} className="absolute inset-0 z-0">
+        <motion.img
+          src={heroBg}
+          alt="Digital Transformation Background"
+          initial={{ scale: 1.2, opacity: 0 }}
+          animate={{ scale: 1, opacity: 0.6 }}
+          transition={{ duration: 1, ease: "easeOut" }}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/50 to-black" />
+      </motion.div>
+
+      <div className="container relative z-10 px-4 md:px-6 flex flex-col items-center text-center">
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          style={{ opacity }}
+          className="w-full max-w-5xl"
+        >
+          <motion.div variants={itemVariants} className="mb-8 flex justify-center">
+            <motion.div
+              whileHover={{ scale: 1.05, boxShadow: "0 0 20px rgba(121, 40, 202, 0.4)" }}
+              whileTap={{ scale: 0.95 }}
+              className="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-xl hover:bg-white/10 hover:border-purple-500/50 transition-all cursor-pointer shadow-[0_8px_32px_rgba(0,0,0,0.2)]"
             >
-               <div 
-                 className="relative w-72 h-96 preserve-3d group cursor-pointer"
-                 onMouseEnter={() => !prefersReducedMotion && setIsCardHovered(true)}
-                 onMouseLeave={() => setIsCardHovered(false)}
-                 onFocus={() => !prefersReducedMotion && setIsCardHovered(true)}
-                 onBlur={() => setIsCardHovered(false)}
-                 tabIndex={0}
-                 role="group"
-                 aria-label="Interactive style cards"
-               >
-                  {/* The Cards Fan */}
-                  {[0, 1, 2].map((i) => {
-                      const styles = [ART_STYLES[0], ART_STYLES[3], ART_STYLES[5]];
-                      const style = styles[i];
-                      const Icon = Icons[style.iconName] || Star;
-                      
-                      const transformStyle = prefersReducedMotion
-                        ? 'none'
-                        : isCardHovered 
-                          ? `rotateY(0deg) rotateX(0deg) translateZ(0px) translateX(${i * 140 - 140}px) rotateZ(${(i - 1) * 10}deg)`
-                          : `rotateY(-20deg) rotateX(10deg) translateZ(${i * -40}px) translateX(${i * 20}px) translateY(${i * -20}px)`;
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-500 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+          </span>
+              <span className="text-sm font-medium text-white/90 tracking-wide">AI-Powered Avatar Generation v2.0</span>
+            </motion.div>
+          </motion.div>
 
-                      return (
-                        <div 
-                          key={i}
-                          className={`absolute inset-0 rounded-[2rem] bg-white shadow-2xl shadow-gray-900/10 border border-gray-100/50 p-6 flex flex-col justify-between overflow-hidden
-                            ${i === 0 ? 'z-30' : i === 1 ? 'z-20' : 'z-10'}
-                            group/card
-                            ${prefersReducedMotion ? '' : 'transition-all duration-700 ease-out'}
-                          `}
-                          style={{
-                            transform: transformStyle
-                          }}
-                          role="article"
-                          aria-label={`${style.name} style preview`}
-                        >
-                           {/* Animated gradient overlay */}
-                           <div className="absolute inset-0 bg-gradient-to-br from-primary-500/0 via-purple-500/0 to-pink-500/0 group-hover/card:from-primary-500/5 group-hover/card:via-purple-500/5 group-hover/card:to-pink-500/5 transition-all duration-700"></div>
-                           
-                           <div className={`w-16 h-16 rounded-2xl ${style.previewColor} bg-opacity-20 flex items-center justify-center text-gray-800 group-hover/card:scale-110 group-hover/card:rotate-6 transition-all duration-500 relative z-10`}>
-                              <Icon className="w-8 h-8 group-hover/card:scale-110 transition-transform duration-500" />
-                              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/50 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-500"></div>
-                           </div>
-                           <div className="relative z-10">
-                              <h3 className="text-2xl font-bold text-gray-900 group-hover/card:text-transparent group-hover/card:bg-clip-text group-hover/card:bg-gradient-to-r group-hover/card:from-primary-600 group-hover/card:to-purple-600 transition-all duration-500">{style.name}</h3>
-                              <p className="text-sm text-gray-500 mt-2 group-hover/card:text-gray-600 transition-colors duration-500">{style.description}</p>
-                           </div>
-                           <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/30 to-white/0 rounded-[2rem] pointer-events-none opacity-0 group-hover/card:opacity-100 transition-opacity duration-700" />
-                           
-                           {/* Shine effect */}
-                           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/card:translate-x-full transition-transform duration-1000 ease-in-out rounded-[2rem] pointer-events-none"></div>
-                        </div>
-                      );
-                  })}
-               </div>
-               {/* Enhanced Floor Shadow with animation */}
-               <div className="absolute -bottom-12 w-64 h-20 bg-gradient-to-t from-gray-900/20 via-gray-900/10 to-transparent blur-2xl rounded-[100%] transform rotate-x-60 animate-pulse-slow"></div>
-               <div className="absolute -bottom-8 w-48 h-16 bg-primary-500/10 blur-xl rounded-[100%] transform rotate-x-60 animate-pulse animation-delay-1000"></div>
-            </div>
+          <motion.div variants={itemVariants} className="mb-8 lg:mb-12 relative">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 blur-[80px] -z-10 rounded-full" />
+            
+            <h1 className="text-6xl md:text-8xl lg:text-[7rem] xl:text-[8rem] font-bold tracking-tighter text-white leading-[0.95] md:leading-[0.9]">
+              <span className="block text-white/40 font-serif italic text-4xl md:text-6xl lg:text-7xl mb-2 font-light tracking-normal">Redefine yourself</span>
+              <span className="block bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/50">Transform</span>
+              <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
+                 <span>Reality</span>
+                 <motion.span 
+                    className="relative inline-flex items-center justify-center w-[1.5em] h-[0.6em] md:h-[0.8em] rounded-full overflow-hidden border border-white/20 bg-white/5 backdrop-blur-md mx-2"
+                    whileHover={{ width: "2.5em" }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                 >
+                    <motion.span 
+                      className="absolute inset-0 bg-gradient-to-r from-purple-500 via-purple-500 to-pink-500 opacity-80"
+                      animate={{ backgroundPosition: ["0% 50%", "100% 50%"] }}
+                      transition={{ duration: 1.5, repeat: Infinity, repeatType: "mirror" }}
+                    />
+                    <span className="relative text-2xl md:text-4xl font-sans text-white font-bold tracking-widest z-10">AI</span>
+                 </motion.span>
+                 <span className="font-serif italic font-light text-purple-400">Into Art</span>
+              </div>
+        </h1>
+          </motion.div>
+
+          <motion.p
+            variants={itemVariants}
+            className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto mb-12 leading-relaxed font-light tracking-wide"
+          >
+            Create studio-quality avatars in seconds. From <span className="text-white font-medium border-b border-purple-500/50">Cyberpunk neon</span> to <span className="text-white font-medium border-b border-pink-500/50">Renaissance elegance</span>, express your digital identity through next-generation AI portraiture.
+          </motion.p>
+
+          <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-6 justify-center items-center w-full max-w-lg mx-auto mb-20">
+            <motion.div
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="w-full sm:w-auto"
+            >
+          <Button 
+            variant="magical" 
+            size="lg"
+                onClick={onStart}
+                icon={<Sparkles className="w-5 h-5" />}
+                className="w-full sm:w-auto min-w-[200px] h-14 px-8 text-base bg-white text-black hover:bg-white/90 rounded-full font-bold shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:shadow-[0_0_40px_rgba(255,255,255,0.5)] transition-all duration-300"
+              >
+                Generate Avatar
+          </Button>
+            </motion.div>
+            
+            <motion.div
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="w-full sm:w-auto"
+            >
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto min-w-[200px] h-14 px-8 text-base border-white/10 bg-white/5 backdrop-blur-md text-white hover:bg-white/10 hover:border-white/30 rounded-full transition-all duration-300 font-medium group"
+              >
+                <div className="mr-3 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 group-hover:bg-white/20 transition-colors">
+                  <Play className="w-3 h-3 fill-white" />
           </div>
-       </section>
-
-       {/* Enhanced Animated Skewed Marquee */}
-       <section 
-         className="py-20 relative z-20 overflow-hidden -mt-20 pointer-events-none select-none"
-         aria-label="Art styles showcase"
-       >
-          <div className="transform -rotate-3 origin-left scale-110 bg-white/50 backdrop-blur-xl border-y border-white/50 py-8 shadow-2xl relative overflow-hidden">
-             {/* Gradient fade edges for seamless loop */}
-             <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-white/50 via-white/30 to-transparent z-10 pointer-events-none" aria-hidden="true"></div>
-             <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-white/50 via-white/30 to-transparent z-10 pointer-events-none" aria-hidden="true"></div>
-             
-             {/* Seamless marquee container */}
-             <div 
-               className="flex gap-12 w-max" 
-               style={{ animation: prefersReducedMotion ? 'none' : 'marquee 30s linear infinite' }}
-               aria-hidden="true"
-             >
-                {/* First set */}
-                {marqueeStyles.map((style, idx) => (
-                   <div key={`first-${style.id}-${idx}`} className="flex items-center gap-4 opacity-70 grayscale hover:grayscale-0 transition-all duration-500 shrink-0 group/item">
-                      <span className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-gray-800 via-gray-600 to-gray-400 uppercase tracking-tighter whitespace-nowrap group-hover/item:from-primary-600 group-hover/item:via-purple-600 group-hover/item:to-pink-600 transition-all duration-500">
-                        {style.name}
-                      </span>
-                      <Star className="w-6 h-6 text-primary-400 fill-current shrink-0 animate-pulse group-hover/item:scale-125 group-hover/item:text-purple-500 transition-all duration-500" />
-                   </div>
-                ))}
-                {/* Duplicate set for seamless loop */}
-                {marqueeStyles.map((style, idx) => (
-                   <div key={`second-${style.id}-${idx}`} className="flex items-center gap-4 opacity-70 grayscale hover:grayscale-0 transition-all duration-500 shrink-0 group/item">
-                      <span className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-gray-800 via-gray-600 to-gray-400 uppercase tracking-tighter whitespace-nowrap group-hover/item:from-primary-600 group-hover/item:via-purple-600 group-hover/item:to-pink-600 transition-all duration-500">
-                        {style.name}
-                      </span>
-                      <Star className="w-6 h-6 text-primary-400 fill-current shrink-0 animate-pulse group-hover/item:scale-125 group-hover/item:text-purple-500 transition-all duration-500" />
-                   </div>
-                ))}
-             </div>
-          </div>
-       </section>
-
-       {/* How It Works */}
-       <section className="py-32 relative z-10" aria-label="How it works">
-          <div className="max-w-7xl mx-auto px-6 text-center mb-20">
-             <h2 className="text-4xl font-bold text-gray-900">Alchemy in Three Steps</h2>
-             <p className="mt-4 text-gray-500">A frictionless path from reality to hyper-reality.</p>
-          </div>
-          
-          <div className="max-w-5xl mx-auto px-6 grid md:grid-cols-3 gap-8">
-             {[
-                { icon: Upload, title: "Secure Portal", desc: "Drop your photo into the secure portal. Data is processed in-memory and vanishes after generation." },
-                { icon: MousePointerClick, title: "Curated Aesthetics", desc: "Select from our library of fine-tuned visual languages, from Cyberpunk to Oil Painting." },
-                { icon: Wand2, title: "Neural Synthesis", desc: "The Gemini 2.5 engine reconstructs your features into a new artistic existence." }
-             ].map((step, idx) => (
-               <article 
-                 key={idx} 
-                 className="group relative p-8 rounded-3xl bg-white border border-gray-100 shadow-xl shadow-gray-200/50 hover:-translate-y-2 transition-all duration-500 focus-within:ring-4 focus-within:ring-primary-500/50 focus-within:outline-none"
-                 tabIndex={0}
-               >
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary-50 to-transparent rounded-bl-[100px] opacity-50 group-hover:scale-110 transition-transform"></div>
-                  
-                  <div className="relative z-10 w-14 h-14 bg-gray-900 rounded-2xl flex items-center justify-center text-white mb-6 shadow-lg shadow-gray-900/30 group-hover:rotate-6 transition-transform duration-300" aria-hidden="true">
-                     <step.icon className="w-7 h-7" />
-                  </div>
-                  
-                  <h3 className="text-xl font-bold text-gray-900 mb-3 relative z-10">{step.title}</h3>
-                  <p className="text-gray-500 leading-relaxed relative z-10">{step.desc}</p>
-               </article>
-             ))}
-          </div>
-       </section>
-
-       {/* Bento Grid Styles */}
-       <section id="styles" className="py-32 bg-white/60 backdrop-blur-lg relative">
-          <div className="max-w-7xl mx-auto px-6">
-             <div className="flex justify-between items-end mb-12">
-                <div>
-                  <h2 className="text-5xl font-black text-gray-900 tracking-tight">Visual Languages</h2>
-                  <p className="mt-4 text-xl text-gray-500 max-w-xl">Select the medium for your new identity.</p>
-                </div>
-                <Button onClick={onStart} className="hidden md:flex" icon={<ArrowRight className="w-4 h-4"/>}>View All</Button>
-             </div>
-
-             <div className="grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-6 h-auto md:h-[600px]">
-                {/* Featured Large Item */}
-                <div 
-                   onClick={onStart}
-                   onKeyDown={(e) => {
-                     if (e.key === 'Enter' || e.key === ' ') {
-                       e.preventDefault();
-                       onStart();
-                     }
-                   }}
-                   className="md:col-span-2 md:row-span-2 relative rounded-[2rem] overflow-hidden cursor-pointer group shadow-2xl shadow-purple-900/5 focus:outline-none focus:ring-4 focus:ring-primary-500/50"
-                   tabIndex={0}
-                   role="button"
-                   aria-label="View Cyberpunk style"
-                >
-                   <div className="absolute inset-0 bg-gradient-to-br from-purple-600 to-blue-600 mix-blend-multiply opacity-90 transition-opacity group-hover:opacity-100"></div>
-                   <div className="absolute inset-0 p-10 flex flex-col justify-between">
-                      <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/30">
-                         <Sparkles className="w-8 h-8" />
-                      </div>
-                      <div>
-                         <h3 className="text-4xl font-bold text-white mb-2">Cyberpunk</h3>
-                         <p className="text-purple-100 text-lg">Neon-soaked aesthetic with high contrast and futuristic elements.</p>
-                      </div>
-                   </div>
-                   {/* Hover Shine */}
-                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out"></div>
-                </div>
-
-                {/* Smaller Grid Items */}
-                {ART_STYLES.slice(1, 5).map((style) => {
-                   const Icon = Icons[style.iconName] || Star;
-                   return (
-                      <div 
-                        key={style.id} 
-                        onClick={onStart}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onStart();
-                          }
-                        }}
-                        className="relative rounded-[2rem] bg-white border border-gray-100 p-6 flex flex-col justify-between cursor-pointer hover:border-primary-300 hover:shadow-xl transition-all duration-300 group overflow-hidden focus:outline-none focus:ring-4 focus:ring-primary-500/50"
-                        tabIndex={0}
-                        role="button"
-                        aria-label={`View ${style.name} style`}
-                      >
-                         <div className={`absolute top-0 right-0 w-24 h-24 ${style.previewColor} opacity-10 rounded-bl-full group-hover:scale-150 transition-transform duration-500`}></div>
-                         
-                         <Icon className="w-8 h-8 text-gray-700 mb-4 relative z-10" />
-                         
-                         <div className="relative z-10">
-                            <h4 className="font-bold text-lg text-gray-900 group-hover:text-primary-600 transition-colors">{style.name}</h4>
-                            <p className="text-xs text-gray-500 mt-1 line-clamp-2">{style.description}</p>
-                         </div>
-                      </div>
-                   )
-                })}
-             </div>
-             
-             <div className="mt-12 text-center md:hidden">
-                <Button onClick={onStart} className="w-full">View All Styles</Button>
-             </div>
-          </div>
-       </section>
-
-       {/* CTA Footer */}
-       <section className="py-24 text-center relative overflow-hidden">
-           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-primary-50/50 pointer-events-none"></div>
-           <div className="max-w-3xl mx-auto px-6 relative z-10">
-              <h2 className="text-4xl md:text-5xl font-black text-gray-900 mb-8 tracking-tight">Your reality is just the raw material.</h2>
-              <Button size="lg" onClick={onStart} variant="magical" className="rounded-full px-12 py-6 text-lg shadow-2xl shadow-primary-500/40 hover:scale-105 transition-transform duration-300">
-                 Begin Metamorphosis
+                Watch Demo
               </Button>
-              <p className="mt-6 text-xs text-gray-400 uppercase tracking-widest font-medium">Instant Processing • 4K Fidelity • Pure Magic</p>
-           </div>
-       </section>
+            </motion.div>
+          </motion.div>
+
+          <motion.div
+            variants={itemVariants}
+            className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl mx-auto"
+          >
+            {[
+              { label: "Avatars Created", value: "10K+" },
+              { label: "Generation Time", value: "< 2s" },
+              { label: "Art Styles", value: "50+" },
+              { label: "Privacy", value: "Secure" },
+            ].map((stat, i) => (
+              <motion.div 
+                key={i}
+                whileHover={{ y: -5 }}
+                className="p-4 rounded-2xl text-center flex flex-col items-center justify-center border-t border-l border-white/10 border-b-0 border-r-0 bg-gradient-to-br from-white/5 to-transparent backdrop-blur-md"
+              >
+                <p className="font-bold text-white text-2xl mb-1">{stat.value}</p>
+                <p className="text-xs uppercase tracking-widest text-white/40 font-medium">{stat.label}</p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </motion.div>
+        </div>
+
+      <motion.div
+        style={{ opacity }}
+        animate={{ y: [0, 10, 0] }}
+        transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 cursor-pointer pointer-events-none"
+      >
+        <div className="w-[1px] h-12 bg-gradient-to-b from-transparent via-white/50 to-transparent" />
+        <span className="text-[10px] uppercase tracking-[0.3em] text-white/40 font-medium mt-2">
+          Scroll
+        </span>
+      </motion.div>
+      </section>
+  );
+}
+
+// Art Style Gallery
+const artStyles = [
+  {
+    id: 1,
+    name: "Anime",
+    image: animeImg,
+    description: "Soft shading, stylized proportions, vivid personality",
+    category: "Illustration",
+    accentColor: "from-pink-500 to-purple-600"
+  },
+  {
+    id: 2,
+    name: "Studio Ghibli",
+    image: oilImg,
+    description: "Hand-painted charm with warm, cinematic palettes",
+    category: "Classic",
+    accentColor: "from-amber-500 to-orange-600"
+  },
+  {
+    id: 3,
+    name: "Pixar 3D",
+    image: pixarImg,
+    description: "Rounded forms, subtle lighting, animated-film presence",
+    category: "3D",
+    accentColor: "from-blue-500 to-cyan-600"
+  },
+  {
+    id: 4,
+    name: "Minimal Vector",
+    image: minimalImg,
+    description: "Bold lines, modern flat design, graphic simplicity",
+    category: "Digital",
+    accentColor: "from-green-500 to-emerald-600"
+  },
+  {
+    id: 5,
+    name: "Cyberpunk",
+    image: cyberpunkImg,
+    description: "Vibrant highlights, holographic textures, edgy sci-fi energy",
+    category: "Sci-Fi",
+    accentColor: "from-indigo-500 to-cyan-600"
+  },
+  {
+    id: 6,
+    name: "Fashion Editorial",
+    image: fashionImg,
+    description: "High-contrast lighting, elegant composition, couture flair",
+    category: "Fashion",
+    accentColor: "from-rose-500 to-pink-600"
+  },
+  {
+    id: 7,
+    name: "Watercolor",
+    image: watercolorImg,
+    description: "Loose brushwork with organic color bleeding",
+    category: "Fine Art",
+    accentColor: "from-blue-400 to-purple-500"
+  },
+  {
+    id: 8,
+    name: "Vaporwave",
+    image: vaporwaveImg,
+    description: "Dreamy gradients, 80s/90s surrealism, soft neon haze",
+    category: "Retro",
+    accentColor: "from-pink-500 to-blue-500"
+  },
+  {
+    id: 9,
+    name: "Comic Ink",
+    image: comicImg,
+    description: "Bold outlines, dramatic shading, expressive detail",
+    category: "Illustration",
+    accentColor: "from-yellow-500 to-orange-600"
+  },
+  {
+    id: 10,
+    name: "Fantasy Light",
+    image: fantasyImg,
+    description: "Glowing ambient light, mystical atmosphere",
+    category: "Fantasy",
+    accentColor: "from-purple-500 to-violet-600"
+  }
+];
+
+function ArtStyleGallery() {
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start end", "end start"]
+  });
+
+  const y = useTransform(scrollYProgress, [0, 1], [100, -100]);
+  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
+
+  return (
+    <section ref={containerRef} className="py-24 lg:py-40 bg-black relative overflow-hidden perspective-[2000px]">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+         <motion.div 
+            style={{ y: useTransform(scrollYProgress, [0, 1], [0, -200]) }}
+            className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[120px]"
+         />
+         <motion.div 
+            style={{ y: useTransform(scrollYProgress, [0, 1], [0, 200]) }}
+            className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[120px]"
+         />
+      </div>
+      
+      <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto relative z-10">
+        <div className="text-center max-w-4xl mx-auto mb-20 lg:mb-32">
+          <motion.div style={{ opacity, y }}>
+            <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-white to-white/40 mb-8 tracking-tight">
+              Find Your Style
+          </h2>
+            <p className="text-xl md:text-2xl text-gray-400 leading-relaxed max-w-3xl mx-auto font-light">
+              A curated library of distinctive art directions— <br className="hidden sm:block" />
+              <span className="text-white font-medium">each crafted to help you express your vibe, your identity, your aesthetic.</span>
+            </p>
+          </motion.div>
+              </div>
+              
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6 lg:gap-8 perspective-[1000px]">
+          {artStyles.map((style, index) => (
+            <motion.div
+                      key={style.id}
+              initial={{ opacity: 0, y: 100, rotateX: 10 }}
+              whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ 
+                delay: index * 0.05, 
+                duration: 0.8,
+                type: "spring",
+                bounce: 0.3
+              }}
+              onHoverStart={() => setHoveredId(style.id)}
+              onHoverEnd={() => setHoveredId(null)}
+              whileHover={{ 
+                y: -20,
+                scale: 1.05,
+                zIndex: 50,
+                transition: { duration: 0.4, ease: "easeOut" }
+              }}
+              className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer bg-gray-900 shadow-2xl transform-gpu"
+            >
+              {/* Image */}
+              <motion.img
+                src={style.image}
+                alt={style.name}
+                className="w-full h-full object-cover"
+                animate={{ 
+                   scale: hoveredId === style.id ? 1.15 : 1 
+                }}
+                transition={{ duration: 0.7 }}
+              />
+              
+              {/* Cinematic Gradient Overlay */}
+              <div className={`absolute inset-0 bg-gradient-to-t ${style.accentColor.replace('from-', 'from-').replace('to-', 'to-')} opacity-0 group-hover:opacity-40 mix-blend-overlay transition-opacity duration-500`} />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-500" />
+              
+              {/* Glass Reflection Effect */}
+              <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+
+              <div className="absolute bottom-0 left-0 w-full p-6 flex flex-col justify-end h-full transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 ease-out">
+                <motion.div
+                   initial={{ opacity: 0.8, y: 0 }}
+                   animate={{ 
+                      opacity: hoveredId === style.id ? 1 : 0.8,
+                      y: hoveredId === style.id ? 0 : 10
+                   }}
+                >
+                   <span className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/90 bg-white/10 backdrop-blur-md rounded-full mb-3 border border-white/10 shadow-lg">
+                     {style.category}
+                   </span>
+                   <h3 className="text-2xl font-bold text-white mb-2 leading-tight">
+                        {style.name}
+                      </h3>
+                   <div className="h-0 overflow-hidden group-hover:h-auto transition-all duration-500">
+                      <p className="text-sm text-gray-300 pt-2 border-t border-white/10 mt-2 leading-relaxed font-light">
+                    {style.description}
+                  </p>
+                </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        </div>
+      </section>
+  );
+}
+
+// Showcase Section
+const showcaseFeatures = [
+  {
+    title: "Facial Feature Retention",
+    desc: "Your unique identity and expression remain unmistakable.",
+    icon: User
+  },
+  {
+    title: "Artistic Coherence",
+    desc: "Lighting, texture, color, and style are harmonized for realism.",
+    icon: Palette
+  },
+  {
+    title: "High-Fidelity Output",
+    desc: "Crisp, detailed 4K renders suitable for profiles, branding, or print.",
+    icon: Zap
+  }
+];
+
+function Showcase() {
+  const [sliderPosition, setSliderPosition] = useState(50);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  return (
+    <section className="py-24 lg:py-40 bg-black relative overflow-hidden bg-gradient-to-b from-indigo-950/5 via-black to-black">
+      <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/5 via-transparent to-transparent pointer-events-none" />
+      
+      <div className="px-4 md:px-6 lg:px-8 relative z-10">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-24 2xl:gap-32 items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -40 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+            >
+              <h2 className="text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-8 lg:mb-10 leading-tight">
+                See the <br />
+                Difference
+          </h2>
+              <p className="text-lg lg:text-xl text-gray-400 mb-12 lg:mb-16 leading-relaxed font-light max-w-xl">
+                Our AI reconstructs your portrait with precision + artistry, blending your real features with the visual language of each style.
+              </p>
+              
+              <div className="space-y-5 lg:space-y-6">
+                {showcaseFeatures.map((feature, i) => {
+                  const Icon = feature.icon;
+              return (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, x: -20 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: i * 0.08, duration: 0.3, ease: "easeOut" }}
+                      onHoverStart={() => setHoveredIndex(i)}
+                      onHoverEnd={() => setHoveredIndex(null)}
+                      className="group flex gap-5 lg:gap-6 p-5 lg:p-6 rounded-2xl border border-white/5 hover:border-white/20 bg-gradient-to-r from-white/[0.01] to-white/[0.02] hover:from-white/[0.05] hover:to-white/[0.02] transition-all duration-300 cursor-pointer"
+                    >
+                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-gradient-to-br from-indigo-500/30 to-cyan-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0 font-mono text-base lg:text-lg font-bold text-indigo-300 group-hover:from-indigo-500/50 group-hover:to-cyan-500/30 transition-all duration-300">
+                        {String(i + 1).padStart(2, '0')}
+                      </div>
+                      
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 lg:gap-3 mb-2">
+                          <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-indigo-400 group-hover:text-indigo-300 transition-colors shrink-0" />
+                          <h4 className="text-white font-bold text-lg lg:text-xl group-hover:text-indigo-100 transition-colors">{feature.title}</h4>
+                      </div>
+                        <p className="text-gray-500 text-base lg:text-lg leading-relaxed group-hover:text-gray-400 transition-colors">{feature.desc}</p>
+              </div>
+              
+                      <motion.div
+                        animate={{ opacity: hoveredIndex === i ? 1 : 0, x: hoveredIndex === i ? 0 : -10 }}
+                        className="flex items-center justify-center shrink-0"
+                      >
+                        <ArrowRightLeft className="w-5 h-5 text-indigo-400" />
+                      </motion.div>
+                    </motion.div>
+              );
+            })}
+          </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 40, scale: 0.95 }}
+              whileInView={{ opacity: 1, x: 0, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              className="relative"
+            >
+              <div className="relative h-[500px] md:h-[650px] lg:h-[700px] 2xl:h-[800px] rounded-3xl lg:rounded-4xl overflow-hidden border border-white/10 select-none group shadow-[0_20px_60px_rgba(0,0,0,0.5)] hover:shadow-[0_30px_80px_rgba(99,102,241,0.1)] transition-all duration-500">
+                {/* Background Image (Original) - Grayscale */}
+                <img
+                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=60"
+                  alt="Original"
+                  className="absolute inset-0 w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700"
+                />
+                
+                {/* Foreground Image (Processed) - Clip Path */}
+                <div 
+                  className="absolute inset-0 w-full h-full overflow-hidden"
+                  style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
+                >
+                  <img
+                    src={cyberpunkImg}
+                    alt="Processed"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                </div>
+
+                <motion.div
+                  className="absolute top-0 bottom-0 w-0.5 bg-gradient-to-b from-cyan-400 via-indigo-400 to-purple-400 cursor-ew-resize z-20 shadow-[0_0_30px_rgba(99,102,241,0.5)]"
+                  style={{ left: `${sliderPosition}%` }}
+                  animate={{ boxShadow: [`0_0_30px_rgba(99,102,241,0.3)`, `0_0_40px_rgba(99,102,241,0.6)`, `0_0_30px_rgba(99,102,241,0.3)`] }}
+                  transition={{ duration: 1, repeat: Infinity }}
+                />
+
+                <div 
+                  className="absolute top-0 bottom-0 cursor-ew-resize z-20"
+                  style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
+                >
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.15, 1],
+                      boxShadow: ['0_0_20px_rgba(0,0,0,0.3)', '0_0_40px_rgba(99,102,241,0.5)', '0_0_20px_rgba(0,0,0,0.3)']
+                    }}
+                    transition={{ duration: 1, repeat: Infinity }}
+                    className="absolute top-1/2 -translate-y-1/2 w-14 h-14 bg-white rounded-full shadow-[0_0_30px_rgba(0,0,0,0.5)] flex items-center justify-center backdrop-blur-sm"
+                  >
+                    <motion.div animate={{ x: [0, 2, 0] }} transition={{ duration: 0.8, repeat: Infinity }}>
+                      <ArrowRightLeft className="w-5 h-5 text-black" />
+                    </motion.div>
+                  </motion.div>
+                </div>
+
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={sliderPosition}
+                  onChange={(e) => setSliderPosition(Number(e.target.value))}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30"
+                />
+                
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2, duration: 0.3 }}
+                  className="absolute top-6 left-6 px-4 py-2 bg-black/70 backdrop-blur-md border border-white/20 text-xs text-white font-semibold uppercase tracking-widest rounded-full"
+                >
+                  Original
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.25, duration: 0.3 }}
+                  className="absolute top-6 right-6 px-4 py-2 bg-gradient-to-r from-indigo-600/80 to-cyan-600/60 backdrop-blur-md border border-indigo-400/30 text-xs text-white font-semibold uppercase tracking-widest rounded-full shadow-[0_0_20px_rgba(99,102,241,0.3)]"
+                >
+                  Cyberpunk
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  whileInView={{ opacity: 1 }}
+                  transition={{ delay: 0.3, duration: 0.3 }}
+                  className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 bg-white/5 backdrop-blur-sm border border-white/10 text-xs text-gray-300 rounded-full"
+                >
+                  Drag to compare
+                </motion.div>
+              </div>
+          </motion.div>
+            </div>
+        </div>
+    </section>
+  );
+}
+
+// Features Section
+const features = [
+  {
+    icon: Sparkles,
+    title: "High-Definition Outputs",
+    description: "Ultra-sharp 4K avatars ready for any platform or layout."
+  },
+  {
+    icon: Repeat2,
+    title: "Multiple Variations Per Style",
+    description: "Explore creative alternatives until you find the perfect look."
+  },
+  {
+    icon: Palette,
+    title: "Curated Art Direction",
+    description: "Every style is professionally designed for consistency and visual polish."
+  },
+  {
+    icon: Zap,
+    title: "Quick Turnaround",
+    description: "Your avatar appears in seconds—no waiting, no complexity."
+  },
+  {
+    icon: Shield,
+    title: "Privacy & Safety",
+    description: "Your photos are processed securely and never stored."
+  },
+  {
+    icon: Users,
+    title: "Perfect for Everything",
+    description: "Social media, personal branding, gaming, content creation, and more."
+  }
+];
+
+function Features() {
+  return (
+    <section className="py-32 lg:py-48 bg-black relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <motion.div 
+          animate={{ 
+            opacity: [0.1, 0.25, 0.1],
+            x: [0, 30, 0]
+          }}
+          transition={{ duration: 4, repeat: Infinity }}
+          className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-b from-purple-500/20 to-transparent rounded-full blur-[100px]"
+        />
+        <motion.div 
+          animate={{ 
+            opacity: [0.1, 0.2, 0.1],
+            x: [0, -30, 0]
+          }}
+          transition={{ duration: 5, repeat: Infinity }}
+          className="absolute bottom-1/4 right-0 w-[500px] h-[500px] bg-gradient-to-t from-cyan-600/15 to-transparent rounded-full blur-[100px]"
+        />
+        </div>
+      
+      <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/5 via-transparent to-transparent pointer-events-none" />
+      
+      <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto relative z-10">
+        <div className="text-center max-w-3xl mx-auto mb-20 lg:mb-32">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+          >
+            <h2 className="text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-6 lg:mb-8">
+              Crafted for Expression
+          </h2>
+            <p className="text-xl lg:text-2xl text-gray-400 leading-relaxed font-light">
+              Designed to elevate your digital presence—beautifully and effortlessly.
+          </p>
+          </motion.div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10">
+          {features.map((feature, index) => {
+          const Icon = feature.icon;
+          return (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 50, rotateX: 20, scale: 0.9 }}
+                whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ 
+                  delay: index * 0.05, 
+                  duration: 0.4,
+                  type: "spring",
+                  bounce: 0.3
+                }}
+                whileHover={{ 
+                  y: -16,
+                  scale: 1.05,
+                  boxShadow: "0 30px 80px rgba(121, 40, 202, 0.2)",
+                  transition: { duration: 0.2 }
+                }}
+                whileTap={{ scale: 0.95 }}
+                className="group relative p-8 lg:p-12 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-white/[0.01] hover:border-purple-500/50 transition-all duration-300 backdrop-blur-md overflow-hidden shadow-xl"
+              >
+                <motion.div 
+                  className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" 
+                  animate={{ backgroundPosition: ["0% 0%", "100% 100%"] }}
+                  transition={{ duration: 5, repeat: Infinity }}
+                />
+              
+              <div className="relative z-10">
+                  <motion.div 
+                    className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl bg-gradient-to-br from-purple-500/20 to-purple-500/5 border border-purple-500/30 flex items-center justify-center mb-6 lg:mb-8 group-hover:from-purple-500/40 group-hover:to-purple-500/10 transition-all duration-300 shadow-lg"
+                    animate={{ scale: [1, 1.1, 1] }}
+                    transition={{ duration: 1.5, repeat: Infinity, delay: index * 0.1 }}
+                  >
+                    <motion.div
+                      whileHover={{ scale: 1.2, rotate: 10 }}
+                      transition={{ type: "spring", stiffness: 300 }}
+                    >
+                      <Icon className="w-6 h-6 lg:w-8 lg:h-8 text-purple-400 group-hover:text-purple-300 transition-colors" />
+                    </motion.div>
+                  </motion.div>
+                  
+                  <h3 className="text-lg lg:text-2xl font-bold text-white mb-3 lg:mb-4 font-sans">
+                  {feature.title}
+                </h3>
+                  <p className="text-sm lg:text-base text-gray-300 leading-relaxed lg:leading-relaxed font-light">
+                  {feature.description}
+                </p>
+              </div>
+              
+                <motion.div 
+                  className="absolute inset-0 opacity-0 group-hover:opacity-40 transition-opacity bg-gradient-to-r from-transparent via-white/40 to-transparent -skew-x-12"
+                  animate={{ x: [-100, 500] }}
+                  transition={{ duration: 1, repeat: Infinity, repeatDelay: 2 }}
+                />
+              </motion.div>
+          );
+        })}
+        </div>
+        </div>
+      </section>
+  );
+}
+
+// Social Wall
+const avatars = [
+  { id: 1, src: cyberpunkImg, name: "Alex", style: "Cyberpunk" },
+  { id: 2, src: oilImg, name: "Jordan", style: "Renaissance" },
+  { id: 3, src: animeImg, name: "Casey", style: "Anime" },
+  { id: 4, src: pixarImg, name: "Morgan", style: "3D Character" },
+  { id: 5, src: cyberpunkImg, name: "Sam", style: "Cyberpunk" },
+  { id: 6, src: animeImg, name: "Taylor", style: "Anime" },
+  { id: 7, src: oilImg, name: "Quinn", style: "Renaissance" },
+  { id: 8, src: pixarImg, name: "Riley", style: "3D Character" },
+  { id: 9, src: animeImg, name: "Parker", style: "Anime" },
+];
+
+function SocialWall() {
+  return (
+    <section className="py-32 lg:py-48 bg-gradient-to-b from-black via-black to-indigo-950/10 relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <motion.div 
+          animate={{ opacity: [0.1, 0.3, 0.1] }}
+          transition={{ duration: 2.5, repeat: Infinity }}
+          className="absolute top-0 right-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[100px]"
+        />
+      </div>
+      
+      <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto relative z-10">
+        <div className="text-center max-w-3xl mx-auto mb-20 lg:mb-32">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+          >
+            <h2 className="text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-6 lg:mb-8">
+              Created By People Like You
+            </h2>
+            <p className="text-lg lg:text-xl text-gray-400">
+              Thousands have already reinvented their digital identity. <br />
+              Here are a few of the latest transformations:
+            </p>
+          </motion.div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 lg:gap-6">
+          {avatars.map((avatar, index) => (
+            <motion.div
+              key={`${avatar.id}-${index}`}
+              initial={{ opacity: 0, scale: 0.5, rotateX: 45, y: 40 }}
+              whileInView={{ opacity: 1, scale: 1, rotateX: 0, y: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ 
+                delay: (index % 6) * 0.03, 
+                duration: 0.4,
+                type: "spring",
+                bounce: 0.3
+              }}
+              whileHover={{ 
+                y: -16, 
+                scale: 1.12,
+                rotateZ: 2,
+                boxShadow: "0 20px 60px rgba(121, 40, 202, 0.3)",
+                transition: { duration: 0.2 } 
+              }}
+              className="group relative aspect-square rounded-3xl overflow-hidden cursor-pointer shadow-lg"
+            >
+              {/* Avatar Image */}
+              <motion.img
+                src={avatar.src}
+                alt={avatar.name}
+                className="w-full h-full object-cover"
+                animate={{ scale: 1 }}
+                whileHover={{ scale: 1.2 }}
+                transition={{ duration: 0.3, ease: "easeOut" }}
+              />
+
+              <motion.div 
+                className="absolute inset-0 border-2 border-white/0 rounded-3xl group-hover:border-purple-500/50 transition-all duration-500 shadow-[inset_0_0_20px_rgba(121,40,202,0)]"
+                animate={{ boxShadow: "inset 0 0 20px rgba(121,40,202,0)" }}
+                whileHover={{ boxShadow: "inset 0 0 30px rgba(121,40,202,0.3)" }}
+              />
+              
+              <motion.div 
+                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-end justify-end p-4 rounded-3xl"
+                animate={{ backdropFilter: "blur(0px)" }}
+                whileHover={{ backdropFilter: "blur(4px)" }}
+              >
+                <div className="text-right">
+                  <motion.p className="text-sm font-bold text-white mb-1">{avatar.name}</motion.p>
+                  <motion.p className="text-xs text-gray-300 font-light">{avatar.style}</motion.p>
+              </div>
+              </motion.div>
+
+              <motion.div 
+                className="absolute inset-0 opacity-0 group-hover:opacity-40 transition-opacity bg-gradient-to-br from-white/30 via-transparent to-transparent pointer-events-none" 
+              />
+            </motion.div>
+          ))}
+        </div>
+          </div>
+      </section>
+  );
+}
+
+// Final CTA
+function FinalCTA({ onStart }: { onStart: () => void }) {
+  return (
+    <section className="py-32 lg:py-48 bg-black relative overflow-hidden flex items-center justify-center">
+      <div className="absolute inset-0 bg-gradient-to-t from-purple-500/20 via-black to-black" />
+      
+      <motion.div
+        animate={{
+          scale: [1, 1.3, 1],
+          opacity: [0.2, 0.5, 0.2],
+          y: [0, 50, 0]
+        }}
+        transition={{ duration: 4, repeat: Infinity }}
+        className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-gradient-to-r from-purple-500/30 to-purple-600/20 rounded-full blur-[120px] pointer-events-none"
+      />
+      <motion.div
+        animate={{
+          scale: [1.3, 1, 1.3],
+          opacity: [0.2, 0.4, 0.2],
+          y: [50, 0, 50]
+        }}
+        transition={{ duration: 5, repeat: Infinity }}
+        className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-gradient-to-l from-cyan-600/20 to-blue-900/30 rounded-full blur-[140px] pointer-events-none"
+      />
+
+      <div className="container px-4 md:px-6 relative z-10 text-center max-w-4xl">
+        <motion.div
+          initial={{ opacity: 0, y: 60, scale: 0.9 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, type: "spring", bounce: 0.3 }}
+        >
+          <motion.div 
+            className="mb-8 inline-block"
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          >
+            <span className="inline-block px-4 py-2 rounded-full bg-purple-500/10 border border-purple-500/30 text-sm font-bold text-purple-400 uppercase tracking-widest">
+              Final Step
+              </span>
+          </motion.div>
+          
+          <h2 className="text-6xl md:text-8xl lg:text-[5rem] font-bold text-white mb-6 tracking-tighter leading-[1.1]">
+            Ready to <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-purple-400 to-cyan-400">Reimagine</span> Yourself?
+          </h2>
+          <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
+            Bring your selfie to life—instantly, beautifully, and uniquely. Join thousands discovering their artistic potential.
+          </p>
+          
+          <motion.div
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="inline-block"
+          >
+            <Button 
+              variant="magical" 
+              size="lg"
+              onClick={onStart}
+              icon={<ArrowRight className="w-6 h-6" />}
+              className="h-16 px-10 text-lg bg-white text-black hover:bg-gray-100 rounded-full font-semibold shadow-[0_0_40px_rgba(255,255,255,0.15)] hover:shadow-[0_0_60px_rgba(255,255,255,0.25)] transition-all duration-300 group"
+            >
+              Start Creating
+            </Button>
+          </motion.div>
+        </motion.div>
+              </div>
+    </section>
+  );
+}
+
+// Main LandingStep Component
+export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
+  return (
+    <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
+      <AmbientBackground />
+      
+      <main className="relative z-20">
+        <HeroSection onStart={onStart} />
+        
+        <div className="relative z-20 bg-black/50 backdrop-blur-3xl">
+          <SectionDivider direction="down" />
+          
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, margin: "-100px" }}
+            className="py-20"
+          >
+            <ArtStyleGallery />
+          </motion.div>
+
+          <SectionDivider direction="up" />
+          
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, margin: "-100px" }}
+            className="py-20"
+          >
+            <Showcase />
+          </motion.div>
+
+          <SectionDivider direction="down" />
+          
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, margin: "-100px" }}
+            className="py-20"
+          >
+            <Features />
+          </motion.div>
+
+          <SectionDivider direction="up" />
+          
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, margin: "-100px" }}
+            className="py-20"
+          >
+            <SocialWall />
+          </motion.div>
+
+          <SectionDivider direction="down" />
+          
+          <FinalCTA onStart={onStart} />
+        </div>
+      </main>
     </div>
   );
 };
-

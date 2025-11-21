@@ -12,19 +12,40 @@ import { Button } from './avatarforge/components/Button';
 
 export default function AvatarForge() {
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const previousStepRef = useRef<AppStep>(AppStep.LANDING);
   const mainContentRef = useRef<HTMLDivElement>(null);
 
-  // Fix flickering black screen on load
+  // Initialize page styling and prevent flickering on load
   useEffect(() => {
-    // Add loaded class to body to trigger opacity transition
-    document.body.classList.add('loaded');
-    // Override root dark background with light background for this page
-    document.documentElement.style.backgroundColor = '#f8fafc';
+    // Store original background color for proper cleanup
+    const originalBgColor = document.documentElement.style.backgroundColor || '';
+    const targetBgColor = '#f8fafc';
+    
+    // Use requestAnimationFrame to ensure DOM is ready
+    const rafId = requestAnimationFrame(() => {
+      // Add loaded class to body if not already present
+      if (document.body && !document.body.classList.contains('loaded')) {
+        document.body.classList.add('loaded');
+      }
+      
+      // Set light background for this page
+      if (document.documentElement) {
+        document.documentElement.style.backgroundColor = targetBgColor;
+      }
+    });
     
     return () => {
-      // Cleanup: restore original background when component unmounts
-      document.documentElement.style.backgroundColor = '';
+      // Cancel animation frame if component unmounts before it executes
+      cancelAnimationFrame(rafId);
+      
+      // Cleanup: restore original background color
+      if (document.documentElement) {
+        document.documentElement.style.backgroundColor = originalBgColor;
+      }
+      
+      // Remove loaded class on unmount (optional, depending on app behavior)
+      if (document.body && document.body.classList.contains('loaded')) {
+        document.body.classList.remove('loaded');
+      }
     };
   }, []);
 
@@ -39,7 +60,6 @@ export default function AvatarForge() {
     if (currentStep === newStep || isTransitioning) return;
     
     setIsTransitioning(true);
-    previousStepRef.current = currentStep;
     
     // Trigger exit animation
     if (mainContentRef.current) {
@@ -118,7 +138,7 @@ export default function AvatarForge() {
     }
 
     setCurrentStep(AppStep.RESULTS);
-  }, [uploadedImage, selectedStyleIds]);
+  }, [uploadedImage, selectedStyleIds, transitionToStep]);
 
   const handleReset = useCallback(() => {
     setUploadedImage(null);
@@ -182,7 +202,7 @@ export default function AvatarForge() {
           >
             <div className="w-9 h-9 bg-gradient-to-br from-[#5ad1f5] via-[#66d9f0] to-[#7ce7c6] rounded-xl shadow-lg shadow-primary-500/30 flex items-center justify-center text-[#030510] font-black text-xl shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-              <span className="relative z-10 bg-clip-text text-transparent bg-gradient-to-br from-[#030510] to-[#030510]">G</span>
+              <span className="relative z-10 text-[#030510]">G</span>
             </div>
             <h1 className="text-xl font-bold text-gray-900 tracking-tight hidden sm:block">
               <span className="bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent">GALX</span>
