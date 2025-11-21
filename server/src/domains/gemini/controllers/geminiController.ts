@@ -11,7 +11,7 @@ export class GeminiController {
    * Generate an edited image using Gemini API
    * 
    * This endpoint:
-   * - Validates request body size (5MB limit)
+   * - Validates request body size (10MB limit)
    * - Validates image formats and sizes
    * - Sanitizes prompts
    * - Enforces rate limiting (10 requests per 15 minutes)

@@ -4,6 +4,7 @@ import { StackHandler, StackProvider, StackTheme } from "@stackframe/react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LandingPageMinimal } from "./pages/LandingPageMinimal";
+import AvatarForgeLanding from "./pages/AvatarForgeLanding";
 import AvatarForge from "./pages/AvatarForge";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
@@ -56,7 +57,8 @@ function App() {
               <AuthProvider>
               <Routes>
                 <Route path="/handler/*" element={<HandlerRoutes />} />
-                <Route path="/" element={<AvatarForge />} />
+                <Route path="/" element={<AvatarForgeLanding />} />
+                <Route path="/avatarforge/create" element={<AvatarForge />} />
                 <Route path="/home" element={<LandingPageMinimal />} />
                 <Route path="/cardluxe" element={<LandingPageMinimal />} />
                 <Route path="/signin" element={<SignInPage />} />

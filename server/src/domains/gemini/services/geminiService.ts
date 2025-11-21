@@ -4,7 +4,7 @@ import logger from '../../../shared/utils/logger';
 import { BadRequestError, InternalServerError } from '../../../shared/errors';
 
 // Constants
-const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB per image (base64 decoded)
+const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB per image (base64 decoded)
 const MAX_PROMPT_LENGTH = 5000;
 const MIN_PROMPT_LENGTH = 10;
 const GEMINI_API_TIMEOUT_MS = 60000; // 60 seconds

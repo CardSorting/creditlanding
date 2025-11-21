@@ -1,15 +1,16 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppStep, GeneratedAvatar } from '../types/avatarforge';
 import { ART_STYLES } from '../constants/artStyles';
-import { generateAvatarImage } from '../services/avatarforge/geminiService';
+import { generateAvatar } from '../services/avatarforge/avatarApiService';
 import { UploadStep } from '../components/avatarforge/UploadStep';
 import { StyleStep } from '../components/avatarforge/StyleStep';
 import { ProcessingStep } from '../components/avatarforge/ProcessingStep';
 import { ResultStep } from '../components/avatarforge/ResultStep';
-import { LandingStep } from '../components/avatarforge/LandingStep';
 import { Check } from 'lucide-react';
 
 export default function AvatarForge() {
+  const navigate = useNavigate();
   const [isTransitioning, setIsTransitioning] = useState(false);
   const mainContentRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +49,7 @@ export default function AvatarForge() {
     };
   }, []);
 
-  const [currentStep, setCurrentStep] = useState<AppStep>(AppStep.LANDING);
+  const [currentStep, setCurrentStep] = useState<AppStep>(AppStep.UPLOAD);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [selectedStyleIds, setSelectedStyleIds] = useState<string[]>([]);
   const [results, setResults] = useState<GeneratedAvatar[]>([]);
@@ -110,13 +111,13 @@ export default function AvatarForge() {
 
     const tempResults: GeneratedAvatar[] = [];
 
-    // Process styles individually using Gemini
+    // Process styles individually using backend API
     for (const styleId of selectedStyleIds) {
       const style = ART_STYLES.find((s) => s.id === styleId);
       if (!style) continue;
 
       try {
-        const generatedImageBase64 = await generateAvatarImage(uploadedImage, style.promptModifier);
+        const generatedImageBase64 = await generateAvatar(uploadedImage, style.promptModifier);
         
         tempResults.push({
             styleId,
@@ -163,6 +164,13 @@ export default function AvatarForge() {
     }
   }, [currentStep, uploadedImage, transitionToStep]);
 
+  // Handler to go back to landing
+  const handleBackToLanding = useCallback(() => {
+    if (currentStep !== AppStep.PROCESSING) {
+      navigate('/');
+    }
+  }, [currentStep, navigate]);
+
   // Steps Configuration for the Stepper
   const steps = [
     { id: AppStep.UPLOAD, label: 'Upload' },
@@ -186,14 +194,11 @@ export default function AvatarForge() {
       {/* Global Atmospheric Backgrounds */}
       <div className="fixed inset-0 bg-slate-50 -z-20" style={{ backgroundColor: '#f8fafc' }}></div>
 
-      {/* Header - Only show on non-landing steps */}
-      {currentStep !== AppStep.LANDING && (
-        <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-700 ease-out bg-white/80 backdrop-blur-xl border-b border-gray-100/50 py-0 h-16 shadow-lg shadow-gray-900/5">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
-            <button 
-               onClick={() => {
-                 if (currentStep !== AppStep.PROCESSING) transitionToStep(AppStep.LANDING);
-               }} 
+      {/* Header */}
+      <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-700 ease-out bg-white/80 backdrop-blur-xl border-b border-gray-100/50 py-0 h-16 shadow-lg shadow-gray-900/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
+          <button 
+             onClick={handleBackToLanding} 
                className="flex items-center gap-2 focus:outline-none hover:opacity-80 transition-all duration-300 group relative"
                disabled={currentStep === AppStep.PROCESSING}
             >
@@ -249,10 +254,9 @@ export default function AvatarForge() {
             </div>
           </div>
         </header>
-      )}
 
       {/* Main Content - Smooth Fade Transition between Steps */}
-      <main className={`flex-grow flex flex-col items-center justify-center w-full max-w-full transition-all duration-700 ease-in-out ${currentStep === AppStep.LANDING ? 'pt-0' : 'pt-24 p-4 sm:p-6 lg:p-12'}`}>
+      <main className="flex-grow flex flex-col items-center justify-center w-full max-w-full transition-all duration-700 ease-in-out pt-24 p-4 sm:p-6 lg:p-12">
         
         {/* Render steps conditionally but keep styling wrapper consistent */}
         <div 
@@ -263,10 +267,6 @@ export default function AvatarForge() {
             transform: isTransitioning ? 'translateY(20px) scale(0.98)' : 'translateY(0) scale(1)'
           }}
         >
-            {currentStep === AppStep.LANDING && (
-              <LandingStep onStart={() => transitionToStep(AppStep.UPLOAD)} />
-            )}
-
             {currentStep === AppStep.UPLOAD && (
               <UploadStep onImageUpload={handleImageUpload} />
             )}
@@ -294,12 +294,10 @@ export default function AvatarForge() {
         </div>
       </main>
 
-      {/* Footer - Only show on app pages, Landing has its own */}
-      {currentStep !== AppStep.LANDING && (
-        <footer className="py-6 text-center text-gray-400 text-xs border-t border-white/20 bg-white/30 backdrop-blur-sm mt-auto w-full">
-          <p>Powered by GALX &bull; Google Gemini 2.5 Flash Image &bull; Secure Processing</p>
-        </footer>
-      )}
+      {/* Footer */}
+      <footer className="py-6 text-center text-gray-400 text-xs border-t border-white/20 bg-white/30 backdrop-blur-sm mt-auto w-full">
+        <p>Powered by GALX &bull; Google Gemini 2.5 Flash Image &bull; Secure Processing</p>
+      </footer>
     </div>
   );
 }

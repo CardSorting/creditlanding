@@ -42,7 +42,7 @@ export const RATE_LIMITS = {
 export const REQUEST_LIMITS = {
   JSON_BODY_SIZE: '10mb',
   URL_ENCODED_BODY_SIZE: '10mb',
-  GEMINI_REQUEST_SIZE: 5 * 1024 * 1024, // 5MB
+  GEMINI_REQUEST_SIZE: 10 * 1024 * 1024, // 10MB
 } as const;
 
 export const PAGINATION = {

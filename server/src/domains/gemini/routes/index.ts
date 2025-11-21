@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { GeminiController } from '../controllers/geminiController';
+import { AvatarController } from '../controllers/avatarController';
 import { validate } from '../../../shared/middleware/validator';
 import { geminiImageGenerationSchema } from '../validators';
 import { validateRequestSize } from '../../../shared/middleware/requestSizeValidator';
@@ -23,7 +24,7 @@ const geminiRateLimiter = rateLimit({
  * /api/v1/gemini/generate-image:
  *   post:
  *     summary: Generate image using Gemini AI
- *     description: Generate an image using Google Gemini AI. Rate limited to 10 requests per 15 minutes. Maximum request size is 5MB.
+ *     description: Generate an image using Google Gemini AI. Rate limited to 10 requests per 15 minutes. Maximum request size is 10MB.
  *     tags: [Gemini]
  *     requestBody:
  *       required: true
@@ -72,8 +73,8 @@ const geminiRateLimiter = rateLimit({
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
- *       413:
- *         description: Request entity too large - exceeds 5MB limit
+*       413:
+ *         description: Request entity too large - exceeds 10MB limit
  *         content:
  *           application/json:
  *             schema:
@@ -97,6 +98,86 @@ router.post(
   validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
   validate({ body: geminiImageGenerationSchema }),
   GeminiController.generateImage
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/generate-avatar:
+ *   post:
+ *     summary: Generate avatar using Gemini AI
+ *     description: Generate an avatar with a specific style using Google Gemini AI. Rate limited to 10 requests per 15 minutes.
+ *     tags: [Gemini, Avatar]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - imageBase64
+ *               - stylePrompt
+ *             properties:
+ *               imageBase64:
+ *                 type: string
+ *                 format: data-url
+ *                 description: Base64 encoded image data URL
+ *               stylePrompt:
+ *                 type: string
+ *                 description: Style description for avatar transformation
+ *     responses:
+ *       200:
+ *         description: Avatar generated successfully
+ *       400:
+ *         description: Bad request
+ *       429:
+ *         description: Rate limit exceeded
+ */
+router.post(
+  '/gemini/generate-avatar',
+  geminiRateLimiter,
+  validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
+  AvatarController.generateAvatar
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/generate-avatar-batch:
+ *   post:
+ *     summary: Generate multiple avatars in batch
+ *     description: Generate multiple avatars with different styles in one request. Rate limited to 10 requests per 15 minutes.
+ *     tags: [Gemini, Avatar]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - imageBase64
+ *               - stylePrompts
+ *             properties:
+ *               imageBase64:
+ *                 type: string
+ *                 format: data-url
+ *                 description: Base64 encoded image data URL
+ *               stylePrompts:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of style descriptions (max 10)
+ *     responses:
+ *       200:
+ *         description: Avatars generated successfully
+ *       400:
+ *         description: Bad request
+ *       429:
+ *         description: Rate limit exceeded
+ */
+router.post(
+  '/gemini/generate-avatar-batch',
+  geminiRateLimiter,
+  validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
+  AvatarController.generateAvatarBatch
 );
 
 export default router;
