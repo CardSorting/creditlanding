@@ -8,7 +8,6 @@ import { ProcessingStep } from '../components/avatarforge/ProcessingStep';
 import { ResultStep } from '../components/avatarforge/ResultStep';
 import { LandingStep } from '../components/avatarforge/LandingStep';
 import { Check } from 'lucide-react';
-import { Button } from '../components/avatarforge/Button';
 
 export default function AvatarForge() {
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -187,30 +186,27 @@ export default function AvatarForge() {
       {/* Global Atmospheric Backgrounds */}
       <div className="fixed inset-0 bg-slate-50 -z-20" style={{ backgroundColor: '#f8fafc' }}></div>
 
-      {/* Header */}
-      <header className={`
-        fixed top-0 left-0 right-0 z-50 transition-all duration-700 ease-out
-        ${currentStep === AppStep.LANDING ? 'bg-transparent py-6' : 'bg-white/80 backdrop-blur-xl border-b border-gray-100/50 py-0 h-16 shadow-lg shadow-gray-900/5'}
-      `}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
-          <button 
-             onClick={() => {
-               if (currentStep !== AppStep.PROCESSING) transitionToStep(AppStep.LANDING);
-             }} 
-             className="flex items-center gap-2 focus:outline-none hover:opacity-80 transition-all duration-300 group relative"
-             disabled={currentStep === AppStep.PROCESSING}
-          >
-            <div className="w-9 h-9 bg-gradient-to-br from-[#5ad1f5] via-[#66d9f0] to-[#7ce7c6] rounded-xl shadow-lg shadow-primary-500/30 flex items-center justify-center text-[#030510] font-black text-xl shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-              <span className="relative z-10 text-[#030510]">G</span>
-            </div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight hidden sm:block">
-              <span className="bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent">GALX</span>
-            </h1>
-          </button>
-          
-          {/* Desktop Stepper - Hide on Landing */}
-          {currentStep !== AppStep.LANDING && (
+      {/* Header - Only show on non-landing steps */}
+      {currentStep !== AppStep.LANDING && (
+        <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-700 ease-out bg-white/80 backdrop-blur-xl border-b border-gray-100/50 py-0 h-16 shadow-lg shadow-gray-900/5">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
+            <button 
+               onClick={() => {
+                 if (currentStep !== AppStep.PROCESSING) transitionToStep(AppStep.LANDING);
+               }} 
+               className="flex items-center gap-2 focus:outline-none hover:opacity-80 transition-all duration-300 group relative"
+               disabled={currentStep === AppStep.PROCESSING}
+            >
+              <div className="w-9 h-9 bg-gradient-to-br from-[#5ad1f5] via-[#66d9f0] to-[#7ce7c6] rounded-xl shadow-lg shadow-primary-500/30 flex items-center justify-center text-[#030510] font-black text-xl shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                <span className="relative z-10 text-[#030510]">G</span>
+              </div>
+              <h1 className="text-xl font-bold text-gray-900 tracking-tight hidden sm:block">
+                <span className="bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent">GALX</span>
+              </h1>
+            </button>
+            
+            {/* Desktop Stepper */}
             <div className="hidden md:flex items-center gap-2 animate-fade-in-up">
                {steps.map((step, index) => {
                   const status = getStepStatus(step.id);
@@ -246,23 +242,14 @@ export default function AvatarForge() {
                   );
                })}
             </div>
-          )}
-          
-          {/* Mobile Step Count - Hide on Landing */}
-          {currentStep !== AppStep.LANDING && (
-             <div className="md:hidden text-xs font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
-                Step {steps.findIndex(s => s.id === currentStep) + 1}/{steps.length}
-             </div>
-          )}
-
-          {/* CTA on Header for Landing Page */}
-          {currentStep === AppStep.LANDING && (
-             <Button size="sm" variant="primary" className="hidden sm:flex shadow-xl shadow-primary-500/20 hover:shadow-primary-500/40" onClick={() => transitionToStep(AppStep.UPLOAD)}>
-                Launch App
-             </Button>
-          )}
-        </div>
-      </header>
+            
+            {/* Mobile Step Count */}
+            <div className="md:hidden text-xs font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+              Step {steps.findIndex(s => s.id === currentStep) + 1}/{steps.length}
+            </div>
+          </div>
+        </header>
+      )}
 
       {/* Main Content - Smooth Fade Transition between Steps */}
       <main className={`flex-grow flex flex-col items-center justify-center w-full max-w-full transition-all duration-700 ease-in-out ${currentStep === AppStep.LANDING ? 'pt-0' : 'pt-24 p-4 sm:p-6 lg:p-12'}`}>

@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { Button } from './Button';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X, Home, ImageIcon, ShoppingBag } from 'lucide-react';
 
 interface NavigationHeaderProps {
   onStart: () => void;
+}
+
+interface NavItem {
+  name: string;
+  href: string;
+  type: 'scroll' | 'route';
+  icon?: React.ComponentType<{ className?: string }>;
 }
 
 export function NavigationHeader({ onStart }: NavigationHeaderProps) {
@@ -22,16 +30,25 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navItems = [
-    { name: "Styles", href: "#styles" },
-    { name: "Features", href: "#features" },
-    { name: "Examples", href: "#examples" },
+  const navItems: NavItem[] = [
+    { name: "CardLuxe", href: "/home", type: 'route', icon: Home },
+    { name: "Gallery", href: "/gallery", type: 'route', icon: ImageIcon },
+    { name: "Marketplace", href: "/marketplace", type: 'route', icon: ShoppingBag },
   ];
 
   const scrollToSection = (href: string) => {
     const element = document.querySelector(href);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setIsMobileMenuOpen(false);
+    }
+  };
+
+  const handleNavClick = (item: NavItem, e: React.MouseEvent) => {
+    if (item.type === 'scroll') {
+      e.preventDefault();
+      scrollToSection(item.href);
+    } else {
       setIsMobileMenuOpen(false);
     }
   };
@@ -52,26 +69,47 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
         <div className="container mx-auto px-4 md:px-6 lg:px-8">
           <div className="flex items-center justify-center md:justify-between h-16 md:h-20">
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-8">
-              {navItems.map((item, index) => (
-                <motion.a
-                  key={item.name}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: index * 0.1 }}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection(item.href);
-                  }}
-                  href={item.href}
-                  className="relative text-sm font-medium text-white/70 hover:text-white transition-colors duration-200 group"
-                >
-                  {item.name}
-                  <motion.span
-                    className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-purple-500 to-cyan-500 group-hover:w-full transition-all duration-300"
-                  />
-                </motion.a>
-              ))}
+            <nav className="hidden md:flex items-center gap-6">
+              {navItems.map((item, index) => {
+                const Icon = item.icon;
+                const content = (
+                  <>
+                    {Icon && <Icon className="w-4 h-4 mr-1.5" />}
+                    {item.name}
+                    <motion.span
+                      className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-purple-500 to-cyan-500 group-hover:w-full transition-all duration-300"
+                    />
+                  </>
+                );
+                
+                return item.type === 'route' ? (
+                  <motion.div
+                    key={item.name}
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: index * 0.1 }}
+                  >
+                    <Link
+                      to={item.href}
+                      className="relative flex items-center text-sm font-medium text-white/70 hover:text-white transition-colors duration-200 group"
+                    >
+                      {content}
+                    </Link>
+                  </motion.div>
+                ) : (
+                  <motion.a
+                    key={item.name}
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: index * 0.1 }}
+                    onClick={(e) => handleNavClick(item, e)}
+                    href={item.href}
+                    className="relative flex items-center text-sm font-medium text-white/70 hover:text-white transition-colors duration-200 group cursor-pointer"
+                  >
+                    {content}
+                  </motion.a>
+                );
+              })}
             </nav>
 
             {/* Desktop CTA */}
@@ -123,22 +161,44 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
         className="fixed top-16 left-0 right-0 z-40 md:hidden overflow-hidden bg-black/95 backdrop-blur-2xl border-b border-white/10"
       >
         <nav className="container mx-auto px-4 py-6 flex flex-col gap-4">
-          {navItems.map((item, index) => (
-            <motion.a
-              key={item.name}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection(item.href);
-              }}
-              href={item.href}
-              className="text-base font-medium text-white/70 hover:text-white transition-colors py-2 border-b border-white/5 hover:border-white/20"
-            >
-              {item.name}
-            </motion.a>
-          ))}
+          {navItems.map((item, index) => {
+            const Icon = item.icon;
+            const content = (
+              <span className="flex items-center">
+                {Icon && <Icon className="w-4 h-4 mr-2" />}
+                {item.name}
+              </span>
+            );
+            
+            return item.type === 'route' ? (
+              <motion.div
+                key={item.name}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.1 }}
+              >
+                <Link
+                  to={item.href}
+                  className="text-base font-medium text-white/70 hover:text-white transition-colors py-2 border-b border-white/5 hover:border-white/20 block"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {content}
+                </Link>
+              </motion.div>
+            ) : (
+              <motion.a
+                key={item.name}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.1 }}
+                onClick={(e) => handleNavClick(item, e)}
+                href={item.href}
+                className="text-base font-medium text-white/70 hover:text-white transition-colors py-2 border-b border-white/5 hover:border-white/20 cursor-pointer"
+              >
+                {content}
+              </motion.a>
+            );
+          })}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
