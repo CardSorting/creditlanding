@@ -61,46 +61,5 @@ export const OWNERSHIP_TOKEN_GROUP_BY = `
            ml.drop_status, ml.created_at
 `;
 
-/**
- * Base query for secondary listings with ownership details
- */
-export const SECONDARY_LISTING_WITH_OWNERSHIP = `
-  SELECT 
-    dol.id,
-    dol.ownership_id,
-    dol.seller_id,
-    dol.price_credits,
-    dol.status,
-    dol.created_at,
-    dol.updated_at,
-    dol.ended_at,
-    dol.buyer_id,
-    dol.purchase_transaction_id,
-    json_build_object(
-      'id', do.id,
-      'tokenNumber', do.token_number,
-      'listingId', do.listing_id,
-      'designSetId', do.design_set_id,
-      'ownerId', do.owner_id,
-      'acquiredAt', do.acquired_at,
-      'purchasePrice', do.purchase_price
-    ) as ownership
-  FROM drop_ownership_listings dol
-  INNER JOIN drop_ownership do ON dol.ownership_id = do.id
-`;
-
-/**
- * Common WHERE clause for active listings
- */
-export const WHERE_ACTIVE_LISTING = `WHERE ${QUERY_FRAGMENTS.WHERE.ACTIVE_LISTING}`;
-
-/**
- * Common WHERE clause for active listings with ownership check
- */
-export const WHERE_ACTIVE_LISTING_BY_OWNERSHIP = `WHERE ownership_id = $1 AND ${QUERY_FRAGMENTS.WHERE.ACTIVE_LISTING}`;
-
-/**
- * Common WHERE clause for active listings by ID
- */
-export const WHERE_ACTIVE_LISTING_BY_ID = `WHERE id = $1 AND ${QUERY_FRAGMENTS.WHERE.ACTIVE_LISTING}`;
+// Secondary marketplace query templates removed - secondary marketplace features have been removed
 

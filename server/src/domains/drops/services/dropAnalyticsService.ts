@@ -7,7 +7,6 @@
 import { PoolClient } from 'pg';
 import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { DropSecondaryMarketService } from './dropSecondaryMarketService';
 import { getDatabasePool, parseTraits } from '../utils/database';
 import { PAGINATION } from '../constants';
 
@@ -190,7 +189,8 @@ export class DropAnalyticsService {
       }
 
       // Get floor price
-      const floorPrice = await DropSecondaryMarketService.getFloorPrice(listingId);
+      // Floor price removed - secondary marketplace features have been removed
+      const floorPrice = null;
 
       // Get rarity distribution
       const rarityResult = await pool.query<{ drop_rarity: string | null; count: string }>(

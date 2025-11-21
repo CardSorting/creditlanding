@@ -1,7 +1,8 @@
 /**
  * Drop Transfer Service
  * Handles transfer history and provenance tracking for NFT-style drops
- * Note: Manual transfers have been removed - transfers now only occur through the secondary marketplace
+ * Transfers are recorded when drops are purchased through the marketplace.
+ * The drop system focuses on ownership tracking and provenance, not secondary sales.
  */
 
 import { InternalServerError } from '../../../shared/errors';
@@ -17,7 +18,8 @@ export type { TransferType, TransferRecord };
 
 /**
  * Service for tracking transfer history (provenance)
- * Manual transfers have been removed - all transfers now go through the secondary marketplace
+ * Transfers are recorded when drops are purchased through the marketplace.
+ * The drop system focuses on ownership tracking and provenance.
  */
 export class DropTransferService {
   /**

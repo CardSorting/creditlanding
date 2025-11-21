@@ -27,10 +27,10 @@ server/src/domains/drops/
 │   └── index.ts              # Route definitions
 └── services/
     ├── dropService.ts        # Core drop logic
+    ├── dropQueryService.ts   # Drop querying (independent from marketplace)
     ├── dropOwnershipService.ts
     ├── dropTransferService.ts
     ├── dropActivityService.ts
-    ├── dropSecondaryMarketService.ts
     ├── dropAnalyticsService.ts
     ├── dropUserLookupService.ts
     └── dropScheduler.ts
@@ -45,7 +45,6 @@ All drop-related types are centralized:
 - `DropOwnershipToken`, `DropOwnershipWithListing`
 - `TransferRecord`, `TransferType`
 - `ActivityRecord`, `ActivityType`
-- `SecondaryListing`, `SecondaryListingStatus`
 - `RarityScore`, `CollectionAnalytics`
 - `UserLookupResult`
 - Query option types (`PaginationOptions`, `TransferHistoryOptions`, etc.)
@@ -93,7 +92,6 @@ Centralized database operations:
 Reusable SQL query patterns:
 - `OWNERSHIP_TOKEN_WITH_DETAILS` - Complex ownership token query with listing and designs
 - `OWNERSHIP_TOKEN_GROUP_BY` - GROUP BY clause for ownership queries
-- `SECONDARY_LISTING_WITH_OWNERSHIP` - Secondary listing query with ownership details
 
 **Benefits:**
 - Single source of truth for complex queries
@@ -105,8 +103,6 @@ Reusable SQL query patterns:
 
 Centralized result mapping:
 - `mapOwnershipTokenWithDetails()` - Map ownership token results
-- `mapSecondaryListingWithOwnership()` - Map secondary listing results
-- `mapSecondaryListing()` - Map basic secondary listing
 
 **Benefits:**
 - Consistent result mapping

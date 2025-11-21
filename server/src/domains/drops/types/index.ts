@@ -128,23 +128,10 @@ export interface ActivityLogInput {
 }
 
 // ============================================
-// Secondary Market
+// Secondary Market (REMOVED)
 // ============================================
-
-export type SecondaryListingStatus = ListingStatus;
-
-export interface SecondaryListing {
-  id: string;
-  ownershipId: string;
-  sellerId: string;
-  priceCredits: number;
-  status: SecondaryListingStatus;
-  createdAt: Date;
-  updatedAt: Date;
-  endedAt: Date | null;
-  buyerId: string | null;
-  purchaseTransactionId: string | null;
-}
+// Secondary marketplace features have been removed to focus solely on drop ownership and provenance.
+// Use the main marketplace for sales functionality.
 
 // ============================================
 // Analytics & Rarity
@@ -195,10 +182,5 @@ export interface ActivityOptions extends PaginationOptions {
   activityType?: ActivityType;
 }
 
-export interface SecondaryMarketQueryOptions extends PaginationOptions {
-  listingId?: string;
-  sellerId?: string;
-  minPrice?: number;
-  maxPrice?: number;
-}
+// SecondaryMarketQueryOptions removed - secondary marketplace features have been removed
 

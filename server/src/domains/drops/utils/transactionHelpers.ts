@@ -68,6 +68,8 @@ export async function transferOwnership(
 
 /**
  * Process credit transfer (debit buyer, credit seller)
+ * NOTE: This functionality has been removed as it duplicates marketplace features.
+ * Drops focus on ownership tracking and provenance, not secondary sales.
  */
 export async function processCreditTransfer(
   client: PoolClient,
@@ -76,38 +78,7 @@ export async function processCreditTransfer(
   amount: number,
   description: string
 ): Promise<void> {
-  const { WalletService } = await import('../../marketplace/services/walletService');
-  const { CreditService } = await import('../../marketplace/services/creditService');
-
-  // Check buyer wallet
-  const buyerWallet = await WalletService.ensureWallet(buyerId, client);
-  if (buyerWallet.balance < amount) {
-    throw new BadRequestError('Insufficient credits');
-  }
-
-  // Debit buyer
-  await CreditService.adjustBalanceWithTransaction(
-    client,
-    buyerId,
-    -amount,
-    {
-      type: 'purchase_debit',
-      description: `${description} (debit)`,
-      counterpartyId: sellerId,
-    }
-  );
-
-  // Credit seller
-  await CreditService.adjustBalanceWithTransaction(
-    client,
-    sellerId,
-    amount,
-    {
-      type: 'sale_credit',
-      description: `${description} (credit)`,
-      counterpartyId: buyerId,
-    }
-  );
+  throw new BadRequestError('Credit transfers are not supported in the drop system. Use the marketplace for sales.');
 }
 
 /**

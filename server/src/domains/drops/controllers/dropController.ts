@@ -6,12 +6,11 @@
  */
 
 import { Request, Response } from 'express';
-import { ListingQueryService } from '../../marketplace/services/listingQueryService';
 import { DropService } from '../services/dropService';
+import { DropQueryService } from '../services/dropQueryService';
 import { DropOwnershipService } from '../services/dropOwnershipService';
 import { DropTransferService } from '../services/dropTransferService';
 import { DropActivityService } from '../services/dropActivityService';
-import { DropSecondaryMarketService } from '../services/dropSecondaryMarketService';
 import { DropAnalyticsService } from '../services/dropAnalyticsService';
 import { DropUserLookupService } from '../services/dropUserLookupService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
@@ -30,39 +29,35 @@ export class DropController {
   static getUpcomingDrops = asyncHandler(async (req: Request, res: Response) => {
     const { limit = 20, offset = 0 } = req.query;
     
-    const result = await ListingQueryService.getListings({
-      status: 'active',
-      limit: parseInt(limit as string, 10),
-      offset: parseInt(offset as string, 10),
-    });
+    const listings = await DropQueryService.getUpcomingDrops(
+      parseInt(limit as string, 10),
+      parseInt(offset as string, 10)
+    );
 
-    // Filter and enrich with drop info
-    const drops = result.listings
-      .filter(listing => listing.is_drop && listing.drop_status === 'upcoming')
-      .map(listing => {
-        const dropInfo = DropService.getDropInfo({
-          is_drop: listing.is_drop,
-          drop_start_time: listing.drop_start_time,
-          drop_end_time: listing.drop_end_time,
-          drop_status: listing.drop_status,
-          drop_teaser: listing.drop_teaser,
-          stock_limit: listing.stock_limit,
-          stock_available: listing.stock_available,
-          drop_collection_name: (listing as any).drop_collection_name,
-          drop_rarity: (listing as any).drop_rarity,
-          drop_traits: (listing as any).drop_traits,
-        });
-        return {
-          ...listing,
-          dropInfo,
-        };
-      })
-      .sort((a, b) => {
-        // Sort by drop start time (soonest first)
-        const aTime = a.dropInfo?.dropStartTime?.getTime() || 0;
-        const bTime = b.dropInfo?.dropStartTime?.getTime() || 0;
-        return aTime - bTime;
+    // Enrich with drop info
+    const drops = listings.map(listing => {
+      const dropInfo = DropService.getDropInfo({
+        is_drop: listing.is_drop,
+        drop_start_time: listing.drop_start_time,
+        drop_end_time: listing.drop_end_time,
+        drop_status: listing.drop_status,
+        drop_teaser: listing.drop_teaser,
+        stock_limit: listing.stock_limit,
+        stock_available: listing.stock_available,
+        drop_collection_name: listing.drop_collection_name,
+        drop_rarity: listing.drop_rarity,
+        drop_traits: listing.drop_traits,
       });
+      return {
+        ...listing,
+        dropInfo,
+      };
+    }).sort((a, b) => {
+      // Sort by drop start time (soonest first)
+      const aTime = a.dropInfo?.dropStartTime?.getTime() || 0;
+      const bTime = b.dropInfo?.dropStartTime?.getTime() || 0;
+      return aTime - bTime;
+    });
 
     ApiResponseHelper.success(res, drops, 'Upcoming drops retrieved');
   });
@@ -74,39 +69,35 @@ export class DropController {
   static getLiveDrops = asyncHandler(async (req: Request, res: Response) => {
     const { limit = 20, offset = 0 } = req.query;
     
-    const result = await ListingQueryService.getListings({
-      status: 'active',
-      limit: parseInt(limit as string, 10),
-      offset: parseInt(offset as string, 10),
-    });
+    const listings = await DropQueryService.getLiveDrops(
+      parseInt(limit as string, 10),
+      parseInt(offset as string, 10)
+    );
 
-    // Filter and enrich with drop info
-    const drops = result.listings
-      .filter(listing => listing.is_drop && listing.drop_status === 'live')
-      .map(listing => {
-        const dropInfo = DropService.getDropInfo({
-          is_drop: listing.is_drop,
-          drop_start_time: listing.drop_start_time,
-          drop_end_time: listing.drop_end_time,
-          drop_status: listing.drop_status,
-          drop_teaser: listing.drop_teaser,
-          stock_limit: listing.stock_limit,
-          stock_available: listing.stock_available,
-          drop_collection_name: (listing as any).drop_collection_name,
-          drop_rarity: (listing as any).drop_rarity,
-          drop_traits: (listing as any).drop_traits,
-        });
-        return {
-          ...listing,
-          dropInfo,
-        };
-      })
-      .sort((a, b) => {
-        // Sort by stock availability (lowest first for urgency)
-        const aStock = a.dropInfo?.stockAvailable ?? Infinity;
-        const bStock = b.dropInfo?.stockAvailable ?? Infinity;
-        return aStock - bStock;
+    // Enrich with drop info
+    const drops = listings.map(listing => {
+      const dropInfo = DropService.getDropInfo({
+        is_drop: listing.is_drop,
+        drop_start_time: listing.drop_start_time,
+        drop_end_time: listing.drop_end_time,
+        drop_status: listing.drop_status,
+        drop_teaser: listing.drop_teaser,
+        stock_limit: listing.stock_limit,
+        stock_available: listing.stock_available,
+        drop_collection_name: listing.drop_collection_name,
+        drop_rarity: listing.drop_rarity,
+        drop_traits: listing.drop_traits,
       });
+      return {
+        ...listing,
+        dropInfo,
+      };
+    }).sort((a, b) => {
+      // Sort by stock availability (lowest first for urgency)
+      const aStock = a.dropInfo?.stockAvailable ?? Infinity;
+      const bStock = b.dropInfo?.stockAvailable ?? Infinity;
+      return aStock - bStock;
+    });
 
     ApiResponseHelper.success(res, drops, 'Live drops retrieved');
   });
@@ -125,17 +116,10 @@ export class DropController {
     }
 
     // Get all drops for seller
-    const result = await ListingQueryService.getListings({
-      sellerId,
-      status: 'active', // Only show active listings
-      includeInactive: false,
-    });
-
-    // Filter to drops only
-    let drops = result.listings.filter(listing => listing.is_drop === true);
+    let listings = await DropQueryService.getSellerDrops(sellerId);
 
     // Enrich with drop info
-    drops = drops.map(listing => {
+    let drops = listings.map(listing => {
       const dropInfo = DropService.getDropInfo({
         is_drop: listing.is_drop,
         drop_start_time: listing.drop_start_time,
@@ -144,9 +128,9 @@ export class DropController {
         drop_teaser: listing.drop_teaser,
         stock_limit: listing.stock_limit,
         stock_available: listing.stock_available,
-        drop_collection_name: (listing as any).drop_collection_name,
-        drop_rarity: (listing as any).drop_rarity,
-        drop_traits: (listing as any).drop_traits,
+        drop_collection_name: listing.drop_collection_name,
+        drop_rarity: listing.drop_rarity,
+        drop_traits: listing.drop_traits,
       });
       return {
         ...listing,
@@ -372,74 +356,6 @@ export class DropController {
     ApiResponseHelper.success(res, result, 'Transfer history retrieved');
   });
 
-  /**
-   * POST /api/v1/drops/collection/:tokenId/list
-   * List an owned token for sale (secondary market)
-   */
-  static listForSale = asyncHandler(async (req: Request, res: Response) => {
-    const user = (req as any).user;
-    if (!user || !user.id) {
-      throw new UnauthorizedError('Authentication required');
-    }
-
-    const { tokenId } = req.params;
-    const { priceCredits } = req.body;
-
-    if (!priceCredits || priceCredits <= 0) {
-      throw new BadRequestError('Valid price is required');
-    }
-
-    const listing = await DropSecondaryMarketService.listForSale(tokenId, user.id, priceCredits);
-    ApiResponseHelper.success(res, listing, 'Token listed for sale');
-  });
-
-  /**
-   * POST /api/v1/drops/listings/:listingId/purchase
-   * Purchase a listed token from secondary market
-   */
-  static purchaseListing = asyncHandler(async (req: Request, res: Response) => {
-    const user = (req as any).user;
-    if (!user || !user.id) {
-      throw new UnauthorizedError('Authentication required');
-    }
-
-    const { listingId } = req.params;
-    const result = await DropSecondaryMarketService.purchaseListing(listingId, user.id);
-    ApiResponseHelper.success(res, result, 'Token purchased successfully');
-  });
-
-  /**
-   * DELETE /api/v1/drops/listings/:listingId
-   * Cancel a listing
-   */
-  static cancelListing = asyncHandler(async (req: Request, res: Response) => {
-    const user = (req as any).user;
-    if (!user || !user.id) {
-      throw new UnauthorizedError('Authentication required');
-    }
-
-    const { listingId } = req.params;
-    await DropSecondaryMarketService.cancelListing(listingId, user.id);
-    ApiResponseHelper.success(res, {}, 'Listing cancelled');
-  });
-
-  /**
-   * GET /api/v1/drops/listings
-   * Get active secondary market listings
-   */
-  static getActiveListings = asyncHandler(async (req: Request, res: Response) => {
-    const { limit, offset, listingId, sellerId, minPrice, maxPrice } = req.query;
-    const result = await DropSecondaryMarketService.getActiveListings({
-      limit: limit ? parseInt(limit as string, 10) : undefined,
-      offset: offset ? parseInt(offset as string, 10) : undefined,
-      listingId: listingId as string | undefined,
-      sellerId: sellerId as string | undefined,
-      minPrice: minPrice ? parseInt(minPrice as string, 10) : undefined,
-      maxPrice: maxPrice ? parseInt(maxPrice as string, 10) : undefined,
-    });
-
-    ApiResponseHelper.success(res, result, 'Listings retrieved');
-  });
 
   /**
    * GET /api/v1/drops/collection/:tokenId/activity
@@ -524,14 +440,5 @@ export class DropController {
     ApiResponseHelper.success(res, result, 'Rarity rankings retrieved');
   });
 
-  /**
-   * GET /api/v1/drops/:listingId/floor-price
-   * Get floor price for a drop collection
-   */
-  static getFloorPrice = asyncHandler(async (req: Request, res: Response) => {
-    const { listingId } = req.params;
-    const floorPrice = await DropSecondaryMarketService.getFloorPrice(listingId);
-    ApiResponseHelper.success(res, { floorPrice }, 'Floor price retrieved');
-  });
 }
 
