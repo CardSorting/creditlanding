@@ -544,7 +544,7 @@ export function LandingPageMinimal() {
                   </div>
                   
                   <div className="absolute bottom-8 left-8 px-4 py-2 rounded-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.15)] backdrop-blur-xl">
-                    <span className="text-xs font-semibold text-[#9fb3c9]">Powered by GPT-4</span>
+                    <span className="text-xs font-semibold text-[#9fb3c9]">Powered by SOTA AI Engines</span>
                   </div>
                   
                   {/* Floating Particles */}
