@@ -66,11 +66,29 @@ else
 fi
 
 print_info "Deploying frontend..."
-print_warn "Note: Fly.io secrets are available as environment variables during build."
-print_warn "The Dockerfile uses ARG to accept them. If build fails, ensure secrets are set."
+print_info "Using Fly.io build secrets (set via 'fly secrets set')..."
 
-# Deploy with fly.toml
-fly deploy -a "$APP_NAME" -c fly.toml
+# Get secrets and pass them as build secrets
+SECRETS=$(fly secrets list -a "$APP_NAME" --json 2>/dev/null | grep -o '"name":"VITE_[^"]*"' | cut -d'"' -f4 || echo "")
+
+if [ -z "$SECRETS" ]; then
+    print_warn "No VITE_* secrets found. Deploying without build secrets..."
+    fly deploy -a "$APP_NAME" -c fly.toml
+else
+    print_info "Found secrets: $(echo $SECRETS | tr '\n' ' ')"
+    print_info "Deploying with build secrets..."
+    
+    # Build the deploy command with build secrets
+    # Fly.io automatically passes secrets as build secrets when using --build-secret
+    # We'll use a script approach to read secrets and pass them
+    BUILD_SECRETS=""
+    for secret in $SECRETS; do
+        BUILD_SECRETS="$BUILD_SECRETS --build-secret $secret"
+    done
+    
+    # Deploy with build secrets
+    fly deploy -a "$APP_NAME" -c fly.toml $BUILD_SECRETS
+fi
 
 # Check status
 print_info "Checking deployment status..."

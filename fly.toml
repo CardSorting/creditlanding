@@ -8,10 +8,9 @@ primary_region = "iad"
   dockerfile = "Dockerfile.frontend"
   dockerignore = ".dockerignore"
   # Build args for Vite environment variables
-  # These will be passed from Fly.io secrets during build
-  # Set secrets using: fly secrets set VITE_API_URL=... VITE_STACK_PROJECT_ID=... etc.
-  # Fly.io automatically passes secrets as build args if they match ARG names in Dockerfile
-  # Note: You can also pass build args explicitly via: fly deploy --build-arg KEY=VALUE
+  # Pass them via: fly deploy --build-arg VITE_API_URL=... VITE_APP_VERSION=...
+  # Or use: ./scripts/deploy-with-secrets.sh (reads from environment variables)
+  # Secrets set via 'fly secrets set' need to be passed as build args during deploy
   build_args = {}
 
 [env]
