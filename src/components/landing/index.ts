@@ -10,4 +10,6 @@ export { PricingPreview } from './PricingPreview';
 export { FAQ } from './FAQ';
 export { FinalCTA } from './FinalCTA';
 export { Footer } from './Footer';
+export { AnimatedNumber } from './AnimatedNumber';
+export { AnimatedNumberFormatted } from './AnimatedNumberFormatted';
 
