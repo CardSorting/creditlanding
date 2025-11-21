@@ -2,6 +2,8 @@
 
 This guide will help you deploy both the frontend and backend to fly.io with production best practices.
 
+> **📖 For a comprehensive deployment guide**, see [FLY_IO_DEPLOYMENT_GUIDE.md](./FLY_IO_DEPLOYMENT_GUIDE.md)
+
 ## Quick Start
 
 ```bash

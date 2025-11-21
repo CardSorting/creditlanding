@@ -290,8 +290,10 @@ Comprehensive documentation is organized in the [`docs/`](./docs/) directory:
 - **[Port Management](./docs/development/PORT_MANAGEMENT.md)** - Advanced port management system
 
 ### Deployment
+- **[Fly.io Deployment Guide](./docs/deployment/FLY_IO_DEPLOYMENT_GUIDE.md)** - Complete Fly.io deployment guide ⭐
 - **[Deployment Guide](./docs/deployment/DEPLOYMENT.md)** - Production deployment instructions
 - **[Deployment Checklist](./docs/deployment/DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist
+- **[Frontend Environment Variables](./docs/deployment/FRONTEND_ENV_VARS.md)** - Frontend env vars guide
 - **[Fly.io Improvements](./docs/deployment/FLY_IO_IMPROVEMENTS.md)** - Fly.io deployment optimizations
 
 ### Migration Guides
