@@ -10,6 +10,14 @@ export interface CreateListingForm {
   sellerHandle: string;
   stockLimit: number | null;
   tags: string[];
+  // Drop fields
+  isDrop?: boolean;
+  dropStartTime?: string;
+  dropEndTime?: string | null;
+  dropTeaser?: string;
+  collectionName?: string;
+  rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+  traits?: Array<{ trait_type: string; value: string }>;
 }
 
 export interface UseCreateListingReturn {
@@ -80,7 +88,7 @@ export function useCreateListing(
 
     try {
       setCreating(true);
-      const payload = {
+      const payload: any = {
         designSetId: form.designSetId,
         title: form.title || 'New design set',
         description: form.description,
@@ -89,6 +97,30 @@ export function useCreateListing(
         stockLimit: form.stockLimit || null,
         tags: form.tags.length > 0 ? form.tags : undefined,
       };
+
+      // Add drop fields if this is a drop
+      if (form.isDrop) {
+        payload.isDrop = true;
+        if (form.dropStartTime) payload.dropStartTime = form.dropStartTime;
+        if (form.dropEndTime) payload.dropEndTime = form.dropEndTime;
+        if (form.dropTeaser) payload.dropTeaser = form.dropTeaser;
+        // Metadata fields (stored in description or tags for now, can be extended)
+        if (form.collectionName) {
+          payload.description = (payload.description || '') + `\n\nCollection: ${form.collectionName}`;
+        }
+        if (form.rarity) {
+          payload.tags = [...(payload.tags || []), `rarity:${form.rarity}`];
+        }
+        if (form.traits && form.traits.length > 0) {
+          const traitsText = form.traits
+            .filter(t => t.trait_type && t.value)
+            .map(t => `${t.trait_type}: ${t.value}`)
+            .join(', ');
+          if (traitsText) {
+            payload.description = (payload.description || '') + `\n\nTraits: ${traitsText}`;
+          }
+        }
+      }
 
       const listing = await createMarketplaceListing(payload);
       onSuccess?.(listing);

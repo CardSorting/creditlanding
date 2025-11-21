@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchSellerDrops, MarketplaceListing, getWalletSummary } from '../services/marketplace';
+import { fetchSellerDrops, DropListing } from '../services/drops';
+import { getWalletSummary } from '../services/marketplace';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';
@@ -25,7 +26,7 @@ const SellerDrops = () => {
   const { sellerId } = useParams<{ sellerId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [drops, setDrops] = useState<MarketplaceListing[]>([]);
+  const [drops, setDrops] = useState<DropListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<DropStatusFilter>('all');
   const [copied, setCopied] = useState(false);
@@ -96,10 +97,20 @@ const SellerDrops = () => {
     setTimeout(() => setCopied(false), 2000);
   }, []);
 
-  // Categorize drops
-  const upcomingDrops = drops.filter(d => d.dropInfo?.dropStatus === 'upcoming');
-  const liveDrops = drops.filter(d => d.dropInfo?.dropStatus === 'live');
-  const endedDrops = drops.filter(d => d.dropInfo?.dropStatus === 'ended');
+  // Categorize drops (already filtered for uniqueness by fetchSellerDrops)
+  // Each drop represents a unique mint/release (one per design_set_id)
+  const upcomingDrops = drops.filter(d => {
+    const status = d.dropInfo?.dropStatus || d.drop_status;
+    return status === 'upcoming';
+  });
+  const liveDrops = drops.filter(d => {
+    const status = d.dropInfo?.dropStatus || d.drop_status;
+    return status === 'live';
+  });
+  const endedDrops = drops.filter(d => {
+    const status = d.dropInfo?.dropStatus || d.drop_status;
+    return status === 'ended';
+  });
 
   const filteredDrops = statusFilter === 'all' 
     ? drops 
@@ -146,7 +157,7 @@ const SellerDrops = () => {
                 <span className="text-3xl lg:text-4xl text-slate-300">Limited Drops</span>
               </h1>
               <p className="text-xl text-slate-300 max-w-2xl leading-relaxed">
-                Exclusive limited-edition releases from {sellerHandle}. Get them before they're gone.
+                Exclusive limited-edition drops from {sellerHandle}. Each drop is unique - like NFT mints, only one release per design set. Get them before they're gone.
               </p>
 
               {/* Stats */}

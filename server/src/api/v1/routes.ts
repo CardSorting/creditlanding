@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import marketplaceRoutes from '../../domains/marketplace/routes/index.js';
+import dropsRoutes from '../../domains/drops/routes/index.js';
 import designsRoutes from '../../domains/designs/routes/index.js';
 import creatorsRoutes from '../../domains/creators/routes/index.js';
 import knowledgeBaseRoutes from '../../domains/knowledge-base/routes/index.js';
@@ -33,7 +34,8 @@ const router = Router();
 router.use(healthRoutes);
 
 // Domain routes
-router.use(marketplaceRoutes);
+router.use('/marketplace', marketplaceRoutes);
+router.use('/drops', dropsRoutes); // SEPARATE from marketplace
 router.use(designsRoutes);
 router.use(creatorsRoutes);
 router.use(knowledgeBaseRoutes);

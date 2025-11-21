@@ -4,7 +4,7 @@ import { ListingQueryService } from '../services/listingQueryService';
 import { DropService } from '../services/dropService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
-import { UnauthorizedError } from '../../../shared/errors';
+import { UnauthorizedError, BadRequestError } from '../../../shared/errors';
 
 /**
  * Controller for marketplace listing operations
@@ -120,8 +120,9 @@ export class ListingController {
   });
 
   /**
-   * GET /api/marketplace/drops/upcoming
-   * Get upcoming drops (for countdown/anticipation)
+   * DEPRECATED: Drop endpoints moved to /api/v1/drops domain
+   * These methods are kept for backward compatibility but should use DropController instead
+   * @deprecated Use DropController.getUpcomingDrops instead
    */
   static getUpcomingDrops = asyncHandler(async (req: Request, res: Response) => {
     const { limit = 20, offset = 0 } = req.query;
@@ -161,8 +162,8 @@ export class ListingController {
   });
 
   /**
-   * GET /api/marketplace/drops/live
-   * Get currently live drops
+   * DEPRECATED: Drop endpoints moved to /api/v1/drops domain
+   * @deprecated Use DropController.getLiveDrops instead
    */
   static getLiveDrops = asyncHandler(async (req: Request, res: Response) => {
     const { limit = 20, offset = 0 } = req.query;
@@ -202,11 +203,118 @@ export class ListingController {
   });
 
   /**
-   * POST /api/marketplace/drops/update-statuses
-   * Manually trigger drop status updates (also runs automatically via cron)
+   * DEPRECATED: Drop endpoints moved to /api/v1/drops domain
+   * @deprecated Use DropController.updateDropStatuses instead
    */
   static updateDropStatuses = asyncHandler(async (req: Request, res: Response) => {
     const updatedCount = await DropService.updateAllDropStatuses();
     ApiResponseHelper.success(res, { updatedCount }, 'Drop statuses updated');
+  });
+
+  /**
+   * DEPRECATED: Drop endpoints moved to /api/v1/drops domain
+   * @deprecated Use DropController.getSellerDrops instead
+   */
+  static getSellerDrops = asyncHandler(async (req: Request, res: Response) => {
+    const { sellerId } = req.params;
+    const { status } = req.query;
+    
+    if (!sellerId) {
+      throw new BadRequestError('Seller ID is required');
+    }
+
+    // Get all drops for seller
+    const result = await ListingQueryService.getListings({
+      sellerId,
+      status: 'active', // Only show active listings
+      includeInactive: false,
+    });
+
+    // Filter to drops only
+    let drops = result.listings.filter(listing => listing.is_drop === true);
+
+    // Enrich with drop info
+    drops = drops.map(listing => {
+      const dropInfo = DropService.getDropInfo({
+        is_drop: listing.is_drop,
+        drop_start_time: listing.drop_start_time,
+        drop_end_time: listing.drop_end_time,
+        drop_status: listing.drop_status,
+        drop_teaser: listing.drop_teaser,
+        stock_limit: listing.stock_limit,
+        stock_available: listing.stock_available,
+      });
+      return {
+        ...listing,
+        dropInfo,
+      };
+    });
+
+    // Filter by status if provided
+    if (status && status !== 'all') {
+      drops = drops.filter(d => {
+        const dropStatus = d.dropInfo?.dropStatus || d.drop_status;
+        return dropStatus === status;
+      });
+    }
+
+    // Ensure uniqueness: Only one drop per design_set_id (like NFT mints)
+    // Priority: live > upcoming > ended, then by most recent
+    const uniqueDropsMap = new Map<string, typeof drops[0]>();
+    
+    for (const drop of drops) {
+      const designSetId = drop.design_set_id;
+      const existing = uniqueDropsMap.get(designSetId);
+      
+      if (!existing) {
+        uniqueDropsMap.set(designSetId, drop);
+      } else {
+        // Prioritize: live > upcoming > ended
+        const existingStatus = existing.dropInfo?.dropStatus || existing.drop_status;
+        const newStatus = drop.dropInfo?.dropStatus || drop.drop_status;
+        
+        const statusPriority: Record<string, number> = {
+          'live': 3,
+          'upcoming': 2,
+          'ended': 1,
+        };
+        
+        const existingPriority = statusPriority[existingStatus || ''] || 0;
+        const newPriority = statusPriority[newStatus || ''] || 0;
+        
+        if (newPriority > existingPriority) {
+          uniqueDropsMap.set(designSetId, drop);
+        } else if (newPriority === existingPriority) {
+          // If same priority, prefer the most recent
+          const existingDate = new Date(existing.created_at);
+          const newDate = new Date(drop.created_at);
+          if (newDate > existingDate) {
+            uniqueDropsMap.set(designSetId, drop);
+          }
+        }
+      }
+    }
+
+    const uniqueDrops = Array.from(uniqueDropsMap.values());
+
+    // Sort: live first, then upcoming, then ended
+    uniqueDrops.sort((a, b) => {
+      const aStatus = a.dropInfo?.dropStatus || a.drop_status || '';
+      const bStatus = b.dropInfo?.dropStatus || b.drop_status || '';
+      const statusPriority: Record<string, number> = {
+        'live': 3,
+        'upcoming': 2,
+        'ended': 1,
+      };
+      const aPriority = statusPriority[aStatus] || 0;
+      const bPriority = statusPriority[bStatus] || 0;
+      if (bPriority !== aPriority) {
+        return bPriority - aPriority;
+      }
+      // Same status: sort by creation date (newest first)
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+
+    ApiResponseHelper.success(res, uniqueDrops, 'Seller drops retrieved');
   });
 }

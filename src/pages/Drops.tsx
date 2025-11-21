@@ -1,19 +1,22 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchUpcomingDrops, fetchLiveDrops, MarketplaceListing, getWalletSummary } from '../services/marketplace';
+import { fetchUpcomingDrops, fetchLiveDrops, DropListing } from '../services/drops';
+import { getWalletSummary } from '../services/marketplace';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';
 import { ListingSkeleton } from '../components/ListingSkeleton';
-import { RefreshCw, Clock, Zap, TrendingUp, Sparkles } from 'lucide-react';
+import { RefreshCw, Clock, Zap, TrendingUp, Sparkles, Plus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 type DropTab = 'upcoming' | 'live';
 
 const Drops = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<DropTab>('live');
-  const [upcomingDrops, setUpcomingDrops] = useState<MarketplaceListing[]>([]);
-  const [liveDrops, setLiveDrops] = useState<MarketplaceListing[]>([]);
+  const [upcomingDrops, setUpcomingDrops] = useState<DropListing[]>([]);
+  const [liveDrops, setLiveDrops] = useState<DropListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
@@ -91,7 +94,7 @@ const Drops = () => {
 
         <div className="relative mx-auto max-w-7xl px-6 py-12 lg:py-16">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="space-y-4">
+            <div className="space-y-4 flex-1">
               <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-4 py-2 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/30">
                 <Sparkles className="h-4 w-4" />
                 Exclusive Limited Releases
@@ -103,14 +106,25 @@ const Drops = () => {
                 Exclusive limited-edition releases with scheduled start times. Get them before they're gone.
               </p>
             </div>
-            <button
-              onClick={refreshDrops}
-              disabled={refreshing || loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 backdrop-blur-sm px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105"
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
+            <div className="flex flex-col gap-3">
+              {user && (
+                <button
+                  onClick={() => navigate('/drops/create')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Drop
+                </button>
+              )}
+              <button
+                onClick={refreshDrops}
+                disabled={refreshing || loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/10 backdrop-blur-sm px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105"
+              >
+                <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
           </div>
 
           {/* Enhanced Tabs */}

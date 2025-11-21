@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useMarketplaceData } from '../hooks/useMarketplaceData';
 import { useMarketplaceFilters } from '../hooks/useMarketplaceFilters';
@@ -205,23 +206,47 @@ const Marketplace = () => {
           </div>
         )}
 
-        <section className="mt-12 grid gap-8 lg:grid-cols-[1.2fr,0.8fr]">
-          <CreateListingForm
-            form={createListing.form}
-            designSets={marketplaceData.designSets}
-            selectedSet={createListing.selectedSet}
-            popularTags={marketplaceData.popularTags}
-            tagInput={createListing.tagInput}
-            creating={createListing.creating}
-            onFormChange={createListing.updateForm}
-            onTagInputChange={createListing.setTagInput}
-            onAddTag={createListing.addTag}
-            onRemoveTag={createListing.removeTag}
-            onTagInputKeyDown={handleTagInputKeyDown}
-            onSubmit={handleCreateListing}
-          />
+        <section className="mt-12">
+          {/* Marketplace Listing Creation Only - Drops moved to separate page */}
+          <div className="grid gap-8 lg:grid-cols-[1.2fr,0.8fr]">
+            <CreateListingForm
+              form={createListing.form}
+              designSets={marketplaceData.designSets}
+              selectedSet={createListing.selectedSet}
+              popularTags={marketplaceData.popularTags}
+              tagInput={createListing.tagInput}
+              creating={createListing.creating}
+              onFormChange={createListing.updateForm}
+              onTagInputChange={createListing.setTagInput}
+              onAddTag={createListing.addTag}
+              onRemoveTag={createListing.removeTag}
+              onTagInputKeyDown={handleTagInputKeyDown}
+              onSubmit={handleCreateListing}
+            />
 
-          <MarketplaceSidebar wallet={marketplaceData.wallet} />
+            <MarketplaceSidebar wallet={marketplaceData.wallet} />
+          </div>
+          
+          {/* Link to Drops Creation */}
+          <div className="mt-6 rounded-xl bg-gradient-to-r from-amber-500/10 to-fuchsia-500/10 border border-amber-400/20 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Sparkles className="h-5 w-5 text-amber-300" />
+                  <h4 className="text-sm font-bold text-white">Want to create a Drop?</h4>
+                </div>
+                <p className="text-xs text-slate-300">
+                  Create NFT-style limited releases with scheduled drops, rarity tiers, and traits.
+                </p>
+              </div>
+              <a
+                href="/drops/create"
+                className="rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-500 px-4 py-2 text-sm font-bold text-white hover:from-amber-600 hover:to-fuchsia-600 transition-all"
+              >
+                Create Drop
+              </a>
+            </div>
+          </div>
         </section>
 
         <MarketplaceFilters

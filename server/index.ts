@@ -2,7 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import apiRoutes from './routes/api';
-import { startDropScheduler } from './src/domains/marketplace/services/dropScheduler';
+import { DropScheduler } from './src/domains/drops/services/dropScheduler';
 
 // Load environment variables
 dotenv.config();
@@ -53,7 +53,8 @@ app.listen(PORT, () => {
   console.log(`📡 API available at http://localhost:${PORT}/api`);
   
   // Start drop scheduler (updates drop statuses every minute)
-  startDropScheduler(60000); // 1 minute interval
+  // SEPARATED FROM MARKETPLACE - Drops are a distinct system
+  DropScheduler.start();
   console.log(`⏰ Drop scheduler started (updates every 60 seconds)`);
 });
 

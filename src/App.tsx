@@ -8,6 +8,7 @@ import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
 import Drops from "./pages/Drops";
+import DropsCreate from "./pages/DropsCreate";
 import SellerDrops from "./pages/SellerDrops";
 import SellerDashboard from "./pages/SellerDashboard";
 import Credits from "./pages/Credits";
@@ -76,6 +77,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Drops />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/drops/create"
+            element={
+              <ProtectedRoute>
+                <DropsCreate />
               </ProtectedRoute>
             }
           />

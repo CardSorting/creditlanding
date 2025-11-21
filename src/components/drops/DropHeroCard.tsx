@@ -1,10 +1,10 @@
-import { MarketplaceListing, DropInfo } from '../../services/marketplace';
+import { DropListing, DropInfo } from '../../services/drops';
 import { DropCountdown } from '../DropCountdown';
 import { Zap, Users, Coins, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 
 interface DropHeroCardProps {
-  listing: MarketplaceListing;
+  listing: DropListing;
   onPurchase: (listingId: string) => void;
   disabled: boolean;
   walletBalance: number;
