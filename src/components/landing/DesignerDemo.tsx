@@ -456,14 +456,15 @@ export function DesignerDemo() {
               ))}
             </div>
 
-            {/* Main Content Area with Better Structure */}
-            <div className="relative z-20 min-h-[600px] flex flex-col items-center justify-center p-12 pt-32">
+            {/* Main Content Area with Fixed Height */}
+            <div className="relative z-20 h-[650px] flex flex-col items-center justify-center p-12 pt-32">
 
               {/* Step 1: Upload State */}
               {step === 1 && (
-                <div className={`w-full max-w-3xl mx-auto transition-all duration-700 ease-out ${
-                  isTransitioning ? 'opacity-0 translate-y-8 scale-95' : 'opacity-100 translate-y-0 scale-100'
+                <div className={`absolute inset-x-12 top-32 bottom-12 flex items-center justify-center transition-all duration-700 ease-out ${
+                  isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
                 }`}>
+                <div className="w-full max-w-3xl mx-auto">
                   <div className="text-center mb-10 space-y-4">
                     <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-linear-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] text-[#7ce7c6] text-xs font-bold uppercase tracking-widest backdrop-blur-md">
                       <Sparkles className="w-3.5 h-3.5 animate-pulse" />
@@ -533,13 +534,15 @@ export function DesignerDemo() {
                     ))}
                   </div>
                 </div>
+                </div>
               )}
 
           {/* Step 2: Enhanced Processing State */}
           {step === 2 && (
-            <div className={`w-full max-w-3xl mx-auto transition-all duration-700 ease-out ${
-              isTransitioning ? 'opacity-0 translate-y-8 scale-95' : 'opacity-100 translate-y-0 scale-100'
+            <div className={`absolute inset-x-12 top-32 bottom-12 flex items-center justify-center transition-all duration-700 ease-out ${
+              isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
             }`}>
+            <div className="w-full max-w-3xl mx-auto">
               <div className="relative aspect-16/10 bg-linear-to-br from-[#030510] to-[#040814] rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
                 {/* Enhanced Grid Background */}
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-size-[20px_20px]" />
@@ -644,29 +647,31 @@ export function DesignerDemo() {
                 </div>
               </div>
             </div>
+            </div>
           )}
 
           {/* Step 3: Enhanced Results State */}
           {step === 3 && showResults && (
-            <div className={`w-full max-w-5xl mx-auto transition-all duration-700 ease-out ${
-              isTransitioning ? 'opacity-0 translate-y-8 scale-95' : 'opacity-100 translate-y-0 scale-100'
+            <div className={`absolute inset-x-12 top-32 bottom-12 flex items-center justify-center transition-all duration-700 ease-out overflow-y-auto ${
+              isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
             }`}>
+            <div className="w-full max-w-5xl mx-auto py-8">
               {/* Results Header */}
-              <div className="text-center mb-10 space-y-4">
+              <div className="text-center mb-8 space-y-3">
                 <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-linear-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md animate-pulse">
                   <Check className="w-4 h-4 text-[#7ce7c6]" />
                   <span className="text-xs font-bold text-[#7ce7c6] uppercase tracking-widest">Generation Complete</span>
                 </div>
-                <h3 className="text-3xl font-bold text-white tracking-tight">
+                <h3 className="text-2xl font-bold text-white tracking-tight">
                   Choose Your <span className="text-[#7ce7c6]">Variant</span>
                 </h3>
-                <p className="text-lg text-[#9fb3c9]">
+                <p className="text-base text-[#9fb3c9]">
                   Two unique designs generated from your artwork
                 </p>
               </div>
 
               {/* Enhanced Results Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {[
                   { img: mockResult1, name: "Holographic Foil", id: 1, desc: "Premium metallic finish", badge: "Popular" },
                   { img: mockResult2, name: "Matte Finish", id: 2, desc: "Smooth elegant texture", badge: "New" }
@@ -762,13 +767,14 @@ export function DesignerDemo() {
               
               {/* Action Hint */}
               {selectedCard && (
-                <div className="mt-8 text-center">
+                <div className="mt-6 text-center">
                   <p className="text-sm text-[#9fb3c9] flex items-center justify-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#7ce7c6]" />
                     <span>Ready to proceed with your selection</span>
                   </p>
                 </div>
               )}
+            </div>
             </div>
           )}
             </div>
