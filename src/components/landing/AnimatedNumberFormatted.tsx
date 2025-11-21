@@ -29,9 +29,9 @@ export function AnimatedNumberFormatted({
   const formattedValue = formatFn(numericCount) + suffix;
 
   return (
-    <div ref={ref} className={className}>
+    <span ref={ref} className={className}>
       {formattedValue}
-    </div>
+    </span>
   );
 }
 

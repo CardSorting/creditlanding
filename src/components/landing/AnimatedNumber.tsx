@@ -27,9 +27,9 @@ export function AnimatedNumber({
   });
 
   return (
-    <div ref={ref} className={className}>
+    <span ref={ref} className={className}>
       {count}
-    </div>
+    </span>
   );
 }
 
