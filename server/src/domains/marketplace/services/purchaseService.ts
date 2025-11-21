@@ -2,9 +2,9 @@ import { PoolClient } from 'pg';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { BadRequestError, InternalServerError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
-import { WalletService } from './walletService';
+import { WalletService, CreditService } from '../../credits';
+import { PurchaseOperations } from '../../credits/services/purchaseOperations';
 import { StockService } from './stockService';
-import { CreditService } from './creditService';
 import { DropService } from '../../drops/services/dropService';
 import { DropOwnershipService } from '../../drops/services/dropOwnershipService';
 import { LISTING_STATUS, ERROR_MESSAGES } from '../constants';
@@ -125,31 +125,17 @@ export class PurchaseService {
 
     const price = listing.price_credits;
 
-    // Debit buyer
-    const updatedBuyer = await CreditService.adjustBalanceWithTransaction(
-      client,
-      buyerId,
-      -price,
-      {
-        type: 'purchase_debit',
-        description: `Purchased ${listing.title} for ${price} credits`,
-        relatedListingId: listing.id,
-        counterpartyId: listing.seller_id,
-      }
-    );
-
-    // Credit seller
-    const updatedSeller = await CreditService.adjustBalanceWithTransaction(
-      client,
-      listing.seller_id,
-      price,
-      {
-        type: 'sale_credit',
-        description: `Sold ${listing.title} for ${price} credits`,
-        relatedListingId: listing.id,
-        counterpartyId: buyerId,
-      }
-    );
+    // Process purchase credits using PurchaseOperations (within existing transaction)
+    const { buyerWallet: updatedBuyer, sellerWallet: updatedSeller } = 
+      await PurchaseOperations.processPurchaseCredits(client, {
+        buyerId,
+        sellerId: listing.seller_id,
+        amount: price,
+        listingId: listing.id,
+        listingTitle: listing.title,
+      });
+    
+    // Note: Transaction IDs are available but not needed for purchase flow
 
     // Record purchase
     const purchase = await client.query<{ id: string }>(

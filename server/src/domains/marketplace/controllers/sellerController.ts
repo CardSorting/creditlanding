@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
 import { WalletService } from '../services/walletService';
 import { ListingQueryService } from '../services/listingQueryService';
-import { CreditService } from '../services/creditService';
-import { withTransaction } from '../utils/database';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 import { UnauthorizedError } from '../../../shared/errors';

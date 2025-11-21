@@ -9,6 +9,7 @@ import geminiRoutes from '../../domains/gemini/routes/index.js';
 import adminRoutes from '../../domains/admin/routes/index.js';
 import healthRoutes from '../../domains/health/routes/index.js';
 import ordersRoutes from '../../domains/orders/routes/index.js';
+import creditRoutes from '../../domains/credits/routes/index.js';
 import { ApiResponseHelper } from '../../shared/utils/response.js';
 import { API_VERSIONS } from '../../shared/constants/index.js';
 
@@ -36,6 +37,7 @@ router.use(healthRoutes);
 // Domain routes
 router.use('/marketplace', marketplaceRoutes);
 router.use('/drops', dropsRoutes); // SEPARATE from marketplace
+router.use('/credits', creditRoutes); // Centralized credits domain
 router.use(designsRoutes);
 router.use(creatorsRoutes);
 router.use(knowledgeBaseRoutes);

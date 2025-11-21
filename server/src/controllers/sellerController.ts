@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import { WalletService } from '../services/walletService';
-import { ApiResponseHelper } from '../utils/response';
-import { asyncHandler } from '../middleware/errorHandler';
-import { UnauthorizedError } from '../utils/errors';
+import { WalletService } from '../domains/marketplace/services/walletService';
+import { ApiResponseHelper } from '../shared/utils/response';
+import { asyncHandler } from '../shared/middleware/errorHandler';
+import { UnauthorizedError } from '../shared/errors';
 
 /**
  * Controller for seller/wallet operations
