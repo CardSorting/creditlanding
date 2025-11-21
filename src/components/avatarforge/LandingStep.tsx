@@ -1062,14 +1062,14 @@ function FinalCTA({ onStart }: { onStart: () => void }) {
                   variant="magical" 
                   size="lg"
                   onClick={onStart}
-                  icon={<Sparkles className="w-7 h-7" />}
-                  className="h-20 px-16 text-2xl bg-white text-black hover:bg-gradient-to-r hover:from-white hover:to-gray-50 rounded-full font-black shadow-[0_15px_50px_rgba(255,255,255,0.3)] hover:shadow-[0_20px_70px_rgba(255,255,255,0.5)] transition-all duration-300 border-4 border-white/30 hover:border-white relative overflow-hidden group"
+                  icon={<Sparkles className="w-7 h-7 text-white" />}
+                  className="h-20 px-16 text-2xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-cyan-500 text-white hover:from-purple-600 hover:via-fuchsia-600 hover:to-cyan-600 rounded-full font-black shadow-[0_15px_50px_rgba(168,85,247,0.5)] hover:shadow-[0_20px_70px_rgba(168,85,247,0.8)] transition-all duration-300 border-4 border-white/30 hover:border-white/50 relative overflow-hidden group"
                 >
-                  <span className="relative z-10 flex items-center gap-3">
+                  <span className="relative z-10 flex items-center gap-3 text-white">
                     Create Your Avatar Now
                   </span>
                   <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-purple-400/20 via-fuchsia-400/20 to-cyan-400/20"
+                    className="absolute inset-0 bg-gradient-to-r from-white/30 via-white/20 to-white/30"
                     animate={{ x: [-400, 400] }}
                     transition={{ duration: 2, repeat: Infinity, repeatDelay: 0.3 }}
                   />
@@ -1119,50 +1119,6 @@ function FinalCTA({ onStart }: { onStart: () => void }) {
   );
 }
 
-// Floating CTA Component
-function FloatingCTA({ onStart }: { onStart: () => void }) {
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const updateVisibility = () => {
-      const scrollPosition = window.scrollY;
-      const windowHeight = window.innerHeight;
-      // Show after scrolling past the hero section
-      setIsVisible(scrollPosition > windowHeight * 0.8);
-    };
-
-    window.addEventListener('scroll', updateVisibility);
-    updateVisibility();
-    return () => window.removeEventListener('scroll', updateVisibility);
-  }, []);
-
-  return (
-    <motion.div
-      initial={{ y: 100, opacity: 0 }}
-      animate={{ 
-        y: isVisible ? 0 : 100,
-        opacity: isVisible ? 1 : 0
-      }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      className="fixed bottom-8 right-8 z-50 hidden md:block"
-    >
-      <motion.div
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-      >
-        <Button
-          variant="magical"
-          size="lg"
-          onClick={onStart}
-          icon={<Sparkles className="w-5 h-5" />}
-          className="h-14 px-8 text-base bg-gradient-to-r from-purple-500 to-cyan-500 text-white rounded-full font-bold shadow-[0_10px_40px_rgba(168,85,247,0.5)] hover:shadow-[0_15px_60px_rgba(168,85,247,0.7)] transition-all duration-300"
-        >
-          Start Creating
-        </Button>
-      </motion.div>
-    </motion.div>
-  );
-}
 
 // Main LandingStep Component
 export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
@@ -1170,7 +1126,6 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
     <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
       <AmbientBackground />
       <NavigationHeader onStart={onStart} />
-      <FloatingCTA onStart={onStart} />
       
       <main className="relative z-20">
         <HeroSection onStart={onStart} />
