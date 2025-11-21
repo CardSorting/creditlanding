@@ -209,22 +209,22 @@ const Marketplace = () => {
         <section className="mt-12">
           {/* Marketplace Listing Creation Only - Drops moved to separate page */}
           <div className="grid gap-8 lg:grid-cols-[1.2fr,0.8fr]">
-            <CreateListingForm
-              form={createListing.form}
-              designSets={marketplaceData.designSets}
-              selectedSet={createListing.selectedSet}
-              popularTags={marketplaceData.popularTags}
-              tagInput={createListing.tagInput}
-              creating={createListing.creating}
-              onFormChange={createListing.updateForm}
-              onTagInputChange={createListing.setTagInput}
-              onAddTag={createListing.addTag}
-              onRemoveTag={createListing.removeTag}
-              onTagInputKeyDown={handleTagInputKeyDown}
-              onSubmit={handleCreateListing}
-            />
+          <CreateListingForm
+            form={createListing.form}
+            designSets={marketplaceData.designSets}
+            selectedSet={createListing.selectedSet}
+            popularTags={marketplaceData.popularTags}
+            tagInput={createListing.tagInput}
+            creating={createListing.creating}
+            onFormChange={createListing.updateForm}
+            onTagInputChange={createListing.setTagInput}
+            onAddTag={createListing.addTag}
+            onRemoveTag={createListing.removeTag}
+            onTagInputKeyDown={handleTagInputKeyDown}
+            onSubmit={handleCreateListing}
+          />
 
-            <MarketplaceSidebar wallet={marketplaceData.wallet} />
+          <MarketplaceSidebar wallet={marketplaceData.wallet} />
           </div>
           
           {/* Link to Drops Creation */}

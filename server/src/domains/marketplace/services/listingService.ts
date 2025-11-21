@@ -134,6 +134,9 @@ export class ListingService {
       let dropEndTime: Date | null = null;
       let dropStatus: string | null = null;
       let dropTeaser: string | null = null;
+      let dropCollectionName: string | null = null;
+      let dropRarity: string | null = null;
+      let dropTraits: any = null;
       let stockLimit: number | null = null;
       let stockAvailable: number | null = null;
 
@@ -169,9 +172,16 @@ export class ListingService {
 
         dropTeaser = input.dropTeaser || null;
         dropStatus = DropService.calculateDropStatus(dropStartTime, dropEndTime, stockAvailable, stockLimit);
+        
+        // NFT-style metadata (drops only)
+        dropCollectionName = (input as any).collectionName || null;
+        dropRarity = (input as any).rarity || null;
+        dropTraits = (input as any).traits && Array.isArray((input as any).traits) && (input as any).traits.length > 0
+          ? JSON.stringify((input as any).traits)
+          : null;
       } else {
         // Regular listing: validate and calculate stock using atomic service
-        StockService.validateStockLimit(input.stockLimit);
+      StockService.validateStockLimit(input.stockLimit);
         stockLimit = input.stockLimit !== undefined ? input.stockLimit : null;
         stockAvailable = StockService.calculateInitialStock(stockLimit);
       }
@@ -191,9 +201,12 @@ export class ListingService {
             drop_start_time,
             drop_end_time,
             drop_status,
-            drop_teaser
+            drop_teaser,
+            drop_collection_name,
+            drop_rarity,
+            drop_traits
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
           RETURNING *
         `,
         [
@@ -210,6 +223,9 @@ export class ListingService {
           dropEndTime,
           dropStatus,
           dropTeaser,
+          dropCollectionName,
+          dropRarity,
+          dropTraits,
         ]
       );
 

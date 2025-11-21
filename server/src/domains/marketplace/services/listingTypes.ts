@@ -21,6 +21,10 @@ export interface MarketplaceListing {
   drop_end_time?: Date | null;
   drop_status?: 'upcoming' | 'live' | 'ended' | null;
   drop_teaser?: string | null;
+  // NFT-style metadata (drops only)
+  drop_collection_name?: string | null;
+  drop_rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
+  drop_traits?: any | null; // JSONB array of {trait_type, value} objects
   created_at: Date;
   updated_at: Date;
 }
@@ -57,6 +61,10 @@ export interface MarketplaceListingWithDesigns extends MarketplaceListing {
     timeUntilEnd?: number | null;
     isLive: boolean;
     canPurchase: boolean;
+    // NFT-style metadata
+    collectionName?: string | null;
+    rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
+    traits?: Array<{ trait_type: string; value: string }> | null;
   };
 }
 

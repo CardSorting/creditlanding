@@ -37,6 +37,10 @@ export interface DropInfo {
   timeUntilEnd?: number | null; // milliseconds until end
   isLive: boolean;
   canPurchase: boolean;
+  // NFT-style metadata
+  collectionName?: string | null;
+  rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
+  traits?: Array<{ trait_type: string; value: string }> | null;
 }
 
 /**
@@ -141,6 +145,9 @@ export class DropService {
       drop_teaser?: string | null;
       stock_limit?: number | null;
       stock_available?: number | null;
+      drop_collection_name?: string | null;
+      drop_rarity?: string | null;
+      drop_traits?: any | null;
     }
   ): DropInfo {
     const isDrop = listing.is_drop === true;
@@ -173,6 +180,20 @@ export class DropService {
     const isLive = calculatedStatus === 'live';
     const canPurchase = isLive && (stockAvailable === null || stockAvailable > 0);
 
+    // Parse traits from JSONB if present
+    let traits: Array<{ trait_type: string; value: string }> | null = null;
+    if (listing.drop_traits) {
+      try {
+        if (typeof listing.drop_traits === 'string') {
+          traits = JSON.parse(listing.drop_traits);
+        } else if (Array.isArray(listing.drop_traits)) {
+          traits = listing.drop_traits;
+        }
+      } catch (e) {
+        logger.warn('Failed to parse drop_traits JSON', e);
+      }
+    }
+
     return {
       isDrop: true,
       dropStartTime,
@@ -185,6 +206,9 @@ export class DropService {
       timeUntilEnd,
       isLive,
       canPurchase,
+      collectionName: listing.drop_collection_name ?? null,
+      rarity: (listing.drop_rarity as 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null) ?? null,
+      traits,
     };
   }
 

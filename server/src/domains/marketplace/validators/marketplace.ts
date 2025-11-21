@@ -18,6 +18,13 @@ export const marketplaceListingCreateSchema = z.object({
   dropStartTime: z.string().datetime().or(z.date()).optional(),
   dropEndTime: z.string().datetime().or(z.date()).nullable().optional(),
   dropTeaser: z.string().max(1000, 'Drop teaser cannot exceed 1000 characters').optional(),
+  // NFT-style metadata fields (drops only)
+  collectionName: z.string().max(255, 'Collection name cannot exceed 255 characters').optional(),
+  rarity: z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary']).optional(),
+  traits: z.array(z.object({
+    trait_type: z.string().min(1, 'Trait type is required').max(50),
+    value: z.string().min(1, 'Trait value is required').max(100),
+  })).max(20, 'Maximum 20 traits allowed').optional(),
 }).refine((data) => {
   // If isDrop is true, dropStartTime and stockLimit are required
   if (data.isDrop) {

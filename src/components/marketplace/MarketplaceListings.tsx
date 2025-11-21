@@ -57,7 +57,7 @@ export function MarketplaceListings({
       <div className="flex flex-wrap items-center justify-between gap-6 pb-6 border-b border-white/5">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
+          <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
             {dropsCount > 0 && (
               <button
                 onClick={() => navigate('/drops')}

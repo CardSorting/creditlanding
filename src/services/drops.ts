@@ -19,6 +19,10 @@ export interface DropInfo {
   timeUntilEnd?: number | null;
   isLive: boolean;
   canPurchase: boolean;
+  // NFT-style metadata
+  collectionName?: string | null;
+  rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
+  traits?: Array<{ trait_type: string; value: string }> | null;
 }
 
 export interface DropListing {
@@ -38,6 +42,10 @@ export interface DropListing {
   drop_end_time?: string | null;
   drop_status?: 'upcoming' | 'live' | 'ended' | null;
   drop_teaser?: string | null;
+  // NFT-style metadata
+  drop_collection_name?: string | null;
+  drop_rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | null;
+  drop_traits?: Array<{ trait_type: string; value: string }> | null;
   created_at: string;
   updated_at: string;
   designs?: Array<{

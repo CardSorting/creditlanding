@@ -2,7 +2,7 @@
 // Prisma Schema - Enhanced with Best Practices
 // ============================================
 // Learn more: https://pris.ly/d/prisma-schema
-// Last updated: 2025-11-20
+// Last updated: 2025-01-XX
 //
 // Key improvements:
 // - Comprehensive JSDoc documentation
@@ -12,6 +12,8 @@
 // - Check constraints for data validation
 // - Soft delete support
 // - Performance-optimized queries
+// - System separation: Marketplace and Drops (NFT-style) systems
+// - NFT-style metadata support (collections, rarity, traits)
 
 generator client {
   provider        = "prisma-client-js"
@@ -145,6 +147,11 @@ model CreditTransaction {
 /// Marketplace listings for design sets
 /// Sellers list their design sets for others to purchase
 /// Supports versioning and sales tracking
+/// 
+/// SYSTEM SEPARATION:
+/// - Regular listings: isDrop = false (managed by marketplace domain)
+/// - Drops: isDrop = true (managed by drops domain, NFT-style limited releases)
+/// Both systems share this table but operate independently via separate APIs
 model MarketplaceListing {
   /// Unique listing identifier
   id String @id @default(uuid()) @db.Uuid
@@ -206,6 +213,19 @@ model MarketplaceListing {
   /// Teaser/preview description shown before drop goes live
   dropTeaser String? @map("drop_teaser") @db.Text
 
+  /// Collection name for NFT-style grouping (drops only)
+  /// Groups related drops into collections (e.g., "Summer 2025 Collection")
+  dropCollectionName String? @map("drop_collection_name") @db.VarChar(255)
+
+  /// Rarity tier for NFT-style metadata (drops only)
+  /// Values: 'common', 'uncommon', 'rare', 'epic', 'legendary'
+  dropRarity String? @map("drop_rarity") @db.VarChar(20)
+
+  /// NFT-style traits/metadata (drops only)
+  /// JSON array of {trait_type: string, value: string} objects
+  /// Example: [{"trait_type": "Background", "value": "Blue"}, {"trait_type": "Style", "value": "Abstract"}]
+  dropTraits Json? @map("drop_traits") @db.JsonB
+
   /// Listing creation timestamp
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -245,6 +265,14 @@ model MarketplaceListing {
   @@index([isDrop, dropStatus, dropStartTime(sort: Desc)], map: "idx_marketplace_live_drops")
   /// Query drops by status
   @@index([dropStatus], map: "idx_marketplace_drop_status")
+  /// Query drops by collection (for collection pages)
+  @@index([dropCollectionName], map: "idx_marketplace_drop_collection")
+  /// Query drops by rarity (for filtering)
+  @@index([dropRarity], map: "idx_marketplace_drop_rarity")
+  /// Composite: Collection + status (for collection browsing)
+  @@index([dropCollectionName, dropStatus], map: "idx_marketplace_drop_collection_status")
+  /// Composite: Rarity + status (for rarity filtering)
+  @@index([dropRarity, dropStatus], map: "idx_marketplace_drop_rarity_status")
   @@map("marketplace_listings")
 }
 

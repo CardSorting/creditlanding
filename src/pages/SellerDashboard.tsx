@@ -233,13 +233,13 @@ export default function SellerDashboard() {
                       <ExternalLink className="h-3 w-3" />
                     </Link>
                   )}
-                  <button
-                    onClick={() => navigate('/marketplace#create-listing')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-200 ring-2 ring-indigo-400/50 hover:bg-indigo-500/30 hover:ring-indigo-400/70 transition-all shadow-lg shadow-indigo-500/20"
-                  >
-                    <Plus className="h-4 w-4" />
-                    New Listing
-                  </button>
+                <button
+                  onClick={() => navigate('/marketplace#create-listing')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-200 ring-2 ring-indigo-400/50 hover:bg-indigo-500/30 hover:ring-indigo-400/70 transition-all shadow-lg shadow-indigo-500/20"
+                >
+                  <Plus className="h-4 w-4" />
+                  New Listing
+                </button>
                 </div>
               </div>
 

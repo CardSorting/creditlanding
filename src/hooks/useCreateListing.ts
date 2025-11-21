@@ -111,14 +111,15 @@ export function useCreateListing(
         if (form.rarity) {
           payload.tags = [...(payload.tags || []), `rarity:${form.rarity}`];
         }
+        // Add NFT metadata fields directly (not in description)
+        if (form.collectionName) {
+          payload.collectionName = form.collectionName;
+        }
+        if (form.rarity) {
+          payload.rarity = form.rarity;
+        }
         if (form.traits && form.traits.length > 0) {
-          const traitsText = form.traits
-            .filter(t => t.trait_type && t.value)
-            .map(t => `${t.trait_type}: ${t.value}`)
-            .join(', ');
-          if (traitsText) {
-            payload.description = (payload.description || '') + `\n\nTraits: ${traitsText}`;
-          }
+          payload.traits = form.traits.filter(t => t.trait_type && t.value);
         }
       }
 

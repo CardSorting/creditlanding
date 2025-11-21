@@ -42,6 +42,9 @@ export class DropController {
           drop_teaser: listing.drop_teaser,
           stock_limit: listing.stock_limit,
           stock_available: listing.stock_available,
+          drop_collection_name: (listing as any).drop_collection_name,
+          drop_rarity: (listing as any).drop_rarity,
+          drop_traits: (listing as any).drop_traits,
         });
         return {
           ...listing,
@@ -83,6 +86,9 @@ export class DropController {
           drop_teaser: listing.drop_teaser,
           stock_limit: listing.stock_limit,
           stock_available: listing.stock_available,
+          drop_collection_name: (listing as any).drop_collection_name,
+          drop_rarity: (listing as any).drop_rarity,
+          drop_traits: (listing as any).drop_traits,
         });
         return {
           ...listing,
@@ -132,6 +138,9 @@ export class DropController {
         drop_teaser: listing.drop_teaser,
         stock_limit: listing.stock_limit,
         stock_available: listing.stock_available,
+        drop_collection_name: (listing as any).drop_collection_name,
+        drop_rarity: (listing as any).drop_rarity,
+        drop_traits: (listing as any).drop_traits,
       });
       return {
         ...listing,
