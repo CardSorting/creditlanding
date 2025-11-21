@@ -6,6 +6,7 @@ import { MarketplaceListing } from './listingTypes';
 import { WalletService } from './walletService';
 import { StockService } from './stockService';
 import { CreditService } from './creditService';
+import { DropService } from './dropService';
 
 /**
  * Atomic service for purchase operations
@@ -43,6 +44,19 @@ export class PurchaseService {
     const stockStatus = await StockService.getStockStatus(client, listingId);
     if (stockStatus.isOutOfStock) {
       throw new BadRequestError('This listing is out of stock');
+    }
+
+    // Validate drop availability if this is a drop
+    if (listing.is_drop) {
+      const dropInfo = DropService.getDropInfo({
+        is_drop: listing.is_drop,
+        drop_start_time: listing.drop_start_time,
+        drop_end_time: listing.drop_end_time,
+        drop_status: listing.drop_status,
+        stock_limit: listing.stock_limit,
+        stock_available: listing.stock_available,
+      });
+      DropService.validateDropPurchase(dropInfo);
     }
 
     // Check buyer wallet balance

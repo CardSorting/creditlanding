@@ -181,6 +181,31 @@ model MarketplaceListing {
   /// Denormalized for leaderboard queries
   totalSales Int @default(0) @map("total_sales") @db.Integer
 
+  /// Stock limit for limited edition drops (NULL = unlimited)
+  /// @constraint: stock_limit > 0 OR stock_limit IS NULL
+  stockLimit Int? @map("stock_limit") @db.Integer
+
+  /// Current available stock (NULL = unlimited)
+  /// @constraint: stock_available >= 0 OR stock_available IS NULL
+  stockAvailable Int? @map("stock_available") @db.Integer
+
+  /// Whether this listing is a scheduled drop
+  isDrop Boolean @default(false) @map("is_drop") @db.Boolean
+
+  /// Scheduled drop start time (when drop goes live)
+  /// Required if isDrop is true
+  dropStartTime DateTime? @map("drop_start_time") @db.Timestamptz(6)
+
+  /// Scheduled drop end time (when drop ends, NULL = no end time)
+  dropEndTime DateTime? @map("drop_end_time") @db.Timestamptz(6)
+
+  /// Drop status: 'upcoming' | 'live' | 'ended'
+  /// Automatically calculated based on dropStartTime and dropEndTime
+  dropStatus String? @map("drop_status") @db.VarChar(20)
+
+  /// Teaser/preview description shown before drop goes live
+  dropTeaser String? @map("drop_teaser") @db.Text
+
   /// Listing creation timestamp
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -214,6 +239,12 @@ model MarketplaceListing {
   @@index([status, totalSales(sort: Desc)], map: "idx_marketplace_popular")
   /// Full-text search on title (requires PostgreSQL extension)
   @@index([title], type: Hash, map: "idx_marketplace_title_search")
+  /// Query upcoming drops (for countdown/anticipation)
+  @@index([isDrop, dropStartTime(sort: Asc)], map: "idx_marketplace_upcoming_drops")
+  /// Query live drops
+  @@index([isDrop, dropStatus, dropStartTime(sort: Desc)], map: "idx_marketplace_live_drops")
+  /// Query drops by status
+  @@index([dropStatus], map: "idx_marketplace_drop_status")
   @@map("marketplace_listings")
 }
 

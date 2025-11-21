@@ -8,6 +8,7 @@ import { ResellValidationService } from './resellValidationService';
 import { StockService } from './stockService';
 import { PurchaseService } from './purchaseService';
 import { TagService } from './tagService';
+import { DropService, DropConfig } from './dropService';
 
 // Re-export types for backward compatibility
 export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns } from './listingTypes';
@@ -49,6 +50,7 @@ export class ListingService {
 
   /**
    * Create a listing for a design set owned by the seller
+   * Supports both regular listings and scarce sales drops
    */
   static async createListing(
     sellerId: string,
@@ -60,6 +62,11 @@ export class ListingService {
       sellerHandle?: string;
       stockLimit?: number | null;
       tags?: string[];
+      // Drop-specific fields
+      isDrop?: boolean;
+      dropStartTime?: Date | string;
+      dropEndTime?: Date | string | null;
+      dropTeaser?: string;
     }
   ): Promise<MarketplaceListingWithDesigns> {
     const pool = neonDatabase.getPool();
@@ -121,10 +128,53 @@ export class ListingService {
         throw new BadRequestError('An active listing for this set already exists');
       }
 
-      // Validate and calculate stock using atomic service
-      StockService.validateStockLimit(input.stockLimit);
-      const stockLimit = input.stockLimit !== undefined ? input.stockLimit : null;
-      const stockAvailable = StockService.calculateInitialStock(stockLimit);
+      // Handle drop configuration
+      const isDrop = input.isDrop === true;
+      let dropStartTime: Date | null = null;
+      let dropEndTime: Date | null = null;
+      let dropStatus: string | null = null;
+      let dropTeaser: string | null = null;
+      let stockLimit: number | null = null;
+      let stockAvailable: number | null = null;
+
+      if (isDrop) {
+        // Validate drop configuration
+        if (!input.dropStartTime) {
+          throw new BadRequestError('dropStartTime is required for drops');
+        }
+
+        dropStartTime = input.dropStartTime instanceof Date 
+          ? input.dropStartTime 
+          : new Date(input.dropStartTime);
+        
+        dropEndTime = input.dropEndTime 
+          ? (input.dropEndTime instanceof Date ? input.dropEndTime : new Date(input.dropEndTime))
+          : null;
+
+        // Stock limit is required for drops (scarcity)
+        if (!input.stockLimit || input.stockLimit < 1) {
+          throw new BadRequestError('Stock limit is required for drops (minimum 1)');
+        }
+
+        stockLimit = input.stockLimit;
+        stockAvailable = stockLimit;
+
+        // Validate drop config
+        DropService.validateDropConfig({
+          dropStartTime,
+          dropEndTime,
+          stockLimit,
+          dropTeaser: input.dropTeaser,
+        });
+
+        dropTeaser = input.dropTeaser || null;
+        dropStatus = DropService.calculateDropStatus(dropStartTime, dropEndTime, stockAvailable, stockLimit);
+      } else {
+        // Regular listing: validate and calculate stock using atomic service
+        StockService.validateStockLimit(input.stockLimit);
+        stockLimit = input.stockLimit !== undefined ? input.stockLimit : null;
+        stockAvailable = StockService.calculateInitialStock(stockLimit);
+      }
 
       const result = await client.query<MarketplaceListing>(
         `
@@ -136,9 +186,14 @@ export class ListingService {
             description,
             price_credits,
             stock_limit,
-            stock_available
+            stock_available,
+            is_drop,
+            drop_start_time,
+            drop_end_time,
+            drop_status,
+            drop_teaser
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
           RETURNING *
         `,
         [
@@ -150,6 +205,11 @@ export class ListingService {
           input.priceCredits,
           stockLimit,
           stockAvailable,
+          isDrop,
+          dropStartTime,
+          dropEndTime,
+          dropStatus,
+          dropTeaser,
         ]
       );
 

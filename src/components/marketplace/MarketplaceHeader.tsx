@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, ShieldCheck, Coins, History } from 'lucide-react';
+import { Sparkles, ShieldCheck, Coins, History, Zap } from 'lucide-react';
 import { CreditBalance } from '../CreditBalance';
 import { WalletSummary } from '../../services/marketplace';
 
@@ -37,6 +37,13 @@ export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderP
               </p>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                onClick={() => navigate('/drops')}
+                className="flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-4 py-2.5 ring-2 ring-amber-400/30 hover:from-amber-500/30 hover:to-fuchsia-500/30 transition-all"
+              >
+                <Zap className="h-5 w-5 text-amber-300 flex-shrink-0" />
+                <span className="text-sm font-semibold text-white">Limited Drops</span>
+              </button>
               <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-4 py-2.5 ring-1 ring-white/10 hover:bg-white/10 transition-colors">
                 <ShieldCheck className="h-5 w-5 text-emerald-300 flex-shrink-0" />
                 <span className="text-sm font-medium text-slate-200">Ledgered credit transfers</span>

@@ -7,6 +7,7 @@ import { LandingPageMinimal } from "./pages/LandingPageMinimal";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
+import Drops from "./pages/Drops";
 import SellerDashboard from "./pages/SellerDashboard";
 import Credits from "./pages/Credits";
 import SignIn from "./pages/SignIn";
@@ -66,6 +67,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Marketplace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/drops"
+            element={
+              <ProtectedRoute>
+                <Drops />
               </ProtectedRoute>
             }
           />

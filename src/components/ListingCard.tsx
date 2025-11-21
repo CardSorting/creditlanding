@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2 } from 'lucide-react';
+import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2, Zap } from 'lucide-react';
 import { MarketplaceListing } from '../services/marketplace';
 import { CreditDisplayInline } from './CreditDisplay';
 import { SearchHighlight } from './SearchHighlight';
 import { trackSearchClick } from '../utils/searchAnalytics';
+import { DropCountdown } from './DropCountdown';
 
 interface ListingCardProps {
   listing: MarketplaceListing;
@@ -160,6 +161,17 @@ export function ListingCard({
           </button>
 
           {/* Status Badges */}
+          {listing.is_drop && listing.dropInfo?.isLive && (
+            <div className="absolute top-2 left-2 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200 ring-2 ring-amber-400/50 backdrop-blur-sm animate-pulse">
+              <Zap className="inline h-3 w-3 mr-1" />
+              LIVE DROP
+            </div>
+          )}
+          {listing.is_drop && listing.dropInfo?.dropStatus === 'upcoming' && (
+            <div className="absolute top-2 left-2 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-200 ring-2 ring-indigo-400/50 backdrop-blur-sm">
+              UPCOMING DROP
+            </div>
+          )}
           {isOwner && (
             <div className="absolute bottom-2 right-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-200 ring-1 ring-emerald-400/40 backdrop-blur-sm">
               Your listing
@@ -179,10 +191,40 @@ export function ListingCard({
             <SearchHighlight text={listing.title} query={searchQuery} />
           </h4>
 
+          {/* Drop Teaser (shown before drop goes live) */}
+          {listing.is_drop && listing.dropInfo?.dropStatus === 'upcoming' && listing.drop_teaser && (
+            <div className="rounded-xl bg-indigo-500/10 border border-indigo-400/20 p-3 mb-2">
+              <p className="text-sm font-medium text-indigo-200 leading-relaxed">
+                {listing.drop_teaser}
+              </p>
+            </div>
+          )}
+
           {/* Description */}
           <p className="line-clamp-2 text-sm text-slate-400 leading-relaxed">
             <SearchHighlight text={listing.description || 'No description provided.'} query={searchQuery} />
           </p>
+
+          {/* Drop Countdown */}
+          {listing.is_drop && listing.dropInfo && (
+            <div className="rounded-xl bg-slate-800/50 border border-white/5 p-3">
+              <DropCountdown
+                dropStartTime={listing.dropInfo.dropStartTime || undefined}
+                dropEndTime={listing.dropInfo.dropEndTime || undefined}
+                dropStatus={listing.dropInfo.dropStatus || undefined}
+                timeUntilStart={listing.dropInfo.timeUntilStart || undefined}
+                timeUntilEnd={listing.dropInfo.timeUntilEnd || undefined}
+              />
+              {listing.dropInfo.stockLimit !== null && listing.dropInfo.stockLimit !== undefined && (
+                <div className="mt-2 flex items-center justify-between text-xs">
+                  <span className="text-slate-400">Limited Edition</span>
+                  <span className="font-bold text-amber-300">
+                    {listing.dropInfo.stockAvailable || 0} / {listing.dropInfo.stockLimit} remaining
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Price and Status */}
           <div className="flex items-center justify-between pt-2">
@@ -256,6 +298,10 @@ export function ListingCard({
                   ? 'Out of stock'
                   : walletBalance < listing.price_credits
                   ? 'Insufficient credits'
+                  : listing.is_drop && listing.dropInfo && !listing.dropInfo.canPurchase
+                  ? listing.dropInfo.dropStatus === 'upcoming'
+                    ? 'Drop not started'
+                    : 'Drop ended'
                   : (
                       <>
                         Buy for <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
@@ -431,6 +477,10 @@ export function ListingCard({
                         ? 'Out of stock'
                         : walletBalance < listing.price_credits
                         ? 'Insufficient credits'
+                        : listing.is_drop && listing.dropInfo && !listing.dropInfo.canPurchase
+                        ? listing.dropInfo.dropStatus === 'upcoming'
+                          ? 'Drop not started'
+                          : 'Drop ended'
                         : `Buy for ${listing.price_credits} credits`}
                     </>
                   )}

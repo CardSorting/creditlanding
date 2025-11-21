@@ -1,4 +1,5 @@
-import { Grid3x3, List, RefreshCw, SlidersHorizontal, Search, Store, X } from 'lucide-react';
+import { Grid3x3, List, RefreshCw, SlidersHorizontal, Search, Store, X, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { MarketplaceListing } from '../../services/marketplace';
 import { ListingCard } from '../ListingCard';
 import { ListingSkeleton } from '../ListingSkeleton';
@@ -48,11 +49,25 @@ export function MarketplaceListings({
   onClearFilters,
   onCreateListing,
 }: MarketplaceListingsProps) {
+  const navigate = useNavigate();
+  const dropsCount = listings.filter(l => l.is_drop && l.dropInfo?.isLive).length;
+  
   return (
     <section className="mt-12">
       <div className="flex flex-wrap items-center justify-between gap-6 pb-6 border-b border-white/5">
         <div className="space-y-1">
-          <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
+          <div className="flex items-center gap-3">
+            <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
+            {dropsCount > 0 && (
+              <button
+                onClick={() => navigate('/drops')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-500/30 transition-colors"
+              >
+                <Zap className="h-3 w-3" />
+                {dropsCount} Live Drop{dropsCount !== 1 ? 's' : ''}
+              </button>
+            )}
+          </div>
           <h2 className="text-3xl font-bold text-white">Browse credit-priced listings</h2>
           {listings.length > 0 && (
             <div className="flex items-center gap-3 mt-1">

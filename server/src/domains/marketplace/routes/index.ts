@@ -204,6 +204,71 @@ router.post(
 
 /**
  * @swagger
+ * /api/v1/marketplace/drops/upcoming:
+ *   get:
+ *     summary: Get upcoming drops
+ *     description: Retrieve scheduled drops that haven't started yet (for countdown/anticipation)
+ *     tags: [Marketplace, Drops]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Maximum number of drops to return
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         description: Number of drops to skip
+ *     responses:
+ *       200:
+ *         description: Upcoming drops retrieved successfully
+ */
+router.get('/drops/upcoming', ListingController.getUpcomingDrops);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/drops/live:
+ *   get:
+ *     summary: Get live drops
+ *     description: Retrieve drops that are currently active and available for purchase
+ *     tags: [Marketplace, Drops]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Maximum number of drops to return
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         description: Number of drops to skip
+ *     responses:
+ *       200:
+ *         description: Live drops retrieved successfully
+ */
+router.get('/drops/live', ListingController.getLiveDrops);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/drops/update-statuses:
+ *   post:
+ *     summary: Update drop statuses
+ *     description: Manually trigger drop status updates (also runs automatically). Admin only recommended.
+ *     tags: [Marketplace, Drops]
+ *     responses:
+ *       200:
+ *         description: Drop statuses updated successfully
+ */
+router.post('/drops/update-statuses', ListingController.updateDropStatuses);
+
+/**
+ * @swagger
  * /api/v1/marketplace/seller/wallet:
  *   get:
  *     summary: Get seller wallet

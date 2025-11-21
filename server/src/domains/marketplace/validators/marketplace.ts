@@ -13,6 +13,20 @@ export const marketplaceListingCreateSchema = z.object({
   sellerHandle: z.string().max(255).optional(),
   stockLimit: z.number().int().min(1, 'Stock limit must be at least 1').optional().nullable(),
   tags: z.array(z.string().min(2).max(50)).max(10, 'Maximum 10 tags allowed').optional(),
+  // Drop fields
+  isDrop: z.boolean().optional(),
+  dropStartTime: z.string().datetime().or(z.date()).optional(),
+  dropEndTime: z.string().datetime().or(z.date()).nullable().optional(),
+  dropTeaser: z.string().max(1000, 'Drop teaser cannot exceed 1000 characters').optional(),
+}).refine((data) => {
+  // If isDrop is true, dropStartTime and stockLimit are required
+  if (data.isDrop) {
+    return !!data.dropStartTime && !!data.stockLimit;
+  }
+  return true;
+}, {
+  message: 'Drops require dropStartTime and stockLimit',
+  path: ['isDrop'],
 });
 
 // Marketplace purchase schema (listingId comes from URL params)

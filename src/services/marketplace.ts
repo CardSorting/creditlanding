@@ -16,6 +16,20 @@ export interface Tag {
   created_at: string;
 }
 
+export interface DropInfo {
+  isDrop: boolean;
+  dropStartTime?: string | null;
+  dropEndTime?: string | null;
+  dropStatus?: 'upcoming' | 'live' | 'ended' | null;
+  dropTeaser?: string | null;
+  stockLimit?: number | null;
+  stockAvailable?: number | null;
+  timeUntilStart?: number | null;
+  timeUntilEnd?: number | null;
+  isLive: boolean;
+  canPurchase: boolean;
+}
+
 export interface MarketplaceListing {
   id: string;
   design_set_id: string;
@@ -28,11 +42,17 @@ export interface MarketplaceListing {
   total_sales: number;
   stock_limit?: number | null;
   stock_available?: number | null;
+  is_drop?: boolean;
+  drop_start_time?: string | null;
+  drop_end_time?: string | null;
+  drop_status?: 'upcoming' | 'live' | 'ended' | null;
+  drop_teaser?: string | null;
   created_at: string;
   updated_at: string;
   designs?: ListingDesignPreview[];
   tags?: Tag[];
   purchased?: boolean;
+  dropInfo?: DropInfo;
 }
 
 export interface CreditTransaction {
@@ -144,4 +164,34 @@ export const getWalletSummary = async (): Promise<WalletSummary> => {
 
 export const claimDailyCredits = async () => {
   return apiPost('/api/v1/marketplace/seller/credits/claim');
+};
+
+/**
+ * Fetch upcoming drops (scheduled but not yet live)
+ */
+export const fetchUpcomingDrops = async (params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<MarketplaceListing[]> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  
+  const qs = query.toString();
+  return apiGet<MarketplaceListing[]>(`/api/v1/marketplace/drops/upcoming${qs ? `?${qs}` : ''}`);
+};
+
+/**
+ * Fetch live drops (currently active)
+ */
+export const fetchLiveDrops = async (params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<MarketplaceListing[]> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.append('limit', params.limit.toString());
+  if (params?.offset) query.append('offset', params.offset.toString());
+  
+  const qs = query.toString();
+  return apiGet<MarketplaceListing[]>(`/api/v1/marketplace/drops/live${qs ? `?${qs}` : ''}`);
 };
