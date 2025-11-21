@@ -1,19 +1,34 @@
 // ============================================
-// Prisma Schema - Enhanced with Best Practices
+// Prisma Schema - Centralized Domain Architecture
 // ============================================
 // Learn more: https://pris.ly/d/prisma-schema
 // Last updated: 2025-01-15
 //
-// Key improvements:
-// - Comprehensive JSDoc documentation
-// - Proper enum usage (with migration notes)
-// - Optimized indexes with covering indexes
-// - Relation integrity with cascades
-// - Check constraints for data validation
-// - Soft delete support
-// - Performance-optimized queries
-// - System separation: Marketplace and Drops (NFT-style) systems
-// - NFT-style metadata support (collections, rarity, traits)
+// ARCHITECTURE PRINCIPLES:
+// ========================
+// 1. Domain-Driven Design: Clear separation between Marketplace, Credits, and Drops
+// 2. Single Source of Truth: Centralized types, constants, and patterns
+// 3. Performance First: Comprehensive indexes for common query patterns
+// 4. Consistency: Uniform patterns across all models (timestamps, soft deletes, etc.)
+// 5. Maintainability: Well-documented, organized, and easy to extend
+//
+// DOMAIN ORGANIZATION:
+// ===================
+// - CREDITS DOMAIN: CreditWallet, CreditTransaction
+// - MARKETPLACE DOMAIN: MarketplaceListing, DesignSetPurchase, Tag, ListingTag
+// - DROPS DOMAIN: DropOwnership, DropOwnershipTransfer, DropOwnershipListing, DropOwnershipActivity
+// - USER DOMAIN: UserDesign
+//
+// KEY FEATURES:
+// =============
+// ✅ Comprehensive JSDoc documentation
+// ✅ Optimized indexes with covering indexes for common queries
+// ✅ Composite indexes for multi-field queries
+// ✅ Relation integrity with cascades
+// ✅ Soft delete support where applicable
+// ✅ Performance-optimized query patterns
+// ✅ System separation: Marketplace and Drops (NFT-style) systems
+// ✅ NFT-style metadata support (collections, rarity, traits)
 
 generator client {
   provider        = "prisma-client-js"
@@ -72,7 +87,11 @@ enum DesignVariantType {
 }
 
 // ============================================
-// MODELS
+// MODELS - Organized by Domain
+// ============================================
+
+// ============================================
+// CREDITS DOMAIN
 // ============================================
 
 /// User's credit wallet for marketplace transactions
@@ -109,7 +128,7 @@ model CreditTransaction {
   userId String @map("user_id") @db.VarChar(255)
 
   /// Credit amount (positive = credit, negative = debit)
-  /// @constraint: amount != 0
+  /// @constraint: amount != 0 (enforced at application level)
   amount Int @db.Integer
 
   /// Transaction category
@@ -141,8 +160,16 @@ model CreditTransaction {
   @@index([relatedListingId], map: "idx_credit_tx_listing")
   /// Composite index for analytics: type + date range queries
   @@index([type, createdAt(sort: Desc)], map: "idx_credit_tx_type_date")
+  /// Composite: User + type queries (for daily claim validation, etc.)
+  @@index([userId, type, createdAt(sort: Desc)], map: "idx_credit_tx_user_type_date")
+  /// Composite: Counterparty queries (for transaction history between users)
+  @@index([userId, counterpartyId, createdAt(sort: Desc)], map: "idx_credit_tx_counterparty")
   @@map("credit_transactions")
 }
+
+// ============================================
+// MARKETPLACE DOMAIN
+// ============================================
 
 /// Marketplace listings for design sets
 /// Sellers list their design sets for others to purchase
@@ -176,7 +203,7 @@ model MarketplaceListing {
   description String? @db.Text
 
   /// Price in credits
-  /// @constraint: price_credits > 0 AND price_credits <= 10000
+  /// @constraint: price_credits > 0 AND price_credits <= 10000 (enforced at application level)
   priceCredits Int @map("price_credits") @db.Integer
 
   /// Current listing status
@@ -248,6 +275,7 @@ model MarketplaceListing {
   ///      WHERE status = 'active' AND deleted_at IS NULL;
 
   // Indexes
+  // ====== Core Marketplace Indexes ======
   /// Filter by listing status (active listings query)
   @@index([status], map: "idx_marketplace_status")
   /// Query seller's listings
@@ -260,8 +288,16 @@ model MarketplaceListing {
   @@index([status, createdAt(sort: Desc)], map: "idx_marketplace_status_date")
   /// Composite: Popular listings (leaderboard)
   @@index([status, totalSales(sort: Desc)], map: "idx_marketplace_popular")
+  /// Composite: Seller + status (for seller dashboard queries)
+  @@index([sellerId, status, createdAt(sort: Desc)], map: "idx_marketplace_seller_status")
+  /// Composite: Active + non-deleted listings (common query pattern)
+  @@index([status, deletedAt, createdAt(sort: Desc)], map: "idx_marketplace_active_non_deleted")
+  /// Composite: Price range queries for active listings
+  @@index([status, priceCredits, createdAt(sort: Desc)], map: "idx_marketplace_price_range")
   /// Full-text search on title (requires PostgreSQL extension)
   @@index([title], type: Hash, map: "idx_marketplace_title_search")
+  
+  // ====== Drop-Specific Indexes ======
   /// Query upcoming drops (for countdown/anticipation)
   @@index([isDrop, dropStartTime(sort: Asc)], map: "idx_marketplace_upcoming_drops")
   /// Query live drops
@@ -276,6 +312,10 @@ model MarketplaceListing {
   @@index([dropCollectionName, dropStatus], map: "idx_marketplace_drop_collection_status")
   /// Composite: Rarity + status (for rarity filtering)
   @@index([dropRarity, dropStatus], map: "idx_marketplace_drop_rarity_status")
+  /// Composite: Seller drops (for seller drops page)
+  @@index([sellerId, isDrop, dropStatus, dropStartTime(sort: Desc)], map: "idx_marketplace_seller_drops")
+  /// Composite: Active drops with stock (for purchase queries)
+  @@index([isDrop, dropStatus, stockAvailable, dropStartTime(sort: Asc)], map: "idx_marketplace_drops_purchasable")
   @@map("marketplace_listings")
 }
 
@@ -299,7 +339,7 @@ model DesignSetPurchase {
   sellerId String @map("seller_id") @db.VarChar(255)
 
   /// Credits spent on this purchase
-  /// @constraint: credits_spent > 0
+  /// @constraint: credits_spent > 0 (enforced at application level)
   creditsSpent Int @map("credits_spent") @db.Integer
 
   /// Idempotency key to prevent duplicate charges
@@ -321,6 +361,7 @@ model DesignSetPurchase {
   // Constraints
   /// Prevent duplicate purchases of same listing by same buyer
   @@unique([listingId, buyerId], map: "ux_design_purchases_unique")
+  
   // Indexes
   /// Query user's purchase history
   @@index([buyerId, createdAt(sort: Desc)], map: "idx_design_purchases_buyer")
@@ -330,8 +371,16 @@ model DesignSetPurchase {
   @@index([buyerId, designSetId], map: "idx_design_purchases_ownership")
   /// Idempotency key lookup (for duplicate prevention)
   @@index([idempotencyKey], map: "idx_design_purchases_idempotency")
+  /// Composite: Buyer + listing (for purchase validation)
+  @@index([buyerId, listingId], map: "idx_design_purchases_buyer_listing")
+  /// Composite: Seller + listing (for sales analytics)
+  @@index([sellerId, listingId, createdAt(sort: Desc)], map: "idx_design_purchases_seller_listing")
   @@map("design_set_purchases")
 }
+
+// ============================================
+// USER DOMAIN
+// ============================================
 
 /// User-created card designs
 /// Supports design variants (A/B testing) and grouping into sets
@@ -398,8 +447,16 @@ model UserDesign {
   @@index([userId, createdAt(sort: Desc), variantType], map: "idx_user_designs_gallery")
   /// Composite: Active (non-deleted) user designs
   @@index([userId, deletedAt], map: "idx_user_designs_active")
+  /// Composite: Active designs by set (for listing creation validation)
+  @@index([userId, designSetId, deletedAt], map: "idx_user_designs_active_set")
+  /// Composite: Designs by set and variant (for set management)
+  @@index([designSetId, variantType, deletedAt], map: "idx_user_designs_set_variant")
   @@map("user_designs")
 }
+
+// ============================================
+// MARKETPLACE DOMAIN (continued)
+// ============================================
 
 /// Marketplace listing tags for categorization and search
 /// Tags help users discover listings by category, style, or theme
@@ -471,6 +528,10 @@ model ListingTag {
   @@map("listing_tags")
 }
 
+// ============================================
+// DROPS DOMAIN (NFT-Style Ownership System)
+// ============================================
+
 /// NFT-style drop ownership tracking
 /// Each purchase of a drop creates a unique ownership token (similar to NFT token IDs)
 /// This enables wallet-style collection viewing and individual token tracking
@@ -499,6 +560,7 @@ model DropOwnership {
   acquiredAt DateTime @default(now()) @map("acquired_at") @db.Timestamptz(6)
 
   /// Purchase price at time of acquisition (for provenance)
+  /// @constraint: purchase_price > 0 (enforced at application level)
   purchasePrice Int @map("purchase_price") @db.Integer
 
   /// Ownership creation timestamp
@@ -528,6 +590,10 @@ model DropOwnership {
   @@index([ownerId, designSetId], map: "idx_drop_ownership_owner_set")
   /// Composite: Collection filtering by listing
   @@index([ownerId, listingId], map: "idx_drop_ownership_owner_listing")
+  /// Composite: Owner + listing + acquired date (for collection stats)
+  @@index([ownerId, listingId, acquiredAt(sort: Desc)], map: "idx_drop_ownership_owner_listing_date")
+  /// Composite: Listing + token number (for mint order queries)
+  @@index([listingId, tokenNumber(sort: Asc)], map: "idx_drop_ownership_listing_token")
   
   // Relations for NFT-style features
   transfers DropOwnershipTransfer[]
@@ -557,6 +623,7 @@ model DropOwnershipTransfer {
   transferType String @map("transfer_type") @db.VarChar(20)
 
   /// Transfer price (if sold/transferred for credits)
+  /// @constraint: transfer_price > 0 if not null (enforced at application level)
   transferPrice Int? @map("transfer_price") @db.Integer
 
   /// Transfer timestamp (immutable)
@@ -579,6 +646,10 @@ model DropOwnershipTransfer {
   @@index([toOwnerId, transferredAt(sort: Desc)], map: "idx_drop_transfer_to")
   /// Query transfers by type
   @@index([transferType, transferredAt(sort: Desc)], map: "idx_drop_transfer_type")
+  /// Composite: User transfer history (both sent and received)
+  @@index([fromOwnerId, toOwnerId, transferredAt(sort: Desc)], map: "idx_drop_transfer_bidirectional")
+  /// Composite: Ownership + type (for activity queries)
+  @@index([ownershipId, transferType, transferredAt(sort: Desc)], map: "idx_drop_transfer_ownership_type")
   @@map("drop_ownership_transfers")
 }
 
@@ -595,6 +666,7 @@ model DropOwnershipListing {
   sellerId String @map("seller_id") @db.VarChar(255)
 
   /// Listing price in credits
+  /// @constraint: price_credits > 0 (enforced at application level)
   priceCredits Int @map("price_credits") @db.Integer
 
   /// Listing status: 'active', 'sold', 'cancelled'
@@ -631,6 +703,10 @@ model DropOwnershipListing {
   @@index([status, priceCredits(sort: Asc)], map: "idx_drop_listing_price")
   /// Query listings for a specific drop collection
   @@index([ownershipId, status], map: "idx_drop_listing_ownership")
+  /// Composite: Seller + status + created (for seller dashboard)
+  @@index([sellerId, status, createdAt(sort: Desc)], map: "idx_drop_listing_seller_status")
+  /// Composite: Active listings sorted by price (for marketplace browsing)
+  @@index([status, priceCredits(sort: Asc), createdAt(sort: Desc)], map: "idx_drop_listing_active_price")
   @@map("drop_ownership_listings")
 }
 
@@ -653,6 +729,7 @@ model DropOwnershipActivity {
   relatedUserId String? @map("related_user_id") @db.VarChar(255)
 
   /// Activity price/value (if applicable)
+  /// @constraint: price > 0 if not null (enforced at application level)
   price Int? @db.Integer
 
   /// Activity timestamp
@@ -673,5 +750,9 @@ model DropOwnershipActivity {
   @@index([activityType, createdAt(sort: Desc)], map: "idx_drop_activity_type")
   /// Query recent activity across all tokens
   @@index([createdAt(sort: Desc)], map: "idx_drop_activity_recent")
+  /// Composite: Ownership + type (for filtered activity feeds)
+  @@index([ownershipId, activityType, createdAt(sort: Desc)], map: "idx_drop_activity_ownership_type")
+  /// Composite: Actor + type (for user activity analytics)
+  @@index([actorId, activityType, createdAt(sort: Desc)], map: "idx_drop_activity_actor_type")
   @@map("drop_ownership_activities")
 }
