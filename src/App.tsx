@@ -10,6 +10,7 @@ import Marketplace from "./pages/Marketplace";
 import Drops from "./pages/Drops";
 import DropsCreate from "./pages/DropsCreate";
 import DropCollection from "./pages/DropCollection";
+import TokenDetail from "./pages/TokenDetail";
 import SecondaryMarketplace from "./pages/SecondaryMarketplace";
 import SellerDrops from "./pages/SellerDrops";
 import SellerDashboard from "./pages/SellerDashboard";
@@ -99,6 +100,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DropCollection />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/drops/collection/:tokenId"
+            element={
+              <ProtectedRoute>
+                <TokenDetail />
               </ProtectedRoute>
             }
           />

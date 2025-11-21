@@ -179,6 +179,12 @@ export interface DropOwnershipToken {
     dropTraits?: Array<{ trait_type: string; value: string }> | null;
     dropStatus?: string | null;
     createdAt: string;
+    designs?: Array<{
+      id: string;
+      name: string;
+      variant_type: 'alpha' | 'beta';
+      image_data_url: string;
+    }>;
   };
 }
 

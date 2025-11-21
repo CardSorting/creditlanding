@@ -61,13 +61,13 @@ export function DropCollectionCard({
   const rarityStyle = rarityColors[rarity] || rarityColors.common;
   const isOwner = user?.id === token.ownerId;
 
-  // Try to get image from designs (would need to fetch separately)
-  // For now, we'll use a placeholder or try to construct from listing data
-  const imageUrl = null; // Would need to fetch designs separately
+  // Get image from designs
+  const designs = listing.designs || [];
+  const mainImage = designs.length > 0 ? designs[0].image_data_url : null;
 
   const handleClick = () => {
-    // Navigate to drop details or token details page
-    navigate(`/drops/${listing.id}`);
+    // Navigate to token detail page
+    navigate(`/drops/collection/${token.id}`);
   };
 
   const formatDate = (dateString: string) => {
@@ -105,17 +105,27 @@ export function DropCollectionCard({
 
       {/* Image Section */}
       <div className="relative h-48 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900">
-        {imageError || !imageUrl ? (
-          <div className="flex items-center justify-center h-full">
+        {imageError || !mainImage ? (
+          <div className="flex items-center justify-center h-full bg-gradient-to-br from-amber-500/20 to-fuchsia-500/20">
             <Package className="h-16 w-16 text-slate-600" />
           </div>
         ) : (
-          <img
-            src={imageUrl}
-            alt={listing.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-            onError={() => setImageError(true)}
-          />
+          <>
+            <img
+              src={mainImage}
+              alt={listing.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+              onError={() => setImageError(true)}
+            />
+            {/* Holographic effect overlay */}
+            <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-30 transition-opacity duration-300 mix-blend-color-dodge"
+              style={{
+                background: `linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.3) 50%, rgba(165, 180, 252, 0.4) 50%, transparent 80%)`,
+              }}
+            />
+            {/* Glossy overlay */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+          </>
         )}
 
         {/* Gradient Overlay */}

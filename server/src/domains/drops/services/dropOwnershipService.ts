@@ -185,8 +185,8 @@ export class DropOwnershipService {
 
       const total = parseInt(countResult.rows[0]?.count || '0', 10);
 
-      // Get tokens with listing details
-      const tokensResult = await pool.query<DropOwnershipWithListing>(
+      // Get tokens with listing details and designs
+      const tokensResult = await pool.query<DropOwnershipWithListing & { designs: any }>(
         `
           SELECT 
             do.id,
@@ -211,21 +211,45 @@ export class DropOwnershipService {
               'dropTraits', ml.drop_traits,
               'dropStatus', ml.drop_status,
               'createdAt', ml.created_at
-            ) as listing
+            ) as listing,
+            COALESCE(
+              json_agg(
+                DISTINCT jsonb_build_object(
+                  'id', ud.id,
+                  'name', ud.name,
+                  'variant_type', ud.variant_type,
+                  'image_data_url', ud.image_data_url
+                ) ORDER BY ud.created_at
+              ) FILTER (WHERE ud.id IS NOT NULL),
+              '[]'::json
+            ) as designs
           FROM drop_ownership do
           INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
+          LEFT JOIN user_designs ud ON ud.design_set_id = do.design_set_id AND ud.deleted_at IS NULL
           WHERE ${whereClause}
+          GROUP BY do.id, do.listing_id, do.design_set_id, do.owner_id, do.purchase_id, 
+                   do.token_number, do.acquired_at, do.purchase_price, do.created_at, do.updated_at,
+                   ml.id, ml.title, ml.description, ml.seller_id, ml.seller_handle, 
+                   ml.price_credits, ml.drop_collection_name, ml.drop_rarity, ml.drop_traits, 
+                   ml.drop_status, ml.created_at
           ORDER BY do.acquired_at DESC
           LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
         `,
         [...params, limit, offset]
       );
 
-      // Parse JSON listing field
-      const tokens = tokensResult.rows.map(row => ({
-        ...row,
-        listing: typeof row.listing === 'string' ? JSON.parse(row.listing) : row.listing,
-      }));
+      // Parse JSON listing field and designs
+      const tokens = tokensResult.rows.map(row => {
+        const parsedListing = typeof row.listing === 'string' ? JSON.parse(row.listing) : row.listing;
+        const parsedDesigns = typeof row.designs === 'string' ? JSON.parse(row.designs) : (row.designs || []);
+        return {
+          ...row,
+          listing: {
+            ...parsedListing,
+            designs: parsedDesigns,
+          },
+        };
+      });
 
       return { tokens, total };
     } catch (error: any) {
@@ -247,7 +271,7 @@ export class DropOwnershipService {
     }
 
     try {
-      const result = await pool.query<DropOwnershipWithListing>(
+      const result = await pool.query<DropOwnershipWithListing & { designs: any }>(
         `
           SELECT 
             do.id,
@@ -272,10 +296,27 @@ export class DropOwnershipService {
               'dropTraits', ml.drop_traits,
               'dropStatus', ml.drop_status,
               'createdAt', ml.created_at
-            ) as listing
+            ) as listing,
+            COALESCE(
+              json_agg(
+                DISTINCT jsonb_build_object(
+                  'id', ud.id,
+                  'name', ud.name,
+                  'variant_type', ud.variant_type,
+                  'image_data_url', ud.image_data_url
+                ) ORDER BY ud.created_at
+              ) FILTER (WHERE ud.id IS NOT NULL),
+              '[]'::json
+            ) as designs
           FROM drop_ownership do
           INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
+          LEFT JOIN user_designs ud ON ud.design_set_id = do.design_set_id AND ud.deleted_at IS NULL
           WHERE do.id = $1
+          GROUP BY do.id, do.listing_id, do.design_set_id, do.owner_id, do.purchase_id, 
+                   do.token_number, do.acquired_at, do.purchase_price, do.created_at, do.updated_at,
+                   ml.id, ml.title, ml.description, ml.seller_id, ml.seller_handle, 
+                   ml.price_credits, ml.drop_collection_name, ml.drop_rarity, ml.drop_traits, 
+                   ml.drop_status, ml.created_at
         `,
         [tokenId]
       );
@@ -285,9 +326,14 @@ export class DropOwnershipService {
       }
 
       const row = result.rows[0];
+      const parsedListing = typeof row.listing === 'string' ? JSON.parse(row.listing) : row.listing;
+      const parsedDesigns = typeof row.designs === 'string' ? JSON.parse(row.designs) : (row.designs || []);
       return {
         ...row,
-        listing: typeof row.listing === 'string' ? JSON.parse(row.listing) : row.listing,
+        listing: {
+          ...parsedListing,
+          designs: parsedDesigns,
+        },
       };
     } catch (error: any) {
       logger.error('Failed to get ownership token', {

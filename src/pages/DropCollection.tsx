@@ -18,12 +18,17 @@ import {
   Trophy,
   Layers,
   ShoppingBag,
+  Grid3x3,
+  List,
+  ArrowUpDown,
 } from 'lucide-react';
 import { DropCollectionCard } from '../components/drops/DropCollectionCard';
 import { TransferTokenModal } from '../components/drops/TransferTokenModal';
 import { ListForSaleModal } from '../components/drops/ListForSaleModal';
 
 type RarityFilter = 'all' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+type SortOption = 'date-desc' | 'date-asc' | 'rarity-desc' | 'rarity-asc' | 'price-desc' | 'price-asc' | 'token-desc' | 'token-asc';
+type ViewMode = 'grid' | 'list';
 
 const DropCollection = () => {
   const { user } = useAuth();
@@ -34,6 +39,8 @@ const DropCollection = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [collectionFilter, setCollectionFilter] = useState<string>('');
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('date-desc');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const limit = 24;
@@ -126,6 +133,14 @@ const DropCollection = () => {
     legendary: 'Legendary',
   };
 
+  const rarityOrder: Record<string, number> = {
+    common: 1,
+    uncommon: 2,
+    rare: 3,
+    epic: 4,
+    legendary: 5,
+  };
+
   // Get unique collection names from tokens
   const collections = Array.from(
     new Set(
@@ -134,6 +149,34 @@ const DropCollection = () => {
         .filter((name): name is string => name !== null && name !== undefined)
     )
   );
+
+  // Sort tokens based on sortBy option
+  const sortedTokens = [...tokens].sort((a, b) => {
+    switch (sortBy) {
+      case 'date-desc':
+        return new Date(b.acquiredAt).getTime() - new Date(a.acquiredAt).getTime();
+      case 'date-asc':
+        return new Date(a.acquiredAt).getTime() - new Date(b.acquiredAt).getTime();
+      case 'rarity-desc':
+        const aRarity = rarityOrder[a.listing.dropRarity || 'common'] || 0;
+        const bRarity = rarityOrder[b.listing.dropRarity || 'common'] || 0;
+        return bRarity - aRarity;
+      case 'rarity-asc':
+        const aRarityAsc = rarityOrder[a.listing.dropRarity || 'common'] || 0;
+        const bRarityAsc = rarityOrder[b.listing.dropRarity || 'common'] || 0;
+        return aRarityAsc - bRarityAsc;
+      case 'price-desc':
+        return b.purchasePrice - a.purchasePrice;
+      case 'price-asc':
+        return a.purchasePrice - b.purchasePrice;
+      case 'token-desc':
+        return b.tokenNumber - a.tokenNumber;
+      case 'token-asc':
+        return a.tokenNumber - b.tokenNumber;
+      default:
+        return 0;
+    }
+  });
 
   if (!user) {
     return null;
@@ -236,56 +279,107 @@ const DropCollection = () => {
 
       {/* Main Content */}
       <div className="mx-auto max-w-7xl px-6 py-8">
-        {/* Filters */}
-        <div className="mb-8 flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Filter className="h-5 w-5 text-slate-400" />
-            <span className="text-sm font-semibold text-slate-300">Filters:</span>
-          </div>
+        {/* Filters and Controls */}
+        <div className="mb-8 space-y-4">
+          {/* Filters Row */}
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Filter className="h-5 w-5 text-slate-400" />
+              <span className="text-sm font-semibold text-slate-300">Filters:</span>
+            </div>
 
-          {/* Collection Filter */}
-          {collections.length > 0 && (
+            {/* Collection Filter */}
+            {collections.length > 0 && (
+              <select
+                value={collectionFilter}
+                onChange={(e) => setCollectionFilter(e.target.value)}
+                className="rounded-lg bg-slate-800/80 border border-white/10 px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              >
+                <option value="">All Collections</option>
+                {collections.map((collection) => (
+                  <option key={collection} value={collection}>
+                    {collection}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Rarity Filter */}
             <select
-              value={collectionFilter}
-              onChange={(e) => setCollectionFilter(e.target.value)}
+              value={rarityFilter}
+              onChange={(e) => setRarityFilter(e.target.value as RarityFilter)}
               className="rounded-lg bg-slate-800/80 border border-white/10 px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50"
             >
-              <option value="">All Collections</option>
-              {collections.map((collection) => (
-                <option key={collection} value={collection}>
-                  {collection}
+              <option value="all">All Rarities</option>
+              {Object.entries(rarityLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
               ))}
             </select>
-          )}
 
-          {/* Rarity Filter */}
-          <select
-            value={rarityFilter}
-            onChange={(e) => setRarityFilter(e.target.value as RarityFilter)}
-            className="rounded-lg bg-slate-800/80 border border-white/10 px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50"
-          >
-            <option value="all">All Rarities</option>
-            {Object.entries(rarityLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            {/* Clear Filters */}
+            {(collectionFilter || rarityFilter !== 'all') && (
+              <button
+                onClick={() => {
+                  setCollectionFilter('');
+                  setRarityFilter('all');
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-800/80 border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700/80 transition-colors"
+              >
+                <X className="h-4 w-4" />
+                Clear
+              </button>
+            )}
+          </div>
 
-          {/* Clear Filters */}
-          {(collectionFilter || rarityFilter !== 'all') && (
-            <button
-              onClick={() => {
-                setCollectionFilter('');
-                setRarityFilter('all');
-              }}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-800/80 border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700/80 transition-colors"
-            >
-              <X className="h-4 w-4" />
-              Clear
-            </button>
-          )}
+          {/* Sort and View Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <ArrowUpDown className="h-4 w-4 text-slate-400" />
+              <span className="text-sm font-semibold text-slate-300">Sort:</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="rounded-lg bg-slate-800/80 border border-white/10 px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              >
+                <option value="date-desc">Newest First</option>
+                <option value="date-asc">Oldest First</option>
+                <option value="rarity-desc">Rarity: High to Low</option>
+                <option value="rarity-asc">Rarity: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="token-desc">Token #: High to Low</option>
+                <option value="token-asc">Token #: Low to High</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-slate-300">View:</span>
+              <div className="flex rounded-lg bg-slate-800/80 border border-white/10 p-1">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 rounded transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Grid3x3 className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`p-2 rounded transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Collection Grid */}
@@ -302,8 +396,11 @@ const DropCollection = () => {
                 Showing {tokens.length} of {total} tokens
               </p>
             </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {tokens.map((token) => (
+            <div className={viewMode === 'grid' 
+              ? 'grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+              : 'space-y-4'
+            }>
+              {sortedTokens.map((token) => (
                 <DropCollectionCard
                   key={token.id}
                   token={token}
@@ -316,7 +413,7 @@ const DropCollection = () => {
                     setListModalOpen(true);
                   }}
                   onViewActivity={() => {
-                    navigate(`/drops/collection/${token.id}/activity`);
+                    navigate(`/drops/collection/${token.id}`);
                   }}
                 />
               ))}
