@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { Suspense } from "react";
+import { StackHandler, StackProvider, StackTheme } from "@stackframe/react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LandingPageMinimal } from "./pages/LandingPageMinimal";
@@ -25,15 +27,27 @@ import OrderDecal from "./pages/OrderDecal";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import OrderHistory from "./pages/OrderHistory";
 import OrderTracking from "./pages/OrderTracking";
+import { stackClientApp } from "./stack";
+
+function HandlerRoutes() {
+  const location = useLocation();
+  return (
+    <StackHandler app={stackClientApp} location={location.pathname} fullPage />
+  );
+}
 
 function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<LandingPageMinimal />} />
-          <Route path="/signin" element={<SignIn />} />
-          <Route path="/signup" element={<SignUp />} />
+      <Suspense fallback={null}>
+        <BrowserRouter>
+          <StackProvider app={stackClientApp}>
+            <StackTheme>
+              <Routes>
+                <Route path="/handler/*" element={<HandlerRoutes />} />
+                <Route path="/" element={<LandingPageMinimal />} />
+                <Route path="/signin" element={<SignIn />} />
+                <Route path="/signup" element={<SignUp />} />
           <Route
             path="/designer"
             element={
@@ -128,8 +142,11 @@ function App() {
               </ProtectedRoute>
             }
           />
-        </Routes>
-      </BrowserRouter>
+              </Routes>
+            </StackTheme>
+          </StackProvider>
+        </BrowserRouter>
+      </Suspense>
     </ErrorBoundary>
   );
 }

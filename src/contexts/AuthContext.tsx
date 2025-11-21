@@ -1,5 +1,14 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, signIn, signUp, signOut, getCurrentUser, getStoredUser, isAuthenticated } from '../services/auth';
+import React, { createContext, useContext, ReactNode } from 'react';
+import { useUser, useStackApp } from '@stackframe/react';
+
+// User interface matching the existing User type
+export interface User {
+  id: string;
+  email: string;
+  username?: string;
+  fullName?: string;
+  role: 'admin' | 'creator';
+}
 
 interface AuthContextType {
   user: User | null;
@@ -26,95 +35,43 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const stackUser = useUser();
+  const stackApp = useStackApp();
 
-  // Load user on mount
-  useEffect(() => {
-    const loadUser = async () => {
-      try {
-        // First try to get from storage for immediate UI update
-        const storedUser = getStoredUser();
-        if (storedUser) {
-          setUser(storedUser as User);
-        }
-
-        // Then verify with backend
-        if (isAuthenticated()) {
-          const currentUser = await getCurrentUser();
-          if (currentUser) {
-            setUser(currentUser);
-          } else {
-            // Invalid token, clear auth
-            setUser(null);
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load user:', error);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUser();
-
-    // Listen for auth events
-    const handleUnauthorized = () => {
-      setUser(null);
-    };
-
-    window.addEventListener('auth:unauthorized', handleUnauthorized);
-
-    return () => {
-      window.removeEventListener('auth:unauthorized', handleUnauthorized);
-    };
-  }, []);
+  // Convert Stack user to our User format
+  const user: User | null = stackUser ? {
+    id: stackUser.id,
+    email: stackUser.primaryEmail || '',
+    username: stackUser.clientMetadata?.username as string | undefined,
+    fullName: stackUser.clientMetadata?.fullName as string | undefined,
+    role: (stackUser.clientMetadata?.role as 'admin' | 'creator') || 'creator',
+  } : null;
 
   const handleSignIn = async (email: string, password: string) => {
-    try {
-      const response = await signIn({ email, password });
-      setUser(response.user);
-    } catch (error) {
-      throw error;
-    }
+    // Redirect to Stack Auth sign-in handler
+    window.location.href = '/handler/sign-in';
   };
 
   const handleSignUp = async (email: string, password: string, username: string, fullName: string) => {
-    try {
-      const response = await signUp({ email, password, username, fullName });
-      setUser(response.user);
-    } catch (error) {
-      throw error;
-    }
+    // Redirect to Stack Auth sign-up handler
+    window.location.href = '/handler/sign-up';
   };
 
   const handleSignOut = async () => {
-    try {
-      await signOut();
-      setUser(null);
-    } catch (error) {
-      // Even if backend fails, clear local state
-      setUser(null);
-      throw error;
+    if (stackUser) {
+      await stackUser.signOut();
     }
   };
 
   const refreshUser = async () => {
-    try {
-      const currentUser = await getCurrentUser();
-      if (currentUser) {
-        setUser(currentUser);
-      }
-    } catch (error) {
-      console.error('Failed to refresh user:', error);
-    }
+    // Stack Auth automatically refreshes user state
+    // This is a no-op but kept for API compatibility
   };
 
   const value: AuthContextType = {
     user,
-    loading,
-    isAuth: !!user,
+    loading: stackApp.loading,
+    isAuth: !!stackUser,
     signIn: handleSignIn,
     signUp: handleSignUp,
     signOut: handleSignOut,
