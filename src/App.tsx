@@ -4,6 +4,7 @@ import { StackHandler, StackProvider, StackTheme } from "@stackframe/react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LandingPageMinimal } from "./pages/LandingPageMinimal";
+import AvatarForge from "./pages/AvatarForge";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import Marketplace from "./pages/Marketplace";
@@ -35,7 +36,6 @@ import OrderDecal from "./pages/OrderDecal";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import OrderHistory from "./pages/OrderHistory";
 import OrderTracking from "./pages/OrderTracking";
-import AvatarForge from "./pages/AvatarForge";
 import { stackClientApp } from "./lib/auth";
 import { AuthProvider } from "./contexts/AuthContext";
 
@@ -56,7 +56,9 @@ function App() {
               <AuthProvider>
               <Routes>
                 <Route path="/handler/*" element={<HandlerRoutes />} />
-                <Route path="/" element={<LandingPageMinimal />} />
+                <Route path="/" element={<AvatarForge />} />
+                <Route path="/home" element={<LandingPageMinimal />} />
+                <Route path="/cardluxe" element={<LandingPageMinimal />} />
                 <Route path="/signin" element={<SignInPage />} />
                 <Route path="/signup" element={<SignUpPage />} />
                 {/* Legacy routes - redirect to new pages */}
@@ -150,7 +152,6 @@ function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/support" element={<Support />} />
           <Route path="/support/article/:id" element={<ArticleDetail />} />
-          <Route path="/avatarforge" element={<AvatarForge />} />
           
           {/* Admin Routes with Layout */}
           <Route

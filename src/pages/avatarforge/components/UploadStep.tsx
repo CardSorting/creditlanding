@@ -1,5 +1,5 @@
-import React, { useCallback, useState, useEffect, useRef } from 'react';
-import { Upload, Image as ImageIcon, AlertCircle, CheckCircle2, XCircle, User, Users, Sun, EyeOff, ShieldCheck, FileUp, Sparkles, ScanLine } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Upload, AlertCircle, User, Sun, EyeOff, ShieldCheck, FileUp, Sparkles, ScanLine } from 'lucide-react';
 
 interface UploadStepProps {
   onImageUpload: (base64: string) => void;
@@ -9,7 +9,23 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onImageUpload }) => {
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [scanLines, setScanLines] = useState<number[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Generate scan lines for scanning effect
+  useEffect(() => {
+    if (isScanning) {
+      const lines = Array.from({ length: 5 }, (_, i) => i);
+      setScanLines(lines);
+      const interval = setInterval(() => {
+        setScanLines(prev => prev.map((_, i) => (i + 1) % 5));
+      }, 400);
+      return () => clearInterval(interval);
+    } else {
+      setScanLines([]);
+    }
+  }, [isScanning]);
 
   const handleFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -23,14 +39,29 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onImageUpload }) => {
 
     setError(null);
     setIsScanning(true);
+    setUploadProgress(0);
+
+    // Simulate progress
+    const progressInterval = setInterval(() => {
+      setUploadProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + 10;
+      });
+    }, 150);
 
     // Simulate scanning delay for effect
     setTimeout(() => {
       const reader = new FileReader();
       reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          onImageUpload(reader.result);
-        }
+        setUploadProgress(100);
+        setTimeout(() => {
+          if (typeof reader.result === 'string') {
+            onImageUpload(reader.result);
+          }
+        }, 300);
       };
       reader.readAsDataURL(file);
     }, 1500);
@@ -82,21 +113,47 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onImageUpload }) => {
   return (
     <div className="w-full max-w-6xl mx-auto animate-fade-in-up relative perspective-1000">
       
-      {/* Full Screen Portal Overlay for Drag */}
-      <div className={`fixed inset-0 z-50 bg-gray-900/90 backdrop-blur-md flex flex-col items-center justify-center text-white transition-all duration-500 ${dragActive ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-         {/* Pulsing Rings */}
+      {/* Enhanced Full Screen Portal Overlay for Drag */}
+      <div className={`fixed inset-0 z-50 bg-gradient-to-br from-gray-900/95 via-gray-800/95 to-gray-900/95 backdrop-blur-xl flex flex-col items-center justify-center text-white transition-all duration-700 ease-out ${dragActive ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+         {/* Animated Grid Background */}
+         <div className="absolute inset-0 bg-grid-white opacity-10"></div>
+         
+         {/* Enhanced Pulsing Rings with glow */}
          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-[300px] h-[300px] rounded-full border-2 border-primary-500/30 animate-pulse-ring"></div>
-            <div className="w-[400px] h-[400px] rounded-full border-2 border-primary-500/20 animate-pulse-ring animation-delay-200"></div>
-            <div className="w-[500px] h-[500px] rounded-full border-2 border-primary-500/10 animate-pulse-ring animation-delay-500"></div>
+            <div className="w-[300px] h-[300px] rounded-full border-2 border-primary-500/40 animate-pulse-ring shadow-[0_0_60px_rgba(14,165,233,0.3)]"></div>
+            <div className="w-[400px] h-[400px] rounded-full border-2 border-primary-500/30 animate-pulse-ring animation-delay-200 shadow-[0_0_80px_rgba(14,165,233,0.2)]"></div>
+            <div className="w-[500px] h-[500px] rounded-full border-2 border-primary-500/20 animate-pulse-ring animation-delay-500 shadow-[0_0_100px_rgba(14,165,233,0.1)]"></div>
          </div>
          
-         <div className="relative z-10 flex flex-col items-center transform scale-110">
-            <div className="w-32 h-32 bg-primary-500 rounded-full flex items-center justify-center mb-8 shadow-[0_0_50px_rgba(14,165,233,0.5)] animate-bounce">
-               <FileUp className="w-16 h-16 text-white" />
+         {/* Floating particles */}
+         {Array.from({ length: 12 }).map((_, i) => (
+           <div
+             key={i}
+             className="absolute w-1 h-1 bg-primary-400 rounded-full animate-float opacity-60"
+             style={{
+               left: `${20 + (i * 7)}%`,
+               top: `${30 + (i * 5)}%`,
+               animationDelay: `${i * 0.2}s`,
+               animationDuration: `${3 + Math.random() * 2}s`,
+             }}
+           />
+         ))}
+         
+         <div className="relative z-10 flex flex-col items-center transform transition-all duration-700" style={{ transform: dragActive ? 'scale(1.05)' : 'scale(1)' }}>
+            <div className="relative w-32 h-32 mb-8">
+               <div className="absolute inset-0 bg-primary-500 rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(14,165,233,0.6)] animate-pulse"></div>
+               <div className="absolute inset-0 bg-gradient-to-br from-primary-400 to-primary-600 rounded-full flex items-center justify-center animate-bounce">
+                  <FileUp className="w-16 h-16 text-white relative z-10 animate-pulse" />
+               </div>
+               <div className="absolute inset-0 rounded-full border-4 border-primary-400/50 animate-ping"></div>
             </div>
-            <h2 className="text-5xl font-black tracking-tight mb-2">Drop to Upload</h2>
-            <p className="text-xl text-primary-200">Initiating secure transfer...</p>
+            <h2 className="text-5xl font-black tracking-tight mb-2 bg-gradient-to-r from-white via-primary-200 to-white bg-clip-text text-transparent animate-text-shimmer bg-[length:200%_auto]">
+               Drop to Upload
+            </h2>
+            <p className="text-xl text-primary-200 font-medium">Initiating secure transfer...</p>
+            <div className="mt-6 w-64 h-1 bg-gray-700/50 rounded-full overflow-hidden">
+               <div className="h-full bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600 rounded-full animate-shimmer" style={{ width: '60%' }}></div>
+            </div>
          </div>
       </div>
 
@@ -122,15 +179,45 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onImageUpload }) => {
               accept="image/*"
             />
             
-            {/* Scanning Effect */}
+            {/* Enhanced Scanning Effect */}
             {isScanning && (
                <>
-                 <div className="absolute top-0 left-0 w-full h-1 bg-green-400 shadow-[0_0_20px_rgba(74,222,128,0.8)] animate-scan z-20"></div>
-                 <div className="absolute inset-0 flex items-center justify-center flex-col z-10">
-                    <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-                    <p className="text-green-400 font-mono text-sm tracking-widest uppercase">Analyzing Geometry...</p>
+                 {/* Progress bar */}
+                 <div className="absolute top-0 left-0 w-full h-1 bg-gray-800 z-30">
+                   <div 
+                     className="h-full bg-gradient-to-r from-green-400 via-emerald-500 to-green-400 shadow-[0_0_20px_rgba(74,222,128,0.8)] transition-all duration-300 ease-out"
+                     style={{ width: `${uploadProgress}%` }}
+                   ></div>
                  </div>
-                 <div className="absolute inset-0 bg-[url('https://media.giphy.com/media/3o7aD2e1E06Gehj0nm/giphy.gif')] opacity-5 mix-blend-overlay pointer-events-none"></div>
+                 
+                 {/* Animated scan lines */}
+                 {scanLines.map((line, idx) => (
+                   <div
+                     key={idx}
+                     className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-green-400/80 to-transparent z-20 animate-scan"
+                     style={{
+                       top: `${(idx * 20) + (line * 20)}%`,
+                       animationDelay: `${idx * 0.1}s`,
+                     }}
+                   />
+                 ))}
+                 
+                 <div className="absolute inset-0 flex items-center justify-center flex-col z-10 bg-gray-900/50 backdrop-blur-sm">
+                    <div className="relative w-20 h-20 mb-6">
+                       <div className="absolute inset-0 border-4 border-green-500/30 rounded-full"></div>
+                       <div className="absolute inset-0 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
+                       <div className="absolute inset-0 flex items-center justify-center">
+                          <ScanLine className="w-8 h-8 text-green-400 animate-pulse" />
+                       </div>
+                    </div>
+                    <p className="text-green-400 font-mono text-sm tracking-widest uppercase mb-2 animate-pulse">
+                       Analyzing Geometry...
+                    </p>
+                    <p className="text-gray-400 text-xs font-mono">{uploadProgress}%</p>
+                 </div>
+                 
+                 {/* Grid overlay effect */}
+                 <div className="absolute inset-0 bg-grid-white opacity-10 pointer-events-none"></div>
                </>
             )}
             
@@ -138,18 +225,26 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onImageUpload }) => {
               <>
                 <div className="absolute inset-0 bg-grid-slate-100 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                 
+                {/* Animated border glow on hover */}
+                <div className="absolute inset-0 rounded-[2.5rem] border-2 border-transparent group-hover:border-primary-300/50 transition-all duration-500 pointer-events-none"></div>
+                <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-r from-primary-500/0 via-primary-500/10 to-primary-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none blur-xl"></div>
+                
                 <div className="flex flex-col items-center justify-center text-center px-4 relative z-10">
-                  <div className="w-20 h-20 bg-primary-50 rounded-3xl flex items-center justify-center mb-6 text-primary-500 shadow-inner group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
-                    <Upload className="w-10 h-10" />
+                  <div className="relative w-20 h-20 mb-6">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary-100 to-primary-50 rounded-3xl flex items-center justify-center text-primary-500 shadow-inner group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                      <Upload className="w-10 h-10 relative z-10 group-hover:scale-110 transition-transform duration-300" />
+                    </div>
+                    <div className="absolute inset-0 bg-primary-500/20 rounded-3xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                   </div>
-                  <h3 className="mb-2 text-2xl text-gray-900 font-bold group-hover:text-primary-600 transition-colors">
+                  <h3 className="mb-2 text-2xl text-gray-900 font-bold group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-purple-600 transition-all duration-300">
                     Click or Drag & Drop
                   </h3>
-                  <p className="text-sm text-gray-400 mb-8 font-medium">
+                  <p className="text-sm text-gray-400 mb-8 font-medium group-hover:text-gray-500 transition-colors">
                     JPG, PNG, WEBP up to 5MB
                   </p>
-                  <button className="px-8 py-3 bg-gray-900 text-white rounded-xl text-sm font-bold shadow-lg shadow-gray-900/20 group-hover:shadow-primary-500/30 group-hover:translate-y-[-2px] transition-all">
-                    Select from Device
+                  <button className="relative px-8 py-3 bg-gray-900 text-white rounded-xl text-sm font-bold shadow-lg shadow-gray-900/20 group-hover:shadow-primary-500/30 group-hover:shadow-xl group-hover:translate-y-[-2px] transition-all duration-300 overflow-hidden">
+                    <span className="absolute inset-0 bg-gradient-to-r from-primary-500/0 via-white/10 to-primary-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></span>
+                    <span className="relative z-10">Select from Device</span>
                   </button>
                 </div>
               </>
@@ -163,11 +258,12 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onImageUpload }) => {
             </div>
           )}
 
-          {/* Privacy Pill */}
+          {/* Enhanced Privacy Pill */}
           <div className="mt-8 flex justify-center">
-             <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/60 backdrop-blur-sm rounded-full border border-gray-200 shadow-sm">
-                 <ShieldCheck className="w-4 h-4 text-green-500" />
-                 <span className="text-xs font-medium text-gray-600">Local-first processing. No persistent storage.</span>
+             <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/80 backdrop-blur-xl rounded-full border border-green-200/50 shadow-lg shadow-green-500/10 hover:shadow-green-500/20 transition-all duration-300 group">
+                 <ShieldCheck className="w-4 h-4 text-green-500 group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300" />
+                 <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900 transition-colors">Local-first processing. No persistent storage.</span>
+                 <div className="absolute inset-0 rounded-full bg-gradient-to-r from-green-500/0 via-green-500/10 to-green-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
              </div>
           </div>
         </div>

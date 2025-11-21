@@ -82,9 +82,10 @@ export default {
         'grain': 'grain 8s steps(10) infinite',
         'fade-in-up': 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'fade-in': 'fadeIn 0.8s ease-out forwards',
-        'marquee': 'marquee 40s linear infinite',
+        'marquee': 'marquee 30s linear infinite',
         'pulse-ring': 'pulseRing 3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
         'gradient': 'gradient 8s ease infinite',
+        'scale-in': 'scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
       },
       keyframes: {
         'zoom-in': {
@@ -186,7 +187,11 @@ export default {
         },
         'marquee': {
           '0%': { transform: 'translateX(0%)' },
-          '100%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
+        'marquee-reverse': {
+          '0%': { transform: 'translateX(-50%)' },
+          '100%': { transform: 'translateX(0%)' },
         },
         'pulseRing': {
           '0%': { transform: 'scale(0.8)', opacity: '0.5' },
@@ -195,6 +200,11 @@ export default {
         'gradient': {
           '0%, 100%': { backgroundPosition: '0% 50%' },
           '50%': { backgroundPosition: '100% 50%' },
+        },
+        'scaleIn': {
+          '0%': { transform: 'scale(0)', opacity: '0' },
+          '50%': { transform: 'scale(1.1)', opacity: '0.8' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
         },
       },
       perspective: {
@@ -225,7 +235,7 @@ export default {
           width: '100%',
           height: '100%',
           'pointer-events': 'none',
-          'z-index': '9999',
+          'z-index': '-5',
           opacity: '0.03',
           'background-image': "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E\")",
           animation: 'grain 1s steps(5) infinite',

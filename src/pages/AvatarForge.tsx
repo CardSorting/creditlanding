@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { AppStep, GeneratedAvatar } from './avatarforge/types';
 import { ART_STYLES } from './avatarforge/constants';
 import { generateAvatarImage } from './avatarforge/services/geminiService';
@@ -11,17 +11,62 @@ import { Check } from 'lucide-react';
 import { Button } from './avatarforge/components/Button';
 
 export default function AvatarForge() {
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const previousStepRef = useRef<AppStep>(AppStep.LANDING);
+  const mainContentRef = useRef<HTMLDivElement>(null);
+
+  // Fix flickering black screen on load
+  useEffect(() => {
+    // Add loaded class to body to trigger opacity transition
+    document.body.classList.add('loaded');
+    // Override root dark background with light background for this page
+    document.documentElement.style.backgroundColor = '#f8fafc';
+    
+    return () => {
+      // Cleanup: restore original background when component unmounts
+      document.documentElement.style.backgroundColor = '';
+    };
+  }, []);
+
   const [currentStep, setCurrentStep] = useState<AppStep>(AppStep.LANDING);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [selectedStyleIds, setSelectedStyleIds] = useState<string[]>([]);
   const [results, setResults] = useState<GeneratedAvatar[]>([]);
   const [completedCount, setCompletedCount] = useState(0);
 
-  // Handler for Image Upload
-  const handleImageUpload = (base64: string) => {
+  // Enhanced step transition with animation
+  const transitionToStep = useCallback((newStep: AppStep) => {
+    if (currentStep === newStep || isTransitioning) return;
+    
+    setIsTransitioning(true);
+    previousStepRef.current = currentStep;
+    
+    // Trigger exit animation
+    if (mainContentRef.current) {
+      mainContentRef.current.style.opacity = '0';
+      mainContentRef.current.style.transform = 'translateY(20px) scale(0.98)';
+    }
+    
+    setTimeout(() => {
+      setCurrentStep(newStep);
+      setTimeout(() => {
+        if (mainContentRef.current) {
+          mainContentRef.current.style.opacity = '1';
+          mainContentRef.current.style.transform = 'translateY(0) scale(1)';
+        }
+        setIsTransitioning(false);
+      }, 50);
+    }, 300);
+  }, [currentStep, isTransitioning]);
+
+  // Handler for Image Upload with celebration
+  const handleImageUpload = useCallback((base64: string) => {
     setUploadedImage(base64);
-    setCurrentStep(AppStep.STYLES);
-  };
+    // Small delay for visual feedback before transition
+    setTimeout(() => {
+      transitionToStep(AppStep.STYLES);
+    }, 200);
+  }, [transitionToStep]);
 
   // Handler for Toggling Styles
   const handleToggleStyle = (styleId: string) => {
@@ -40,7 +85,7 @@ export default function AvatarForge() {
   const startGeneration = useCallback(async () => {
     if (!uploadedImage || selectedStyleIds.length === 0) return;
 
-    setCurrentStep(AppStep.PROCESSING);
+    transitionToStep(AppStep.PROCESSING);
     setResults([]);
     setCompletedCount(0);
 
@@ -75,15 +120,15 @@ export default function AvatarForge() {
     setCurrentStep(AppStep.RESULTS);
   }, [uploadedImage, selectedStyleIds]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setUploadedImage(null);
     setSelectedStyleIds([]);
     setResults([]);
     setCompletedCount(0);
-    setCurrentStep(AppStep.UPLOAD);
-  };
+    transitionToStep(AppStep.UPLOAD);
+  }, [transitionToStep]);
   
-  const handleStepClick = (step: AppStep) => {
+  const handleStepClick = useCallback((step: AppStep) => {
     // Only allow going back to completed steps or staying on current
     const stepOrder = [AppStep.UPLOAD, AppStep.STYLES, AppStep.PROCESSING, AppStep.RESULTS];
     const currentIndex = stepOrder.indexOf(currentStep);
@@ -94,10 +139,10 @@ export default function AvatarForge() {
 
     // Allow going back if we have the data
     if (targetIndex < currentIndex) {
-       if (step === AppStep.UPLOAD) setCurrentStep(AppStep.UPLOAD);
-       if (step === AppStep.STYLES && uploadedImage) setCurrentStep(AppStep.STYLES);
+       if (step === AppStep.UPLOAD) transitionToStep(AppStep.UPLOAD);
+       if (step === AppStep.STYLES && uploadedImage) transitionToStep(AppStep.STYLES);
     }
-  };
+  }, [currentStep, uploadedImage, transitionToStep]);
 
   // Steps Configuration for the Stepper
   const steps = [
@@ -118,30 +163,29 @@ export default function AvatarForge() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-sans text-gray-900 relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col font-sans text-gray-900 relative overflow-x-hidden bg-slate-50" style={{ backgroundColor: '#f8fafc' }}>
       {/* Global Atmospheric Backgrounds */}
-      <div className="fixed inset-0 bg-slate-50 -z-20"></div>
-      <div className="fixed inset-0 bg-aurora opacity-50 -z-10"></div>
-      <div className="bg-grain"></div>
+      <div className="fixed inset-0 bg-slate-50 -z-20" style={{ backgroundColor: '#f8fafc' }}></div>
 
       {/* Header */}
       <header className={`
-        fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out
-        ${currentStep === AppStep.LANDING ? 'bg-transparent py-6' : 'bg-white/70 backdrop-blur-lg border-b border-white/20 py-0 h-16 shadow-sm'}
+        fixed top-0 left-0 right-0 z-50 transition-all duration-700 ease-out
+        ${currentStep === AppStep.LANDING ? 'bg-transparent py-6' : 'bg-white/80 backdrop-blur-xl border-b border-gray-100/50 py-0 h-16 shadow-lg shadow-gray-900/5'}
       `}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
           <button 
              onClick={() => {
-               if (currentStep !== AppStep.PROCESSING) setCurrentStep(AppStep.LANDING);
+               if (currentStep !== AppStep.PROCESSING) transitionToStep(AppStep.LANDING);
              }} 
-             className="flex items-center gap-2 focus:outline-none hover:opacity-80 transition-opacity group"
+             className="flex items-center gap-2 focus:outline-none hover:opacity-80 transition-all duration-300 group relative"
              disabled={currentStep === AppStep.PROCESSING}
           >
-            <div className="w-9 h-9 bg-gray-900 rounded-xl shadow-lg flex items-center justify-center text-white font-black text-xl shrink-0 group-hover:scale-110 transition-transform duration-300">
-              <span className="bg-clip-text text-transparent bg-gradient-to-br from-white to-gray-400">A</span>
+            <div className="w-9 h-9 bg-gradient-to-br from-[#5ad1f5] via-[#66d9f0] to-[#7ce7c6] rounded-xl shadow-lg shadow-primary-500/30 flex items-center justify-center text-[#030510] font-black text-xl shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+              <span className="relative z-10 bg-clip-text text-transparent bg-gradient-to-br from-[#030510] to-[#030510]">G</span>
             </div>
             <h1 className="text-xl font-bold text-gray-900 tracking-tight hidden sm:block">
-              Avatar<span className="text-gray-400">Forge</span>
+              <span className="bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent">GALX</span>
             </h1>
           </button>
           
@@ -193,7 +237,7 @@ export default function AvatarForge() {
 
           {/* CTA on Header for Landing Page */}
           {currentStep === AppStep.LANDING && (
-             <Button size="sm" variant="primary" className="hidden sm:flex shadow-xl" onClick={() => setCurrentStep(AppStep.UPLOAD)}>
+             <Button size="sm" variant="primary" className="hidden sm:flex shadow-xl shadow-primary-500/20 hover:shadow-primary-500/40" onClick={() => transitionToStep(AppStep.UPLOAD)}>
                 Launch App
              </Button>
           )}
@@ -204,9 +248,16 @@ export default function AvatarForge() {
       <main className={`flex-grow flex flex-col items-center justify-center w-full max-w-full transition-all duration-700 ease-in-out ${currentStep === AppStep.LANDING ? 'pt-0' : 'pt-24 p-4 sm:p-6 lg:p-12'}`}>
         
         {/* Render steps conditionally but keep styling wrapper consistent */}
-        <div className="w-full max-w-full animate-fade-in">
+        <div 
+          ref={mainContentRef}
+          className="w-full max-w-full transition-all duration-500 ease-out"
+          style={{
+            opacity: isTransitioning ? 0 : 1,
+            transform: isTransitioning ? 'translateY(20px) scale(0.98)' : 'translateY(0) scale(1)'
+          }}
+        >
             {currentStep === AppStep.LANDING && (
-              <LandingStep onStart={() => setCurrentStep(AppStep.UPLOAD)} />
+              <LandingStep onStart={() => transitionToStep(AppStep.UPLOAD)} />
             )}
 
             {currentStep === AppStep.UPLOAD && (
@@ -218,7 +269,7 @@ export default function AvatarForge() {
                 selectedStyles={selectedStyleIds} 
                 onToggleStyle={handleToggleStyle}
                 onNext={startGeneration}
-                onBack={() => setCurrentStep(AppStep.UPLOAD)}
+                onBack={() => transitionToStep(AppStep.UPLOAD)}
                 previewImage={uploadedImage}
               />
             )}
@@ -239,7 +290,7 @@ export default function AvatarForge() {
       {/* Footer - Only show on app pages, Landing has its own */}
       {currentStep !== AppStep.LANDING && (
         <footer className="py-6 text-center text-gray-400 text-xs border-t border-white/20 bg-white/30 backdrop-blur-sm mt-auto w-full">
-          <p>Powered by Google Gemini 2.5 Flash Image &bull; Secure Processing</p>
+          <p>Powered by GALX &bull; Google Gemini 2.5 Flash Image &bull; Secure Processing</p>
         </footer>
       )}
     </div>
