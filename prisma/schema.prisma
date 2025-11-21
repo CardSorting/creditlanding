@@ -2,7 +2,7 @@
 // Prisma Schema - Enhanced with Best Practices
 // ============================================
 // Learn more: https://pris.ly/d/prisma-schema
-// Last updated: 2025-01-XX
+// Last updated: 2025-01-15
 //
 // Key improvements:
 // - Comprehensive JSDoc documentation
@@ -241,8 +241,10 @@ model MarketplaceListing {
   dropOwnerships DropOwnership[]
 
   // Constraints
-  /// PARTIAL UNIQUE: Only one active listing per design set
-  /// SQL: CREATE UNIQUE INDEX ux_active_listing_once ON marketplace_listings(design_set_id) 
+  /// PARTIAL UNIQUE: Only one active listing per design set per seller
+  /// Allows different sellers to list the same design set, but prevents the same seller
+  /// from having multiple active listings for the same design set
+  /// SQL: CREATE UNIQUE INDEX ux_active_listing_once ON marketplace_listings(design_set_id, seller_id) 
   ///      WHERE status = 'active' AND deleted_at IS NULL;
 
   // Indexes
