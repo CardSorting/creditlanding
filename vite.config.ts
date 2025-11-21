@@ -31,16 +31,9 @@ export default defineConfig(({ mode }) => {
         protocol: hmrProtocol as 'ws' | 'wss',
         host: hmrHost,
         port: env.VITE_HMR_PORT ? parseInt(env.VITE_HMR_PORT, 10) : port,
-        // Add timeout to prevent hanging connections
-        timeout: 30000,
-        // Enable overlay for errors
-        overlay: true,
         // Client port for proxied environments
         clientPort: env.VITE_HMR_CLIENT_PORT ? parseInt(env.VITE_HMR_CLIENT_PORT, 10) : undefined,
-        // Auto reconnect on failure
-        client: {
-          reconnect: true,
-        },
+        overlay: true,
       },
       // Improve watch performance
       watch: {
