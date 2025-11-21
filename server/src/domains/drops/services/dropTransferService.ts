@@ -10,7 +10,7 @@ import { TransferRecord, TransferType, TransferHistoryOptions, PaginationOptions
 import { getDatabasePool } from '../utils/database';
 import { QueryBuilder } from '../utils/queryBuilder';
 import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
-import { PAGINATION } from '../constants';
+import { PAGINATION, QUERY_FRAGMENTS } from '../constants';
 
 // Re-export types for backward compatibility
 export type { TransferType, TransferRecord };
@@ -32,7 +32,7 @@ export class DropTransferService {
           SELECT *
           FROM drop_ownership_transfers
           WHERE ownership_id = $1
-          ORDER BY transferred_at ASC
+          ${QUERY_FRAGMENTS.ORDER_BY.TRANSFERRED_ASC}
         `,
         [tokenId]
       );
@@ -88,7 +88,7 @@ export class DropTransferService {
           SELECT *
           FROM drop_ownership_transfers
           ${whereClause}
-          ORDER BY transferred_at DESC
+          ${QUERY_FRAGMENTS.ORDER_BY.TRANSFERRED_DESC}
           LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]

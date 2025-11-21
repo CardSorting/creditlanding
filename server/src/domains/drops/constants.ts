@@ -73,6 +73,46 @@ export const TRANSACTION = {
 } as const;
 
 // ============================================
+// Status Values (Single Source of Truth)
+// ============================================
+
+export const LISTING_STATUS = {
+  ACTIVE: 'active',
+  SOLD: 'sold',
+  CANCELLED: 'cancelled',
+} as const;
+
+export type ListingStatus = typeof LISTING_STATUS[keyof typeof LISTING_STATUS];
+
+export const DROP_STATUS = {
+  UPCOMING: 'upcoming',
+  LIVE: 'live',
+  ENDED: 'ended',
+} as const;
+
+export type DropStatus = typeof DROP_STATUS[keyof typeof DROP_STATUS];
+
+export const TRANSFER_TYPE = {
+  PURCHASE: 'purchase',
+  TRANSFER: 'transfer',
+  GIFT: 'gift',
+  SALE: 'sale',
+} as const;
+
+export type TransferType = typeof TRANSFER_TYPE[keyof typeof TRANSFER_TYPE];
+
+export const ACTIVITY_TYPE = {
+  MINT: 'mint',
+  TRANSFER: 'transfer',
+  LIST: 'list',
+  SALE: 'sale',
+  CANCEL: 'cancel',
+  OFFER: 'offer',
+} as const;
+
+export type ActivityType = typeof ACTIVITY_TYPE[keyof typeof ACTIVITY_TYPE];
+
+// ============================================
 // Error Messages
 // ============================================
 
@@ -86,5 +126,47 @@ export const ERROR_MESSAGES = {
   USER_NOT_FOUND: 'User not found',
   RECIPIENT_INVALID: 'Recipient user does not exist or is invalid',
   CANNOT_TRANSFER_TO_SELF: 'Cannot transfer token to yourself',
+  LISTING_NOT_FOUND: 'Listing not found',
+  LISTING_NOT_AVAILABLE: 'Listing not found or not available',
+  CANNOT_PURCHASE_OWN_LISTING: 'You cannot purchase your own listing',
+  ONLY_ACTIVE_CAN_CANCEL: 'Only active listings can be cancelled',
+  INSUFFICIENT_CREDITS: 'Insufficient credits',
+} as const;
+
+// ============================================
+// Query Fragments (Single Source of Truth)
+// ============================================
+
+export const QUERY_FRAGMENTS = {
+  /** Common ORDER BY patterns */
+  ORDER_BY: {
+    CREATED_DESC: 'ORDER BY created_at DESC',
+    CREATED_ASC: 'ORDER BY created_at ASC',
+    TRANSFERRED_DESC: 'ORDER BY transferred_at DESC',
+    TRANSFERRED_ASC: 'ORDER BY transferred_at ASC',
+    ACQUIRED_DESC: 'ORDER BY do.acquired_at DESC',
+    TOKEN_NUMBER_ASC: 'ORDER BY token_number ASC',
+    LISTING_CREATED_DESC: 'ORDER BY dol.created_at DESC',
+  },
+  
+  /** Common WHERE conditions */
+  WHERE: {
+    ACTIVE_LISTING: `status = '${LISTING_STATUS.ACTIVE}'`,
+    SOLD_LISTING: `status = '${LISTING_STATUS.SOLD}'`,
+    CANCELLED_LISTING: `status = '${LISTING_STATUS.CANCELLED}'`,
+    ACTIVE_DROP: `status = '${DROP_STATUS.LIVE}'`,
+  },
+  
+  /** Locking clauses */
+  LOCK: {
+    FOR_UPDATE: 'FOR UPDATE',
+    FOR_UPDATE_NOWAIT: 'FOR UPDATE NOWAIT',
+  },
+  
+  /** Common SELECT patterns */
+  SELECT: {
+    COUNT_ALL: 'SELECT COUNT(*) as count',
+    COUNT_DISTINCT: (column: string) => `SELECT COUNT(DISTINCT ${column}) as count`,
+  },
 } as const;
 

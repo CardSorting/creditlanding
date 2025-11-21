@@ -1,7 +1,10 @@
 /**
  * Query Templates
  * Common SQL query patterns reused across services
+ * Single source of truth for all query structures
  */
+
+import { LISTING_STATUS, QUERY_FRAGMENTS } from '../constants';
 
 /**
  * Base query for ownership tokens with listing details and designs
@@ -85,4 +88,19 @@ export const SECONDARY_LISTING_WITH_OWNERSHIP = `
   FROM drop_ownership_listings dol
   INNER JOIN drop_ownership do ON dol.ownership_id = do.id
 `;
+
+/**
+ * Common WHERE clause for active listings
+ */
+export const WHERE_ACTIVE_LISTING = `WHERE ${QUERY_FRAGMENTS.WHERE.ACTIVE_LISTING}`;
+
+/**
+ * Common WHERE clause for active listings with ownership check
+ */
+export const WHERE_ACTIVE_LISTING_BY_OWNERSHIP = `WHERE ownership_id = $1 AND ${QUERY_FRAGMENTS.WHERE.ACTIVE_LISTING}`;
+
+/**
+ * Common WHERE clause for active listings by ID
+ */
+export const WHERE_ACTIVE_LISTING_BY_ID = `WHERE id = $1 AND ${QUERY_FRAGMENTS.WHERE.ACTIVE_LISTING}`;
 

@@ -17,6 +17,7 @@ import logger from '../../../shared/utils/logger';
 import { DropStatus, DropConfig, DropInfo, DropTrait } from '../types';
 import { validateDropConfig as validateConfig } from '../validators/dropValidators';
 import { withTransaction, getDatabasePool, parseTraits } from '../utils/database';
+import { DROP_STATUS, QUERY_FRAGMENTS } from '../constants';
 
 // Re-export types for backward compatibility
 export type { DropStatus, DropConfig, DropInfo };
@@ -36,6 +37,7 @@ export class DropService {
 
   /**
    * Calculate drop status based on current time and stock
+   * Uses centralized status constants
    */
   static calculateDropStatus(
     dropStartTime: Date | null,
@@ -51,20 +53,20 @@ export class DropService {
 
     // Check if ended (stock sold out or end time passed)
     if (stockLimit !== null && stockAvailable !== null && stockAvailable <= 0) {
-      return 'ended';
+      return DROP_STATUS.ENDED;
     }
 
     if (dropEndTime && now > dropEndTime) {
-      return 'ended';
+      return DROP_STATUS.ENDED;
     }
 
     // Check if live (started and not ended)
     if (now >= dropStartTime) {
-      return 'live';
+      return DROP_STATUS.LIVE;
     }
 
     // Otherwise upcoming
-    return 'upcoming';
+    return DROP_STATUS.UPCOMING;
   }
 
   /**
@@ -132,7 +134,7 @@ export class DropService {
     const timeUntilStart = dropStartTime ? Math.max(0, dropStartTime.getTime() - now.getTime()) : null;
     const timeUntilEnd = dropEndTime ? Math.max(0, dropEndTime.getTime() - now.getTime()) : null;
 
-    const isLive = calculatedStatus === 'live';
+    const isLive = calculatedStatus === DROP_STATUS.LIVE;
     const canPurchase = isLive && (stockAvailable === null || stockAvailable > 0);
 
     // Parse traits from JSONB if present

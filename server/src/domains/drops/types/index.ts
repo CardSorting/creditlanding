@@ -1,13 +1,18 @@
 /**
  * Centralized Types for NFT-Style Drop System
  * All drop-related types are defined here for maintainability
+ * 
+ * Note: Status values are defined in constants.ts for single source of truth
+ * Types here reference those constants
  */
+
+import { DropStatus as DropStatusType, ListingStatus, TransferType as TransferTypeEnum, ActivityType as ActivityTypeEnum } from '../constants';
 
 // ============================================
 // Drop Status & Configuration
 // ============================================
 
-export type DropStatus = 'upcoming' | 'live' | 'ended';
+export type DropStatus = DropStatusType;
 
 export interface DropConfig {
   dropStartTime: Date;
@@ -82,7 +87,7 @@ export interface DropOwnershipWithListing extends DropOwnershipToken {
 // Transfer & Provenance
 // ============================================
 
-export type TransferType = 'purchase' | 'transfer' | 'gift' | 'sale';
+export type TransferType = TransferTypeEnum;
 
 export interface TransferRecord {
   id: string;
@@ -100,7 +105,7 @@ export interface TransferRecord {
 // Activity Tracking
 // ============================================
 
-export type ActivityType = 'mint' | 'transfer' | 'list' | 'sale' | 'cancel' | 'offer';
+export type ActivityType = ActivityTypeEnum;
 
 export interface ActivityRecord {
   id: string;
@@ -126,7 +131,7 @@ export interface ActivityLogInput {
 // Secondary Market
 // ============================================
 
-export type SecondaryListingStatus = 'active' | 'sold' | 'cancelled';
+export type SecondaryListingStatus = ListingStatus;
 
 export interface SecondaryListing {
   id: string;

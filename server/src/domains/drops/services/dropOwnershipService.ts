@@ -15,7 +15,7 @@ import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
 import { validatePagination } from '../validators/dropValidators';
 import { OWNERSHIP_TOKEN_WITH_DETAILS, OWNERSHIP_TOKEN_GROUP_BY } from '../utils/queryTemplates';
 import { mapOwnershipTokenWithDetails } from '../utils/resultMappers';
-import { PAGINATION } from '../constants';
+import { PAGINATION, QUERY_FRAGMENTS } from '../constants';
 
 // Re-export types for backward compatibility
 export type { DropOwnershipToken, DropOwnershipWithListing };
@@ -152,7 +152,7 @@ export class DropOwnershipService {
           ${OWNERSHIP_TOKEN_WITH_DETAILS}
           ${whereClause}
           ${OWNERSHIP_TOKEN_GROUP_BY}
-          ORDER BY do.acquired_at DESC
+          ${QUERY_FRAGMENTS.ORDER_BY.ACQUIRED_DESC}
           LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
@@ -224,7 +224,7 @@ export class DropOwnershipService {
           SELECT *
           FROM drop_ownership
           WHERE listing_id = $1
-          ORDER BY token_number ASC
+          ${QUERY_FRAGMENTS.ORDER_BY.TOKEN_NUMBER_ASC}
           LIMIT $2 OFFSET $3
         `,
         [listingId, limit, offset]

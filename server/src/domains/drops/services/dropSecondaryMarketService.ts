@@ -14,11 +14,12 @@ import { SecondaryListing, SecondaryMarketQueryOptions } from '../types';
 import { withTransaction, getDatabasePool } from '../utils/database';
 import { QueryBuilder } from '../utils/queryBuilder';
 import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
-import { SECONDARY_LISTING_WITH_OWNERSHIP } from '../utils/queryTemplates';
+import { SECONDARY_LISTING_WITH_OWNERSHIP, WHERE_ACTIVE_LISTING_BY_OWNERSHIP, WHERE_ACTIVE_LISTING_BY_ID } from '../utils/queryTemplates';
 import { mapSecondaryListingWithOwnership, mapSecondaryListing } from '../utils/resultMappers';
 import { verifyOwnership, transferOwnership, processCreditTransfer, updateListingStatus } from '../utils/transactionHelpers';
+import { verifyTokenOwnership, verifyListingOwnership, verifyListingIsActive, verifyNotSelfPurchase, getActiveListing, checkActiveListing } from '../utils/businessRules';
 import { validatePrice, validatePagination } from '../validators/dropValidators';
-import { ERROR_MESSAGES } from '../constants';
+import { ERROR_MESSAGES, LISTING_STATUS, QUERY_FRAGMENTS, TRANSFER_TYPE, ACTIVITY_TYPE } from '../constants';
 
 // Re-export types for backward compatibility
 export type { SecondaryListing };
@@ -38,29 +39,12 @@ export class DropSecondaryMarketService {
     validatePrice(priceCredits);
 
     return withTransaction(async (client) => {
+      // Verify ownership using centralized business rule
+      await verifyTokenOwnership(tokenId, sellerId);
 
-      // Verify ownership
-      const ownership = await DropOwnershipService.getOwnershipToken(tokenId);
-      if (!ownership) {
-        throw new NotFoundError(ERROR_MESSAGES.OWNERSHIP_TOKEN_NOT_FOUND);
-      }
-
-      if (ownership.ownerId !== sellerId) {
-        throw new UnauthorizedError(ERROR_MESSAGES.NOT_TOKEN_OWNER);
-      }
-
-      // Check for existing active listing
-      const existingListing = await client.query<{ id: string }>(
-        `
-          SELECT id
-          FROM drop_ownership_listings
-          WHERE ownership_id = $1 AND status = 'active'
-          FOR UPDATE
-        `,
-        [tokenId]
-      );
-
-      if (existingListing.rows.length > 0) {
+      // Check for existing active listing using centralized helper
+      const hasActiveListing = await checkActiveListing(client, tokenId);
+      if (hasActiveListing) {
         throw new BadRequestError(ERROR_MESSAGES.TOKEN_ALREADY_LISTED);
       }
 
@@ -69,10 +53,10 @@ export class DropSecondaryMarketService {
         `
           INSERT INTO drop_ownership_listings (
             ownership_id, seller_id, price_credits, status
-          ) VALUES ($1, $2, $3, 'active')
+          ) VALUES ($1, $2, $3, $4)
           RETURNING *
         `,
-        [tokenId, sellerId, priceCredits]
+        [tokenId, sellerId, priceCredits, LISTING_STATUS.ACTIVE]
       );
 
       const listing = listingResult.rows[0];
@@ -80,7 +64,7 @@ export class DropSecondaryMarketService {
       // Log activity
       await DropActivityService.logActivity(client, {
         ownershipId: tokenId,
-        activityType: 'list',
+        activityType: ACTIVITY_TYPE.LIST,
         actorId: sellerId,
         price: priceCredits,
         metadata: {
@@ -102,44 +86,24 @@ export class DropSecondaryMarketService {
     userId: string
   ): Promise<void> {
     return withTransaction(async (client) => {
-
-      // Verify listing ownership
-      const listingResult = await client.query<{ ownership_id: string; seller_id: string; status: string }>(
-        `
-          SELECT ownership_id, seller_id, status
-          FROM drop_ownership_listings
-          WHERE id = $1
-          FOR UPDATE
-        `,
-        [listingId]
-      );
-
-      if (listingResult.rows.length === 0) {
-        throw new NotFoundError('Listing not found');
-      }
-
-      const listing = listingResult.rows[0];
-
-      if (listing.seller_id !== userId) {
-        throw new UnauthorizedError('You do not own this listing');
-      }
-
-      if (listing.status !== 'active') {
-        throw new BadRequestError('Only active listings can be cancelled');
-      }
+      // Verify listing ownership using centralized business rule
+      const listing = await verifyListingOwnership(client, listingId, userId);
+      
+      // Verify listing is active using centralized business rule
+      verifyListingIsActive(listing.status);
 
       // Log activity
       await DropActivityService.logActivity(client, {
-        ownershipId: listing.ownership_id,
-        activityType: 'cancel',
+        ownershipId: listing.ownershipId,
+        activityType: ACTIVITY_TYPE.CANCEL,
         actorId: userId,
         metadata: {
           listingId,
         },
       });
 
-      // Update listing status
-      await updateListingStatus(client, listingId, 'cancelled');
+      // Update listing status using centralized helper
+      await updateListingStatus(client, listingId, LISTING_STATUS.CANCELLED);
 
       logger.info(`Cancelled listing ${listingId}`);
     });
@@ -156,43 +120,14 @@ export class DropSecondaryMarketService {
     purchase: any;
   }> {
     return withTransaction(async (client) => {
-      // Get listing with lock
-      const listingResult = await client.query<{
-        id: string;
-        ownership_id: string;
-        seller_id: string;
-        price_credits: number;
-        status: string;
-        created_at: Date;
-        updated_at: Date;
-        ended_at: Date | null;
-        buyer_id: string | null;
-        purchase_transaction_id: string | null;
-      }>(
-        `
-          SELECT *
-          FROM drop_ownership_listings
-          WHERE id = $1 AND status = 'active'
-          FOR UPDATE
-        `,
-        [listingId]
-      );
+      // Get active listing using centralized helper
+      const listing = await getActiveListing(client, listingId);
 
-      if (listingResult.rows.length === 0) {
-        throw new NotFoundError('Listing not found or not available');
-      }
+      // Verify not self-purchase using centralized business rule
+      verifyNotSelfPurchase(listing.seller_id, buyerId);
 
-      const listing = listingResult.rows[0];
-
-      if (listing.seller_id === buyerId) {
-        throw new BadRequestError('You cannot purchase your own listing');
-      }
-
-      // Verify ownership exists
-      const ownership = await DropOwnershipService.getOwnershipToken(listing.ownership_id);
-      if (!ownership) {
-        throw new NotFoundError(ERROR_MESSAGES.OWNERSHIP_TOKEN_NOT_FOUND);
-      }
+      // Verify ownership exists using centralized business rule
+      await verifyTokenOwnership(listing.ownership_id, listing.seller_id);
 
       // Process credit transfer (debit buyer, credit seller)
       await processCreditTransfer(
@@ -209,12 +144,12 @@ export class DropSecondaryMarketService {
         listing.ownership_id,
         listing.seller_id,
         buyerId,
-        'sale',
+        TRANSFER_TYPE.SALE,
         listing.price_credits
       );
 
-      // Update listing status
-      await updateListingStatus(client, listingId, 'sold', buyerId);
+      // Update listing status using centralized helper
+      await updateListingStatus(client, listingId, LISTING_STATUS.SOLD, buyerId);
 
       // Get updated listing
       const updatedListingResult = await client.query<{
@@ -266,7 +201,7 @@ export class DropSecondaryMarketService {
 
       // Build WHERE clause using QueryBuilder
       const builder = QueryBuilder.create()
-        .equals("dol.status", 'active')
+        .equals("dol.status", LISTING_STATUS.ACTIVE)
         .equals('dol.id', options?.listingId, true)
         .equals('dol.seller_id', options?.sellerId, true)
         .gte('dol.price_credits', options?.minPrice, true)
@@ -325,7 +260,7 @@ export class DropSecondaryMarketService {
           FROM drop_ownership_listings dol
           INNER JOIN drop_ownership do ON dol.ownership_id = do.id
           WHERE ${whereClause}
-          ORDER BY dol.created_at DESC
+          ${QUERY_FRAGMENTS.ORDER_BY.LISTING_CREATED_DESC}
           LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
@@ -344,14 +279,18 @@ export class DropSecondaryMarketService {
     return withServiceErrorHandling(async () => {
       const pool = getDatabasePool();
 
+      const builder = QueryBuilder.create()
+        .equals('do.listing_id', listingId)
+        .equals('dol.status', LISTING_STATUS.ACTIVE);
+
       const result = await pool.query<{ floor_price: number | null }>(
         `
           SELECT MIN(dol.price_credits) as floor_price
           FROM drop_ownership_listings dol
           INNER JOIN drop_ownership do ON dol.ownership_id = do.id
-          WHERE do.listing_id = $1 AND dol.status = 'active'
+          ${builder.buildWhere()}
         `,
-        [listingId]
+        builder.getParams()
       );
 
       return result.rows[0]?.floor_price || null;

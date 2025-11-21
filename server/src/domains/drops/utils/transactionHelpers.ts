@@ -4,26 +4,22 @@
  */
 
 import { PoolClient } from 'pg';
-import { BadRequestError, NotFoundError, UnauthorizedError } from '../../../shared/errors';
-import { DropOwnershipService } from '../services/dropOwnershipService';
+import { BadRequestError } from '../../../shared/errors';
 import { DropActivityService } from '../services/dropActivityService';
-import { ERROR_MESSAGES } from '../constants';
+import { ERROR_MESSAGES, LISTING_STATUS, TRANSFER_TYPE } from '../constants';
+import { verifyTokenOwnership } from './businessRules';
 
 /**
  * Verify ownership within a transaction
+ * Uses centralized business rule helper
  */
 export async function verifyOwnership(
   client: PoolClient,
   tokenId: string,
   userId: string
 ): Promise<void> {
-  const ownership = await DropOwnershipService.getOwnershipToken(tokenId);
-  if (!ownership) {
-    throw new NotFoundError(ERROR_MESSAGES.OWNERSHIP_TOKEN_NOT_FOUND);
-  }
-  if (ownership.ownerId !== userId) {
-    throw new UnauthorizedError(ERROR_MESSAGES.NOT_TOKEN_OWNER);
-  }
+  // Use centralized business rule (works outside transactions too)
+  await verifyTokenOwnership(tokenId, userId);
 }
 
 /**
@@ -34,7 +30,7 @@ export async function transferOwnership(
   tokenId: string,
   fromUserId: string,
   toUserId: string,
-  transferType: 'purchase' | 'transfer' | 'gift' | 'sale',
+  transferType: typeof TRANSFER_TYPE[keyof typeof TRANSFER_TYPE],
   transferPrice: number | null = null
 ): Promise<void> {
   // Update ownership
@@ -60,7 +56,7 @@ export async function transferOwnership(
   // Log activity
   await DropActivityService.logActivity(client, {
     ownershipId: tokenId,
-    activityType: transferType === 'sale' ? 'sale' : 'transfer',
+    activityType: transferType === TRANSFER_TYPE.SALE ? TRANSFER_TYPE.SALE : TRANSFER_TYPE.TRANSFER,
     actorId: fromUserId,
     relatedUserId: toUserId,
     price: transferPrice,
@@ -120,10 +116,10 @@ export async function processCreditTransfer(
 export async function updateListingStatus(
   client: PoolClient,
   listingId: string,
-  status: 'active' | 'sold' | 'cancelled',
+  status: typeof LISTING_STATUS[keyof typeof LISTING_STATUS],
   buyerId?: string | null
 ): Promise<void> {
-  if (status === 'sold' && buyerId) {
+  if (status === LISTING_STATUS.SOLD && buyerId) {
     await client.query(
       `
         UPDATE drop_ownership_listings

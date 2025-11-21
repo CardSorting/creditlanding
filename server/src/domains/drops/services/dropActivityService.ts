@@ -12,7 +12,7 @@ import { getDatabasePool } from '../utils/database';
 import { stringifyMetadata, parseMetadata } from '../utils/database';
 import { QueryBuilder } from '../utils/queryBuilder';
 import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
-import { PAGINATION } from '../constants';
+import { PAGINATION, ACTIVITY_TYPE, QUERY_FRAGMENTS } from '../constants';
 
 // Re-export types for backward compatibility
 export type { ActivityType, ActivityRecord, ActivityLogInput };
@@ -86,7 +86,7 @@ export class DropActivityService {
           SELECT *
           FROM drop_ownership_activities
           WHERE ownership_id = $1
-          ORDER BY created_at DESC
+          ${QUERY_FRAGMENTS.ORDER_BY.CREATED_DESC}
           LIMIT $2 OFFSET $3
         `,
         [tokenId, limit, offset]
@@ -190,7 +190,7 @@ export class DropActivityService {
           SELECT *
           FROM drop_ownership_activities
           ${whereClause}
-          ORDER BY created_at DESC
+          ${QUERY_FRAGMENTS.ORDER_BY.CREATED_DESC}
           LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
