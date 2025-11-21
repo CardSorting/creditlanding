@@ -1,7 +1,8 @@
-import { DropListing, DropInfo } from '../../services/drops';
+import { DropListing } from '../../services/drops';
 import { DropCountdown } from '../DropCountdown';
 import { Zap, Users, Coins, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { getPrimaryDropImage } from '../../utils/dropImageUtils';
 
 interface DropHeroCardProps {
   listing: DropListing;
@@ -10,10 +11,11 @@ interface DropHeroCardProps {
   walletBalance: number;
 }
 
-export function DropHeroCard({ listing, onPurchase, disabled, walletBalance }: DropHeroCardProps) {
+export function DropHeroCard({ listing, onPurchase, disabled }: DropHeroCardProps) {
   const [imageError, setImageError] = useState(false);
   const dropInfo = listing.dropInfo;
-  const mainImage = listing.designs?.[0]?.image_data_url;
+  const primaryVariantType = listing.drop_traits?.find((t: { trait_type: string; value: string }) => t.trait_type === '_primary_variant')?.value as 'alpha' | 'beta' | undefined;
+  const mainImage = getPrimaryDropImage(listing.designs, primaryVariantType);
   const stockPercentage = dropInfo?.stockLimit 
     ? Math.round(((dropInfo.stockAvailable || 0) / dropInfo.stockLimit) * 100)
     : 100;

@@ -26,6 +26,7 @@ export interface DropFormData {
   title: string;
   description: string;
   dropTeaser: string;
+  primaryVariantType?: 'alpha' | 'beta'; // Which variant to use as primary/preview image
   
   // Pricing & Stock
   priceCredits: number;
@@ -259,6 +260,68 @@ export function DropCreationWizard({
               </select>
               {errors.designSetId && (
                 <p className="mt-1 text-xs text-red-400">{errors.designSetId}</p>
+              )}
+
+              {/* Variant Preview and Selection */}
+              {selectedSet && selectedSet.designs.length > 0 && (
+                <div className="mt-4 rounded-xl bg-slate-800/50 border border-white/10 p-4">
+                  <label className="text-sm font-semibold text-slate-300 mb-3 block">
+                    Select Primary Variant (Preview Image)
+                  </label>
+                  <p className="text-xs text-slate-400 mb-3">
+                    Choose which variant (Alpha or Beta) should be used as the preview image for your drop.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {selectedSet.designs.map((design) => {
+                      const isSelected = formData.primaryVariantType === design.variant_type || 
+                        (!formData.primaryVariantType && design.variant_type === 'alpha');
+                      return (
+                        <button
+                          key={design.id}
+                          type="button"
+                          onClick={() => onFormDataChange({ primaryVariantType: design.variant_type })}
+                          className={`relative rounded-xl border-2 transition-all overflow-hidden ${
+                            isSelected
+                              ? 'border-amber-400 ring-2 ring-amber-400/30'
+                              : 'border-white/10 hover:border-white/20'
+                          }`}
+                        >
+                          <div className="aspect-square relative">
+                            <img
+                              src={design.image_data_url}
+                              alt={design.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className={`absolute inset-0 ${
+                              isSelected ? 'bg-amber-500/20' : 'bg-black/20'
+                            } transition-colors`} />
+                            <div className={`absolute top-2 left-2 px-2 py-1 rounded text-xs font-bold ${
+                              design.variant_type === 'alpha'
+                                ? 'bg-indigo-500/90 text-white'
+                                : 'bg-fuchsia-500/90 text-white'
+                            }`}>
+                              {design.variant_type.toUpperCase()}
+                            </div>
+                            {isSelected && (
+                              <div className="absolute top-2 right-2">
+                                <div className="rounded-full bg-amber-400 p-1">
+                                  <Check className="h-3 w-3 text-slate-900" />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          <div className="p-2 text-center">
+                            <div className={`text-xs font-semibold ${
+                              isSelected ? 'text-amber-300' : 'text-slate-400'
+                            }`}>
+                              {design.name}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
             </div>
 

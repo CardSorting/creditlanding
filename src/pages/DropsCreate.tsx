@@ -62,6 +62,7 @@ export default function DropsCreate() {
           collectionName: dropData.collectionName,
           rarity: dropData.rarity,
           traits: dropData.traits,
+          primaryVariantType: dropData.primaryVariantType,
         });
 
         setStatus({

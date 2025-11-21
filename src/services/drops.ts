@@ -135,6 +135,7 @@ export const createDrop = async (payload: {
   collectionName?: string;
   rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
   traits?: Array<{ trait_type: string; value: string }>;
+  primaryVariantType?: 'alpha' | 'beta'; // Which variant to use as primary/preview image
 }): Promise<DropListing> => {
   // Still uses marketplace endpoint but with isDrop flag
   // This maintains data consistency while keeping systems separate

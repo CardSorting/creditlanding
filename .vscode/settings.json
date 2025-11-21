@@ -1,0 +1,29 @@
+{
+  // Suppress Tailwind CSS warnings in the IDE
+  "tailwindCSS.experimental.classRegex": [],
+  "tailwindCSS.validate": false,
+  "tailwindCSS.lint.cssConflict": "ignore",
+  "tailwindCSS.lint.invalidApply": "ignore",
+  "tailwindCSS.lint.invalidScreen": "ignore",
+  "tailwindCSS.lint.invalidTailwindDirective": "ignore",
+  "tailwindCSS.lint.invalidConfigPath": "ignore",
+  "tailwindCSS.lint.invalidVariant": "ignore",
+  "tailwindCSS.lint.recommendedVariantOrder": "ignore",
+  
+  // Suppress CSS warnings related to Tailwind directives (@tailwind, @apply, etc.)
+  "css.lint.unknownAtRules": "ignore",
+  
+  // Suppress PostCSS warnings for Tailwind
+  "postcss.validate": false,
+  
+  // Associate CSS files with Tailwind for better IntelliSense
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  
+  // Enable Tailwind IntelliSense in strings
+  "editor.quickSuggestions": {
+    "strings": true
+  }
+}
+

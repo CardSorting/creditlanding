@@ -79,7 +79,20 @@ export class ListingController {
       dropStartTime,
       dropEndTime,
       dropTeaser,
+      collectionName,
+      rarity,
+      traits,
+      primaryVariantType,
     } = req.body;
+    
+    // If primaryVariantType is provided, add it as a special trait
+    let finalTraits = traits || [];
+    if (primaryVariantType && (primaryVariantType === 'alpha' || primaryVariantType === 'beta')) {
+      // Remove existing _primary_variant trait if present
+      finalTraits = finalTraits.filter((t: any) => t.trait_type !== '_primary_variant');
+      // Add the new primary variant trait
+      finalTraits.push({ trait_type: '_primary_variant', value: primaryVariantType });
+    }
     
     const listing = await ListingService.createListing(req.user.id, {
       designSetId,
@@ -93,7 +106,10 @@ export class ListingController {
       dropStartTime: dropStartTime ? new Date(dropStartTime) : undefined,
       dropEndTime: dropEndTime ? new Date(dropEndTime) : null,
       dropTeaser,
-    });
+      collectionName,
+      rarity,
+      traits: finalTraits.length > 0 ? finalTraits : undefined,
+    } as any);
 
     ApiResponseHelper.success(res, listing, 'Listing created', 201);
   });

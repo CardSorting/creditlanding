@@ -2,6 +2,7 @@ import { DropListing } from '../../services/drops';
 import { DropCountdown } from '../DropCountdown';
 import { Zap, Coins, Users } from 'lucide-react';
 import { useState } from 'react';
+import { getPrimaryDropImage } from '../../utils/dropImageUtils';
 
 interface DropCardProps {
   listing: DropListing;
@@ -13,7 +14,9 @@ interface DropCardProps {
 export function DropCard({ listing, onPurchase, disabled, walletBalance }: DropCardProps) {
   const [imageError, setImageError] = useState(false);
   const dropInfo = listing.dropInfo;
-  const mainImage = listing.designs?.[0]?.image_data_url;
+  // Extract primary variant type from traits if stored there, or default to alpha
+  const primaryVariantType = listing.drop_traits?.find((t: { trait_type: string; value: string }) => t.trait_type === '_primary_variant')?.value as 'alpha' | 'beta' | undefined;
+  const mainImage = getPrimaryDropImage(listing.designs, primaryVariantType);
   const stockPercentage = dropInfo?.stockLimit 
     ? Math.round(((dropInfo.stockAvailable || 0) / dropInfo.stockLimit) * 100)
     : 100;

@@ -3,6 +3,7 @@ import { DropOwnershipToken } from '../../services/drops';
 import { Package, Calendar, Coins, Hash, Send, ShoppingBag, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { getPrimaryDropImage } from '../../utils/dropImageUtils';
 
 interface DropCollectionCardProps {
   token: DropOwnershipToken;
@@ -61,9 +62,10 @@ export function DropCollectionCard({
   const rarityStyle = rarityColors[rarity] || rarityColors.common;
   const isOwner = user?.id === token.ownerId;
 
-  // Get image from designs
+  // Get image from designs, preferring primary variant
   const designs = listing.designs || [];
-  const mainImage = designs.length > 0 ? designs[0].image_data_url : null;
+  const primaryVariantType = listing.dropTraits?.find(t => t.trait_type === '_primary_variant')?.value as 'alpha' | 'beta' | undefined;
+  const mainImage = getPrimaryDropImage(designs, primaryVariantType);
 
   const handleClick = () => {
     // Navigate to token detail page

@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // Suppress warnings: Set VITE_SUPPRESS_TAILWIND_WARNINGS=true to suppress build warnings
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",

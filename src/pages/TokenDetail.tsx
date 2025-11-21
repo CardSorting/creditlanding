@@ -11,6 +11,7 @@ import {
   TransferRecord,
   RarityScore,
 } from '../services/drops';
+import { getPrimaryDropImage, getSortedDropDesigns } from '../utils/dropImageUtils';
 import {
   ArrowLeft,
   Share2,
@@ -172,7 +173,10 @@ export default function TokenDetail() {
   const rarity = listing.dropRarity || 'common';
   const rarityStyle = rarityColors[rarity] || rarityColors.common;
   const isOwner = user?.id === token.ownerId;
-  const currentImage = designs[currentImageIndex];
+  // Get primary variant type and sort designs with primary first
+  const primaryVariantType = listing.dropTraits?.find(t => t.trait_type === '_primary_variant')?.value as 'alpha' | 'beta' | undefined;
+  const sortedDesigns = getSortedDropDesigns(designs, primaryVariantType);
+  const currentImage = sortedDesigns[currentImageIndex];
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -295,9 +299,9 @@ export default function TokenDetail() {
             </div>
 
             {/* Image Thumbnails */}
-            {designs.length > 1 && (
+            {sortedDesigns.length > 1 && (
               <div className="grid grid-cols-4 gap-2">
-                {designs.map((design, index) => (
+                {sortedDesigns.map((design, index) => (
                   <button
                     key={design.id}
                     onClick={() => {

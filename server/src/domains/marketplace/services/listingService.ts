@@ -67,6 +67,9 @@ export class ListingService {
       dropStartTime?: Date | string;
       dropEndTime?: Date | string | null;
       dropTeaser?: string;
+      collectionName?: string;
+      rarity?: string;
+      traits?: Array<{ trait_type: string; value: string }>;
     }
   ): Promise<MarketplaceListingWithDesigns> {
     const pool = neonDatabase.getPool();

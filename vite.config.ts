@@ -74,12 +74,27 @@ export default defineConfig(({ mode }) => {
     build: {
       // Increase chunk size warning limit
       chunkSizeWarningLimit: 1000,
+      // Suppress Tailwind warnings during build
+      logLevel: env.VITE_SUPPRESS_TAILWIND_WARNINGS === 'true' ? 'error' : 'warn',
       // Improve build performance
       rollupOptions: {
         output: {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           },
+        },
+        onwarn(warning, warn) {
+          // Suppress Tailwind-specific warnings if enabled
+          if (env.VITE_SUPPRESS_TAILWIND_WARNINGS === 'true') {
+            if (warning.message && (
+              warning.message.includes('tailwind') ||
+              warning.message.includes('@tailwindcss') ||
+              warning.message.includes('unused')
+            )) {
+              return;
+            }
+          }
+          warn(warning);
         },
       },
     },
