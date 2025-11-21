@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { GeneratedAvatar } from '../types';
-import { ART_STYLES } from '../constants';
+import { GeneratedAvatar } from '../../types/avatarforge';
+import { ART_STYLES } from '../../constants/artStyles';
 import { Button } from './Button';
 import { Download, Home } from 'lucide-react';
 

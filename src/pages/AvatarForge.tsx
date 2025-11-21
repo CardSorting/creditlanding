@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { AppStep, GeneratedAvatar } from './avatarforge/types';
-import { ART_STYLES } from './avatarforge/constants';
-import { generateAvatarImage } from './avatarforge/services/geminiService';
-import { UploadStep } from './avatarforge/components/UploadStep';
-import { StyleStep } from './avatarforge/components/StyleStep';
-import { ProcessingStep } from './avatarforge/components/ProcessingStep';
-import { ResultStep } from './avatarforge/components/ResultStep';
-import { LandingStep } from './avatarforge/components/LandingStep';
+import { AppStep, GeneratedAvatar } from '../types/avatarforge';
+import { ART_STYLES } from '../constants/artStyles';
+import { generateAvatarImage } from '../services/avatarforge/geminiService';
+import { UploadStep } from '../components/avatarforge/UploadStep';
+import { StyleStep } from '../components/avatarforge/StyleStep';
+import { ProcessingStep } from '../components/avatarforge/ProcessingStep';
+import { ResultStep } from '../components/avatarforge/ResultStep';
+import { LandingStep } from '../components/avatarforge/LandingStep';
 import { Check } from 'lucide-react';
-import { Button } from './avatarforge/components/Button';
+import { Button } from '../components/avatarforge/Button';
 
 export default function AvatarForge() {
   const [isTransitioning, setIsTransitioning] = useState(false);

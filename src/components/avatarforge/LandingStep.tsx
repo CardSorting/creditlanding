@@ -2,19 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Button } from './Button';
 import { Sparkles, Zap, Palette, ArrowRight, Users, Shield, Repeat2, ArrowRightLeft, User, Play } from 'lucide-react';
+import { NavigationHeader } from './NavigationHeader';
 
 // Import images
-import heroBg from '../../../generated_images/abstract_digital_art_transformation_background.png';
-import cyberpunkImg from '../../../generated_images/cyberpunk_style_avatar_portrait.png';
-import oilImg from '../../../generated_images/renaissance_oil_painting_style_avatar.png';
-import animeImg from '../../../generated_images/anime_style_avatar_portrait.png';
-import pixarImg from '../../../generated_images/3d_pixar_style_avatar.png';
-import minimalImg from '../../../generated_images/minimal_vector_avatar_style.png';
-import fashionImg from '../../../generated_images/high-fashion_editorial_portrait.png';
-import watercolorImg from '../../../generated_images/watercolor_impressionist_avatar.png';
-import vaporwaveImg from '../../../generated_images/vaporwave_retro_aesthetic_avatar.png';
-import comicImg from '../../../generated_images/ink_comic_line_art_avatar.png';
-import fantasyImg from '../../../generated_images/fantasy_draped-light_portrait.png';
+import heroBg from '../../generated_images/abstract_digital_art_transformation_background.png';
+import cyberpunkImg from '../../generated_images/cyberpunk_style_avatar_portrait.png';
+import oilImg from '../../generated_images/renaissance_oil_painting_style_avatar.png';
+import animeImg from '../../generated_images/anime_style_avatar_portrait.png';
+import pixarImg from '../../generated_images/3d_pixar_style_avatar.png';
+import minimalImg from '../../generated_images/minimal_vector_avatar_style.png';
+import fashionImg from '../../generated_images/high-fashion_editorial_portrait.png';
+import watercolorImg from '../../generated_images/watercolor_impressionist_avatar.png';
+import vaporwaveImg from '../../generated_images/vaporwave_retro_aesthetic_avatar.png';
+import comicImg from '../../generated_images/ink_comic_line_art_avatar.png';
+import fantasyImg from '../../generated_images/fantasy_draped-light_portrait.png';
 
 interface LandingStepProps {
   onStart: () => void;
@@ -185,7 +186,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
   };
 
   return (
-    <section className="relative min-h-screen w-full overflow-hidden flex items-center justify-center bg-black/0 perspective-[1000px]">
+    <section className="relative min-h-screen w-full overflow-hidden flex items-center justify-center bg-black/0 perspective-[1000px] pt-16 md:pt-20">
       <motion.div style={{ y, scale }} className="absolute inset-0 z-0">
         <motion.img
           src={heroBg}
@@ -421,7 +422,7 @@ function ArtStyleGallery() {
   const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
 
   return (
-    <section ref={containerRef} className="py-24 lg:py-40 bg-black relative overflow-hidden perspective-[2000px]">
+    <section id="styles" ref={containerRef} className="py-24 lg:py-40 bg-black relative overflow-hidden perspective-[2000px]">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
          <motion.div 
             style={{ y: useTransform(scrollYProgress, [0, 1], [0, -200]) }}
@@ -688,6 +689,7 @@ function Showcase() {
           </motion.div>
             </div>
         </div>
+      </div>
     </section>
   );
 }
@@ -728,7 +730,7 @@ const features = [
 
 function Features() {
   return (
-    <section className="py-32 lg:py-48 bg-black relative overflow-hidden">
+    <section id="features" className="py-32 lg:py-48 bg-black relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <motion.div 
           animate={{ 
@@ -848,7 +850,7 @@ const avatars = [
 
 function SocialWall() {
   return (
-    <section className="py-32 lg:py-48 bg-gradient-to-b from-black via-black to-indigo-950/10 relative overflow-hidden">
+    <section id="examples" className="py-32 lg:py-48 bg-gradient-to-b from-black via-black to-indigo-950/10 relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <motion.div 
           animate={{ opacity: [0.1, 0.3, 0.1] }}
@@ -1010,6 +1012,7 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
   return (
     <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
       <AmbientBackground />
+      <NavigationHeader onStart={onStart} />
       
       <main className="relative z-20">
         <HeroSection onStart={onStart} />

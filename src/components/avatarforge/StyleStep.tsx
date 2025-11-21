@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ART_STYLES } from '../constants';
+import { ART_STYLES } from '../../constants/artStyles';
 import { Button } from './Button';
 import { Check, Zap, Palette, Grid, Sparkles, Brush, Box, PenTool, Star, ArrowRight } from 'lucide-react';
 
