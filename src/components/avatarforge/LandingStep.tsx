@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Button } from './Button';
-import { Sparkles, Zap, Palette, ArrowRight, Users, Shield, Repeat2, ArrowRightLeft, User, Play } from 'lucide-react';
+import { Sparkles, Zap, Palette, Users, Shield, Repeat2, ArrowRightLeft, User } from 'lucide-react';
 import { NavigationHeader } from './NavigationHeader';
 
 // Import images
@@ -253,39 +253,62 @@ function HeroSection({ onStart }: { onStart: () => void }) {
             Create studio-quality avatars in seconds. From <span className="text-white font-medium border-b border-purple-500/50">Cyberpunk neon</span> to <span className="text-white font-medium border-b border-pink-500/50">Renaissance elegance</span>, express your digital identity through next-generation AI portraiture.
           </motion.p>
 
-          <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-6 justify-center items-center w-full max-w-lg mx-auto mb-20">
+          <motion.div variants={itemVariants} className="mb-20">
+            {/* Glow effect behind button */}
             <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-full sm:w-auto"
-            >
-          <Button 
-            variant="magical" 
-            size="lg"
-                onClick={onStart}
-                icon={<Sparkles className="w-5 h-5" />}
-                className="w-full sm:w-auto min-w-[200px] h-14 px-8 text-base bg-white text-black hover:bg-white/90 rounded-full font-bold shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:shadow-[0_0_40px_rgba(255,255,255,0.5)] transition-all duration-300"
-              >
-                Generate Avatar
-          </Button>
-            </motion.div>
+              animate={{
+                scale: [1, 1.05, 1],
+                opacity: [0.5, 0.8, 0.5],
+              }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute left-1/2 -translate-x-1/2 w-80 h-80 bg-gradient-to-r from-purple-500/30 via-fuchsia-500/30 to-cyan-500/30 rounded-full blur-[100px] pointer-events-none -z-10"
+            />
             
             <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-full sm:w-auto"
+              whileHover={{ scale: 1.08, boxShadow: "0 25px 80px rgba(168, 85, 247, 0.6)" }}
+              whileTap={{ scale: 0.96 }}
+              animate={{ 
+                y: [0, -5, 0],
+              }}
+              transition={{ 
+                y: { duration: 2, repeat: Infinity, ease: "easeInOut" }
+              }}
+              className="inline-block relative"
             >
-              <Button
-                variant="outline"
+              {/* Pulsing ring */}
+              <motion.div
+                animate={{
+                  scale: [1, 1.2, 1],
+                  opacity: [0.5, 0, 0.5],
+                }}
+                transition={{ duration: 2, repeat: Infinity }}
+                className="absolute inset-0 rounded-full border-4 border-purple-400"
+              />
+              
+              <Button 
+                variant="magical" 
                 size="lg"
-                className="w-full sm:w-auto min-w-[200px] h-14 px-8 text-base border-white/10 bg-white/5 backdrop-blur-md text-white hover:bg-white/10 hover:border-white/30 rounded-full transition-all duration-300 font-medium group"
+                onClick={onStart}
+                icon={<Sparkles className="w-6 h-6" />}
+                className="h-20 px-14 text-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-cyan-500 text-white hover:from-purple-400 hover:via-fuchsia-400 hover:to-cyan-400 rounded-full font-black shadow-[0_15px_50px_rgba(168,85,247,0.5)] hover:shadow-[0_20px_70px_rgba(168,85,247,0.8)] transition-all duration-300 relative overflow-hidden group border-2 border-white/20"
               >
-                <div className="mr-3 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 group-hover:bg-white/20 transition-colors">
-                  <Play className="w-3 h-3 fill-white" />
-          </div>
-                Watch Demo
+                <span className="relative z-10 flex items-center gap-3">
+                  Create Your Avatar Now
+                </span>
+                <motion.div
+                  className="absolute inset-0 bg-gradient-to-r from-white/30 to-transparent"
+                  animate={{ x: [-300, 300] }}
+                  transition={{ duration: 2, repeat: Infinity, repeatDelay: 0.5 }}
+                />
               </Button>
             </motion.div>
+            
+            <motion.p
+              variants={itemVariants}
+              className="text-base text-white/50 mt-5 font-medium tracking-wide"
+            >
+              ✨ 100% Free • No Login Required • Ready in 60 Seconds
+            </motion.p>
           </motion.div>
 
           <motion.div
@@ -728,7 +751,7 @@ const features = [
   }
 ];
 
-function Features() {
+function Features({ onStart }: { onStart: () => void }) {
   return (
     <section id="features" className="py-32 lg:py-48 bg-black relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -830,6 +853,32 @@ function Features() {
           );
         })}
         </div>
+
+        {/* CTA after features */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.3, duration: 0.5 }}
+          className="text-center mt-20"
+        >
+          <p className="text-gray-400 text-lg mb-6 font-light">Ready to experience these features yourself?</p>
+          <motion.div
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.98 }}
+            className="inline-block"
+          >
+            <Button
+              variant="magical"
+              size="lg"
+              onClick={onStart}
+              icon={<Sparkles className="w-5 h-5" />}
+              className="h-14 px-10 text-base bg-gradient-to-r from-purple-500 to-cyan-500 text-white rounded-full font-bold shadow-[0_10px_40px_rgba(168,85,247,0.4)] hover:shadow-[0_15px_60px_rgba(168,85,247,0.6)] transition-all duration-300"
+            >
+              Get Started Free
+            </Button>
+          </motion.div>
+        </motion.div>
         </div>
       </section>
   );
@@ -979,31 +1028,139 @@ function FinalCTA({ onStart }: { onStart: () => void }) {
               </span>
           </motion.div>
           
-          <h2 className="text-6xl md:text-8xl lg:text-[5rem] font-bold text-white mb-6 tracking-tighter leading-[1.1]">
-            Ready to <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-purple-400 to-cyan-400">Reimagine</span> Yourself?
+          <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white mb-8 tracking-tighter leading-[1.05]">
+            Transform Your Photo Into <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-fuchsia-400 to-cyan-400">Stunning Art</span>
           </h2>
-          <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
-            Bring your selfie to life—instantly, beautifully, and uniquely. Join thousands discovering their artistic potential.
+          <p className="text-lg md:text-xl text-gray-400 mb-12 max-w-2xl mx-auto font-light leading-relaxed">
+            Upload your photo and watch it transform into professional-quality avatars in multiple artistic styles. <span className="text-white font-medium">No signup. No credit card. Completely free.</span>
           </p>
           
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="inline-block"
-          >
-            <Button 
-              variant="magical" 
-              size="lg"
-              onClick={onStart}
-              icon={<ArrowRight className="w-6 h-6" />}
-              className="h-16 px-10 text-lg bg-white text-black hover:bg-gray-100 rounded-full font-semibold shadow-[0_0_40px_rgba(255,255,255,0.15)] hover:shadow-[0_0_60px_rgba(255,255,255,0.25)] transition-all duration-300 group"
+          <div className="flex flex-col items-center gap-6">
+            {/* Enhanced button with glow and pulse */}
+            <motion.div
+              className="relative"
+              animate={{ y: [0, -8, 0] }}
+              transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
             >
-              Start Creating
-            </Button>
-          </motion.div>
+              {/* Animated glow ring */}
+              <motion.div
+                animate={{
+                  scale: [1, 1.3, 1],
+                  opacity: [0.4, 0, 0.4],
+                }}
+                transition={{ duration: 2.5, repeat: Infinity }}
+                className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-400 to-cyan-400 blur-2xl"
+              />
+              
+              <motion.div
+                whileHover={{ scale: 1.08, boxShadow: "0 25px 80px rgba(255, 255, 255, 0.5)" }}
+                whileTap={{ scale: 0.96 }}
+                className="relative"
+              >
+                <Button 
+                  variant="magical" 
+                  size="lg"
+                  onClick={onStart}
+                  icon={<Sparkles className="w-7 h-7" />}
+                  className="h-20 px-16 text-2xl bg-white text-black hover:bg-gradient-to-r hover:from-white hover:to-gray-50 rounded-full font-black shadow-[0_15px_50px_rgba(255,255,255,0.3)] hover:shadow-[0_20px_70px_rgba(255,255,255,0.5)] transition-all duration-300 border-4 border-white/30 hover:border-white relative overflow-hidden group"
+                >
+                  <span className="relative z-10 flex items-center gap-3">
+                    Create Your Avatar Now
+                  </span>
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-purple-400/20 via-fuchsia-400/20 to-cyan-400/20"
+                    animate={{ x: [-400, 400] }}
+                    transition={{ duration: 2, repeat: Infinity, repeatDelay: 0.3 }}
+                  />
+                </Button>
+              </motion.div>
+            </motion.div>
+            
+            <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8 text-sm md:text-base text-white/80 font-semibold">
+              <motion.div 
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10"
+                whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
+              >
+                <motion.div 
+                  className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]"
+                  animate={{ scale: [1, 1.2, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                />
+                <span>100% Free</span>
+              </motion.div>
+              <motion.div 
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10"
+                whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
+              >
+                <motion.div 
+                  className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]"
+                  animate={{ scale: [1, 1.2, 1] }}
+                  transition={{ duration: 2, repeat: Infinity, delay: 0.3 }}
+                />
+                <span>Takes 60 Seconds</span>
+              </motion.div>
+              <motion.div 
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10"
+                whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
+              >
+                <motion.div 
+                  className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]"
+                  animate={{ scale: [1, 1.2, 1] }}
+                  transition={{ duration: 2, repeat: Infinity, delay: 0.6 }}
+                />
+                <span>No Signup Needed</span>
+              </motion.div>
+            </div>
+          </div>
         </motion.div>
               </div>
     </section>
+  );
+}
+
+// Floating CTA Component
+function FloatingCTA({ onStart }: { onStart: () => void }) {
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      const scrollPosition = window.scrollY;
+      const windowHeight = window.innerHeight;
+      // Show after scrolling past the hero section
+      setIsVisible(scrollPosition > windowHeight * 0.8);
+    };
+
+    window.addEventListener('scroll', updateVisibility);
+    updateVisibility();
+    return () => window.removeEventListener('scroll', updateVisibility);
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ y: 100, opacity: 0 }}
+      animate={{ 
+        y: isVisible ? 0 : 100,
+        opacity: isVisible ? 1 : 0
+      }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className="fixed bottom-8 right-8 z-50 hidden md:block"
+    >
+      <motion.div
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+      >
+        <Button
+          variant="magical"
+          size="lg"
+          onClick={onStart}
+          icon={<Sparkles className="w-5 h-5" />}
+          className="h-14 px-8 text-base bg-gradient-to-r from-purple-500 to-cyan-500 text-white rounded-full font-bold shadow-[0_10px_40px_rgba(168,85,247,0.5)] hover:shadow-[0_15px_60px_rgba(168,85,247,0.7)] transition-all duration-300"
+        >
+          Start Creating
+        </Button>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -1013,6 +1170,7 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
     <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
       <AmbientBackground />
       <NavigationHeader onStart={onStart} />
+      <FloatingCTA onStart={onStart} />
       
       <main className="relative z-20">
         <HeroSection onStart={onStart} />
@@ -1048,7 +1206,7 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
             viewport={{ once: true, margin: "-100px" }}
             className="py-20"
           >
-            <Features />
+            <Features onStart={onStart} />
           </motion.div>
 
           <SectionDivider direction="up" />
