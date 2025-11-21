@@ -2,6 +2,8 @@
 
 A well-organized marketplace system with clear service boundaries and centralized utilities.
 
+> 📚 **For comprehensive documentation**, see [`docs/README.md`](./docs/README.md) - Complete organized documentation covering architecture, services, APIs, workflows, and examples.
+
 ## Quick Start
 
 ### Creating a Listing
@@ -140,10 +142,26 @@ See [SERVICE_MATRIX.md](./SERVICE_MATRIX.md) for complete migration guide.
 
 ## Documentation
 
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Service architecture and boundaries
-- **[SERVICE_MATRIX.md](./SERVICE_MATRIX.md)** - Quick reference for which service to use
-- **[REFACTORING_SUMMARY.md](./REFACTORING_SUMMARY.md)** - Refactoring history
-- **[utils/README.md](./utils/README.md)** - Utility documentation
+📚 **All documentation is now organized in the [`docs/`](./docs/) directory:**
+
+- **[docs/README.md](./docs/README.md)** ⭐ - **Documentation index** - Start here for organized documentation
+- **[docs/getting-started.md](./docs/getting-started.md)** - Quick start guide
+- **[docs/architecture.md](./docs/architecture.md)** - Architecture and design
+- **[docs/services.md](./docs/services.md)** - Service documentation
+- **[docs/api-reference.md](./docs/api-reference.md)** - API endpoints
+- **[docs/data-models.md](./docs/data-models.md)** - Data structures
+- **[docs/utilities.md](./docs/utilities.md)** - Utility functions
+- **[docs/examples/](./docs/examples/)** - Code examples
+- **[docs/guides/](./docs/guides/)** - Guides and workflows
+- **[docs/reference/](./docs/reference/)** - Quick reference
+
+### Legacy Documentation (Still Available)
+
+- **[DOCUMENTATION.md](./DOCUMENTATION.md)** - Comprehensive single-file documentation (legacy)
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Architecture details (moved to docs/)
+- **[SERVICE_MATRIX.md](./SERVICE_MATRIX.md)** - Service matrix (moved to docs/reference/)
+- **[EXAMPLES.md](./EXAMPLES.md)** - Examples (moved to docs/examples/)
+- **[MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md)** - Migration guide (moved to docs/guides/)
 
 ## Design Principles
 
