@@ -37,6 +37,10 @@ export default defineConfig(({ mode }) => {
         overlay: true,
         // Client port for proxied environments
         clientPort: env.VITE_HMR_CLIENT_PORT ? parseInt(env.VITE_HMR_CLIENT_PORT, 10) : undefined,
+        // Auto reconnect on failure
+        client: {
+          reconnect: true,
+        },
       },
       // Improve watch performance
       watch: {

@@ -30,6 +30,18 @@ export default {
         grid: 'rgba(255, 255, 255, 0.06)',
         panel: 'rgba(255, 255, 255, 0.04)',
         'panel-strong': 'rgba(255, 255, 255, 0.08)',
+        primary: {
+          50: '#f0f9ff',
+          100: '#e0f2fe',
+          200: '#bae6fd',
+          300: '#7dd3fc',
+          400: '#38bdf8',
+          500: '#0ea5e9',
+          600: '#0284c7',
+          700: '#0369a1',
+          800: '#075985',
+          900: '#0c4a6e',
+        },
       },
       boxShadow: {
         'custom': '0 28px 120px rgba(0, 0, 0, 0.5)',
@@ -41,6 +53,7 @@ export default {
         'gradient-primary': 'linear-gradient(135deg, #5ad1f5 0%, #66d9f0 25%, #7ce7c6 50%, #87e5d0 65%, #8fa7ff 100%)',
         'gradient-secondary': 'linear-gradient(135deg, #7ce7c6 0%, #82e4c8 25%, #8fa7ff 50%, #9ab0ff 65%, #f6c27b 100%)',
         'gradient-accent': 'linear-gradient(135deg, rgba(124, 231, 198, 0.2) 0%, rgba(124, 231, 198, 0.15) 35%, rgba(143, 167, 255, 0.2) 50%, rgba(143, 167, 255, 0.15) 75%, rgba(246, 194, 123, 0.15) 100%)',
+        'grid-slate-100': "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(241 245 249 / 0.5)'%3e%3cpath d='M0 .5H31.5V32'/%3e%3c/svg%3e\")",
       },
       animation: {
         'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -64,6 +77,14 @@ export default {
         'materialize': 'materialize 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
         'border-beam': 'border-beam 3s linear infinite',
         'fadeIn': 'fadeIn 0.2s ease-out forwards',
+        'blob': 'blob 10s infinite',
+        'aurora': 'aurora 20s linear infinite',
+        'grain': 'grain 8s steps(10) infinite',
+        'fade-in-up': 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'fade-in': 'fadeIn 0.8s ease-out forwards',
+        'marquee': 'marquee 40s linear infinite',
+        'pulse-ring': 'pulseRing 3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
+        'gradient': 'gradient 8s ease infinite',
       },
       keyframes: {
         'zoom-in': {
@@ -132,6 +153,49 @@ export default {
           'from': { opacity: '0', transform: 'translateX(-8px)' },
           'to': { opacity: '1', transform: 'translateX(0)' },
         },
+        'blob': {
+          '0%': { transform: 'translate(0px, 0px) scale(1)' },
+          '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+          '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+          '100%': { transform: 'translate(0px, 0px) scale(1)' },
+        },
+        'aurora': {
+          '0%': { backgroundPosition: '50% 50%, 50% 50%' },
+          '50%': { backgroundPosition: '100% 50%, 0% 50%' },
+          '100%': { backgroundPosition: '50% 50%, 50% 50%' },
+        },
+        'grain': {
+          '0%, 100%': { transform: 'translate(0, 0)' },
+          '10%': { transform: 'translate(-5%, -10%)' },
+          '20%': { transform: 'translate(-15%, 5%)' },
+          '30%': { transform: 'translate(7%, -25%)' },
+          '40%': { transform: 'translate(-5%, 25%)' },
+          '50%': { transform: 'translate(-15%, 10%)' },
+          '60%': { transform: 'translate(15%, 0%)' },
+          '70%': { transform: 'translate(0%, 15%)' },
+          '80%': { transform: 'translate(3%, 35%)' },
+          '90%': { transform: 'translate(-10%, 10%)' },
+        },
+        'fadeInUp': {
+          '0%': { opacity: '0', transform: 'translateY(40px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'fadeInUpInitial': {
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'marquee': {
+          '0%': { transform: 'translateX(0%)' },
+          '100%': { transform: 'translateX(-100%)' },
+        },
+        'pulseRing': {
+          '0%': { transform: 'scale(0.8)', opacity: '0.5' },
+          '100%': { transform: 'scale(1.3)', opacity: '0' },
+        },
+        'gradient': {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
       },
       perspective: {
         '1000': '1000px',
@@ -139,11 +203,41 @@ export default {
     },
   },
   plugins: [
-    function({ addUtilities }) {
+    function({ addUtilities, addComponents, theme }) {
       addUtilities({
         '.preserve-3d': {
           'transform-style': 'preserve-3d',
         },
+        '.bg-aurora': {
+          background: `
+            radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.15) 0px, transparent 50%),
+            radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
+            radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.15) 0px, transparent 50%),
+            radial-gradient(at 0% 100%, rgba(168, 85, 247, 0.15) 0px, transparent 50%)
+          `,
+          'background-size': '100% 100%',
+          animation: 'aurora 15s ease infinite alternate',
+        },
+        '.bg-grain': {
+          position: 'fixed',
+          top: '0',
+          left: '0',
+          width: '100%',
+          height: '100%',
+          'pointer-events': 'none',
+          'z-index': '9999',
+          opacity: '0.03',
+          'background-image': "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E\")",
+          animation: 'grain 1s steps(5) infinite',
+        },
+      });
+      addComponents({
+        '.animation-delay-100': { 'animation-delay': '100ms' },
+        '.animation-delay-200': { 'animation-delay': '200ms' },
+        '.animation-delay-300': { 'animation-delay': '300ms' },
+        '.animation-delay-500': { 'animation-delay': '500ms' },
+        '.animation-delay-700': { 'animation-delay': '700ms' },
+        '.animation-delay-2000': { 'animation-delay': '2000ms' },
       });
     },
   ],

@@ -134,12 +134,12 @@ export interface PurchasedDesignSet {
 /**
  * Get current user's purchased designs with seller metadata
  */
-export const getPurchasedDesigns = async (
+export async function getPurchasedDesigns(
   params?: {
     variantType?: 'alpha' | 'beta';
   },
   options?: ApiRequestOptions
-): Promise<PurchasedDesignSet[]> => {
+): Promise<PurchasedDesignSet[]> {
   const queryParams = new URLSearchParams();
   if (params?.variantType) {
     queryParams.append('variantType', params.variantType);
@@ -149,4 +149,4 @@ export const getPurchasedDesigns = async (
   const endpoint = `/api/designs/my/purchased${queryString ? `?${queryString}` : ''}`;
 
   return apiGet<PurchasedDesignSet[]>(endpoint, options);
-};
+}

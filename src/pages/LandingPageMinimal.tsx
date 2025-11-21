@@ -72,7 +72,11 @@ export function LandingPageMinimal() {
   }
 
   return (
-    <div className="min-h-screen bg-[#030510] text-[#f2f5ff]">
+    <div className="min-h-screen bg-[#030510] text-[#f2f5ff] relative overflow-x-hidden">
+      {/* AvatarForge-style Background Effects */}
+      <div className="fixed inset-0 bg-slate-50 -z-20 opacity-0"></div>
+      <div className="fixed inset-0 bg-aurora opacity-30 -z-10"></div>
+      <div className="bg-grain"></div>
       {/* Enhanced Navbar */}
       <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-all duration-500 ${
         scrolled 
@@ -326,33 +330,57 @@ export function LandingPageMinimal() {
         )}
       </nav>
 
-      {/* Hero Section */}
-      <section className="pt-28 sm:pt-32 pb-20 px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-6xl md:text-7xl font-bold mb-6 leading-tight tracking-tight">
-            Premium vinyl decals.
-            <br />
-            Design that transforms
-            <br />
-            any credit card.
-          </h1>
-          <p className="text-xl text-[#9fb3c9] mb-10 max-w-2xl mx-auto leading-relaxed">
-            Design custom vinyl decals with holographic foils, matte textures, and precision patterns. 
-            Create physical products that customers apply to their cards.
-          </p>
-          <div className="flex gap-4 justify-center flex-wrap">
-            <button
-              onClick={handleGetStarted}
-              className="px-8 py-4 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-semibold rounded-lg hover:opacity-90 transition-opacity shadow-lg"
-            >
-              Start a Drop
-            </button>
-            <Link
-              to="/marketplace"
-              className="px-8 py-4 border border-[rgba(255,255,255,0.12)] rounded-lg hover:border-[#7ce7c6]/50 transition-colors"
-            >
-              Browse Marketplace
-            </Link>
+      {/* Hero Section - Enhanced with AvatarForge styling */}
+      <section className="relative pt-28 sm:pt-32 pb-20 px-6 min-h-[85vh] flex items-center justify-center overflow-visible">
+        {/* Animated Background Blobs */}
+        <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-[#5ad1f5]/20 rounded-full blur-[120px] animate-blob mix-blend-multiply opacity-50"></div>
+        <div className="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#7ce7c6]/20 rounded-full blur-[120px] animate-blob animation-delay-2000 mix-blend-multiply opacity-50"></div>
+        
+        <div className="max-w-7xl mx-auto w-full relative z-10">
+          <div className="max-w-4xl mx-auto text-center">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-[rgba(124,231,198,0.3)] shadow-sm backdrop-blur-md mb-8">
+              <div className="relative">
+                <div className="absolute inset-0 bg-[#7ce7c6] rounded-full blur-md opacity-50"></div>
+                <div className="relative w-2 h-2 rounded-full bg-[#7ce7c6] animate-pulse"></div>
+              </div>
+              <span className="text-xs font-bold text-[#7ce7c6] tracking-wide uppercase">AI-Powered Design Platform</span>
+            </div>
+
+            {/* Main Heading with Animated Word Cycling */}
+            <h1 className="text-6xl sm:text-7xl lg:text-8xl font-black mb-6 leading-[0.95] tracking-tight">
+              Premium vinyl decals.
+              <br />
+              <span className="relative inline-block">
+                Design that transforms
+                <div className="absolute -bottom-2 left-0 w-full h-1 bg-gradient-to-r from-[#7ce7c6]/0 via-[#7ce7c6]/50 to-[#7ce7c6]/0"></div>
+              </span>
+              <br />
+              <span className="bg-gradient-to-r from-[#7ce7c6] via-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent animate-[gradient_8s_ease_infinite] bg-[length:200%_auto]">
+                any credit card.
+              </span>
+            </h1>
+            
+            <p className="text-xl md:text-2xl text-[#9fb3c9] mb-10 max-w-2xl mx-auto leading-relaxed">
+              Design custom vinyl decals with holographic foils, matte textures, and precision patterns. 
+              Create physical products that customers apply to their cards.
+            </p>
+            
+            <div className="flex gap-4 justify-center flex-wrap">
+              <button
+                onClick={handleGetStarted}
+                className="group relative px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-bold text-lg rounded-full hover:shadow-[0_0_40px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-105 shadow-xl overflow-hidden"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <span className="relative z-10">Start a Drop</span>
+              </button>
+              <Link
+                to="/marketplace"
+                className="px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl font-semibold text-lg"
+              >
+                Browse Marketplace
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -362,11 +390,11 @@ export function LandingPageMinimal() {
 
       {/* How It Works - Designer CTA Block */}
       <section className="py-32 px-6 relative overflow-hidden">
-        {/* Enhanced Background Elements */}
+        {/* Enhanced Background Elements with AvatarForge styling */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(90,209,245,0.1)_0%,transparent_50%)]"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(124,231,198,0.08)_0%,transparent_50%)]"></div>
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#7ce7c6]/8 rounded-full blur-[140px] animate-pulse"></div>
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#5ad1f5]/6 rounded-full blur-[100px]"></div>
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#7ce7c6]/8 rounded-full blur-[140px] animate-blob"></div>
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#5ad1f5]/6 rounded-full blur-[100px] animate-blob animation-delay-2000"></div>
         
         {/* Floating Shapes */}
         <div className="absolute top-20 left-10 w-20 h-20 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-12 animate-[spin_20s_linear_infinite]"></div>
@@ -452,7 +480,7 @@ export function LandingPageMinimal() {
               <div className="flex flex-wrap gap-4 pt-4">
                 <Link
                   to="/designer"
-                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-2xl hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-[1.02] shadow-2xl overflow-hidden"
+                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-[1.02] shadow-2xl overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                   <span className="relative">Launch Designer</span>
@@ -462,7 +490,7 @@ export function LandingPageMinimal() {
                 </Link>
                 <Link
                   to="/marketplace"
-                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-2xl hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl"
+                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl"
                 >
                   View Examples
                 </Link>
@@ -759,7 +787,7 @@ export function LandingPageMinimal() {
               <div className="flex flex-wrap gap-4 pt-4">
                 <button
                   onClick={handleGetStarted}
-                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-2xl hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-[1.02] shadow-2xl overflow-hidden"
+                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-[1.02] shadow-2xl overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                   <span className="relative">Start Earning</span>
@@ -769,7 +797,7 @@ export function LandingPageMinimal() {
                 </button>
                 <Link
                   to="/marketplace"
-                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-2xl hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl"
+                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl"
                 >
                   Success Stories
                 </Link>
@@ -981,17 +1009,18 @@ export function LandingPageMinimal() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
               <button
                 onClick={handleGetStarted}
-                className="group inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-bold text-lg rounded-xl hover:shadow-[0_0_50px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-105 shadow-2xl"
+                className="group inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-bold text-lg rounded-full hover:shadow-[0_0_50px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-105 shadow-2xl overflow-hidden"
               >
-                <span>{isAuth ? 'Go to Designer' : 'Get Started Free'}</span>
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="group-hover:translate-x-1 transition-transform duration-300">
+                <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <span className="relative z-10">{isAuth ? 'Go to Designer' : 'Get Started Free'}</span>
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative z-10 group-hover:translate-x-1 transition-transform duration-300">
                   <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </button>
               
               <Link
                 to="/marketplace"
-                className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-xl hover:border-[#7ce7c6]/60 hover:bg-[rgba(124,231,198,0.08)] transition-all duration-300 backdrop-blur-sm"
+                className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/60 hover:bg-[rgba(124,231,198,0.08)] transition-all duration-300 backdrop-blur-sm"
               >
                 Explore Marketplace
               </Link>

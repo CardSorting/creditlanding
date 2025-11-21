@@ -35,7 +35,9 @@ import OrderDecal from "./pages/OrderDecal";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import OrderHistory from "./pages/OrderHistory";
 import OrderTracking from "./pages/OrderTracking";
+import AvatarForge from "./pages/AvatarForge";
 import { stackClientApp } from "./lib/auth";
+import { AuthProvider } from "./contexts/AuthContext";
 
 function HandlerRoutes() {
   const location = useLocation();
@@ -51,6 +53,7 @@ function App() {
         <BrowserRouter>
           <StackProvider app={stackClientApp}>
             <StackTheme>
+              <AuthProvider>
               <Routes>
                 <Route path="/handler/*" element={<HandlerRoutes />} />
                 <Route path="/" element={<LandingPageMinimal />} />
@@ -147,6 +150,7 @@ function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/support" element={<Support />} />
           <Route path="/support/article/:id" element={<ArticleDetail />} />
+          <Route path="/avatarforge" element={<AvatarForge />} />
           
           {/* Admin Routes with Layout */}
           <Route
@@ -198,6 +202,7 @@ function App() {
             }
           />
               </Routes>
+              </AuthProvider>
             </StackTheme>
           </StackProvider>
         </BrowserRouter>
