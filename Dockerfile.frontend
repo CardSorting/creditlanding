@@ -34,8 +34,28 @@ COPY postcss.config.js ./
 COPY index.html ./
 COPY src ./src
 
-# Build the frontend with production optimizations
+# Set environment variables for build (Vite will pick these up)
+# Fly.io secrets set via 'fly secrets set' are available as environment variables during build
+# We accept them as build arguments (can be passed via --build-arg or from Fly.io secrets as env vars)
+ARG VITE_API_URL
+ARG VITE_APP_VERSION
+ARG VITE_APP_NAME
+ARG VITE_STACK_PROJECT_ID
+ARG VITE_STACK_PUBLISHABLE_CLIENT_KEY
+
 ENV NODE_ENV=production
+# Set Vite environment variables (these will be embedded in the build by Vite)
+# Use ARG values if provided, otherwise use environment variables (Fly.io secrets)
+ENV VITE_API_URL=${VITE_API_URL}
+ENV VITE_APP_VERSION=${VITE_APP_VERSION}
+ENV VITE_APP_NAME=${VITE_APP_NAME}
+ENV VITE_STACK_PROJECT_ID=${VITE_STACK_PROJECT_ID}
+ENV VITE_STACK_PUBLISHABLE_CLIENT_KEY=${VITE_STACK_PUBLISHABLE_CLIENT_KEY}
+
+# Build the frontend with production optimizations
+# Vite will read the VITE_* environment variables and embed them in the bundle
+# Note: If build args aren't passed, Fly.io secrets (available as env vars) can be used
+# by passing them explicitly: fly deploy --build-arg VITE_API_URL=$VITE_API_URL ...
 RUN npm run build && \
     rm -rf node_modules
 

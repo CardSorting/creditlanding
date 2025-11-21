@@ -93,19 +93,56 @@ cd /Users/bozoegg/Desktop/landingpage
 fly apps create landingpage-frontend
 ```
 
-### 2. Set environment variables
+### 2. Set environment variables (secrets)
 
-Set the API URL to point to your backend:
+Frontend environment variables need to be set as secrets since they're used during the Docker build process. 
 
+**Quick Setup (Interactive):**
 ```bash
+./scripts/set-frontend-secrets.sh
+```
+
+**Manual Setup:**
+```bash
+# Required: API URL pointing to your backend
 fly secrets set -a landingpage-frontend \
   VITE_API_URL="https://landingpage-backend.fly.dev"
+
+# Optional: App metadata
+fly secrets set -a landingpage-frontend \
+  VITE_APP_VERSION="1.0.0" \
+  VITE_APP_NAME="galx-landing"
+
+# Optional: Stack Auth configuration (if using authentication)
+fly secrets set -a landingpage-frontend \
+  VITE_STACK_PROJECT_ID="your-stack-project-id" \
+  VITE_STACK_PUBLISHABLE_CLIENT_KEY="your-publishable-client-key"
 ```
+
+**Note:** These secrets are available as environment variables during the Docker build and will be embedded into the frontend bundle by Vite.
+
+For detailed information about frontend environment variables, see [FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md).
 
 ### 3. Deploy the frontend
 
+**Option 1: Using the deployment script (recommended)**
+```bash
+./scripts/deploy-frontend.sh
+```
+
+**Option 2: Manual deployment**
 ```bash
 fly deploy -a landingpage-frontend -c fly.toml
+```
+
+**Important:** Fly.io secrets are available as environment variables during the Docker build. The Dockerfile uses `ARG` to accept these variables and pass them to Vite. Make sure all required secrets are set before deploying.
+
+**Note:** If you need to pass build args explicitly (e.g., if secrets aren't being picked up), you can use:
+```bash
+fly deploy -a landingpage-frontend -c fly.toml \
+  --build-arg VITE_API_URL="https://landingpage-backend.fly.dev" \
+  --build-arg VITE_STACK_PROJECT_ID="your-project-id" \
+  --build-arg VITE_STACK_PUBLISHABLE_CLIENT_KEY="your-key"
 ```
 
 ### 4. Get the frontend URL
