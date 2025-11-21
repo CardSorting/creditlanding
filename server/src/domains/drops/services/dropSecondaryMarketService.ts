@@ -11,9 +11,12 @@ import { DropOwnershipService } from './dropOwnershipService';
 import { DropActivityService } from './dropActivityService';
 import { PurchaseService } from '../../marketplace/services/purchaseService';
 import { SecondaryListing, SecondaryMarketQueryOptions } from '../types';
-import { withTransaction, getDatabasePool, parseJsonData } from '../utils/database';
+import { withTransaction, getDatabasePool } from '../utils/database';
 import { QueryBuilder } from '../utils/queryBuilder';
 import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
+import { SECONDARY_LISTING_WITH_OWNERSHIP } from '../utils/queryTemplates';
+import { mapSecondaryListingWithOwnership, mapSecondaryListing } from '../utils/resultMappers';
+import { verifyOwnership, transferOwnership, processCreditTransfer, updateListingStatus } from '../utils/transactionHelpers';
 import { validatePrice, validatePagination } from '../validators/dropValidators';
 import { ERROR_MESSAGES } from '../constants';
 
@@ -125,16 +128,6 @@ export class DropSecondaryMarketService {
         throw new BadRequestError('Only active listings can be cancelled');
       }
 
-      // Cancel listing
-      await client.query(
-        `
-          UPDATE drop_ownership_listings
-          SET status = 'cancelled', ended_at = NOW(), updated_at = NOW()
-          WHERE id = $1
-        `,
-        [listingId]
-      );
-
       // Log activity
       await DropActivityService.logActivity(client, {
         ownershipId: listing.ownership_id,
@@ -144,6 +137,9 @@ export class DropSecondaryMarketService {
           listingId,
         },
       });
+
+      // Update listing status
+      await updateListingStatus(client, listingId, 'cancelled');
 
       logger.info(`Cancelled listing ${listingId}`);
     });
@@ -160,8 +156,7 @@ export class DropSecondaryMarketService {
     purchase: any;
   }> {
     return withTransaction(async (client) => {
-
-      // Get listing
+      // Get listing with lock
       const listingResult = await client.query<{
         id: string;
         ownership_id: string;
@@ -193,70 +188,35 @@ export class DropSecondaryMarketService {
         throw new BadRequestError('You cannot purchase your own listing');
       }
 
-      // Use existing purchase service to handle payment and transfer
-      // This ensures consistency with marketplace purchases
+      // Verify ownership exists
       const ownership = await DropOwnershipService.getOwnershipToken(listing.ownership_id);
       if (!ownership) {
-        throw new NotFoundError('Ownership token not found');
+        throw new NotFoundError(ERROR_MESSAGES.OWNERSHIP_TOKEN_NOT_FOUND);
       }
 
-      // Process purchase (this handles wallet transactions)
-      // Note: We need to create a marketplace listing temporarily or use a different approach
-      // For now, we'll handle the transfer directly
-      const { WalletService } = await import('../../marketplace/services/walletService');
-      const { CreditService } = await import('../../marketplace/services/creditService');
-
-      // Check buyer wallet
-      const buyerWallet = await WalletService.ensureWallet(buyerId, client);
-      if (buyerWallet.balance < listing.price_credits) {
-        throw new BadRequestError('Insufficient credits');
-      }
-
-      // Debit buyer
-      await CreditService.adjustBalanceWithTransaction(
+      // Process credit transfer (debit buyer, credit seller)
+      await processCreditTransfer(
         client,
         buyerId,
-        -listing.price_credits,
-        {
-          type: 'purchase_debit',
-          description: `Purchased token ${listing.ownership_id} for ${listing.price_credits} credits`,
-          counterpartyId: listing.seller_id,
-        }
-      );
-
-      // Credit seller
-      await CreditService.adjustBalanceWithTransaction(
-        client,
         listing.seller_id,
         listing.price_credits,
-        {
-          type: 'sale_credit',
-          description: `Sold token ${listing.ownership_id} for ${listing.price_credits} credits`,
-          counterpartyId: buyerId,
-        }
+        `Purchased token ${listing.ownership_id} for ${listing.price_credits} credits`
       );
 
-      // Transfer ownership
-      await client.query(
-        `
-          UPDATE drop_ownership
-          SET owner_id = $1, updated_at = NOW()
-          WHERE id = $2
-        `,
-        [buyerId, listing.ownership_id]
+      // Transfer ownership (includes transfer record and activity log)
+      await transferOwnership(
+        client,
+        listing.ownership_id,
+        listing.seller_id,
+        buyerId,
+        'sale',
+        listing.price_credits
       );
 
-      // Record transfer
-      await client.query(
-        `
-          INSERT INTO drop_ownership_transfers (
-            ownership_id, from_owner_id, to_owner_id, transfer_type, transfer_price
-          ) VALUES ($1, $2, $3, 'sale', $4)
-        `,
-        [listing.ownership_id, listing.seller_id, buyerId, listing.price_credits]
-      );
+      // Update listing status
+      await updateListingStatus(client, listingId, 'sold', buyerId);
 
-      // Update listing
+      // Get updated listing
       const updatedListingResult = await client.query<{
         id: string;
         ownership_id: string;
@@ -270,39 +230,14 @@ export class DropSecondaryMarketService {
         purchase_transaction_id: string | null;
       }>(
         `
-          UPDATE drop_ownership_listings
-          SET status = 'sold', buyer_id = $1, ended_at = NOW(), updated_at = NOW()
-          WHERE id = $2
-          RETURNING *
+          SELECT *
+          FROM drop_ownership_listings
+          WHERE id = $1
         `,
-        [buyerId, listingId]
+        [listingId]
       );
 
-      const updatedListingRow = updatedListingResult.rows[0];
-      const updatedListing: SecondaryListing = {
-        id: updatedListingRow.id,
-        ownershipId: updatedListingRow.ownership_id,
-        sellerId: updatedListingRow.seller_id,
-        priceCredits: updatedListingRow.price_credits,
-        status: updatedListingRow.status as 'active' | 'sold' | 'cancelled',
-        createdAt: updatedListingRow.created_at,
-        updatedAt: updatedListingRow.updated_at,
-        endedAt: updatedListingRow.ended_at,
-        buyerId: updatedListingRow.buyer_id,
-        purchaseTransactionId: updatedListingRow.purchase_transaction_id,
-      };
-
-      // Log activities
-      await DropActivityService.logActivity(client, {
-        ownershipId: listing.ownership_id,
-        activityType: 'sale',
-        actorId: buyerId,
-        relatedUserId: listing.seller_id,
-        price: listing.price_credits,
-        metadata: {
-          listingId,
-        },
-      });
+      const updatedListing = mapSecondaryListing(updatedListingResult.rows[0]);
 
       logger.info(`Purchased token ${listing.ownership_id} from listing ${listingId}`);
 
@@ -396,27 +331,7 @@ export class DropSecondaryMarketService {
         [...params, limit, offset]
       );
 
-      const listings = result.rows.map(row => {
-        const listing: SecondaryListing = {
-          id: row.id,
-          ownershipId: row.ownership_id,
-          sellerId: row.seller_id,
-          priceCredits: row.price_credits,
-          status: row.status as 'active' | 'sold' | 'cancelled',
-          createdAt: row.created_at,
-          updatedAt: row.updated_at,
-          endedAt: row.ended_at,
-          buyerId: row.buyer_id,
-          purchaseTransactionId: row.purchase_transaction_id,
-        };
-        
-        const ownership = parseJsonData(row.ownership) || {};
-        
-        return {
-          ...listing,
-          ownership,
-        };
-      });
+      const listings = result.rows.map(mapSecondaryListingWithOwnership);
 
       return { listings, total };
     }, { operation: 'get active listings' });
@@ -426,9 +341,9 @@ export class DropSecondaryMarketService {
    * Get floor price for a drop collection
    */
   static async getFloorPrice(listingId: string): Promise<number | null> {
-    const pool = getDatabasePool();
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
 
-    try {
       const result = await pool.query<{ floor_price: number | null }>(
         `
           SELECT MIN(dol.price_credits) as floor_price
@@ -440,13 +355,7 @@ export class DropSecondaryMarketService {
       );
 
       return result.rows[0]?.floor_price || null;
-    } catch (error: any) {
-      logger.error('Failed to get floor price', {
-        error: error?.message,
-        listingId,
-      });
-      return null;
-    }
+    }, { operation: 'get floor price', listingId }).catch(() => null);
   }
 }
 

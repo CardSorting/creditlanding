@@ -13,6 +13,8 @@ import { getDatabasePool, parseJsonData } from '../utils/database';
 import { QueryBuilder } from '../utils/queryBuilder';
 import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
 import { validatePagination } from '../validators/dropValidators';
+import { OWNERSHIP_TOKEN_WITH_DETAILS, OWNERSHIP_TOKEN_GROUP_BY } from '../utils/queryTemplates';
+import { mapOwnershipTokenWithDetails } from '../utils/resultMappers';
 import { PAGINATION } from '../constants';
 
 // Re-export types for backward compatibility
@@ -147,68 +149,17 @@ export class DropOwnershipService {
       // Get tokens with listing details and designs
       const tokensResult = await pool.query<DropOwnershipWithListing & { designs: any }>(
         `
-          SELECT 
-            do.id,
-            do.listing_id as "listingId",
-            do.design_set_id as "designSetId",
-            do.owner_id as "ownerId",
-            do.purchase_id as "purchaseId",
-            do.token_number as "tokenNumber",
-            do.acquired_at as "acquiredAt",
-            do.purchase_price as "purchasePrice",
-            do.created_at as "createdAt",
-            do.updated_at as "updatedAt",
-            json_build_object(
-              'id', ml.id,
-              'title', ml.title,
-              'description', ml.description,
-              'sellerId', ml.seller_id,
-              'sellerHandle', ml.seller_handle,
-              'priceCredits', ml.price_credits,
-              'dropCollectionName', ml.drop_collection_name,
-              'dropRarity', ml.drop_rarity,
-              'dropTraits', ml.drop_traits,
-              'dropStatus', ml.drop_status,
-              'createdAt', ml.created_at
-            ) as listing,
-            COALESCE(
-              json_agg(
-                DISTINCT jsonb_build_object(
-                  'id', ud.id,
-                  'name', ud.name,
-                  'variant_type', ud.variant_type,
-                  'image_data_url', ud.image_data_url
-                ) ORDER BY ud.created_at
-              ) FILTER (WHERE ud.id IS NOT NULL),
-              '[]'::json
-            ) as designs
-          FROM drop_ownership do
-          INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
-          LEFT JOIN user_designs ud ON ud.design_set_id = do.design_set_id AND ud.deleted_at IS NULL
-          WHERE ${whereClause}
-          GROUP BY do.id, do.listing_id, do.design_set_id, do.owner_id, do.purchase_id, 
-                   do.token_number, do.acquired_at, do.purchase_price, do.created_at, do.updated_at,
-                   ml.id, ml.title, ml.description, ml.seller_id, ml.seller_handle, 
-                   ml.price_credits, ml.drop_collection_name, ml.drop_rarity, ml.drop_traits, 
-                   ml.drop_status, ml.created_at
+          ${OWNERSHIP_TOKEN_WITH_DETAILS}
+          ${whereClause}
+          ${OWNERSHIP_TOKEN_GROUP_BY}
           ORDER BY do.acquired_at DESC
           LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
       );
 
-      // Parse JSON listing field and designs
-      const tokens = tokensResult.rows.map(row => {
-        const parsedListing = parseJsonData(row.listing) || {};
-        const parsedDesigns = parseJsonData<Array<any>>(row.designs) || [];
-        return {
-          ...row,
-          listing: {
-            ...parsedListing,
-            designs: parsedDesigns,
-          },
-        };
-      });
+      // Map results using centralized mapper
+      const tokens = tokensResult.rows.map(mapOwnershipTokenWithDetails);
 
       return { tokens, total };
     }, { operation: 'get user collection', userId });
@@ -218,55 +169,14 @@ export class DropOwnershipService {
    * Get ownership token by ID
    */
   static async getOwnershipToken(tokenId: string): Promise<DropOwnershipWithListing | null> {
-    const pool = getDatabasePool();
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
 
-    try {
       const result = await pool.query<DropOwnershipWithListing & { designs: any }>(
         `
-          SELECT 
-            do.id,
-            do.listing_id as "listingId",
-            do.design_set_id as "designSetId",
-            do.owner_id as "ownerId",
-            do.purchase_id as "purchaseId",
-            do.token_number as "tokenNumber",
-            do.acquired_at as "acquiredAt",
-            do.purchase_price as "purchasePrice",
-            do.created_at as "createdAt",
-            do.updated_at as "updatedAt",
-            json_build_object(
-              'id', ml.id,
-              'title', ml.title,
-              'description', ml.description,
-              'sellerId', ml.seller_id,
-              'sellerHandle', ml.seller_handle,
-              'priceCredits', ml.price_credits,
-              'dropCollectionName', ml.drop_collection_name,
-              'dropRarity', ml.drop_rarity,
-              'dropTraits', ml.drop_traits,
-              'dropStatus', ml.drop_status,
-              'createdAt', ml.created_at
-            ) as listing,
-            COALESCE(
-              json_agg(
-                DISTINCT jsonb_build_object(
-                  'id', ud.id,
-                  'name', ud.name,
-                  'variant_type', ud.variant_type,
-                  'image_data_url', ud.image_data_url
-                ) ORDER BY ud.created_at
-              ) FILTER (WHERE ud.id IS NOT NULL),
-              '[]'::json
-            ) as designs
-          FROM drop_ownership do
-          INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
-          LEFT JOIN user_designs ud ON ud.design_set_id = do.design_set_id AND ud.deleted_at IS NULL
+          ${OWNERSHIP_TOKEN_WITH_DETAILS}
           WHERE do.id = $1
-          GROUP BY do.id, do.listing_id, do.design_set_id, do.owner_id, do.purchase_id, 
-                   do.token_number, do.acquired_at, do.purchase_price, do.created_at, do.updated_at,
-                   ml.id, ml.title, ml.description, ml.seller_id, ml.seller_handle, 
-                   ml.price_credits, ml.drop_collection_name, ml.drop_rarity, ml.drop_traits, 
-                   ml.drop_status, ml.created_at
+          ${OWNERSHIP_TOKEN_GROUP_BY}
         `,
         [tokenId]
       );
@@ -275,23 +185,8 @@ export class DropOwnershipService {
         return null;
       }
 
-      const row = result.rows[0];
-      const parsedListing = parseJsonData(row.listing) || {};
-      const parsedDesigns = parseJsonData<Array<any>>(row.designs) || [];
-      return {
-        ...row,
-        listing: {
-          ...parsedListing,
-          designs: parsedDesigns,
-        },
-      };
-    } catch (error: any) {
-      logger.error('Failed to get ownership token', {
-        error: error?.message,
-        tokenId,
-      });
-      throw new InternalServerError('Failed to retrieve ownership token');
-    }
+      return mapOwnershipTokenWithDetails(result.rows[0]);
+    }, { operation: 'get ownership token', tokenId });
   }
 
   /**
@@ -307,11 +202,10 @@ export class DropOwnershipService {
     tokens: DropOwnershipToken[];
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const limit = options?.limit || PAGINATION.MAX_LIMIT;
-    const offset = options?.offset || 0;
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const { limit, offset } = validatePagination(options);
 
-    try {
       // Get total count
       const countResult = await pool.query<{ count: string }>(
         `
@@ -322,7 +216,7 @@ export class DropOwnershipService {
         [listingId]
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get tokens
       const result = await pool.query<DropOwnershipToken>(
@@ -337,22 +231,16 @@ export class DropOwnershipService {
       );
 
       return { tokens: result.rows, total };
-    } catch (error: any) {
-      logger.error('Failed to get drop tokens', {
-        error: error?.message,
-        listingId,
-      });
-      throw new InternalServerError('Failed to retrieve drop tokens');
-    }
+    }, { operation: 'get drop tokens', listingId });
   }
 
   /**
    * Check if user owns a specific drop
    */
   static async checkOwnership(userId: string, listingId: string): Promise<boolean> {
-    const pool = getDatabasePool();
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
 
-    try {
       const result = await pool.query<{ count: string }>(
         `
           SELECT COUNT(*) as count
@@ -362,15 +250,8 @@ export class DropOwnershipService {
         [userId, listingId]
       );
 
-      return parseInt(result.rows[0]?.count || '0', 10) > 0;
-    } catch (error: any) {
-      logger.error('Failed to check ownership', {
-        error: error?.message,
-        userId,
-        listingId,
-      });
-      return false;
-    }
+      return parseCount(result.rows) > 0;
+    }, { operation: 'check ownership', userId, listingId }).catch(() => false);
   }
 
   /**
@@ -381,9 +262,8 @@ export class DropOwnershipService {
     totalCollections: number;
     rarityBreakdown: Record<string, number>;
   }> {
-    const pool = getDatabasePool();
-
-    try {
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
       // Get total tokens
       const totalResult = await pool.query<{ count: string }>(
         `
@@ -432,13 +312,7 @@ export class DropOwnershipService {
         totalCollections,
         rarityBreakdown,
       };
-    } catch (error: any) {
-      logger.error('Failed to get collection stats', {
-        error: error?.message,
-        userId,
-      });
-      throw new InternalServerError('Failed to retrieve collection statistics');
-    }
+    }, { operation: 'get collection stats', userId });
   }
 }
 

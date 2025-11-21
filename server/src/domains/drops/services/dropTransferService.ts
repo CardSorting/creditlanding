@@ -24,9 +24,9 @@ export class DropTransferService {
    * Get transfer history for a token (provenance)
    */
   static async getTransferHistory(tokenId: string): Promise<TransferRecord[]> {
-    const pool = getDatabasePool();
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
 
-    try {
       const result = await pool.query<TransferRecord>(
         `
           SELECT *
@@ -38,13 +38,7 @@ export class DropTransferService {
       );
 
       return result.rows;
-    } catch (error: any) {
-      logger.error('Failed to get transfer history', {
-        error: error?.message,
-        tokenId,
-      });
-      throw new InternalServerError('Failed to retrieve transfer history');
-    }
+    }, { operation: 'get transfer history', tokenId });
   }
 
   /**

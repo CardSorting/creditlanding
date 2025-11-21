@@ -63,11 +63,11 @@ export class DropActivityService {
     activities: ActivityRecord[];
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
-    const offset = options?.offset || 0;
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
+      const offset = options?.offset || 0;
 
-    try {
       // Get total count
       const countResult = await pool.query<{ count: string }>(
         `
@@ -78,7 +78,7 @@ export class DropActivityService {
         [tokenId]
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get activities
       const result = await pool.query<ActivityRecord>(
@@ -99,13 +99,7 @@ export class DropActivityService {
       }));
 
       return { activities, total };
-    } catch (error: any) {
-      logger.error('Failed to get token activity', {
-        error: error?.message,
-        tokenId,
-      });
-      throw new InternalServerError('Failed to retrieve activity feed');
-    }
+    }, { operation: 'get token activity', tokenId });
   }
 
   /**
@@ -118,11 +112,11 @@ export class DropActivityService {
     activities: ActivityRecord[];
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
-    const offset = options?.offset || 0;
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
+      const offset = options?.offset || 0;
 
-    try {
       // Get total count
       const countResult = await pool.query<{ count: string }>(
         `
@@ -133,7 +127,7 @@ export class DropActivityService {
         [userId]
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get activities
       const result = await pool.query<ActivityRecord>(
@@ -154,13 +148,7 @@ export class DropActivityService {
       }));
 
       return { activities, total };
-    } catch (error: any) {
-      logger.error('Failed to get user activity', {
-        error: error?.message,
-        userId,
-      });
-      throw new InternalServerError('Failed to retrieve activity feed');
-    }
+    }, { operation: 'get user activity', userId });
   }
 
   /**

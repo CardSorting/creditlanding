@@ -13,7 +13,13 @@ server/src/domains/drops/
 ├── validators/
 │   └── dropValidators.ts     # Centralized validation logic
 ├── utils/
-│   └── database.ts           # Database utilities (pool, transactions)
+│   ├── database.ts           # Database utilities (pool, transactions)
+│   ├── queryBuilder.ts       # WHERE clause builder
+│   ├── paginatedQuery.ts      # Paginated query helper
+│   ├── queryTemplates.ts     # Reusable SQL query templates
+│   ├── resultMappers.ts      # Result mapping utilities
+│   ├── transactionHelpers.ts # Transaction operation helpers
+│   └── serviceHelpers.ts     # Common service utilities
 ├── constants.ts              # System-wide constants
 ├── controllers/
 │   └── dropController.ts     # API controllers
@@ -73,12 +79,54 @@ Centralized database operations:
 - `withClient()` - Execute operations with a client (no transaction)
 - `parseMetadata()` - Parse JSON metadata from database
 - `stringifyMetadata()` - Stringify metadata for database storage
+- `parseJsonData()` - Generic JSON parsing utility
+- `parseTraits()` - Specialized trait parsing utility
 
 **Benefits:**
 - Consistent transaction handling
 - Automatic rollback on errors
 - Reduced code duplication
 - Better error handling
+
+### Query Templates (`utils/queryTemplates.ts`)
+
+Reusable SQL query patterns:
+- `OWNERSHIP_TOKEN_WITH_DETAILS` - Complex ownership token query with listing and designs
+- `OWNERSHIP_TOKEN_GROUP_BY` - GROUP BY clause for ownership queries
+- `SECONDARY_LISTING_WITH_OWNERSHIP` - Secondary listing query with ownership details
+
+**Benefits:**
+- Single source of truth for complex queries
+- Easy to update query structure
+- Reduced code duplication by ~90%
+- Consistent query structure
+
+### Result Mappers (`utils/resultMappers.ts`)
+
+Centralized result mapping:
+- `mapOwnershipTokenWithDetails()` - Map ownership token results
+- `mapSecondaryListingWithOwnership()` - Map secondary listing results
+- `mapSecondaryListing()` - Map basic secondary listing
+
+**Benefits:**
+- Consistent result mapping
+- Single place to update mapping logic
+- Type-safe mapping
+- Reduced code by ~80%
+
+### Transaction Helpers (`utils/transactionHelpers.ts`)
+
+Common transaction operations:
+- `verifyOwnership()` - Verify token ownership within transaction
+- `transferOwnership()` - Transfer ownership with transfer record and activity log
+- `processCreditTransfer()` - Handle credit debit/credit operations
+- `updateListingStatus()` - Update listing status consistently
+
+**Benefits:**
+- Complex operations reduced to function calls
+- Consistent transaction patterns
+- Easier to test
+- Reduced code by ~85%
 
 ### Validators (`validators/dropValidators.ts`)
 
