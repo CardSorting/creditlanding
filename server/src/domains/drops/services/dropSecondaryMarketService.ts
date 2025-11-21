@@ -12,6 +12,8 @@ import { DropActivityService } from './dropActivityService';
 import { PurchaseService } from '../../marketplace/services/purchaseService';
 import { SecondaryListing, SecondaryMarketQueryOptions } from '../types';
 import { withTransaction, getDatabasePool, parseJsonData } from '../utils/database';
+import { QueryBuilder } from '../utils/queryBuilder';
+import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
 import { validatePrice, validatePagination } from '../validators/dropValidators';
 import { ERROR_MESSAGES } from '../constants';
 
@@ -323,51 +325,32 @@ export class DropSecondaryMarketService {
     listings: Array<SecondaryListing & { ownership: any }>;
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const { limit, offset } = validatePagination(options);
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const { limit, offset } = validatePagination(options);
 
-    try {
-      const conditions: string[] = ["dol.status = 'active'"];
-      const params: any[] = [];
-      let paramIndex = 1;
+      // Build WHERE clause using QueryBuilder
+      const builder = QueryBuilder.create()
+        .equals("dol.status", 'active')
+        .equals('dol.id', options?.listingId, true)
+        .equals('dol.seller_id', options?.sellerId, true)
+        .gte('dol.price_credits', options?.minPrice, true)
+        .lte('dol.price_credits', options?.maxPrice, true);
 
-      if (options?.listingId) {
-        conditions.push(`dol.id = $${paramIndex}`);
-        params.push(options.listingId);
-        paramIndex++;
-      }
-
-      if (options?.sellerId) {
-        conditions.push(`dol.seller_id = $${paramIndex}`);
-        params.push(options.sellerId);
-        paramIndex++;
-      }
-
-      if (options?.minPrice) {
-        conditions.push(`dol.price_credits >= $${paramIndex}`);
-        params.push(options.minPrice);
-        paramIndex++;
-      }
-
-      if (options?.maxPrice) {
-        conditions.push(`dol.price_credits <= $${paramIndex}`);
-        params.push(options.maxPrice);
-        paramIndex++;
-      }
-
-      const whereClause = conditions.join(' AND ');
+      const whereClause = builder.buildWhere();
+      const params = builder.getParams();
 
       // Get total count
       const countResult = await pool.query<{ count: string }>(
         `
           SELECT COUNT(*) as count
           FROM drop_ownership_listings dol
-          WHERE ${whereClause}
+          ${whereClause}
         `,
         params
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get listings with ownership details
       const result = await pool.query<{
@@ -408,7 +391,7 @@ export class DropSecondaryMarketService {
           INNER JOIN drop_ownership do ON dol.ownership_id = do.id
           WHERE ${whereClause}
           ORDER BY dol.created_at DESC
-          LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+          LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
       );
@@ -436,12 +419,7 @@ export class DropSecondaryMarketService {
       });
 
       return { listings, total };
-    } catch (error: any) {
-      logger.error('Failed to get active listings', {
-        error: error?.message,
-      });
-      throw new InternalServerError('Failed to retrieve listings');
-    }
+    }, { operation: 'get active listings' });
   }
 
   /**

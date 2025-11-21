@@ -10,6 +10,9 @@ import logger from '../../../shared/utils/logger';
 import { DropActivityService } from './dropActivityService';
 import { DropOwnershipToken, DropOwnershipWithListing, PaginationOptions } from '../types';
 import { getDatabasePool, parseJsonData } from '../utils/database';
+import { QueryBuilder } from '../utils/queryBuilder';
+import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
+import { validatePagination } from '../validators/dropValidators';
 import { PAGINATION } from '../constants';
 
 // Re-export types for backward compatibility
@@ -114,35 +117,19 @@ export class DropOwnershipService {
     tokens: DropOwnershipWithListing[];
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const limit = options?.limit || PAGINATION.DEFAULT_LIMIT;
-    const offset = options?.offset || 0;
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const { limit, offset } = validatePagination(options);
 
-    try {
-      // Build WHERE clause
-      const conditions: string[] = ['do.owner_id = $1'];
-      const params: any[] = [userId];
-      let paramIndex = 2;
+      // Build WHERE clause using QueryBuilder
+      const builder = QueryBuilder.create()
+        .equals('do.owner_id', userId)
+        .equals('ml.drop_collection_name', options?.collectionName, true)
+        .equals('ml.drop_rarity', options?.rarity, true)
+        .equals('do.listing_id', options?.listingId, true);
 
-      if (options?.collectionName) {
-        conditions.push(`ml.drop_collection_name = $${paramIndex}`);
-        params.push(options.collectionName);
-        paramIndex++;
-      }
-
-      if (options?.rarity) {
-        conditions.push(`ml.drop_rarity = $${paramIndex}`);
-        params.push(options.rarity);
-        paramIndex++;
-      }
-
-      if (options?.listingId) {
-        conditions.push(`do.listing_id = $${paramIndex}`);
-        params.push(options.listingId);
-        paramIndex++;
-      }
-
-      const whereClause = conditions.join(' AND ');
+      const whereClause = builder.buildWhere();
+      const params = builder.getParams();
 
       // Get total count
       const countResult = await pool.query<{ count: string }>(
@@ -150,12 +137,12 @@ export class DropOwnershipService {
           SELECT COUNT(*) as count
           FROM drop_ownership do
           INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
-          WHERE ${whereClause}
+          ${whereClause}
         `,
         params
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get tokens with listing details and designs
       const tokensResult = await pool.query<DropOwnershipWithListing & { designs: any }>(
@@ -205,7 +192,7 @@ export class DropOwnershipService {
                    ml.price_credits, ml.drop_collection_name, ml.drop_rarity, ml.drop_traits, 
                    ml.drop_status, ml.created_at
           ORDER BY do.acquired_at DESC
-          LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+          LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
       );
@@ -224,13 +211,7 @@ export class DropOwnershipService {
       });
 
       return { tokens, total };
-    } catch (error: any) {
-      logger.error('Failed to get user collection', {
-        error: error?.message,
-        userId,
-      });
-      throw new InternalServerError('Failed to retrieve collection');
-    }
+    }, { operation: 'get user collection', userId });
   }
 
   /**

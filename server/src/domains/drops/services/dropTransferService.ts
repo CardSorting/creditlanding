@@ -8,6 +8,8 @@ import { InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { TransferRecord, TransferType, TransferHistoryOptions, PaginationOptions } from '../types';
 import { getDatabasePool } from '../utils/database';
+import { QueryBuilder } from '../utils/queryBuilder';
+import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
 import { PAGINATION } from '../constants';
 
 // Re-export types for backward compatibility
@@ -55,20 +57,24 @@ export class DropTransferService {
     transfers: TransferRecord[];
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const limit = options?.limit || PAGINATION.TRANSFER_LIMIT;
-    const offset = options?.offset || 0;
-    const direction = options?.direction || 'all';
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const limit = options?.limit || PAGINATION.TRANSFER_LIMIT;
+      const offset = options?.offset || 0;
+      const direction = options?.direction || 'all';
 
-    try {
-      let whereClause = '';
+      // Build WHERE clause using QueryBuilder
+      const builder = QueryBuilder.create();
       if (direction === 'sent') {
-        whereClause = 'WHERE from_owner_id = $1';
+        builder.equals('from_owner_id', userId);
       } else if (direction === 'received') {
-        whereClause = 'WHERE to_owner_id = $1';
+        builder.equals('to_owner_id', userId);
       } else {
-        whereClause = 'WHERE from_owner_id = $1 OR to_owner_id = $1';
+        builder.addRaw('(from_owner_id = ? OR to_owner_id = ?)', userId, userId);
       }
+
+      const whereClause = builder.buildWhere();
+      const params = builder.getParams();
 
       // Get total count
       const countResult = await pool.query<{ count: string }>(
@@ -77,10 +83,10 @@ export class DropTransferService {
           FROM drop_ownership_transfers
           ${whereClause}
         `,
-        [userId]
+        params
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get transfers
       const result = await pool.query<TransferRecord>(
@@ -89,19 +95,13 @@ export class DropTransferService {
           FROM drop_ownership_transfers
           ${whereClause}
           ORDER BY transferred_at DESC
-          LIMIT $2 OFFSET $3
+          LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
-        [userId, limit, offset]
+        [...params, limit, offset]
       );
 
       return { transfers: result.rows, total };
-    } catch (error: any) {
-      logger.error('Failed to get user transfer history', {
-        error: error?.message,
-        userId,
-      });
-      throw new InternalServerError('Failed to retrieve transfer history');
-    }
+    }, { operation: 'get user transfer history', userId });
   }
 }
 

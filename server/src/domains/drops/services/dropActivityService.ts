@@ -10,6 +10,8 @@ import logger from '../../../shared/utils/logger';
 import { ActivityRecord, ActivityLogInput, ActivityType, ActivityOptions, PaginationOptions } from '../types';
 import { getDatabasePool } from '../utils/database';
 import { stringifyMetadata, parseMetadata } from '../utils/database';
+import { QueryBuilder } from '../utils/queryBuilder';
+import { withServiceErrorHandling, parseCount } from '../utils/serviceHelpers';
 import { PAGINATION } from '../constants';
 
 // Re-export types for backward compatibility
@@ -170,20 +172,17 @@ export class DropActivityService {
     activities: ActivityRecord[];
     total: number;
   }> {
-    const pool = getDatabasePool();
-    const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
-    const offset = options?.offset || 0;
+    return withServiceErrorHandling(async () => {
+      const pool = getDatabasePool();
+      const limit = options?.limit || PAGINATION.ACTIVITY_LIMIT;
+      const offset = options?.offset || 0;
 
-    try {
-      let whereClause = '';
-      const params: any[] = [];
-      let paramIndex = 1;
+      // Build WHERE clause using QueryBuilder
+      const builder = QueryBuilder.create()
+        .equals('activity_type', options?.activityType, true);
 
-      if (options?.activityType) {
-        whereClause = `WHERE activity_type = $${paramIndex}`;
-        params.push(options.activityType);
-        paramIndex++;
-      }
+      const whereClause = builder.buildWhere();
+      const params = builder.getParams();
 
       // Get total count
       const countResult = await pool.query<{ count: string }>(
@@ -195,7 +194,7 @@ export class DropActivityService {
         params
       );
 
-      const total = parseInt(countResult.rows[0]?.count || '0', 10);
+      const total = parseCount(countResult.rows);
 
       // Get activities
       const result = await pool.query<ActivityRecord>(
@@ -204,7 +203,7 @@ export class DropActivityService {
           FROM drop_ownership_activities
           ${whereClause}
           ORDER BY created_at DESC
-          LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+          LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `,
         [...params, limit, offset]
       );
@@ -216,12 +215,7 @@ export class DropActivityService {
       }));
 
       return { activities, total };
-    } catch (error: any) {
-      logger.error('Failed to get recent activity', {
-        error: error?.message,
-      });
-      throw new InternalServerError('Failed to retrieve activity feed');
-    }
+    }, { operation: 'get recent activity' });
   }
 }
 
