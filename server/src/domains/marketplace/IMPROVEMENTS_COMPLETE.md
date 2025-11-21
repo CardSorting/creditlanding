@@ -191,10 +191,11 @@ Specialized Services (single responsibility)
    - Test service interactions
    - Test transaction rollbacks
 
-3. **Advanced Features**
-   - Service composition helpers
-   - Batch operation utilities
-   - Advanced query builders
+3. **Advanced Features** ✅
+   - ✅ Service composition helpers (`utils/serviceComposition.ts`)
+   - ✅ Batch operation utilities (`utils/batchOperations.ts`)
+   - ✅ Advanced query builders (`utils/advancedQueryBuilder.ts`)
+   - ✅ Comprehensive examples (`EXAMPLES_ADVANCED.md`)
 
 ## Conclusion
 
