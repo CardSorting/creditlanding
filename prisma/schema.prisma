@@ -692,7 +692,8 @@ model DropOwnershipListing {
 
   // Constraints
   /// Only one active listing per token
-  @@unique([ownershipId, status], map: "ux_drop_listing_active") where: status = 'active'
+  /// Note: Partial unique constraint with WHERE clause is created in migration SQL
+  /// Prisma doesn't support partial unique constraints, so it's handled in the migration
 
   // Indexes
   /// Query active listings

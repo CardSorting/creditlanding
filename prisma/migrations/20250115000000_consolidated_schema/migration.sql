@@ -251,7 +251,6 @@ CREATE TABLE IF NOT EXISTS "drop_ownership_listings" (
     "purchase_transaction_id" UUID,
     CONSTRAINT "drop_ownership_listings_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "chk_drop_listings_price_positive" CHECK (price_credits > 0),
-    CONSTRAINT "ux_drop_listing_active" UNIQUE ("ownership_id", "status") WHERE status = 'active',
     CONSTRAINT "drop_ownership_listings_ownership_id_fkey" FOREIGN KEY ("ownership_id") REFERENCES "drop_ownership"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
@@ -364,6 +363,8 @@ CREATE INDEX IF NOT EXISTS "idx_drop_listing_price" ON "drop_ownership_listings"
 CREATE INDEX IF NOT EXISTS "idx_drop_listing_ownership" ON "drop_ownership_listings"("ownership_id");
 CREATE INDEX IF NOT EXISTS "idx_drop_listing_seller_status" ON "drop_ownership_listings"("seller_id", "status", "created_at" DESC);
 CREATE INDEX IF NOT EXISTS "idx_drop_listing_active_price" ON "drop_ownership_listings"("status", "price_credits") WHERE status = 'active';
+-- Partial unique index: Only one active listing per token
+CREATE UNIQUE INDEX IF NOT EXISTS "ux_drop_listing_active" ON "drop_ownership_listings"("ownership_id", "status") WHERE status = 'active';
 
 CREATE INDEX IF NOT EXISTS "idx_drop_activity_ownership" ON "drop_ownership_activities"("ownership_id", "created_at" DESC);
 CREATE INDEX IF NOT EXISTS "idx_drop_activity_actor" ON "drop_ownership_activities"("actor_id", "created_at" DESC);
@@ -671,11 +672,11 @@ BEGIN
   RETURN QUERY
   SELECT 
     COALESCE(ml.drop_rarity, 'unknown')::VARCHAR(20) as rarity,
-    COUNT(do.id)::BIGINT as count,
-    COALESCE(SUM(do.purchase_price), 0)::INTEGER as total_value
-  FROM drop_ownership do
-  INNER JOIN marketplace_listings ml ON ml.id = do.listing_id
-  WHERE do.owner_id = p_user_id
+    COUNT("do".id)::BIGINT as count,
+    COALESCE(SUM("do".purchase_price), 0)::INTEGER as total_value
+  FROM drop_ownership "do"
+  INNER JOIN marketplace_listings ml ON ml.id = "do".listing_id
+  WHERE "do".owner_id = p_user_id
   GROUP BY ml.drop_rarity
   ORDER BY 
     CASE ml.drop_rarity
@@ -698,8 +699,8 @@ DECLARE
 BEGIN
   SELECT MIN(dol.price_credits) INTO v_floor_price
   FROM drop_ownership_listings dol
-  INNER JOIN drop_ownership do ON do.id = dol.ownership_id
-  INNER JOIN marketplace_listings ml ON ml.id = do.listing_id
+  INNER JOIN drop_ownership "do" ON "do".id = dol.ownership_id
+  INNER JOIN marketplace_listings ml ON ml.id = "do".listing_id
   WHERE ml.drop_collection_name = p_collection_name AND dol.status = 'active';
   RETURN COALESCE(v_floor_price, 0);
 END;
@@ -724,8 +725,8 @@ RETURNS INTEGER AS $$
 DECLARE
   v_total_value INTEGER;
 BEGIN
-  SELECT COALESCE(SUM(do.purchase_price), 0) INTO v_total_value
-  FROM drop_ownership do WHERE do.owner_id = p_user_id;
+  SELECT COALESCE(SUM("do".purchase_price), 0) INTO v_total_value
+  FROM drop_ownership "do" WHERE "do".owner_id = p_user_id;
   RETURN v_total_value;
 END;
 $$ LANGUAGE plpgsql STABLE;
@@ -904,19 +905,19 @@ SELECT
   ml.drop_collection_name,
   ml.drop_rarity,
   ml.stock_limit,
-  COUNT(DISTINCT do.id) as tokens_minted,
-  COUNT(DISTINCT CASE WHEN do.owner_id != ml.seller_id THEN do.id END) as tokens_sold,
-  COALESCE(SUM(do.purchase_price), 0) as total_revenue,
-  COALESCE(AVG(do.purchase_price), 0) as avg_mint_price,
-  MIN(do.acquired_at) as first_mint_at,
-  MAX(do.acquired_at) as last_mint_at,
+  COUNT(DISTINCT "do".id) as tokens_minted,
+  COUNT(DISTINCT CASE WHEN "do".owner_id != ml.seller_id THEN "do".id END) as tokens_sold,
+  COALESCE(SUM("do".purchase_price), 0) as total_revenue,
+  COALESCE(AVG("do".purchase_price), 0) as avg_mint_price,
+  MIN("do".acquired_at) as first_mint_at,
+  MAX("do".acquired_at) as last_mint_at,
   CASE 
     WHEN ml.stock_limit IS NOT NULL THEN 
-      ROUND((COUNT(DISTINCT do.id)::numeric / ml.stock_limit::numeric) * 100, 2)
+      ROUND((COUNT(DISTINCT "do".id)::numeric / ml.stock_limit::numeric) * 100, 2)
     ELSE NULL
   END as mint_percentage
 FROM marketplace_listings ml
-LEFT JOIN drop_ownership do ON do.listing_id = ml.id
+LEFT JOIN drop_ownership "do" ON "do".listing_id = ml.id
 WHERE ml.is_drop = true AND ml.deleted_at IS NULL
 GROUP BY ml.id, ml.design_set_id, ml.drop_collection_name, ml.drop_rarity, ml.stock_limit;
 
@@ -926,22 +927,22 @@ CREATE INDEX IF NOT EXISTS idx_mv_drop_performance_rarity ON mv_drop_performance
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS mv_user_collections AS
 SELECT 
-  do.owner_id,
-  COUNT(DISTINCT do.id) as total_tokens,
-  COUNT(DISTINCT do.listing_id) as unique_drops,
+  "do".owner_id,
+  COUNT(DISTINCT "do".id) as total_tokens,
+  COUNT(DISTINCT "do".listing_id) as unique_drops,
   COUNT(DISTINCT ml.drop_collection_name) as unique_collections,
-  COALESCE(SUM(do.purchase_price), 0) as total_collection_value,
-  COALESCE(AVG(do.purchase_price), 0) as avg_token_value,
-  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'legendary' THEN do.id END) as legendary_count,
-  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'epic' THEN do.id END) as epic_count,
-  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'rare' THEN do.id END) as rare_count,
-  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'uncommon' THEN do.id END) as uncommon_count,
-  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'common' THEN do.id END) as common_count,
-  MIN(do.acquired_at) as first_acquisition_at,
-  MAX(do.acquired_at) as last_acquisition_at
-FROM drop_ownership do
-INNER JOIN marketplace_listings ml ON ml.id = do.listing_id
-GROUP BY do.owner_id;
+  COALESCE(SUM("do".purchase_price), 0) as total_collection_value,
+  COALESCE(AVG("do".purchase_price), 0) as avg_token_value,
+  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'legendary' THEN "do".id END) as legendary_count,
+  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'epic' THEN "do".id END) as epic_count,
+  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'rare' THEN "do".id END) as rare_count,
+  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'uncommon' THEN "do".id END) as uncommon_count,
+  COUNT(DISTINCT CASE WHEN ml.drop_rarity = 'common' THEN "do".id END) as common_count,
+  MIN("do".acquired_at) as first_acquisition_at,
+  MAX("do".acquired_at) as last_acquisition_at
+FROM drop_ownership "do"
+INNER JOIN marketplace_listings ml ON ml.id = "do".listing_id
+GROUP BY "do".owner_id;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_user_collections_owner_id ON mv_user_collections(owner_id);
 CREATE INDEX IF NOT EXISTS idx_mv_user_collections_value ON mv_user_collections(total_collection_value DESC);
@@ -1019,11 +1020,11 @@ GROUP BY ml.id;
 
 CREATE OR REPLACE VIEW v_user_collections AS
 SELECT 
-  do.id as ownership_id,
-  do.owner_id,
-  do.token_number,
-  do.acquired_at,
-  do.purchase_price,
+  "do".id as ownership_id,
+  "do".owner_id,
+  "do".token_number,
+  "do".acquired_at,
+  "do".purchase_price,
   ml.id as listing_id,
   ml.design_set_id,
   ml.title as listing_title,
@@ -1032,13 +1033,33 @@ SELECT
   ml.drop_traits,
   ml.seller_id,
   ml.seller_handle
-FROM drop_ownership do
-INNER JOIN marketplace_listings ml ON ml.id = do.listing_id
+FROM drop_ownership "do"
+INNER JOIN marketplace_listings ml ON ml.id = "do".listing_id
 WHERE ml.deleted_at IS NULL;
 
 CREATE OR REPLACE VIEW v_seller_listings AS
 SELECT 
-  ml.*,
+  ml.id,
+  ml.design_set_id,
+  ml.seller_id,
+  ml.seller_handle,
+  ml.title,
+  ml.description,
+  ml.price_credits,
+  ml.status,
+  ml.stock_limit,
+  ml.stock_available,
+  ml.is_drop,
+  ml.drop_start_time,
+  ml.drop_end_time,
+  ml.drop_status,
+  ml.drop_teaser,
+  ml.drop_collection_name,
+  ml.drop_rarity,
+  ml.drop_traits,
+  ml.created_at,
+  ml.updated_at,
+  ml.deleted_at,
   COUNT(DISTINCT dsp.id) as total_sales,
   COALESCE(SUM(dsp.credits_spent), 0) as total_revenue,
   COALESCE(AVG(dsp.credits_spent), 0) as avg_sale_price,
@@ -1074,13 +1095,13 @@ SELECT
   COUNT(DISTINCT CASE WHEN ml.drop_status = 'live' THEN ml.id END) as live_drops,
   COUNT(DISTINCT CASE WHEN ml.drop_status = 'upcoming' THEN ml.id END) as upcoming_drops,
   COUNT(DISTINCT CASE WHEN ml.drop_status = 'ended' THEN ml.id END) as ended_drops,
-  COUNT(DISTINCT do.id) as total_tokens_minted,
-  COALESCE(SUM(do.purchase_price), 0) as total_collection_revenue,
-  COALESCE(AVG(do.purchase_price), 0) as avg_mint_price,
+  COUNT(DISTINCT "do".id) as total_tokens_minted,
+  COALESCE(SUM("do".purchase_price), 0) as total_collection_revenue,
+  COALESCE(AVG("do".purchase_price), 0) as avg_mint_price,
   MIN(ml.drop_start_time) as first_drop_at,
   MAX(ml.drop_start_time) as last_drop_at
 FROM marketplace_listings ml
-LEFT JOIN drop_ownership do ON do.listing_id = ml.id
+LEFT JOIN drop_ownership "do" ON "do".listing_id = ml.id
 WHERE ml.is_drop = TRUE AND ml.drop_collection_name IS NOT NULL AND ml.deleted_at IS NULL
 GROUP BY ml.drop_collection_name;
 
@@ -1101,26 +1122,49 @@ GROUP BY ml.id;
 -- MONITORING VIEWS
 -- ============================================
 
-CREATE OR REPLACE VIEW v_slow_queries AS
-SELECT 
-  query,
-  calls,
-  total_exec_time,
-  mean_exec_time,
-  max_exec_time,
-  min_exec_time,
-  stddev_exec_time,
-  ROUND(100.0 * shared_blks_hit / NULLIF(shared_blks_hit + shared_blks_read, 0), 2) as cache_hit_ratio
-FROM pg_stat_statements
-WHERE mean_exec_time > 100
-ORDER BY mean_exec_time DESC
-LIMIT 50;
+-- Create view only if pg_stat_statements extension exists
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements') THEN
+    EXECUTE '
+    CREATE OR REPLACE VIEW v_slow_queries AS
+    SELECT 
+      query,
+      calls,
+      total_exec_time,
+      mean_exec_time,
+      max_exec_time,
+      min_exec_time,
+      stddev_exec_time,
+      ROUND(100.0 * shared_blks_hit / NULLIF(shared_blks_hit + shared_blks_read, 0), 2) as cache_hit_ratio
+    FROM pg_stat_statements
+    WHERE mean_exec_time > 100
+    ORDER BY mean_exec_time DESC
+    LIMIT 50;
+    ';
+  ELSE
+    -- Create empty view if extension doesn't exist
+    EXECUTE '
+    CREATE OR REPLACE VIEW v_slow_queries AS
+    SELECT 
+      NULL::text as query,
+      NULL::bigint as calls,
+      NULL::double precision as total_exec_time,
+      NULL::double precision as mean_exec_time,
+      NULL::double precision as max_exec_time,
+      NULL::double precision as min_exec_time,
+      NULL::double precision as stddev_exec_time,
+      NULL::numeric as cache_hit_ratio
+    WHERE false;
+    ';
+  END IF;
+END $$;
 
 CREATE OR REPLACE VIEW v_index_usage_stats AS
 SELECT 
   schemaname,
-  tablename,
-  indexname,
+  relname as tablename,
+  indexrelname as indexname,
   idx_scan as index_scans,
   idx_tup_read as tuples_read,
   idx_tup_fetch as tuples_fetched,
@@ -1138,10 +1182,10 @@ ORDER BY idx_scan DESC;
 CREATE OR REPLACE VIEW v_table_statistics AS
 SELECT 
   schemaname,
-  tablename,
-  pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as total_size,
-  pg_size_pretty(pg_relation_size(schemaname||'.'||tablename)) as table_size,
-  pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename) - pg_relation_size(schemaname||'.'||tablename)) as indexes_size,
+  relname as tablename,
+  pg_size_pretty(pg_total_relation_size(schemaname||'.'||relname)) as total_size,
+  pg_size_pretty(pg_relation_size(schemaname||'.'||relname)) as table_size,
+  pg_size_pretty(pg_total_relation_size(schemaname||'.'||relname) - pg_relation_size(schemaname||'.'||relname)) as indexes_size,
   n_live_tup as row_count,
   n_dead_tup as dead_rows,
   last_vacuum,
@@ -1150,7 +1194,7 @@ SELECT
   last_autoanalyze
 FROM pg_stat_user_tables
 WHERE schemaname = 'public'
-ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
+ORDER BY pg_total_relation_size(schemaname||'.'||relname) DESC;
 
 CREATE OR REPLACE VIEW v_function_performance AS
 SELECT 
@@ -1158,11 +1202,14 @@ SELECT
   funcname,
   calls,
   total_time,
-  mean_time,
+  CASE 
+    WHEN calls = 0 THEN 0
+    ELSE ROUND((total_time / calls)::numeric, 2)
+  END as mean_time,
   self_time,
   CASE 
     WHEN calls = 0 THEN 0
-    ELSE ROUND(total_time / calls, 2)
+    ELSE ROUND((total_time / calls)::numeric, 2)
   END as avg_time_per_call
 FROM pg_stat_user_functions
 WHERE schemaname = 'public'
