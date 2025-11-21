@@ -13,9 +13,10 @@ import { DropTransferService } from '../services/dropTransferService';
 import { DropActivityService } from '../services/dropActivityService';
 import { DropSecondaryMarketService } from '../services/dropSecondaryMarketService';
 import { DropAnalyticsService } from '../services/dropAnalyticsService';
+import { DropUserLookupService } from '../services/dropUserLookupService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
-import { BadRequestError, UnauthorizedError } from '../../../shared/errors';
+import { BadRequestError, UnauthorizedError, NotFoundError } from '../../../shared/errors';
 
 /**
  * Controller for drop operations
@@ -307,8 +308,44 @@ export class DropController {
   });
 
   /**
+   * GET /api/v1/drops/users/search
+   * Search users by username/handle (for transfer recipient lookup)
+   */
+  static searchUsers = asyncHandler(async (req: Request, res: Response) => {
+    const { q, limit } = req.query;
+
+    if (!q || typeof q !== 'string' || q.length < 2) {
+      throw new BadRequestError('Search query must be at least 2 characters');
+    }
+
+    const searchLimit = limit ? parseInt(limit as string, 10) : 10;
+    const users = await DropUserLookupService.searchUsers(q, searchLimit);
+    ApiResponseHelper.success(res, users, 'Users found');
+  });
+
+  /**
+   * GET /api/v1/drops/users/:userId
+   * Lookup user by ID (validate recipient exists)
+   */
+  static lookupUser = asyncHandler(async (req: Request, res: Response) => {
+    const { userId } = req.params;
+
+    if (!userId) {
+      throw new BadRequestError('User ID is required');
+    }
+
+    const user = await DropUserLookupService.lookupUserById(userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    ApiResponseHelper.success(res, user, 'User found');
+  });
+
+  /**
    * POST /api/v1/drops/collection/:tokenId/transfer
    * Transfer ownership token to another user
+   * Now includes proper validation and safety checks
    */
   static transferToken = asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
@@ -317,15 +354,20 @@ export class DropController {
     }
 
     const { tokenId } = req.params;
-    const { toUserId, transferType, transferPrice, note } = req.body;
+    const { toUserId, transferType, note } = req.body;
 
     if (!toUserId) {
       throw new BadRequestError('Recipient user ID is required');
     }
 
+    // Validate recipient exists
+    const recipientExists = await DropUserLookupService.validateRecipient(toUserId);
+    if (!recipientExists) {
+      throw new BadRequestError('Recipient user does not exist or is invalid');
+    }
+
     const transfer = await DropTransferService.transferToken(tokenId, user.id, toUserId, {
       transferType,
-      transferPrice,
       note,
     });
 

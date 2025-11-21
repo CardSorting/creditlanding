@@ -268,6 +268,14 @@ export interface TransferRecord {
   transactionId: string | null;
 }
 
+export interface UserLookupResult {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  username: string | null;
+  exists: boolean;
+}
+
 export interface TransferHistoryResponse {
   transfers: TransferRecord[];
   total: number;
@@ -292,15 +300,34 @@ export interface ActivityResponse {
 }
 
 /**
+ * Search users by username/handle (for transfer recipient lookup)
+ * Uses /api/v1/drops/users/search
+ */
+export const searchUsers = async (query: string, limit?: number): Promise<UserLookupResult[]> => {
+  const searchParams = new URLSearchParams();
+  searchParams.append('q', query);
+  if (limit) searchParams.append('limit', limit.toString());
+  return apiGet<UserLookupResult[]>(`/api/v1/drops/users/search?${searchParams.toString()}`);
+};
+
+/**
+ * Lookup user by ID (validate recipient exists)
+ * Uses /api/v1/drops/users/:userId
+ */
+export const lookupUser = async (userId: string): Promise<UserLookupResult> => {
+  return apiGet<UserLookupResult>(`/api/v1/drops/users/${userId}`);
+};
+
+/**
  * Transfer ownership token to another user
  * Uses /api/v1/drops/collection/:tokenId/transfer
+ * Note: Sale transfers must use the secondary marketplace instead
  */
 export const transferToken = async (
   tokenId: string,
   payload: {
     toUserId: string;
-    transferType?: TransferType;
-    transferPrice?: number;
+    transferType?: 'transfer' | 'gift'; // Sale removed - use marketplace instead
     note?: string;
   }
 ): Promise<TransferRecord> => {

@@ -221,6 +221,61 @@ router.get('/collection/:tokenId', DropController.getOwnershipToken);
 router.get('/:listingId/tokens', DropController.getDropTokens);
 
 // ============================================
+// NFT-Style Features: User Lookup (for transfers)
+// ============================================
+
+/**
+ * @swagger
+ * /api/v1/drops/users/search:
+ *   get:
+ *     summary: Search users for transfer recipient
+ *     description: Search users by username/handle to find transfer recipients
+ *     tags: [Drops]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Search query (username/handle)
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Maximum number of results
+ *     responses:
+ *       200:
+ *         description: Users found
+ */
+router.get('/users/search', DropController.searchUsers);
+
+/**
+ * @swagger
+ * /api/v1/drops/users/{userId}:
+ *   get:
+ *     summary: Lookup user by ID
+ *     description: Validate that a user exists (for transfer recipient validation)
+ *     tags: [Drops]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User found
+ *       404:
+ *         description: User not found
+ */
+router.get('/users/:userId', DropController.lookupUser);
+
+// ============================================
 // NFT-Style Features: Transfer & Activity
 // ============================================
 
@@ -251,13 +306,14 @@ router.get('/:listingId/tokens', DropController.getDropTokens);
  *             properties:
  *               toUserId:
  *                 type: string
+ *                 description: Recipient user ID (must exist and be validated)
  *               transferType:
  *                 type: string
- *                 enum: [purchase, transfer, gift, sale]
- *               transferPrice:
- *                 type: number
+ *                 enum: [transfer, gift]
+ *                 description: Transfer type (sale transfers must use secondary marketplace)
  *               note:
  *                 type: string
+ *                 description: Optional note/message
  *     responses:
  *       200:
  *         description: Token transferred successfully

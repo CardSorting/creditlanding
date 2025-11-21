@@ -10,6 +10,7 @@ import { BadRequestError, InternalServerError, NotFoundError, UnauthorizedError 
 import logger from '../../../shared/utils/logger';
 import { DropOwnershipService } from './dropOwnershipService';
 import { DropActivityService } from './dropActivityService';
+import { DropUserLookupService } from './dropUserLookupService';
 
 export type TransferType = 'purchase' | 'transfer' | 'gift' | 'sale';
 
@@ -52,32 +53,86 @@ export class DropTransferService {
       await client.query('BEGIN');
       await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
 
-      // Verify current ownership
-      const ownership = await DropOwnershipService.getOwnershipToken(tokenId);
-      if (!ownership) {
-        throw new NotFoundError('Ownership token not found');
-      }
-
-      if (ownership.ownerId !== fromUserId) {
-        throw new UnauthorizedError('You do not own this token');
+      // Validate recipient exists BEFORE starting transfer
+      const recipientExists = await DropUserLookupService.validateRecipient(toUserId);
+      if (!recipientExists) {
+        throw new BadRequestError('Recipient user does not exist or is invalid');
       }
 
       if (fromUserId === toUserId) {
         throw new BadRequestError('Cannot transfer token to yourself');
       }
 
-      // Update ownership
+      // Verify current ownership WITHIN transaction using FOR UPDATE lock
+      // This prevents race conditions where ownership changes between check and update
+      const ownershipResult = await client.query<{
+        id: string;
+        owner_id: string;
+        listing_id: string;
+      }>(
+        `
+          SELECT id, owner_id, listing_id
+          FROM drop_ownership
+          WHERE id = $1
+          FOR UPDATE
+        `,
+        [tokenId]
+      );
+
+      if (ownershipResult.rows.length === 0) {
+        throw new NotFoundError('Ownership token not found');
+      }
+
+      const ownership = ownershipResult.rows[0];
+
+      if (ownership.owner_id !== fromUserId) {
+        throw new UnauthorizedError('You do not own this token');
+      }
+
+      // Check if token is listed for sale (cannot transfer listed tokens)
+      const listingCheck = await client.query<{ id: string }>(
+        `
+          SELECT id
+          FROM drop_ownership_listings
+          WHERE ownership_id = $1 AND status = 'active'
+          FOR UPDATE
+        `,
+        [tokenId]
+      );
+
+      if (listingCheck.rows.length > 0) {
+        throw new BadRequestError('Cannot transfer a token that is currently listed for sale. Please cancel the listing first.');
+      }
+
+      // Update ownership atomically
       await client.query(
         `
           UPDATE drop_ownership
           SET owner_id = $1, updated_at = NOW()
-          WHERE id = $2
+          WHERE id = $2 AND owner_id = $3
         `,
-        [toUserId, tokenId]
+        [toUserId, tokenId, fromUserId]
       );
+
+      // Verify update succeeded
+      const verifyResult = await client.query<{ owner_id: string }>(
+        `SELECT owner_id FROM drop_ownership WHERE id = $1`,
+        [tokenId]
+      );
+
+      if (verifyResult.rows.length === 0 || verifyResult.rows[0].owner_id !== toUserId) {
+        throw new InternalServerError('Transfer failed: ownership update verification failed');
+      }
 
       // Record transfer
       const transferType = options?.transferType || 'transfer';
+      
+      // Validate transfer type
+      if (transferType === 'sale') {
+        // Sale transfers should use the secondary marketplace instead
+        throw new BadRequestError('Sale transfers must be done through the secondary marketplace. Use the "List for Sale" feature instead.');
+      }
+
       const transferResult = await client.query<TransferRecord>(
         `
           INSERT INTO drop_ownership_transfers (
@@ -90,7 +145,7 @@ export class DropTransferService {
           fromUserId,
           toUserId,
           transferType,
-          options?.transferPrice || null,
+          null, // Transfer price is null for direct transfers (sales use marketplace)
           options?.note || null,
         ]
       );
@@ -103,7 +158,7 @@ export class DropTransferService {
         activityType: 'transfer',
         actorId: fromUserId,
         relatedUserId: toUserId,
-        price: options?.transferPrice || null,
+        price: null, // Direct transfers don't have prices
         metadata: {
           transferType,
           note: options?.note,
