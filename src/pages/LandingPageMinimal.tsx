@@ -5,6 +5,7 @@ import { DesignerDemo } from "../components/landing/DesignerDemo";
 import { AnimatedNumber } from "../components/landing/AnimatedNumber";
 import { AnimatedNumberFormatted } from "../components/landing/AnimatedNumberFormatted";
 import { PageLayout } from "../components/PageLayout";
+import { HeroSection } from "../components/landing/HeroSection";
 
 export function LandingPageMinimal() {
   const [isLoading, setIsLoading] = useState(true);
@@ -331,63 +332,13 @@ export function LandingPageMinimal() {
         )}
       </nav>
 
-      {/* Hero Section - Enhanced with AvatarForge styling */}
-      <section className="relative pt-28 sm:pt-32 pb-20 px-6 min-h-[85vh] flex items-center justify-center overflow-visible">
-        {/* Animated Background Blobs */}
-        <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-[#5ad1f5]/20 rounded-full blur-[120px] animate-blob mix-blend-multiply opacity-50"></div>
-        <div className="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#7ce7c6]/20 rounded-full blur-[120px] animate-blob animation-delay-2000 mix-blend-multiply opacity-50"></div>
-        
-        <div className="max-w-7xl mx-auto w-full relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-[rgba(124,231,198,0.3)] shadow-sm backdrop-blur-md mb-8">
-              <div className="relative">
-                <div className="absolute inset-0 bg-[#7ce7c6] rounded-full blur-md opacity-50"></div>
-                <div className="relative w-2 h-2 rounded-full bg-[#7ce7c6] animate-pulse"></div>
-              </div>
-              <span className="text-xs font-bold text-[#7ce7c6] tracking-wide uppercase">AI-Powered Design Platform</span>
-            </div>
-
-            {/* Main Heading with Animated Word Cycling */}
-            <h1 className="text-6xl sm:text-7xl lg:text-8xl font-black mb-6 leading-[0.95] tracking-tight">
-              Premium vinyl decals.
-              <br />
-              <span className="relative inline-block">
-                Design that transforms
-                <div className="absolute -bottom-2 left-0 w-full h-1 bg-gradient-to-r from-[#7ce7c6]/0 via-[#7ce7c6]/50 to-[#7ce7c6]/0"></div>
-              </span>
-              <br />
-              <span className="bg-gradient-to-r from-[#7ce7c6] via-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent animate-[gradient_8s_ease_infinite] bg-[length:200%_auto]">
-                any credit card.
-              </span>
-            </h1>
-            
-            <p className="text-xl md:text-2xl text-[#9fb3c9] mb-10 max-w-2xl mx-auto leading-relaxed">
-              Design custom vinyl decals with holographic foils, matte textures, and precision patterns. 
-              Create physical products that customers apply to their cards.
-            </p>
-            
-            <div className="flex gap-4 justify-center flex-wrap">
-              <button
-                onClick={handleGetStarted}
-                className="group relative px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-bold text-lg rounded-full hover:shadow-[0_0_40px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-105 shadow-xl overflow-hidden"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                <span className="relative z-10">Start a Drop</span>
-              </button>
-              <Link
-                to="/marketplace"
-                className="px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl font-semibold text-lg"
-              >
-                Browse Marketplace
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Hero Section - Immersive Experience */}
+      <HeroSection onGetStarted={handleGetStarted} />
 
       {/* Interactive Designer Demo */}
-      <DesignerDemo />
+      <div id="designer-demo">
+        <DesignerDemo />
+      </div>
 
       {/* How It Works - Designer CTA Block */}
       <section className="py-32 px-6 relative overflow-hidden">
