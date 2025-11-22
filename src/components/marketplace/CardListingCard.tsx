@@ -6,7 +6,7 @@ import { SearchHighlight } from './SearchHighlight';
 import { trackCardMarketplaceSearchClick } from '../utils/cardMarketplaceSearchAnalytics';
 import { DropCountdown } from './DropCountdown';
 
-interface ListingCardProps {
+interface CardListingCardProps {
   listing: CardMarketplaceListing;
   isOwner: boolean;
   alreadyBought: boolean;
@@ -19,7 +19,7 @@ interface ListingCardProps {
   searchQuery?: string;
 }
 
-export function ListingCard({
+export function CardListingCard({
   listing,
   isOwner,
   alreadyBought,

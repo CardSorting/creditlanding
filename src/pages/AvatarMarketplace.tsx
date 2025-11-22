@@ -39,7 +39,7 @@ import { TopCreatorsSection } from '../components/avatarmarketplace/CreatorHighl
 import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListingForm';
 import { AdvancedFilters, type AdvancedFilterOptions } from '../components/avatarmarketplace/AdvancedFilters';
 import { MarketInsights as MarketInsightsComponent } from '../components/avatarmarketplace/MarketInsights';
-import { ListingSkeleton } from '../components/ListingSkeleton';
+import { ListingSkeleton } from '../components/common/ListingSkeleton';
 
 export default function AvatarMarketplace() {
   const { user } = useAuth();

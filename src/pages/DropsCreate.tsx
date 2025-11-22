@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCardMarketplaceData } from '../hooks/useCardMarketplaceData';
 import { DropCreationWizard, DropFormData } from '../components/drops/DropCreationWizard';
 import { createDrop } from '../services/drops';
-import { StatusMessage } from '../components/marketplace/StatusMessage';
+import { StatusMessage } from '../components/common/StatusMessage';
 import { Sparkles, ArrowLeft } from 'lucide-react';
 
 /**

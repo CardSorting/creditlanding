@@ -3,6 +3,9 @@
  * 
  * Wallet operations are shared between card marketplace and avatar marketplace
  * since they both use the same credit system.
+ * 
+ * NOTE: This service only handles wallet/credit operations. Marketplace-specific
+ * data (listings, purchases) should be fetched from their respective services.
  */
 
 import { apiGet, apiPost } from '../utils/api';
@@ -18,40 +21,33 @@ export interface CreditTransaction {
   created_at: string;
 }
 
-export interface MarketplacePurchase {
+/**
+ * Generic purchase interface - marketplace-specific purchases should extend this
+ */
+export interface BasePurchase {
   id: string;
   listing_id: string;
   buyer_id: string;
   seller_id: string;
-  design_set_id?: string;
-  avatar_id?: string;
   credits_spent: number;
   created_at: string;
 }
 
-export interface CardMarketplaceListing {
-  id: string;
-  design_set_id: string;
-  seller_id: string;
-  seller_handle?: string | null;
-  title: string;
-  description?: string | null;
-  price_credits: number;
-  status: 'active' | 'paused' | 'sold_out';
-  total_sales: number;
-  created_at: string;
-  updated_at: string;
-}
-
+/**
+ * Wallet Summary - contains only wallet/credit data
+ * Marketplace-specific listings should be fetched separately
+ */
 export interface WalletSummary {
   balance: number;
   transactions: CreditTransaction[];
-  purchases: MarketplacePurchase[];
-  myListings: CardMarketplaceListing[];
+  // Note: purchases and myListings are marketplace-specific
+  // Card marketplace: use cardMarketplace service
+  // Avatar marketplace: use avatarMarketplace service
 }
 
 /**
  * Get wallet summary (shared between card and avatar marketplaces)
+ * Returns only wallet/credit data, not marketplace-specific listings
  */
 export const getWalletSummary = async (): Promise<WalletSummary> => {
   return apiGet<WalletSummary>('/api/v1/marketplace/seller/wallet');
@@ -63,4 +59,3 @@ export const getWalletSummary = async (): Promise<WalletSummary> => {
 export const claimDailyCredits = async () => {
   return apiPost('/api/v1/marketplace/seller/credits/claim');
 };
-

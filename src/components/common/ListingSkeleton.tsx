@@ -1,3 +1,10 @@
+/**
+ * Shared Listing Skeleton Component
+ * 
+ * Generic loading skeleton for listings.
+ * Used by both card and avatar marketplaces.
+ */
+
 export function ListingSkeleton() {
   return (
     <div className="overflow-hidden rounded-2xl bg-slate-900/70 ring-1 ring-white/10 animate-pulse">

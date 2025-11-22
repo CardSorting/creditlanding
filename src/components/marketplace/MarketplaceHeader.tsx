@@ -1,10 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, ShieldCheck, Coins, History, Zap } from 'lucide-react';
 import { CreditBalance } from '../CreditBalance';
-import { WalletSummary } from '../../services/walletService';
+import { CardMarketplaceWalletSummary } from '../../services/cardMarketplace';
 
 interface MarketplaceHeaderProps {
-  wallet: WalletSummary | null;
+  wallet: CardMarketplaceWalletSummary | null;
   onClaimCredits: () => Promise<void>;
 }
 

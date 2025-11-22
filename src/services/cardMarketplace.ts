@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost } from '../utils/api';
+import { WalletSummary, CreditTransaction } from './walletService';
 
 export interface ListingDesignPreview {
   id: string;
@@ -64,6 +65,32 @@ export interface CardMarketplaceListing {
 
 // Legacy export for backward compatibility during migration
 export type MarketplaceListing = CardMarketplaceListing;
+
+/**
+ * Card Marketplace Purchase
+ * Separate from avatar marketplace purchases
+ */
+export interface CardMarketplacePurchase {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  design_set_id: string;
+  credits_spent: number;
+  created_at: string;
+}
+
+// Legacy export for backward compatibility
+export type MarketplacePurchase = CardMarketplacePurchase;
+
+/**
+ * Card Marketplace Wallet Summary
+ * Extends the base wallet summary with card marketplace-specific data
+ */
+export interface CardMarketplaceWalletSummary extends WalletSummary {
+  purchases: CardMarketplacePurchase[];
+  myListings: CardMarketplaceListing[];
+}
 
 export const fetchMarketplaceListings = async (params?: {
   status?: string;
@@ -140,12 +167,21 @@ export const purchaseMarketplaceListing = async (listingId: string, idempotencyK
   return apiPost(`/api/v1/marketplace/listings/${listingId}/purchase`, { idempotencyKey: idempotencyKey || generateIdempotencyKey() });
 };
 
-// Wallet functions moved to shared walletService.ts
-// Re-export for backward compatibility during migration
+/**
+ * Get card marketplace wallet summary (includes card-specific listings and purchases)
+ * This extends the base wallet summary with card marketplace data
+ */
+export const getCardMarketplaceWalletSummary = async (): Promise<CardMarketplaceWalletSummary> => {
+  return apiGet<CardMarketplaceWalletSummary>('/api/v1/marketplace/seller/wallet');
+};
+
+// Re-export shared wallet functions
 export { getWalletSummary, claimDailyCredits } from './walletService';
-export type { WalletSummary, CreditTransaction, MarketplacePurchase } from './walletService';
+export type { WalletSummary, CreditTransaction } from './walletService';
+
+// Note: For backward compatibility, components can still use WalletSummary
+// but should migrate to CardMarketplaceWalletSummary for type safety
 
 // DROP FUNCTIONS MOVED TO src/services/drops.ts
 // Drops are now a separate system from marketplace
 // Use: import { fetchUpcomingDrops, fetchLiveDrops, fetchSellerDrops } from '../services/drops';
-

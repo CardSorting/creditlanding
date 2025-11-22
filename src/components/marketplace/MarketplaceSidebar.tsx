@@ -1,9 +1,9 @@
 import { CreditCard, History } from 'lucide-react';
-import { WalletSummary } from '../../services/walletService';
+import { CardMarketplaceWalletSummary } from '../../services/cardMarketplace';
 import { CreditTransactionList } from '../CreditTransactionList';
 
 interface MarketplaceSidebarProps {
-  wallet: WalletSummary | null;
+  wallet: CardMarketplaceWalletSummary | null;
 }
 
 export function MarketplaceSidebar({ wallet }: MarketplaceSidebarProps) {

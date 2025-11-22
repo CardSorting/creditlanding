@@ -1,8 +1,8 @@
 import { Grid3x3, List, RefreshCw, SlidersHorizontal, Search, Store, X, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { CardMarketplaceListing } from '../../services/cardMarketplace';
-import { ListingCard } from '../ListingCard';
-import { ListingSkeleton } from '../ListingSkeleton';
+import { CardListingCard } from './CardListingCard';
+import { ListingSkeleton } from '../common/ListingSkeleton';
 
 interface SearchMetadata {
   totalResults?: number;
@@ -165,7 +165,7 @@ export function MarketplaceListings({
                 isOutOfStock ||
                 walletBalance < listing.price_credits;
               return (
-                <ListingCard
+                <CardListingCard
                   key={listing.id}
                   listing={listing}
                   isOwner={isOwner}

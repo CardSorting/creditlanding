@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   fetchMarketplaceListings,
-  getWalletSummary,
+  getCardMarketplaceWalletSummary,
   claimDailyCredits,
   CardMarketplaceListing,
-  WalletSummary,
+  CardMarketplaceWalletSummary,
   fetchPopularTags,
   Tag,
 } from '../services/cardMarketplace';
@@ -33,7 +33,7 @@ export interface SearchMetadata {
 
 export interface UseCardMarketplaceDataReturn {
   listings: CardMarketplaceListing[];
-  wallet: WalletSummary | null;
+  wallet: CardMarketplaceWalletSummary | null;
   designSets: DesignSet[];
   popularTags: Tag[];
   loading: boolean;
@@ -50,7 +50,7 @@ export type UseMarketplaceDataReturn = UseCardMarketplaceDataReturn;
 
 export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCardMarketplaceDataReturn {
   const [listings, setListings] = useState<CardMarketplaceListing[]>([]);
-  const [wallet, setWallet] = useState<WalletSummary | null>(null);
+  const [wallet, setWallet] = useState<CardMarketplaceWalletSummary | null>(null);
   const [designSets, setDesignSets] = useState<DesignSet[]>([]);
   const [popularTags, setPopularTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +64,7 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
     try {
       setError(null);
       const [walletData, listingData, myDesigns, popularTagsData] = await Promise.all([
-        getWalletSummary(),
+        getCardMarketplaceWalletSummary(),
         fetchMarketplaceListings(),
         getMyDesigns(),
         fetchPopularTags(20),
@@ -183,7 +183,7 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
 
   const refreshWallet = async () => {
     try {
-      const walletData = await getWalletSummary();
+      const walletData = await getCardMarketplaceWalletSummary();
       setWallet(walletData);
     } catch (err: any) {
       setError(err?.message || 'Unable to refresh wallet');

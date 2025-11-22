@@ -6,7 +6,7 @@ import { getWalletSummary } from '../services/walletService';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';
-import { ListingSkeleton } from '../components/ListingSkeleton';
+import { ListingSkeleton } from '../components/common/ListingSkeleton';
 import { 
   Clock, 
   Zap, 

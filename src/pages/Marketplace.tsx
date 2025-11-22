@@ -11,8 +11,8 @@ import { CreateListingForm } from '../components/marketplace/CreateListingForm';
 import { MarketplaceFilters } from '../components/marketplace/MarketplaceFilters';
 import { MarketplaceListings } from '../components/marketplace/MarketplaceListings';
 import { MarketplaceSidebar } from '../components/marketplace/MarketplaceSidebar';
-import { StatusMessage } from '../components/marketplace/StatusMessage';
-import { ListingSkeleton } from '../components/ListingSkeleton';
+import { StatusMessage } from '../components/common/StatusMessage';
+import { ListingSkeleton } from '../components/common/ListingSkeleton';
 
 interface StatusMessage {
   type: 'success' | 'error';

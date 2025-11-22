@@ -7,7 +7,7 @@ import {
   SecondaryListing,
 } from '../services/drops';
 import { getWalletSummary } from '../services/walletService';
-import { ListingSkeleton } from '../components/ListingSkeleton';
+import { ListingSkeleton } from '../components/common/ListingSkeleton';
 import {
   RefreshCw,
   ShoppingBag,

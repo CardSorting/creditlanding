@@ -5,7 +5,7 @@ import { getWalletSummary } from '../services/walletService';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';
-import { ListingSkeleton } from '../components/ListingSkeleton';
+import { ListingSkeleton } from '../components/common/ListingSkeleton';
 import { RefreshCw, Clock, Zap, TrendingUp, Sparkles, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 

@@ -22,10 +22,9 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getWalletSummary, WalletSummary } from '../services/walletService';
-import { CardMarketplaceListing } from '../services/cardMarketplace';
+import { CardMarketplaceWalletSummary, CardMarketplaceListing } from '../services/cardMarketplace';
 import { CreditDisplayInline } from '../components/CreditDisplay';
-import { StatusMessage } from '../components/marketplace/StatusMessage';
+import { StatusMessage } from '../components/common/StatusMessage';
 import { SellerDropPromo } from '../components/drops/SellerDropPromo';
 
 interface StatusMessage {
@@ -36,7 +35,7 @@ interface StatusMessage {
 export default function SellerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [wallet, setWallet] = useState<WalletSummary | null>(null);
+  const [wallet, setWallet] = useState<CardMarketplaceWalletSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [selectedListing, setSelectedListing] = useState<string | null>(null);
@@ -44,7 +43,7 @@ export default function SellerDashboard() {
   const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
-      const walletData = await getWalletSummary();
+      const walletData = await getCardMarketplaceWalletSummary();
       setWallet(walletData);
     } catch (error: any) {
       setStatus({ type: 'error', text: error?.message || 'Failed to load dashboard' });

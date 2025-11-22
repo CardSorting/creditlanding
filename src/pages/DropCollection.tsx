@@ -7,7 +7,7 @@ import {
   DropOwnershipToken,
   CollectionStats,
 } from '../services/drops';
-import { ListingSkeleton } from '../components/ListingSkeleton';
+import { ListingSkeleton } from '../components/common/ListingSkeleton';
 import {
   RefreshCw,
   Sparkles,

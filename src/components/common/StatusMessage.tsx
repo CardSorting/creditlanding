@@ -1,3 +1,10 @@
+/**
+ * Shared Status Message Component
+ * 
+ * Generic status message component used by both card and avatar marketplaces.
+ * Moved from marketplace-specific folder to shared common folder.
+ */
+
 interface StatusMessageProps {
   type: 'success' | 'error';
   text: string;
