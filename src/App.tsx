@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { StackHandler, StackProvider, StackTheme } from "@stackframe/react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -48,10 +48,22 @@ function HandlerRoutes() {
 }
 
 function App() {
+  // Ensure body is always visible (fixes black overlay during transitions)
+  useEffect(() => {
+    if (document.body && !document.body.classList.contains('loaded')) {
+      document.body.classList.add('loaded');
+    }
+  }, []);
+
   return (
     <ErrorBoundary>
       <Suspense fallback={null}>
-        <BrowserRouter>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
           <StackProvider app={stackClientApp}>
             <StackTheme>
               <AuthProvider>

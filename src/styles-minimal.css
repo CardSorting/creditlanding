@@ -67,6 +67,11 @@ body.loaded {
   opacity: 1;
 }
 
+#root {
+  position: relative;
+  min-height: 100vh;
+}
+
 /* Pseudo-elements */
 
 .loading-bar::after {
