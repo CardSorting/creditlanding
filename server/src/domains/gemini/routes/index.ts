@@ -4,6 +4,7 @@ import { GeminiController } from '../controllers/geminiController';
 import { AvatarController } from '../controllers/avatarController';
 import { NFTMetadataController } from '../controllers/nftMetadataController';
 import { AttributionController } from '../controllers/attributionController';
+import { AvatarMarketplaceController } from '../controllers/avatarMarketplaceController';
 import { validate } from '../../../shared/middleware/validator';
 import { geminiImageGenerationSchema } from '../validators';
 import { validateRequestSize } from '../../../shared/middleware/requestSizeValidator';
@@ -587,6 +588,231 @@ router.get(
   '/gemini/metadata/:avatarId/verify',
   requireAuthMiddlewareFriendly,
   NFTMetadataController.verifyOwnership
+);
+
+// ============================================
+// Avatar Marketplace Endpoints
+// ============================================
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/marketplace:
+ *   get:
+ *     summary: Get avatar marketplace listings
+ *     description: Retrieve avatar listings with optional filters for search, price, seller, etc.
+ *     tags: [Gemini, Avatar Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [active, paused, sold, cancelled, all]
+ *           default: active
+ *         description: Filter by listing status
+ *       - in: query
+ *         name: sellerId
+ *         schema:
+ *           type: string
+ *         description: Filter by seller user ID
+ *       - in: query
+ *         name: minPrice
+ *         schema:
+ *           type: integer
+ *         description: Minimum price in credits
+ *       - in: query
+ *         name: maxPrice
+ *         schema:
+ *           type: integer
+ *         description: Maximum price in credits
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search in title, description, and style prompt
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [price, created, sales]
+ *           default: created
+ *         description: Sort field
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sort order
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *           maximum: 100
+ *         description: Maximum number of listings to return
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         description: Number of listings to skip
+ *     responses:
+ *       200:
+ *         description: Avatar listings retrieved successfully
+ *       400:
+ *         description: Bad request
+ */
+router.get(
+  '/gemini/avatars/marketplace',
+  AvatarMarketplaceController.getListings
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/{avatarId}/list:
+ *   post:
+ *     summary: Create a listing for an avatar
+ *     description: List an avatar for sale on the marketplace. Requires ownership of the avatar.
+ *     tags: [Gemini, Avatar Marketplace]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Avatar ID to list
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - priceCredits
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 minLength: 3
+ *                 maxLength: 255
+ *               description:
+ *                 type: string
+ *                 maxLength: 5000
+ *               priceCredits:
+ *                 type: integer
+ *                 minimum: 10
+ *                 maximum: 100000
+ *               sellerHandle:
+ *                 type: string
+ *                 maxLength: 255
+ *     responses:
+ *       201:
+ *         description: Avatar listed successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Avatar not found
+ */
+router.post(
+  '/gemini/avatars/:avatarId/list',
+  requireAuthMiddlewareFriendly,
+  AvatarMarketplaceController.createListing
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/listings/{listingId}/purchase:
+ *   post:
+ *     summary: Purchase an avatar listing
+ *     description: Purchase an avatar from the marketplace using credits. Requires authentication and sufficient credits.
+ *     tags: [Gemini, Avatar Marketplace]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Listing ID to purchase
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               idempotencyKey:
+ *                 type: string
+ *                 format: uuid
+ *                 description: Idempotency key to prevent duplicate purchases
+ *     responses:
+ *       200:
+ *         description: Avatar purchased successfully
+ *       400:
+ *         description: Bad request - insufficient credits or listing not available
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Listing not found
+ */
+router.post(
+  '/gemini/avatars/listings/:listingId/purchase',
+  requireAuthMiddlewareFriendly,
+  AvatarMarketplaceController.purchaseListing
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/creators/{userId}/stats:
+ *   get:
+ *     summary: Get creator statistics
+ *     description: Get marketplace statistics for a specific creator
+ *     tags: [Gemini, Avatar Marketplace]
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID of the creator
+ *     responses:
+ *       200:
+ *         description: Creator statistics retrieved successfully
+ *       404:
+ *         description: Creator not found
+ */
+router.get(
+  '/gemini/avatars/creators/:userId/stats',
+  AvatarMarketplaceController.getCreatorStats
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/creators/top:
+ *   get:
+ *     summary: Get top creators
+ *     description: Get top creators ranked by revenue and sales
+ *     tags: [Gemini, Avatar Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           maximum: 50
+ *         description: Maximum number of creators to return
+ *     responses:
+ *       200:
+ *         description: Top creators retrieved successfully
+ */
+router.get(
+  '/gemini/avatars/creators/top',
+  AvatarMarketplaceController.getTopCreators
 );
 
 export default router;

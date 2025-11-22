@@ -10,6 +10,7 @@ import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
 import AvatarDetail from "./pages/AvatarDetail";
 import Marketplace from "./pages/Marketplace";
+import AvatarMarketplace from "./pages/AvatarMarketplace";
 import Drops from "./pages/Drops";
 import DropsCreate from "./pages/DropsCreate";
 import DropCollection from "./pages/DropCollection";
@@ -92,6 +93,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Marketplace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/avatarmarketplace"
+            element={
+              <ProtectedRoute>
+                <AvatarMarketplace />
               </ProtectedRoute>
             }
           />
