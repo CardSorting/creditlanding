@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { GeminiController } from '../controllers/geminiController';
 import { AvatarController } from '../controllers/avatarController';
+import { NFTMetadataController } from '../controllers/nftMetadataController';
 import { validate } from '../../../shared/middleware/validator';
 import { geminiImageGenerationSchema } from '../validators';
 import { validateRequestSize } from '../../../shared/middleware/requestSizeValidator';
@@ -232,6 +233,215 @@ router.get(
   '/gemini/my-avatars',
   requireAuthMiddlewareFriendly,
   AvatarController.getMyAvatars
+);
+
+// ============================================
+// NFT Metadata Endpoints (ERC-721/EIP-1155 Compatible)
+// ============================================
+
+/**
+ * @swagger
+ * /api/v1/gemini/metadata/{avatarId}:
+ *   get:
+ *     summary: Get ERC-721 metadata for an avatar (tokenURI endpoint)
+ *     description: Returns NFT metadata in ERC-721 format, compatible with OpenSea, Rarible, Foundation, SuperRare, KnownOrigin, and Zora
+ *     tags: [Gemini, NFT, Metadata]
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Avatar ID (token ID)
+ *       - in: query
+ *         name: marketplace
+ *         schema:
+ *           type: string
+ *           enum: [opensea, rarible, foundation, superrare, knownorigin, zora]
+ *           default: opensea
+ *         description: Target marketplace format
+ *     responses:
+ *       200:
+ *         description: ERC-721 metadata
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/metadata/:avatarId',
+  NFTMetadataController.getTokenMetadata
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/contract-metadata:
+ *   get:
+ *     summary: Get contract metadata (contractURI endpoint)
+ *     description: Returns contract-level metadata in EIP-1155 format
+ *     tags: [Gemini, NFT, Metadata]
+ *     responses:
+ *       200:
+ *         description: Contract metadata
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ */
+router.get(
+  '/gemini/contract-metadata',
+  NFTMetadataController.getContractMetadata
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/token-uri/{avatarId}:
+ *   get:
+ *     summary: Get token URI (ERC-721 standard)
+ *     description: Returns the token URI for an avatar, supporting HTTP, IPFS, and Arweave formats
+ *     tags: [Gemini, NFT, Metadata]
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: format
+ *         schema:
+ *           type: string
+ *           enum: [http, ipfs, arweave]
+ *           default: http
+ *     responses:
+ *       200:
+ *         description: Token URI generated successfully
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/token-uri/:avatarId',
+  NFTMetadataController.getTokenURI
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/contract-uri:
+ *   get:
+ *     summary: Get contract URI (EIP-1155 standard)
+ *     description: Returns the contract URI, supporting HTTP, IPFS, and Arweave formats
+ *     tags: [Gemini, NFT, Metadata]
+ *     parameters:
+ *       - in: query
+ *         name: format
+ *         schema:
+ *           type: string
+ *           enum: [http, ipfs, arweave]
+ *           default: http
+ *     responses:
+ *       200:
+ *         description: Contract URI generated successfully
+ */
+router.get(
+  '/gemini/contract-uri',
+  NFTMetadataController.getContractURI
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/royalty/{avatarId}:
+ *   get:
+ *     summary: Get royalty information (EIP-2981 standard)
+ *     description: Returns royalty information for an avatar following EIP-2981 standard
+ *     tags: [Gemini, NFT, Metadata]
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Royalty information retrieved successfully
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/royalty/:avatarId',
+  NFTMetadataController.getRoyaltyInfo
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/metadata/{avatarId}/convert:
+ *   post:
+ *     summary: Convert metadata to different marketplace format
+ *     description: Converts ERC-721 metadata to marketplace-specific format
+ *     tags: [Gemini, NFT, Metadata]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - marketplace
+ *             properties:
+ *               marketplace:
+ *                 type: string
+ *                 enum: [opensea, rarible, foundation, superrare, knownorigin, zora]
+ *     responses:
+ *       200:
+ *         description: Metadata converted successfully
+ *       400:
+ *         description: Invalid marketplace
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Avatar not found
+ */
+router.post(
+  '/gemini/metadata/:avatarId/convert',
+  requireAuthMiddlewareFriendly,
+  NFTMetadataController.convertMetadataFormat
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/metadata/{avatarId}/verify:
+ *   get:
+ *     summary: Verify avatar ownership
+ *     description: Verifies that the authenticated user owns the specified avatar
+ *     tags: [Gemini, NFT, Metadata]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Ownership verification result
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/metadata/:avatarId/verify',
+  requireAuthMiddlewareFriendly,
+  NFTMetadataController.verifyOwnership
 );
 
 export default router;

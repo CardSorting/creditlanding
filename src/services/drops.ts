@@ -149,6 +149,147 @@ export const createDrop = async (payload: {
  * Update drop statuses (admin/manual trigger)
  * Uses /api/v1/drops/update-statuses
  */
+// ============================================
+// NFT Metadata APIs (ERC-721/EIP-1155 Compatible)
+// ============================================
+
+export interface DropERC721Metadata {
+  name: string;
+  description: string;
+  image: string;
+  external_url?: string;
+  animation_url?: string;
+  background_color?: string;
+  attributes: Array<{
+    trait_type: string;
+    value: string | number;
+    display_type?: 'string' | 'number' | 'boost_number' | 'boost_percentage' | 'date';
+    max_value?: number;
+  }>;
+  properties?: Record<string, any>;
+  royalties?: Array<{
+    account: string;
+    value: number;
+  }>;
+  foundation?: {
+    version: string;
+    edition?: number;
+    edition_total?: number;
+  };
+  superrare?: {
+    edition?: number;
+    edition_total?: number;
+    creator?: string;
+  };
+  knownOrigin?: {
+    edition?: number;
+    edition_total?: number;
+    artist?: string;
+  };
+  zora?: {
+    version?: string;
+    mimeType?: string;
+  };
+}
+
+export type DropMarketplaceFormat = 'opensea' | 'rarible' | 'foundation' | 'superrare' | 'knownorigin' | 'zora';
+
+/**
+ * Get ERC-721 metadata for a drop token
+ */
+export const getDropTokenMetadata = async (
+  tokenId: string,
+  marketplace: DropMarketplaceFormat = 'opensea'
+): Promise<DropERC721Metadata> => {
+  const response = await apiGet<DropERC721Metadata>(
+    `/api/v1/drops/metadata/${tokenId}?marketplace=${marketplace}`
+  );
+  return response;
+};
+
+/**
+ * Get contract metadata for a drop collection
+ */
+export const getDropContractMetadata = async (
+  listingId: string
+): Promise<{
+  name: string;
+  description: string;
+  image: string;
+  external_link?: string;
+  seller_fee_basis_points?: number;
+  fee_recipient?: string;
+}> => {
+  const response = await apiGet(
+    `/api/v1/drops/contract-metadata/${listingId}`
+  );
+  return response;
+};
+
+/**
+ * Get token URI for a drop token
+ */
+export const getDropTokenURI = async (
+  tokenId: string,
+  format: 'http' | 'ipfs' | 'arweave' = 'http'
+): Promise<{ tokenURI: string; format: string; tokenId: string }> => {
+  const response = await apiGet(
+    `/api/v1/drops/token-uri/${tokenId}?format=${format}`
+  );
+  return response;
+};
+
+/**
+ * Get contract URI for a drop collection
+ */
+export const getDropContractURI = async (
+  listingId: string,
+  format: 'http' | 'ipfs' | 'arweave' = 'http'
+): Promise<{ contractURI: string; format: string; listingId: string }> => {
+  const response = await apiGet(
+    `/api/v1/drops/contract-uri/${listingId}?format=${format}`
+  );
+  return response;
+};
+
+/**
+ * Get royalty information (EIP-2981)
+ */
+export const getDropRoyaltyInfo = async (
+  tokenId: string
+): Promise<{ recipient: string; percentage: number; basisPoints: number }> => {
+  const response = await apiGet(
+    `/api/v1/drops/royalty/${tokenId}`
+  );
+  return response;
+};
+
+/**
+ * Convert drop metadata to different marketplace format
+ */
+export const convertDropMetadataFormat = async (
+  tokenId: string,
+  marketplace: DropMarketplaceFormat
+): Promise<{ metadata: DropERC721Metadata; marketplace: string; tokenId: string }> => {
+  const response = await apiPost(
+    `/api/v1/drops/metadata/${tokenId}/convert`,
+    { marketplace }
+  );
+  return response;
+};
+
+/**
+ * Verify drop token ownership
+ */
+export const verifyDropOwnership = async (
+  tokenId: string
+): Promise<{ tokenId: string; userId: string; isOwner: boolean; verified: boolean }> => {
+  const response = await apiGet(
+    `/api/v1/drops/metadata/${tokenId}/verify`
+  );
+  return response;
+};
+
 export const updateDropStatuses = async (): Promise<{ updatedCount: number }> => {
   return apiPost<{ updatedCount: number }>('/api/v1/drops/update-statuses');
 };

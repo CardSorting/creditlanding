@@ -80,6 +80,12 @@ export interface DropOwnershipWithListing extends DropOwnershipToken {
     dropTraits?: DropTrait[] | null;
     dropStatus?: string | null;
     createdAt: Date;
+    designs?: Array<{
+      id: string;
+      name: string;
+      variant_type: 'alpha' | 'beta';
+      image_data_url: string;
+    }>;
   };
 }
 

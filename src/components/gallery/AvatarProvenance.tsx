@@ -24,13 +24,17 @@ import {
   generateTransactionHash,
   generateBlockNumber,
   formatHash,
-  generateERC721Metadata,
-  generateTokenURI,
-  convertToMarketplaceFormat,
   verifyProvenance,
   type ProvenanceVerification,
-  type ERC721Metadata,
 } from '../../utils/provenanceUtils';
+import {
+  getTokenMetadata,
+  getTokenURI,
+  getRoyaltyInfo,
+  convertMetadataFormat,
+  type ERC721Metadata,
+  type MarketplaceFormat,
+} from '../../services/avatarforge/nftMetadataService';
 
 interface AvatarProvenanceProps {
   avatar: AvatarRequest;
@@ -54,7 +58,9 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
   const [blockNumber, setBlockNumber] = useState<number | null>(null);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
   const [erc721Metadata, setErc721Metadata] = useState<ERC721Metadata | null>(null);
-  const [selectedMarketplace, setSelectedMarketplace] = useState<'opensea' | 'rarible' | 'foundation' | 'superrare' | 'knownorigin' | 'zora'>('opensea');
+  const [selectedMarketplace, setSelectedMarketplace] = useState<MarketplaceFormat>('opensea');
+  const [tokenURI, setTokenURI] = useState<string>('');
+  const [royaltyInfo, setRoyaltyInfo] = useState<{ recipient: string; percentage: number; basisPoints: number } | null>(null);
   const [state, setState] = useState<ProvenanceState>({
     loading: true,
     error: null,
@@ -159,25 +165,29 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
       
       setVerification(verificationResult);
 
-      // Generate ERC-721 metadata with multi-marketplace compatibility
-      if (styleMetadata?.hasMetadata && styleMetadata.style) {
-        const metadata = generateERC721Metadata(
-          avatar.id,
-          avatar.outputImageUrl || null,
-          styleMetadata.displayName,
-          styleMetadata.style.description,
-          avatar.createdAt,
-          {
-            edition: 1,
-            editionTotal: 1,
-            creatorAddress: avatar.userId,
-            royalties: {
-              recipient: avatar.userId,
-              percentage: 500, // 5% royalty (500 basis points)
-            },
+      // Fetch ERC-721 metadata from backend (server-side generation)
+      if (avatar.status === 'completed') {
+        try {
+          // Fetch metadata for current marketplace
+          const metadata = await getTokenMetadata(avatar.id, selectedMarketplace);
+          setErc721Metadata(metadata);
+
+          // Fetch token URI
+          const uriResponse = await getTokenURI(avatar.id, 'http');
+          setTokenURI(uriResponse.tokenURI);
+
+          // Fetch royalty information
+          try {
+            const royalty = await getRoyaltyInfo(avatar.id);
+            setRoyaltyInfo(royalty);
+          } catch (error) {
+            // Royalty info is optional
+            console.debug('Royalty info not available:', error);
           }
-        );
-        setErc721Metadata(metadata);
+        } catch (error) {
+          console.error('Failed to fetch metadata from backend:', error);
+          // Fallback: metadata will remain null, component handles gracefully
+        }
       }
 
       setState(prev => ({ ...prev, loading: false, error: null, retryCount: 0 }));
@@ -223,6 +233,21 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
       }
     };
   }, [generateProvenanceData]);
+
+  // Refetch metadata when marketplace changes
+  useEffect(() => {
+    if (avatar.status === 'completed' && avatar.id) {
+      const fetchMetadata = async () => {
+        try {
+          const metadata = await getTokenMetadata(avatar.id, selectedMarketplace);
+          setErc721Metadata(metadata);
+        } catch (error) {
+          console.error('Failed to fetch metadata for marketplace:', error);
+        }
+      };
+      fetchMetadata();
+    }
+  }, [selectedMarketplace, avatar.id, avatar.status]);
 
   // Calculate generation quality score
   const qualityScore = useMemo(() => {
@@ -571,10 +596,17 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                   <option value="zora">Zora</option>
                 </select>
                 <button
-                  onClick={() => {
-                    const formatted = convertToMarketplaceFormat(erc721Metadata, selectedMarketplace);
-                    navigator.clipboard.writeText(JSON.stringify(formatted, null, 2));
-                    setCopiedHash('metadata');
+                  onClick={async () => {
+                    try {
+                      // Use backend conversion for consistency
+                      const result = await convertMetadataFormat(avatar.id, selectedMarketplace);
+                      navigator.clipboard.writeText(JSON.stringify(result.metadata, null, 2));
+                      setCopiedHash('metadata');
+                    } catch (error) {
+                      // Fallback to client-side copy
+                      navigator.clipboard.writeText(JSON.stringify(erc721Metadata, null, 2));
+                      setCopiedHash('metadata');
+                    }
                   }}
                   className="flex items-center gap-1.5 px-2 py-1 text-xs text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500/50"
                   title={`Copy ${selectedMarketplace.charAt(0).toUpperCase() + selectedMarketplace.slice(1)} Metadata`}
@@ -727,17 +759,41 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                 </div>
               ))}
             </div>
-            <div className="pt-3 border-t border-white/5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Token URI</span>
-                <code className="text-purple-300 font-mono text-[10px]">
-                  {typeof window !== 'undefined' 
-                    ? generateTokenURI(window.location.origin, avatar.id)
-                    : 'N/A'}
-                </code>
-              </div>
-              {erc721Metadata.royalties && erc721Metadata.royalties.length > 0 && (
-                <div className="flex items-center justify-between text-xs mt-2">
+            <div className="pt-3 border-t border-white/5 space-y-2">
+              {tokenURI && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-400">Token URI</span>
+                  <button
+                    onClick={() => handleCopyHash(tokenURI, 'tokenURI')}
+                    className="flex items-center gap-1 group/token"
+                    title="Copy Token URI"
+                  >
+                    <code className="text-purple-300 font-mono text-[10px] truncate max-w-[200px]">
+                      {tokenURI}
+                    </code>
+                    {copiedHash === 'tokenURI' ? (
+                      <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <Hash className="w-3 h-3 text-slate-400 group-hover/token:text-purple-400 transition-colors" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              )}
+              {royaltyInfo && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-400">Royalties (EIP-2981)</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-purple-300 font-semibold">
+                      {royaltyInfo.percentage / 100}%
+                    </span>
+                    <span className="text-slate-500 text-[10px]">
+                      ({royaltyInfo.basisPoints} bp)
+                    </span>
+                  </div>
+                </div>
+              )}
+              {erc721Metadata?.royalties && erc721Metadata.royalties.length > 0 && !royaltyInfo && (
+                <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-400">Royalties (EIP-2981)</span>
                   <span className="text-purple-300">
                     {erc721Metadata.royalties[0].value / 100}%
