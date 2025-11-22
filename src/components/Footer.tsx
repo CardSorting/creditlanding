@@ -31,6 +31,12 @@ export function Footer({ full = true, className = "" }: FooterProps) {
             </div>
             <div className="flex gap-6 text-sm">
               <Link
+                to="/"
+                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+              >
+                Avatar Creator
+              </Link>
+              <Link
                 to="/privacy"
                 className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
               >
@@ -75,16 +81,22 @@ export function Footer({ full = true, className = "" }: FooterProps) {
             </h5>
             <nav className="flex flex-col gap-3">
               <Link
-                to="/marketplace"
-                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+                to="/"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit font-medium"
               >
-                Marketplace
+                Avatar Creator
               </Link>
               <Link
                 to="/designer"
                 className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
               >
-                Designer
+                Card Designer
+              </Link>
+              <Link
+                to="/marketplace"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+              >
+                Marketplace
               </Link>
               {isAuth && (
                 <Link
