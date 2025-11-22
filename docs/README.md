@@ -1,122 +1,211 @@
 # GAL-X Landing Page Documentation
 
-Welcome to the comprehensive documentation for the GAL-X Landing Page project. This documentation is organized by topic and feature area for easy navigation.
-
-## 📚 Documentation Index
-
-### 🚀 Getting Started
-- **[WebSocket Quick Start](./getting-started/QUICK_START_WEBSOCKET.md)** - Quick reference for WebSocket/HMR configuration
-
-### 🛠️ Development
-- **[Scripts Guide](./development/SCRIPTS.md)** - Development scripts and automation
-- **[Port Management](./development/PORT_MANAGEMENT.md)** - Advanced port management system
-
-### 🗄️ Database
-- **[Database Documentation](./database/README.md)** - Complete database schema, architecture, and best practices
-  - Schema overview, domain architecture, functions, views
-  - Migration guides, performance optimization
-  - Query patterns and troubleshooting
-
-### 🔧 Backend Server
-- **[Server Documentation](./server/README.md)** - Backend server documentation organized by topic
-  - **Prisma**: ORM setup, migrations, best practices
-  - **Authentication**: Stack Auth OAuth setup and configuration
-  - **Schema**: Database schema improvements and reference
-  - **General**: Backend architecture, improvements, and requirements
-
-### 💳 Credits Domain
-- **[Credits Domain Documentation](./credits-domain/README.md)** - Comprehensive credits system documentation
-  - Architecture, API reference, usage guides
-  - Best practices, advanced topics, troubleshooting
-
-### 🎨 Implementation Guides
-- **[Implementation Documentation](./implementation/README.md)** - Feature implementations organized by domain
-  - **Admin**: Admin panel and order management
-  - **Avatar**: Attribution, authenticity, marketplace, provenance
-  - **Credits**: Credits system improvements
-  - **NFT**: NFT metadata, blockchain minting, drops
-  - **Quality**: Quality scoring and badges
-  - **General**: Cross-cutting improvements
-
-### 🎁 NFT & Drops
-- **[NFT Drops Documentation](./nft-drops/README.md)** - NFT-style drops system documentation
-  - Architecture, implementation guides
-  - User guides, API reference, troubleshooting
-
-### 🚀 Deployment
-- **[Deployment Guide](./deployment/DEPLOYMENT.md)** - Complete deployment procedures
-- **[Fly.io Deployment Guide](./deployment/FLY_IO_DEPLOYMENT_GUIDE.md)** - Fly.io specific deployment
-- **[Deployment Checklist](./deployment/DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist
-- **[Frontend Environment Variables](./deployment/FRONTEND_ENV_VARS.md)** - Frontend configuration
-
-### 🌐 WebSocket
-- **[WebSocket Configuration](./websocket/WEBSOCKET_CONFIGURATION.md)** - Comprehensive WebSocket configuration guide
-- **[WebSocket Fixes](./websocket/WEBSOCKET_FIXES.md)** - Technical implementation details
-- **[WebSocket Implementation Summary](./websocket/WEBSOCKET_IMPLEMENTATION_SUMMARY.md)** - Complete implementation summary
-
-### 🎨 Styling
-- **[Tailwind v4 Fixes](./styling/TAILWIND_V4_FIXES.md)** - Tailwind CSS v4 migration and fixes
-- **[Styling Fixes](./styling/STYLING_FIXES.md)** - General styling improvements and fixes
-- **[CSS Extraction Summary](./styling/CSS_EXTRACTION_SUMMARY.md)** - CSS optimization summary
-
-### 🏪 Marketplace
-- **[Marketplace Separation of Concerns](./marketplace/SEPARATION_OF_CONCERNS.md)** - Marketplace architecture
-
-### 🔬 Research
-- **[NFT Metadata Research](./research/NFT_METADATA_RESEARCH.md)** - Research and analysis
-
-### 📋 Quick Reference
-- **[Quick Reference Guide](./quick-reference/QUICK_REFERENCE.md)** - Quick reference cards for common tasks
-- **[Keyword Index](./quick-reference/KEYWORD_INDEX.md)** - Searchable index by keywords and topics
-
-### 📚 Summaries
-- **[Reorganization Summaries](./summaries/)** - Documentation reorganization history
-
-### 📖 Documentation Tools
-- **[Getting Started Flow](./GETTING_STARTED_FLOW.md)** - Visual guide to navigate documentation
-- **[Visual Structure](./VISUAL_STRUCTURE.md)** - Visual representation of documentation hierarchy
-- **[Documentation Style Guide](./DOCUMENTATION_STYLE_GUIDE.md)** - Guidelines for writing documentation
+> **Welcome!** This is your central hub for all project documentation. Use the quick links below to find what you need, or explore by role, topic, or task.
 
 ---
 
-## 🎯 Quick Navigation by Role
+## 🚀 Quick Start
 
-### For New Developers
-1. **[WebSocket Quick Start](./getting-started/QUICK_START_WEBSOCKET.md)** - Start here for development setup
-2. **[Scripts Guide](./development/SCRIPTS.md)** - Development workflow
-3. **[Port Management](./development/PORT_MANAGEMENT.md)** - Port configuration
-4. **[Database Quick Reference](./database/13-quick-reference.md)** - Database quick lookup
+**New to the project?** Start here:
 
-### For Backend Developers
-1. **[Server README](./server/README.md)** - Backend overview
-2. **[Backend Requirements](./server/general/BACKEND_REQUIREMENTS.md)** - Backend specifications
-3. **[Prisma Setup](./server/prisma/PRISMA_SETUP.md)** - Database ORM setup
-4. **[Stack Auth Quick Start](./server/auth/STACK_AUTH_OAUTH_QUICK_START.md)** - Authentication setup
-5. **[Database Architecture](./database/02-domain-architecture.md)** - Database design
+| What you need | Where to go |
+|--------------|-------------|
+| 🆕 **First time setup** | [Getting Started Flow](./GETTING_STARTED_FLOW.md) |
+| 🔧 **Development environment** | [WebSocket Quick Start](./getting-started/QUICK_START_WEBSOCKET.md) |
+| 📋 **Common tasks** | [Quick Reference](./quick-reference/QUICK_REFERENCE.md) |
+| 🔍 **Find anything** | [Keyword Index](./quick-reference/KEYWORD_INDEX.md) |
 
-### For Frontend Developers
-1. **[Styling Fixes](./styling/STYLING_FIXES.md)** - Styling improvements
-2. **[Tailwind v4 Fixes](./styling/TAILWIND_V4_FIXES.md)** - Tailwind migration
-3. **[WebSocket Configuration](./websocket/WEBSOCKET_CONFIGURATION.md)** - WebSocket setup
-4. **[Implementation Guides](./implementation/README.md)** - Feature implementations
+---
 
-### For Database Administrators
-1. **[Database README](./database/README.md)** - Complete database docs
-2. **[Migration Guide](./database/07-migration-guide.md)** - How to apply migrations
-3. **[Monitoring & Maintenance](./database/09-monitoring-maintenance.md)** - Performance monitoring
-4. **[Prisma Migration Guide](./server/prisma/PRISMA_MIGRATION_GUIDE.md)** - Prisma migrations
+## 📍 Navigation Tools
 
-### For DevOps/Deployment
-1. **[Deployment Guide](./deployment/DEPLOYMENT.md)** - Complete deployment procedures
-2. **[Deployment Checklist](./deployment/DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist
-3. **[Fly.io Deployment Guide](./deployment/FLY_IO_DEPLOYMENT_GUIDE.md)** - Fly.io deployment
-4. **[Frontend Environment Variables](./deployment/FRONTEND_ENV_VARS.md)** - Environment configuration
+**Find documentation quickly:**
 
-### For Architects
-1. **[Database Architecture](./database/02-domain-architecture.md)** - Database design
-2. **[Server Architecture](../server/ARCHITECTURE.md)** - Backend architecture
-3. **[NFT Drops Architecture](./nft-drops/architecture/overview.md)** - NFT system design
-4. **[Credits Domain Architecture](./credits-domain/architecture/README.md)** - Credits system design
+| Tool | Purpose | Link |
+|------|---------|------|
+| 🧭 **Navigation Hub** | All navigation tools | [View Hub](./NAVIGATION.md) |
+| 📑 **Complete Index** | All documentation files | [View Index](./INDEX.md) |
+| 🗺️ **Documentation Map** | Complete file structure | [View Map](./DOCUMENTATION_MAP.md) |
+| 🔗 **Cross-References** | Related documentation | [Browse Links](./CROSS_REFERENCES.md) |
+| 📚 **Master Index** | Alphabetical & categorical | [Browse Index](./MASTER_INDEX.md) |
+| 🎯 **Topic Clusters** | Related docs by topic | [View Clusters](./TOPIC_CLUSTERS.md) |
+| 🎓 **Getting Started Flow** | Visual navigation guide | [Start Here](./GETTING_STARTED_FLOW.md) |
+| 📊 **Visual Structure** | Documentation hierarchy | [View Structure](./VISUAL_STRUCTURE.md) |
+
+---
+
+## 🎯 Find by Role
+
+### 👨‍💻 New Developer
+**Start your journey:**
+1. [WebSocket Quick Start](./getting-started/QUICK_START_WEBSOCKET.md) - Development setup
+2. [Scripts Guide](./development/SCRIPTS.md) - Development workflow
+3. [Port Management](./development/PORT_MANAGEMENT.md) - Port configuration
+4. [Database Quick Reference](./database/13-quick-reference.md) - Quick lookup
+
+### 🔧 Backend Developer
+**Backend essentials:**
+1. [Server Documentation](./server/README.md) - Backend overview
+2. [Backend Requirements](./server/general/BACKEND_REQUIREMENTS.md) - Specifications
+3. [Prisma Setup](./server/prisma/PRISMA_SETUP.md) - Database ORM
+4. [Stack Auth Quick Start](./server/auth/STACK_AUTH_OAUTH_QUICK_START.md) - Authentication
+5. [Database Architecture](./database/02-domain-architecture.md) - Database design
+
+### 🎨 Frontend Developer
+**Frontend resources:**
+1. [Styling Fixes](./styling/STYLING_FIXES.md) - Styling improvements
+2. [Tailwind v4 Fixes](./styling/TAILWIND_V4_FIXES.md) - Tailwind migration
+3. [WebSocket Configuration](./websocket/WEBSOCKET_CONFIGURATION.md) - WebSocket setup
+4. [Implementation Guides](./implementation/README.md) - Feature implementations
+
+### 🗄️ Database Administrator
+**Database management:**
+1. [Database Documentation](./database/README.md) - Complete database docs
+2. [Migration Guide](./database/07-migration-guide.md) - Apply migrations
+3. [Monitoring & Maintenance](./database/09-monitoring-maintenance.md) - Performance
+4. [Prisma Migration Guide](./server/prisma/PRISMA_MIGRATION_GUIDE.md) - Prisma migrations
+
+### 🚀 DevOps/Deployment
+**Deployment resources:**
+1. [Deployment Guide](./deployment/DEPLOYMENT.md) - Complete procedures
+2. [Deployment Checklist](./deployment/DEPLOYMENT_CHECKLIST.md) - Pre-deployment
+3. [Fly.io Deployment Guide](./deployment/FLY_IO_DEPLOYMENT_GUIDE.md) - Fly.io specific
+4. [Frontend Environment Variables](./deployment/FRONTEND_ENV_VARS.md) - Configuration
+
+### 🏗️ Architect
+**Architecture & design:**
+1. [Database Architecture](./database/02-domain-architecture.md) - Database design
+2. [Server Architecture](../server/ARCHITECTURE.md) - Backend architecture
+3. [NFT Drops Architecture](./nft-drops/architecture/overview.md) - NFT system
+4. [Credits Domain Architecture](./credits-domain/architecture/README.md) - Credits system
+
+---
+
+## 📚 Documentation by Category
+
+### 🚀 Getting Started & Setup
+| Document | Description |
+|---------|-------------|
+| [WebSocket Quick Start](./getting-started/QUICK_START_WEBSOCKET.md) | WebSocket/HMR configuration |
+| [Getting Started Flow](./GETTING_STARTED_FLOW.md) | Visual navigation guide |
+
+### 🛠️ Development Tools
+| Document | Description |
+|---------|-------------|
+| [Scripts Guide](./development/SCRIPTS.md) | Development scripts and automation |
+| [Port Management](./development/PORT_MANAGEMENT.md) | Advanced port management |
+
+### 🗄️ Database (15 files)
+| Document | Description |
+|---------|-------------|
+| [Database Documentation](./database/README.md) | **Main index** - Complete database docs |
+| [Schema Overview](./database/01-schema-overview.md) | Complete schema reference |
+| [Domain Architecture](./database/02-domain-architecture.md) | Domain organization |
+| [Migration Guide](./database/07-migration-guide.md) | How to apply migrations |
+| [Quick Reference](./database/13-quick-reference.md) | Quick lookup guide |
+| [Troubleshooting](./database/15-troubleshooting.md) | Common issues |
+
+### 🔧 Backend Server
+| Document | Description |
+|---------|-------------|
+| [Server Documentation](./server/README.md) | **Main index** - Backend overview |
+| **Prisma** | ORM setup, migrations, best practices |
+| **Authentication** | Stack Auth OAuth setup and configuration |
+| **Schema** | Database schema improvements |
+| **General** | Backend architecture and requirements |
+
+### 💳 Credits Domain
+| Document | Description |
+|---------|-------------|
+| [Credits Domain Documentation](./credits-domain/README.md) | **Main index** - Credits system |
+| Architecture, API reference, usage guides | Best practices, advanced topics |
+
+### 🎨 Implementation Guides
+| Document | Description |
+|---------|-------------|
+| [Implementation Documentation](./implementation/README.md) | **Main index** - Feature implementations |
+| **Admin** | Admin panel and order management |
+| **Avatar** | Attribution, authenticity, marketplace, provenance |
+| **Credits** | Credits system improvements |
+| **NFT** | NFT metadata, blockchain minting, drops |
+| **Quality** | Quality scoring and badges |
+| **General** | Cross-cutting improvements |
+
+### 🎁 NFT & Drops
+| Document | Description |
+|---------|-------------|
+| [NFT Drops Documentation](./nft-drops/README.md) | **Main index** - NFT drops system |
+| Architecture, implementation guides | User guides, API reference, troubleshooting |
+
+### 🚀 Deployment
+| Document | Description |
+|---------|-------------|
+| [Deployment Guide](./deployment/DEPLOYMENT.md) | Complete deployment procedures |
+| [Deployment Checklist](./deployment/DEPLOYMENT_CHECKLIST.md) | Pre-deployment checklist |
+| [Fly.io Deployment Guide](./deployment/FLY_IO_DEPLOYMENT_GUIDE.md) | Fly.io specific deployment |
+| [Frontend Environment Variables](./deployment/FRONTEND_ENV_VARS.md) | Frontend configuration |
+
+### 🌐 WebSocket
+| Document | Description |
+|---------|-------------|
+| [WebSocket Configuration](./websocket/WEBSOCKET_CONFIGURATION.md) | Comprehensive configuration guide |
+| [WebSocket Fixes](./websocket/WEBSOCKET_FIXES.md) | Technical implementation details |
+| [WebSocket Implementation Summary](./websocket/WEBSOCKET_IMPLEMENTATION_SUMMARY.md) | Complete implementation summary |
+
+### 🎨 Styling
+| Document | Description |
+|---------|-------------|
+| [Tailwind v4 Fixes](./styling/TAILWIND_V4_FIXES.md) | Tailwind CSS v4 migration |
+| [Styling Fixes](./styling/STYLING_FIXES.md) | General styling improvements |
+| [CSS Extraction Summary](./styling/CSS_EXTRACTION_SUMMARY.md) | CSS optimization |
+
+### 🏪 Marketplace
+| Document | Description |
+|---------|-------------|
+| [Marketplace Separation of Concerns](./marketplace/SEPARATION_OF_CONCERNS.md) | Marketplace architecture |
+
+### 🔬 Research
+| Document | Description |
+|---------|-------------|
+| [NFT Metadata Research](./research/NFT_METADATA_RESEARCH.md) | Research and analysis |
+
+### 📋 Quick Reference
+| Document | Description |
+|---------|-------------|
+| [Quick Reference Guide](./quick-reference/QUICK_REFERENCE.md) | Common tasks and commands |
+| [Keyword Index](./quick-reference/KEYWORD_INDEX.md) | Searchable keyword index |
+
+---
+
+## 🔍 Find by Topic
+
+**Quick topic-based navigation:**
+
+| Topic | Primary Docs | Related Docs |
+|-------|-------------|--------------|
+| **Database** | [Database README](./database/README.md) | [Prisma Setup](./server/prisma/PRISMA_SETUP.md), [Migration Guide](./database/07-migration-guide.md) |
+| **Authentication** | [Stack Auth Setup](./server/auth/STACK_AUTH_OAUTH_SETUP.md) | [Stack Auth Quick Start](./server/auth/STACK_AUTH_OAUTH_QUICK_START.md) |
+| **Avatar System** | [Avatar Marketplace](./implementation/avatar/AVATAR_MARKETPLACE_ENHANCEMENTS.md) | [Avatar Attribution](./implementation/avatar/AVATAR_ATTRIBUTION_IMPLEMENTATION_COMPLETE.md), [Authenticity](./implementation/avatar/AVATAR_AUTHENTICITY_IMPLEMENTATION.md) |
+| **Credits** | [Credits Domain](./credits-domain/README.md) | [Credits Centralization](./implementation/credits/CREDITS_CENTRALIZATION.md) |
+| **NFT & Blockchain** | [NFT Drops](./nft-drops/README.md) | [Hybrid NFT Architecture](./implementation/nft/HYBRID_NFT_ARCHITECTURE.md), [Blockchain Minting](./implementation/nft/BLOCKCHAIN_MINTING_IMPLEMENTATION.md) |
+| **Deployment** | [Deployment Guide](./deployment/DEPLOYMENT.md) | [Deployment Checklist](./deployment/DEPLOYMENT_CHECKLIST.md), [Fly.io Guide](./deployment/FLY_IO_DEPLOYMENT_GUIDE.md) |
+| **Frontend** | [Styling Fixes](./styling/STYLING_FIXES.md) | [WebSocket Config](./websocket/WEBSOCKET_CONFIGURATION.md), [Tailwind v4](./styling/TAILWIND_V4_FIXES.md) |
+| **Admin** | [Admin Panel](./implementation/admin/ADMIN_PANEL_IMPLEMENTATION.md) | [Order Flow](./implementation/admin/ORDER_FLOW_IMPROVEMENTS.md) |
+
+---
+
+## 🔧 Find by Technology
+
+**Technology-specific documentation:**
+
+| Technology | Documentation Location |
+|-----------|----------------------|
+| **Prisma** | [Server/Prisma](./server/prisma/) |
+| **Stack Auth** | [Server/Auth](./server/auth/) |
+| **PostgreSQL** | [Database](./database/) |
+| **WebSocket** | [WebSocket](./websocket/) |
+| **Tailwind CSS** | [Styling](./styling/) |
+| **Express** | [Server Documentation](./server/README.md) |
 
 ---
 
@@ -151,41 +240,11 @@ docs/
 
 ---
 
-## 🔍 Finding Documentation
-
-### Quick Access
-- **[Quick Reference](./quick-reference/QUICK_REFERENCE.md)** - Common tasks and commands
-- **[Keyword Index](./quick-reference/KEYWORD_INDEX.md)** - Search by keywords
-- **[Cross-References](./CROSS_REFERENCES.md)** - Navigate related documentation
-- **[Documentation Map](./DOCUMENTATION_MAP.md)** - Complete file structure
-- **[Getting Started Flow](./GETTING_STARTED_FLOW.md)** - Visual navigation guide
-- **[Visual Structure](./VISUAL_STRUCTURE.md)** - Documentation hierarchy visualization
-
-### By Topic
-- **Need to start developing?** → [Getting Started](./getting-started/)
-- **Database questions?** → [Database Documentation](./database/README.md)
-- **Backend architecture?** → [Server Documentation](./server/README.md)
-- **Feature implementation?** → [Implementation Guides](./implementation/README.md)
-- **Deployment help?** → [Deployment Guide](./deployment/DEPLOYMENT.md)
-- **WebSocket issues?** → [WebSocket Documentation](./websocket/)
-- **Styling problems?** → [Styling Documentation](./styling/)
-- **Credits system?** → [Credits Domain](./credits-domain/README.md)
-- **NFT features?** → [NFT Drops](./nft-drops/README.md)
-
-### By Technology
-- **Prisma** → [Server/Prisma](./server/prisma/)
-- **Stack Auth** → [Server/Auth](./server/auth/)
-- **PostgreSQL** → [Database](./database/)
-- **WebSocket** → [WebSocket](./websocket/)
-- **Tailwind CSS** → [Styling](./styling/)
-
----
-
 ## 📝 Documentation Standards
 
 ### File Naming
-- Use UPPER_SNAKE_CASE for implementation and status files
-- Use kebab-case for guides and references
+- **UPPER_SNAKE_CASE** for implementation and status files
+- **kebab-case** for guides and references
 - Include descriptive prefixes (e.g., `AVATAR_`, `CREDITS_`, `NFT_`)
 
 ### Structure
@@ -205,19 +264,21 @@ When adding new documentation:
 
 ## 🔗 External Resources
 
-- [Vite Documentation](https://vitejs.dev/)
-- [React Documentation](https://react.dev/)
-- [Express Documentation](https://expressjs.com/)
-- [Tailwind CSS Documentation](https://tailwindcss.com/)
-- [Prisma Documentation](https://www.prisma.io/docs)
-- [Stack Auth Documentation](https://stack-auth.com/docs)
+| Resource | Link |
+|---------|------|
+| **Vite** | [Documentation](https://vitejs.dev/) |
+| **React** | [Documentation](https://react.dev/) |
+| **Express** | [Documentation](https://expressjs.com/) |
+| **Tailwind CSS** | [Documentation](https://tailwindcss.com/) |
+| **Prisma** | [Documentation](https://www.prisma.io/docs) |
+| **Stack Auth** | [Documentation](https://stack-auth.com/docs) |
 
 ---
 
 ## 📊 Documentation Statistics
 
-- **Total Documentation Files**: 100+
-- **Major Sections**: 12
+- **Total Documentation Files**: 160+
+- **Major Sections**: 14
 - **Implementation Guides**: 47 files organized by domain
 - **Database Documentation**: 15 comprehensive guides
 - **Server Documentation**: 25 files organized by topic
@@ -226,12 +287,13 @@ When adding new documentation:
 
 ## 🆘 Getting Help
 
-1. **Check the relevant section** - Most questions are answered in the specific documentation
-2. **Use the Quick Navigation** - Find docs by your role or topic
-3. **Search by keyword** - Use your editor's search to find specific topics
+1. **Check the relevant section** - Most questions are answered in specific documentation
+2. **Use Quick Navigation** - Find docs by your role or topic
+3. **Search by keyword** - Use [Keyword Index](./quick-reference/KEYWORD_INDEX.md) or editor search
 4. **Check troubleshooting guides** - Available in most major sections
+5. **Browse Cross-References** - Find related documentation
 
 ---
 
 **Last Updated**: 2025-01-15  
-**Documentation Version**: 2.0
+**Documentation Version**: 2.1

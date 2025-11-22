@@ -1,32 +1,52 @@
 # Credits Domain Documentation
 
-> **Note**: This directory was renamed from `credits/` to `credits-domain/` for clarity. The credits domain refers to the credit system architecture, not acknowledgments.
+> **Comprehensive credits system documentation** - From basic usage to advanced features.
 
-## Overview
+**Note**: This directory was renamed from `credits/` to `credits-domain/` for clarity. The credits domain refers to the credit system architecture, not acknowledgments.
 
-Welcome to the comprehensive documentation for the Credits Domain. This documentation covers all aspects of the centralized credit system, from basic usage to advanced features.
+---
 
-## Table of Contents
+## 🚀 Quick Start
 
-1. [Getting Started](./getting-started/README.md) - Quick start guide
-2. [Architecture](./architecture/README.md) - System architecture and design
-3. [API Reference](./api-reference/README.md) - Complete API documentation
-4. [Usage Guides](./usage-guides/README.md) - Practical usage examples
-5. [Best Practices](./best-practices/README.md) - Recommended patterns and practices
-6. [Advanced Topics](./advanced/README.md) - Advanced features and patterns
-7. [Migration Guide](./migration/README.md) - Migrating from legacy systems
-8. [Troubleshooting](./troubleshooting/README.md) - Common issues and solutions
-9. [Examples](./examples/README.md) - Code examples and recipes
+**New to the credits system?** Start here:
 
-## Quick Links
+| Step | Document | Description |
+|------|----------|-------------|
+| 1 | [Getting Started](./getting-started/README.md) | Quick start guide |
+| 2 | [Architecture](./architecture/README.md) | System architecture |
+| 3 | [Usage Guides](./usage-guides/README.md) | Practical examples |
 
-- [API Endpoints](./api-reference/endpoints.md)
-- [Service Reference](./api-reference/services.md)
-- [Type Definitions](./api-reference/types.md)
-- [Common Patterns](./usage-guides/patterns.md)
-- [Error Handling](./troubleshooting/errors.md)
+---
 
-## Key Concepts
+## 📚 Documentation Structure
+
+### 🎯 Core Documentation
+| Document | Description |
+|----------|-------------|
+| [Getting Started](./getting-started/README.md) | Quick start guide |
+| [Architecture](./architecture/README.md) | System architecture and design |
+| [API Reference](./api-reference/README.md) | Complete API documentation |
+| [Usage Guides](./usage-guides/README.md) | Practical usage examples |
+| [Best Practices](./best-practices/README.md) | Recommended patterns |
+| [Advanced Topics](./advanced/README.md) | Advanced features |
+| [Migration Guide](./migration/README.md) | Migrating from legacy systems |
+| [Troubleshooting](./troubleshooting/README.md) | Common issues and solutions |
+| [Examples](./examples/README.md) | Code examples and recipes |
+
+### 🔗 Quick Links
+| Resource | Link |
+|----------|------|
+| **API Endpoints** | [Endpoints](./api-reference/endpoints.md) |
+| **Service Reference** | [Services](./api-reference/services.md) |
+| **Type Definitions** | [Types](./api-reference/types.md) |
+| **Common Patterns** | [Patterns](./usage-guides/patterns.md) |
+| **Error Handling** | [Errors](./troubleshooting/errors.md) |
+| **Quick Reference** | [Quick Reference](./QUICK_REFERENCE.md) |
+| **Complete Index** | [Index](./INDEX.md) |
+
+---
+
+## 🎯 Key Concepts
 
 ### Single Source of Truth
 All credit operations go through the centralized Credits Domain, ensuring consistency and maintainability.
@@ -43,9 +63,48 @@ All credit operations go through the centralized Credits Domain, ensuring consis
 - **Extensibility** - Hooks and policies for customization
 - **Observability** - Transaction IDs and rich error context
 
-## Getting Help
+---
 
-- Check the [Troubleshooting Guide](./troubleshooting/README.md) for common issues
-- Review [Examples](./examples/README.md) for code samples
-- See [Best Practices](./best-practices/README.md) for recommended patterns
+## 📖 Learning Paths
 
+### Beginner Path
+```
+Getting Started → Usage Guides → Examples → Best Practices
+```
+
+### Intermediate Path
+```
+Architecture → API Reference → Usage Guides → Advanced Topics
+```
+
+### Advanced Path
+```
+Architecture → Advanced Topics → Migration Guide → Best Practices
+```
+
+---
+
+## 🔗 Related Documentation
+
+| Topic | Documentation |
+|-------|---------------|
+| **Credits Implementation** | [Implementation/Credits](../implementation/credits/) |
+| **Database Schema** | [Database Documentation](../database/README.md) |
+| **Credits Centralization** | [Credits Centralization](../implementation/credits/CREDITS_CENTRALIZATION.md) |
+| **Credits Improvements** | [Credits Improvements](../implementation/credits/CREDITS_ADVANCED_IMPROVEMENTS.md) |
+| **Main Index** | [Documentation Index](../README.md) |
+
+---
+
+## 🆘 Getting Help
+
+**Need assistance?**
+
+1. Check the [Troubleshooting Guide](./troubleshooting/README.md) for common issues
+2. Review [Examples](./examples/README.md) for code samples
+3. See [Best Practices](./best-practices/README.md) for recommended patterns
+4. Consult [API Reference](./api-reference/README.md) for detailed API docs
+
+---
+
+**Last Updated**: 2025-01-15

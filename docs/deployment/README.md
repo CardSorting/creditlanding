@@ -1,84 +1,53 @@
 # Deployment Documentation
 
-Complete deployment guides and checklists for the GAL-X Landing Page project.
+> **Complete deployment guides and checklists** - Everything you need to deploy the GAL-X Landing Page project.
 
-## 📁 Documentation Structure
-
-```
-deployment/
-├── README.md                    # This file
-├── DEPLOYMENT.md                # Main deployment guide
-├── DEPLOYMENT_CHECKLIST.md      # Pre-deployment checklist
-├── DEPLOYMENT_IMPROVEMENTS.md   # Backend deployment improvements
-├── FLY_IO_DEPLOYMENT_GUIDE.md   # Fly.io specific deployment
-├── FLY_IO_IMPROVEMENTS.md       # Fly.io configuration improvements
-└── FRONTEND_ENV_VARS.md         # Frontend environment variables
-```
+---
 
 ## 🚀 Quick Start
 
-### For First-Time Deployment
-1. **[Deployment Checklist](./DEPLOYMENT_CHECKLIST.md)** - Complete pre-deployment checklist
-2. **[Main Deployment Guide](./DEPLOYMENT.md)** - Step-by-step deployment instructions
-3. **[Fly.io Deployment Guide](./FLY_IO_DEPLOYMENT_GUIDE.md)** - Fly.io specific instructions
+**First time deploying?** Follow this path:
 
-### For Backend Deployment
-1. **[Deployment Guide](./DEPLOYMENT.md)** - General deployment procedures
-2. **[Deployment Improvements](./DEPLOYMENT_IMPROVEMENTS.md)** - Backend-specific improvements
-3. **[Fly.io Improvements](./FLY_IO_IMPROVEMENTS.md)** - Fly.io configuration details
+| Step | Document | Description |
+|------|----------|-------------|
+| 1 | [Deployment Checklist](./DEPLOYMENT_CHECKLIST.md) | Pre-deployment checklist |
+| 2 | [Main Deployment Guide](./DEPLOYMENT.md) | Step-by-step instructions |
+| 3 | [Fly.io Deployment Guide](./FLY_IO_DEPLOYMENT_GUIDE.md) | Fly.io specific setup |
 
-### For Frontend Deployment
-1. **[Deployment Guide](./DEPLOYMENT.md)** - General deployment procedures
-2. **[Frontend Environment Variables](./FRONTEND_ENV_VARS.md)** - Environment configuration
-3. **[Fly.io Deployment Guide](./FLY_IO_DEPLOYMENT_GUIDE.md)** - Fly.io specific instructions
+---
 
-## 📚 Documentation Overview
+## 📚 Documentation Files
 
-### Main Deployment Guide
-- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Comprehensive deployment guide covering:
-  - Environment setup
-  - Database migrations
-  - Backend deployment
-  - Frontend deployment
-  - Health checks
-  - Monitoring
+| Document | Purpose | When to Use |
+|----------|---------|-------------|
+| [DEPLOYMENT.md](./DEPLOYMENT.md) | **Main deployment guide** | Complete deployment procedures |
+| [DEPLOYMENT_CHECKLIST.md](./DEPLOYMENT_CHECKLIST.md) | Pre-deployment checklist | Before every deployment |
+| [DEPLOYMENT_IMPROVEMENTS.md](./DEPLOYMENT_IMPROVEMENTS.md) | Backend improvements | Backend-specific deployment |
+| [FLY_IO_DEPLOYMENT_GUIDE.md](./FLY_IO_DEPLOYMENT_GUIDE.md) | Fly.io guide | Fly.io platform deployment |
+| [FLY_IO_IMPROVEMENTS.md](./FLY_IO_IMPROVEMENTS.md) | Fly.io optimizations | Fly.io configuration |
+| [FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md) | Environment variables | Frontend configuration |
 
-### Deployment Checklist
-- **[DEPLOYMENT_CHECKLIST.md](./DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist:
-  - Environment variables
-  - Database migrations
-  - Dependencies
-  - Build verification
-  - Health checks
+---
 
-### Fly.io Specific
-- **[FLY_IO_DEPLOYMENT_GUIDE.md](./FLY_IO_DEPLOYMENT_GUIDE.md)** - Fly.io deployment:
-  - Fly.io setup
-  - Configuration files
-  - Deployment commands
-  - Troubleshooting
+## 🎯 Deployment Paths
 
-- **[FLY_IO_IMPROVEMENTS.md](./FLY_IO_IMPROVEMENTS.md)** - Fly.io improvements:
-  - Dockerfile optimizations
-  - Health check configuration
-  - Nginx configuration
-  - Performance optimizations
+### Backend Deployment
+| Step | Document | Description |
+|------|----------|-------------|
+| 1 | [Deployment Guide](./DEPLOYMENT.md) | General procedures |
+| 2 | [Deployment Improvements](./DEPLOYMENT_IMPROVEMENTS.md) | Backend-specific |
+| 3 | [Fly.io Improvements](./FLY_IO_IMPROVEMENTS.md) | Fly.io configuration |
 
-### Backend Improvements
-- **[DEPLOYMENT_IMPROVEMENTS.md](./DEPLOYMENT_IMPROVEMENTS.md)** - Backend deployment improvements:
-  - Enhanced health checks
-  - Fly.io configuration
-  - Dockerfile optimizations
-  - Error handling
+### Frontend Deployment
+| Step | Document | Description |
+|------|----------|-------------|
+| 1 | [Deployment Guide](./DEPLOYMENT.md) | General procedures |
+| 2 | [Frontend Environment Variables](./FRONTEND_ENV_VARS.md) | Environment config |
+| 3 | [Fly.io Deployment Guide](./FLY_IO_DEPLOYMENT_GUIDE.md) | Fly.io setup |
 
-### Frontend Configuration
-- **[FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md)** - Frontend environment variables:
-  - Required variables
-  - Optional variables
-  - Configuration examples
-  - Build-time vs runtime
+---
 
-## 🎯 Common Deployment Tasks
+## 📋 Common Deployment Tasks
 
 ### Initial Setup
 ```bash
@@ -120,27 +89,69 @@ flyctl secrets set VITE_API_URL=https://api.example.com
 flyctl ssh console -C "cd /app && npx prisma migrate deploy"
 ```
 
+---
+
 ## 🔍 Quick Reference
 
 ### Health Checks
-- **Backend**: `/api/health` (liveness), `/api/health/ready` (readiness)
-- **Frontend**: `/health` (liveness), `/` (readiness)
+| Service | Liveness | Readiness |
+|---------|----------|-----------|
+| **Backend** | `/api/health` | `/api/health/ready` |
+| **Frontend** | `/health` | `/` |
 
 ### Environment Variables
 - See [FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md) for complete list
 - Set via: `flyctl secrets set KEY=value`
 
 ### Monitoring
-- **Fly.io Dashboard**: https://fly.io/dashboard
-- **Logs**: `flyctl logs`
-- **Metrics**: Available in Fly.io dashboard
+| Resource | Location |
+|----------|----------|
+| **Fly.io Dashboard** | https://fly.io/dashboard |
+| **Logs** | `flyctl logs` |
+| **Metrics** | Fly.io dashboard |
 
-## 🔗 Related Documentation
+---
 
-- [Server Documentation](../server/README.md) - Backend architecture
-- [Database Documentation](../database/README.md) - Database setup and migrations
-- [Development Scripts](../development/SCRIPTS.md) - Development tools
-- [Quick Reference](../quick-reference/QUICK_REFERENCE.md) - Quick commands
+## 📖 Documentation Overview
+
+### Main Deployment Guide
+**[DEPLOYMENT.md](./DEPLOYMENT.md)** - Comprehensive guide covering:
+- Environment setup
+- Database migrations
+- Backend deployment
+- Frontend deployment
+- Health checks
+- Monitoring
+
+### Deployment Checklist
+**[DEPLOYMENT_CHECKLIST.md](./DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist:
+- Environment variables
+- Database migrations
+- Dependencies
+- Build verification
+- Health checks
+
+### Fly.io Specific
+| Document | Covers |
+|----------|--------|
+| [FLY_IO_DEPLOYMENT_GUIDE.md](./FLY_IO_DEPLOYMENT_GUIDE.md) | Fly.io setup, configuration, deployment commands, troubleshooting |
+| [FLY_IO_IMPROVEMENTS.md](./FLY_IO_IMPROVEMENTS.md) | Dockerfile optimizations, health checks, Nginx config, performance |
+
+### Backend Improvements
+**[DEPLOYMENT_IMPROVEMENTS.md](./DEPLOYMENT_IMPROVEMENTS.md)** - Backend deployment improvements:
+- Enhanced health checks
+- Fly.io configuration
+- Dockerfile optimizations
+- Error handling
+
+### Frontend Configuration
+**[FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md)** - Frontend environment variables:
+- Required variables
+- Optional variables
+- Configuration examples
+- Build-time vs runtime
+
+---
 
 ## 📝 Deployment Best Practices
 
@@ -151,13 +162,18 @@ flyctl ssh console -C "cd /app && npx prisma migrate deploy"
 5. **Version control** all configuration files
 6. **Document changes** in deployment notes
 
+---
+
 ## 🆘 Troubleshooting
 
 ### Common Issues
-- **Health check failures**: Check [DEPLOYMENT_IMPROVEMENTS.md](./DEPLOYMENT_IMPROVEMENTS.md)
-- **Environment variables**: See [FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md)
-- **Database connection**: Check [Database Documentation](../database/README.md)
-- **Build failures**: Review [FLY_IO_IMPROVEMENTS.md](./FLY_IO_IMPROVEMENTS.md)
+
+| Issue | Solution |
+|-------|----------|
+| **Health check failures** | Check [DEPLOYMENT_IMPROVEMENTS.md](./DEPLOYMENT_IMPROVEMENTS.md) |
+| **Environment variables** | See [FRONTEND_ENV_VARS.md](./FRONTEND_ENV_VARS.md) |
+| **Database connection** | Check [Database Documentation](../database/README.md) |
+| **Build failures** | Review [FLY_IO_IMPROVEMENTS.md](./FLY_IO_IMPROVEMENTS.md) |
 
 ### Getting Help
 1. Check relevant deployment guide
@@ -167,6 +183,17 @@ flyctl ssh console -C "cd /app && npx prisma migrate deploy"
 
 ---
 
+## 🔗 Related Documentation
+
+| Topic | Documentation |
+|-------|---------------|
+| **Backend Architecture** | [Server Documentation](../server/README.md) |
+| **Database Setup** | [Database Documentation](../database/README.md) |
+| **Development Tools** | [Development Scripts](../development/SCRIPTS.md) |
+| **Quick Commands** | [Quick Reference](../quick-reference/QUICK_REFERENCE.md) |
+| **Main Index** | [Documentation Index](../README.md) |
+
+---
+
 **Last Updated**: 2025-01-15  
 **For detailed deployment procedures, see the individual guides above**
-
