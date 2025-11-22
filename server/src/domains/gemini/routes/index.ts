@@ -815,4 +815,115 @@ router.get(
   AvatarMarketplaceController.getTopCreators
 );
 
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/marketplace/stats:
+ *   get:
+ *     summary: Get market statistics
+ *     description: Get comprehensive market statistics including volume, sales, prices
+ *     tags: [Gemini, Avatar Marketplace]
+ *     responses:
+ *       200:
+ *         description: Market statistics retrieved successfully
+ */
+router.get(
+  '/gemini/avatars/marketplace/stats',
+  AvatarMarketplaceController.getMarketStats
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/marketplace/insights:
+ *   get:
+ *     summary: Get market insights
+ *     description: Get comprehensive market insights including trending, top movers, price history
+ *     tags: [Gemini, Avatar Marketplace]
+ *     responses:
+ *       200:
+ *         description: Market insights retrieved successfully
+ */
+router.get(
+  '/gemini/avatars/marketplace/insights',
+  AvatarMarketplaceController.getMarketInsights
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/marketplace/trending:
+ *   get:
+ *     summary: Get trending avatars
+ *     description: Get trending avatars based on sales velocity and activity
+ *     tags: [Gemini, Avatar Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           maximum: 50
+ *     responses:
+ *       200:
+ *         description: Trending avatars retrieved successfully
+ */
+router.get(
+  '/gemini/avatars/marketplace/trending',
+  AvatarMarketplaceController.getTrending
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/marketplace/price-history:
+ *   get:
+ *     summary: Get price history
+ *     description: Get historical price data for market analysis
+ *     tags: [Gemini, Avatar Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: days
+ *         schema:
+ *           type: integer
+ *           default: 30
+ *           maximum: 365
+ *     responses:
+ *       200:
+ *         description: Price history retrieved successfully
+ */
+router.get(
+  '/gemini/avatars/marketplace/price-history',
+  AvatarMarketplaceController.getPriceHistory
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/marketplace/floor-price:
+ *   get:
+ *     summary: Get floor price
+ *     description: Get the lowest active listing price with optional filters
+ *     tags: [Gemini, Avatar Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: sellerId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: minPrice
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: maxPrice
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: attributionType
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Floor price retrieved successfully
+ */
+router.get(
+  '/gemini/avatars/marketplace/floor-price',
+  AvatarMarketplaceController.getFloorPrice
+);
+
 export default router;

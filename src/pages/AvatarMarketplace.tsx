@@ -15,7 +15,8 @@ import {
   X,
   TrendingUp,
   Users,
-  Store
+  Store,
+  BarChart3
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { 
@@ -23,14 +24,21 @@ import {
   createAvatarListing, 
   purchaseAvatarListing,
   getTopCreators,
+  getMarketStats,
+  getMarketInsights,
+  getFloorPrice,
   type AvatarListing,
-  type CreatorStats
+  type CreatorStats,
+  type MarketStats,
+  type MarketInsights
 } from '../services/avatarMarketplace';
 import { getMyAvatars, type AvatarRequest } from '../services/avatarforge/avatarApiService';
 import { getWalletSummary } from '../services/marketplace';
 import { AvatarMarketplaceCard } from '../components/avatarmarketplace/AvatarMarketplaceCard';
 import { TopCreatorsSection } from '../components/avatarmarketplace/CreatorHighlight';
 import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListingForm';
+import { AdvancedFilters, type AdvancedFilterOptions } from '../components/avatarmarketplace/AdvancedFilters';
+import { MarketInsights as MarketInsightsComponent } from '../components/avatarmarketplace/MarketInsights';
 import { ListingSkeleton } from '../components/ListingSkeleton';
 
 export default function AvatarMarketplace() {
@@ -42,29 +50,36 @@ export default function AvatarMarketplace() {
   const [listings, setListings] = useState<AvatarListing[]>([]);
   const [topCreators, setTopCreators] = useState<CreatorStats[]>([]);
   const [myAvatars, setMyAvatars] = useState<AvatarRequest[]>([]);
+  const [marketStats, setMarketStats] = useState<MarketStats | null>(null);
+  const [marketInsights, setMarketInsights] = useState<MarketInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingListings, setLoadingListings] = useState(false);
   const [loadingCreators, setLoadingCreators] = useState(false);
+  const [loadingMarketData, setLoadingMarketData] = useState(false);
   const [purchaseTarget, setPurchaseTarget] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState(0);
+  const [floorPrice, setFloorPrice] = useState<number | undefined>();
 
   // Filters
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showFilters, setShowFilters] = useState(false);
+  const [showMarketInsights, setShowMarketInsights] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [status, setStatus] = useState<'active' | 'paused' | 'sold' | 'cancelled' | 'all'>(
     (searchParams.get('status') as any) || 'active'
   );
-  const [minPrice, setMinPrice] = useState<number | undefined>(
-    searchParams.get('minPrice') ? parseInt(searchParams.get('minPrice')!, 10) : undefined
-  );
-  const [maxPrice, setMaxPrice] = useState<number | undefined>(
-    searchParams.get('maxPrice') ? parseInt(searchParams.get('maxPrice')!, 10) : undefined
-  );
-  const [sortBy, setSortBy] = useState<'price' | 'created' | 'sales'>(
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilterOptions>({
+    minPrice: searchParams.get('minPrice') ? parseInt(searchParams.get('minPrice')!, 10) : undefined,
+    maxPrice: searchParams.get('maxPrice') ? parseInt(searchParams.get('maxPrice')!, 10) : undefined,
+    sortBy: (searchParams.get('sortBy') as any) || undefined,
+    sortOrder: (searchParams.get('sortOrder') as 'asc' | 'desc') || undefined,
+    attributionType: searchParams.get('attributionType')?.split(',').filter(Boolean),
+    originalCreatorOnly: searchParams.get('originalCreatorOnly') === 'true',
+  });
+  const [sortBy, setSortBy] = useState<'price' | 'created' | 'sales' | 'trending' | 'volume'>(
     (searchParams.get('sortBy') as any) || 'created'
   );
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(
@@ -83,23 +98,33 @@ export default function AvatarMarketplace() {
       const result = await getAvatarListings({
         status,
         sellerId: searchParams.get('sellerId') || undefined,
-        minPrice,
-        maxPrice,
+        minPrice: advancedFilters.minPrice,
+        maxPrice: advancedFilters.maxPrice,
         search: search || undefined,
-        sortBy,
-        sortOrder,
+        sortBy: advancedFilters.sortBy || sortBy,
+        sortOrder: advancedFilters.sortOrder || sortOrder,
         limit,
         offset,
+        attributionType: advancedFilters.attributionType,
+        originalCreatorOnly: advancedFilters.originalCreatorOnly,
       });
       setListings(result.listings);
       setTotal(result.total);
+
+      // Update floor price based on current filters
+      const floor = await getFloorPrice({
+        minPrice: advancedFilters.minPrice,
+        maxPrice: advancedFilters.maxPrice,
+        attributionType: advancedFilters.attributionType?.[0],
+      });
+      setFloorPrice(floor);
     } catch (err: any) {
       setError(err?.message || 'Failed to load listings');
     } finally {
       setLoadingListings(false);
       setLoading(false);
     }
-  }, [status, minPrice, maxPrice, search, sortBy, sortOrder, limit, offset, searchParams]);
+  }, [status, advancedFilters, search, sortBy, sortOrder, limit, offset, searchParams]);
 
   // Load top creators
   const loadTopCreators = useCallback(async () => {
@@ -111,6 +136,23 @@ export default function AvatarMarketplace() {
       console.error('Failed to load top creators:', err);
     } finally {
       setLoadingCreators(false);
+    }
+  }, []);
+
+  // Load market data
+  const loadMarketData = useCallback(async () => {
+    setLoadingMarketData(true);
+    try {
+      const [stats, insights] = await Promise.all([
+        getMarketStats(),
+        getMarketInsights(),
+      ]);
+      setMarketStats(stats);
+      setMarketInsights(insights);
+    } catch (err) {
+      console.error('Failed to load market data:', err);
+    } finally {
+      setLoadingMarketData(false);
     }
   }, []);
 
@@ -140,23 +182,28 @@ export default function AvatarMarketplace() {
   useEffect(() => {
     loadListings();
     loadTopCreators();
+    loadMarketData();
     if (user) {
       loadMyAvatars();
       loadWalletBalance();
     }
-  }, [loadListings, loadTopCreators, loadMyAvatars, loadWalletBalance, user]);
+  }, [loadListings, loadTopCreators, loadMarketData, loadMyAvatars, loadWalletBalance, user]);
 
   // Update URL params when filters change
   useEffect(() => {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
     if (status !== 'active') params.set('status', status);
-    if (minPrice !== undefined) params.set('minPrice', minPrice.toString());
-    if (maxPrice !== undefined) params.set('maxPrice', maxPrice.toString());
-    if (sortBy !== 'created') params.set('sortBy', sortBy);
-    if (sortOrder !== 'desc') params.set('sortOrder', sortOrder);
+    if (advancedFilters.minPrice !== undefined) params.set('minPrice', advancedFilters.minPrice.toString());
+    if (advancedFilters.maxPrice !== undefined) params.set('maxPrice', advancedFilters.maxPrice.toString());
+    if (advancedFilters.sortBy) params.set('sortBy', advancedFilters.sortBy);
+    if (advancedFilters.sortOrder) params.set('sortOrder', advancedFilters.sortOrder);
+    if (advancedFilters.attributionType && advancedFilters.attributionType.length > 0) {
+      params.set('attributionType', advancedFilters.attributionType.join(','));
+    }
+    if (advancedFilters.originalCreatorOnly) params.set('originalCreatorOnly', 'true');
     setSearchParams(params, { replace: true });
-  }, [search, status, minPrice, maxPrice, sortBy, sortOrder, setSearchParams]);
+  }, [search, status, advancedFilters, setSearchParams]);
 
   // Handle purchase
   const handlePurchase = useCallback(async (listingId: string) => {
@@ -207,14 +254,24 @@ export default function AvatarMarketplace() {
   const clearFilters = useCallback(() => {
     setSearch('');
     setStatus('active');
-    setMinPrice(undefined);
-    setMaxPrice(undefined);
+    setAdvancedFilters({});
     setSortBy('created');
     setSortOrder('desc');
     setOffset(0);
   }, []);
 
-  const hasActiveFilters = search || status !== 'active' || minPrice !== undefined || maxPrice !== undefined;
+  const hasActiveFilters = 
+    search || 
+    status !== 'active' || 
+    advancedFilters.minPrice !== undefined || 
+    advancedFilters.maxPrice !== undefined ||
+    (advancedFilters.attributionType && advancedFilters.attributionType.length > 0) ||
+    advancedFilters.originalCreatorOnly;
+
+  // Calculate price range from market stats
+  const priceRange = marketStats 
+    ? { min: marketStats.floorPrice || 0, max: marketStats.ceilingPrice || 100000 }
+    : { min: 0, max: 100000 };
 
   // Keyboard shortcut for search
   useEffect(() => {
@@ -275,6 +332,24 @@ export default function AvatarMarketplace() {
                 <span className="font-bold text-white">{topCreators.length}</span> top creators
               </span>
             </div>
+            {marketStats && (
+              <>
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-emerald-400" />
+                  <span className="text-sm text-slate-300">
+                    <span className="font-bold text-white">{marketStats.volume24h.toLocaleString()}</span> vol 24h
+                  </span>
+                </div>
+                {marketStats.floorPrice > 0 && (
+                  <div className="flex items-center gap-2">
+                    <Store className="w-5 h-5 text-pink-400" />
+                    <span className="text-sm text-slate-300">
+                      Floor: <span className="font-bold text-white">{marketStats.floorPrice.toLocaleString()}</span>
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -299,6 +374,29 @@ export default function AvatarMarketplace() {
               <X className="w-4 h-4" />
             </button>
           </div>
+        )}
+
+        {/* Market Insights Dashboard */}
+        {showMarketInsights && marketStats && (
+          <section className="mb-12">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <BarChart3 className="w-6 h-6 text-purple-400" />
+                <h2 className="text-2xl font-bold text-white">Market Insights</h2>
+              </div>
+              <button
+                onClick={() => setShowMarketInsights(!showMarketInsights)}
+                className="text-sm text-slate-400 hover:text-white transition-colors"
+              >
+                {showMarketInsights ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            <MarketInsightsComponent
+              stats={marketStats}
+              trending={marketInsights?.trending}
+              loading={loadingMarketData}
+            />
+          </section>
         )}
 
         {/* Top Creators Section */}
@@ -372,7 +470,14 @@ export default function AvatarMarketplace() {
               <span>Filters</span>
               {hasActiveFilters && (
                 <span className="px-2 py-0.5 bg-purple-500/30 rounded text-xs font-bold">
-                  {[search, status !== 'active', minPrice, maxPrice].filter(Boolean).length}
+                  {[
+                    search, 
+                    status !== 'active', 
+                    advancedFilters.minPrice, 
+                    advancedFilters.maxPrice,
+                    advancedFilters.attributionType?.length,
+                    advancedFilters.originalCreatorOnly
+                  ].filter(Boolean).length}
                 </span>
               )}
             </button>
@@ -387,86 +492,33 @@ export default function AvatarMarketplace() {
             </button>
           </div>
 
-          {/* Filters Panel */}
+          {/* Advanced Filters Panel */}
           {showFilters && (
-            <div className="p-6 bg-slate-900/50 border border-slate-700/50 rounded-xl mb-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Status */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                  >
-                    <option value="active">Active</option>
-                    <option value="paused">Paused</option>
-                    <option value="sold">Sold</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="all">All</option>
-                  </select>
-                </div>
-
-                {/* Min Price */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-2">Min Price</label>
-                  <input
-                    type="number"
-                    value={minPrice || ''}
-                    onChange={(e) => setMinPrice(e.target.value ? parseInt(e.target.value, 10) : undefined)}
-                    placeholder="Min"
-                    className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                  />
-                </div>
-
-                {/* Max Price */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-2">Max Price</label>
-                  <input
-                    type="number"
-                    value={maxPrice || ''}
-                    onChange={(e) => setMaxPrice(e.target.value ? parseInt(e.target.value, 10) : undefined)}
-                    placeholder="Max"
-                    className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                  />
-                </div>
-
-                {/* Sort */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-2">Sort By</label>
-                  <div className="flex gap-2">
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as any)}
-                      className="flex-1 px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                    >
-                      <option value="created">Date</option>
-                      <option value="price">Price</option>
-                      <option value="sales">Sales</option>
-                    </select>
-                    <button
-                      onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                      className="px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-slate-400 hover:text-white transition-colors"
-                    >
-                      {sortOrder === 'asc' ? '↑' : '↓'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {hasActiveFilters && (
-                <div className="mt-4 pt-4 border-t border-slate-700/50">
-                  <button
-                    onClick={clearFilters}
-                    className="text-sm text-slate-400 hover:text-white transition-colors flex items-center gap-2"
-                  >
-                    <X className="w-4 h-4" />
-                    Clear all filters
-                  </button>
-                </div>
-              )}
+            <div className="mb-6">
+              <AdvancedFilters
+                filters={advancedFilters}
+                onFiltersChange={setAdvancedFilters}
+                priceRange={priceRange}
+                floorPrice={floorPrice}
+                onClose={() => setShowFilters(false)}
+              />
             </div>
           )}
+
+          {/* Status Filter (Quick) */}
+          <div className="mb-4">
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as any)}
+              className="px-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+            >
+              <option value="active">Active Listings</option>
+              <option value="paused">Paused</option>
+              <option value="sold">Sold</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="all">All</option>
+            </select>
+          </div>
         </section>
 
         {/* Listings Grid */}
@@ -489,9 +541,10 @@ export default function AvatarMarketplace() {
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className="px-6 py-3 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/50 rounded-lg text-purple-300 font-semibold transition-colors"
+                  className="px-6 py-3 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/50 rounded-lg text-purple-300 font-semibold transition-colors flex items-center gap-2"
                 >
-                  Clear Filters
+                  <X className="w-4 h-4" />
+                  Clear All Filters
                 </button>
               )}
             </div>

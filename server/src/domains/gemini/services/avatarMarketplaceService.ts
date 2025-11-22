@@ -164,10 +164,12 @@ export class AvatarMarketplaceService {
     minPrice?: number;
     maxPrice?: number;
     search?: string;
-    sortBy?: 'price' | 'created' | 'sales';
+    sortBy?: 'price' | 'created' | 'sales' | 'trending' | 'volume';
     sortOrder?: 'asc' | 'desc';
     limit?: number;
     offset?: number;
+    attributionType?: string | string[];
+    originalCreatorOnly?: boolean;
   } = {}): Promise<{
     listings: AvatarListingWithAvatar[];
     total: number;
@@ -189,6 +191,8 @@ export class AvatarMarketplaceService {
       sortOrder = 'desc',
       limit = 20,
       offset = 0,
+      attributionType,
+      originalCreatorOnly,
     } = options;
 
     // Build WHERE clause
@@ -217,21 +221,75 @@ export class AvatarMarketplaceService {
     }
 
     if (search) {
-      conditions.push(`(al.title ILIKE $${paramIndex} OR al.description ILIKE $${paramIndex} OR afr.style_prompt ILIKE $${paramIndex})`);
-      params.push(`%${search}%`);
-      paramIndex++;
+      // Use full-text search if search term is substantial, otherwise use ILIKE
+      const searchTerm = search.trim();
+      if (searchTerm.length >= 3) {
+        // Full-text search with ranking
+        conditions.push(`(
+          to_tsvector('english', COALESCE(al.title, '') || ' ' || COALESCE(al.description, '') || ' ' || COALESCE(afr.style_prompt, '')) 
+          @@ plainto_tsquery('english', $${paramIndex})
+        )`);
+        params.push(searchTerm);
+        paramIndex++;
+      } else {
+        // Simple ILIKE for short terms
+        conditions.push(`(al.title ILIKE $${paramIndex} OR al.description ILIKE $${paramIndex} OR afr.style_prompt ILIKE $${paramIndex})`);
+        params.push(`%${searchTerm}%`);
+        paramIndex++;
+      }
+    }
+
+    if (attributionType) {
+      if (Array.isArray(attributionType) && attributionType.length > 0) {
+        conditions.push(`afr.attribution_type = ANY($${paramIndex++}::varchar[])`);
+        params.push(attributionType);
+      } else if (typeof attributionType === 'string') {
+        conditions.push(`afr.attribution_type = $${paramIndex++}`);
+        params.push(attributionType);
+      }
+    }
+
+    if (originalCreatorOnly) {
+      conditions.push(`afr.attribution_type = 'original'`);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    // Build ORDER BY clause
+    // Build ORDER BY clause with advanced sorting
     let orderBy = 'al.created_at DESC';
+    let orderByExpression = '';
+    
     if (sortBy === 'price') {
       orderBy = `al.price_credits ${sortOrder.toUpperCase()}`;
     } else if (sortBy === 'sales') {
       orderBy = `al.total_sales ${sortOrder.toUpperCase()}`;
     } else if (sortBy === 'created') {
       orderBy = `al.created_at ${sortOrder.toUpperCase()}`;
+    } else if (sortBy === 'trending') {
+      // Trending: based on recent sales velocity
+      orderBy = `(
+        COUNT(DISTINCT CASE WHEN ap.created_at >= NOW() - INTERVAL '7 days' THEN ap.id END)::numeric / 7.0
+      ) ${sortOrder.toUpperCase()}, al.total_sales DESC`;
+      orderByExpression = `LEFT JOIN avatar_purchases ap ON ap.listing_id = al.id`;
+    } else if (sortBy === 'volume') {
+      // Volume: total sales volume
+      orderBy = `COALESCE(SUM(ap.credits_spent), 0) ${sortOrder.toUpperCase()}`;
+      orderByExpression = `LEFT JOIN avatar_purchases ap ON ap.listing_id = al.id`;
+    }
+
+    // Add search ranking if searching (use the search param index)
+    if (search && search.trim().length >= 3) {
+      // Find the search param index
+      const searchParamIndex = params.findIndex(p => typeof p === 'string' && (p.includes(search.trim()) || search.trim().includes(p)));
+      if (searchParamIndex >= 0) {
+        const searchRank = `ts_rank_cd(
+          setweight(to_tsvector('english', COALESCE(al.title, '')), 'A') ||
+          setweight(to_tsvector('english', COALESCE(al.description, '')), 'B') ||
+          setweight(to_tsvector('english', COALESCE(afr.style_prompt, '')), 'C'),
+          plainto_tsquery('english', $${searchParamIndex + 1})
+        )`;
+        orderBy = `${searchRank} DESC, ${orderBy}`;
+      }
     }
 
     // Get total count
@@ -244,7 +302,8 @@ export class AvatarMarketplaceService {
     );
     const total = parseInt(countResult.rows[0].total, 10);
 
-    // Get listings
+    // Get listings with proper joins for sorting
+    const joinClause = orderByExpression || '';
     const listingsResult = await pool.query(
       `SELECT 
         al.*,
@@ -258,7 +317,9 @@ export class AvatarMarketplaceService {
         afr.attribution_type
        FROM avatar_listings al
        INNER JOIN avatar_forge_requests afr ON al.avatar_id = afr.id
+       ${joinClause}
        ${whereClause}
+       ${sortBy === 'trending' || sortBy === 'volume' ? 'GROUP BY al.id, afr.id' : ''}
        ORDER BY ${orderBy}
        LIMIT $${paramIndex++} OFFSET $${paramIndex++}`,
       [...params, limit, offset]
