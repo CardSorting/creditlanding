@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { DesignerDemo } from "../components/landing/DesignerDemo";
 import { AnimatedNumber } from "../components/landing/AnimatedNumber";
 import { AnimatedNumberFormatted } from "../components/landing/AnimatedNumberFormatted";
-import { IconX, IconCamera, IconChat } from "../components/icons";
+import { PageLayout } from "../components/PageLayout";
 
 export function LandingPageMinimal() {
   const [isLoading, setIsLoading] = useState(true);
@@ -72,7 +72,8 @@ export function LandingPageMinimal() {
   }
 
   return (
-    <div className="min-h-screen bg-[#030510] text-[#f2f5ff] relative overflow-x-hidden">
+    <PageLayout>
+      <div className="bg-[#030510] text-[#f2f5ff] relative overflow-x-hidden w-full">
       {/* AvatarForge-style Background Effects */}
       <div className="fixed inset-0 bg-slate-50 -z-20 opacity-0"></div>
       <div className="fixed inset-0 bg-aurora opacity-30 -z-10"></div>
@@ -1051,165 +1052,8 @@ export function LandingPageMinimal() {
         </div>
       </section>
 
-      {/* Enhanced Footer */}
-      <footer className="mt-20 pt-16 pb-12 px-6 border-t border-[rgba(255,255,255,0.12)] bg-gradient-to-b from-transparent to-[rgba(255,255,255,0.02)]">
-        <div className="max-w-7xl mx-auto">
-          {/* Main Footer Content */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
-            {/* Brand Section */}
-            <div className="lg:col-span-1">
-              <Link to="/" className="inline-block mb-4 group">
-                <div className="text-2xl font-bold text-[#f2f5ff] mb-2 group-hover:text-[#7ce7c6] transition-colors duration-300">
-                  GALX
-                </div>
-                <div className="text-sm text-[#9fb3c9] leading-relaxed">
-                  Premium vinyl decals for credit cards. Design that transforms.
-                </div>
-              </Link>
-              {/* Social Links */}
-              <div className="flex gap-3 mt-6">
-                <a
-                  href="#"
-                  aria-label="Twitter"
-                  className="w-10 h-10 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.12)] flex items-center justify-center text-[#9fb3c9] hover:text-[#7ce7c6] hover:border-[#7ce7c6]/50 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(124,231,198,0.2)]"
-                >
-                  <IconX size={18} />
-                </a>
-                <a
-                  href="#"
-                  aria-label="Instagram"
-                  className="w-10 h-10 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.12)] flex items-center justify-center text-[#9fb3c9] hover:text-[#7ce7c6] hover:border-[#7ce7c6]/50 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(124,231,198,0.2)]"
-                >
-                  <IconCamera size={18} />
-                </a>
-                <a
-                  href="#"
-                  aria-label="Discord"
-                  className="w-10 h-10 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.12)] flex items-center justify-center text-[#9fb3c9] hover:text-[#7ce7c6] hover:border-[#7ce7c6]/50 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(124,231,198,0.2)]"
-                >
-                  <IconChat size={18} />
-                </a>
-              </div>
-            </div>
-
-            {/* Product Links */}
-            <div>
-              <h5 className="text-sm font-bold text-[#f2f5ff] mb-4 uppercase tracking-wider">
-                Product
-              </h5>
-              <nav className="flex flex-col gap-3">
-                <Link
-                  to="/marketplace"
-                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                >
-                  Marketplace
-                </Link>
-                <Link
-                  to="/designer"
-                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                >
-                  Designer
-                </Link>
-                {isAuth && (
-                  <Link
-                    to="/gallery"
-                    className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                  >
-                    My Gallery
-                  </Link>
-                )}
-                {isAuth && (
-                  <Link
-                    to="/seller"
-                    className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                  >
-                    Seller Dashboard
-                  </Link>
-                )}
-              </nav>
-            </div>
-
-            {/* Resources Links */}
-            <div>
-              <h5 className="text-sm font-bold text-[#f2f5ff] mb-4 uppercase tracking-wider">
-                Resources
-              </h5>
-              <nav className="flex flex-col gap-3">
-                <Link
-                  to="/support"
-                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                >
-                  Support
-                </Link>
-                <Link
-                  to="/privacy"
-                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                >
-                  Privacy Policy
-                </Link>
-                <Link
-                  to="/terms"
-                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                >
-                  Terms of Service
-                </Link>
-                {!isAuth && (
-                  <Link
-                    to="/signup"
-                    className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
-                  >
-                    Get Started
-                  </Link>
-                )}
-              </nav>
-            </div>
-
-            {/* CTA Section */}
-            <div>
-              <h5 className="text-sm font-bold text-[#f2f5ff] mb-4 uppercase tracking-wider">
-                Ready to start?
-              </h5>
-              <p className="text-sm text-[#9fb3c9] mb-6 leading-relaxed">
-                Join thousands of creators designing premium vinyl decals.
-              </p>
-              <button
-                onClick={handleGetStarted}
-                className="px-6 py-3 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-semibold rounded-lg hover:opacity-90 transition-all duration-300 shadow-lg hover:shadow-[0_0_30px_rgba(124,231,198,0.3)] hover:scale-105"
-              >
-                {isAuth ? 'Go to Designer' : 'Get Started Free'}
-              </button>
-            </div>
-          </div>
-
-          {/* Bottom Bar */}
-          <div className="pt-8 border-t border-[rgba(255,255,255,0.12)] flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="text-sm text-[#9fb3c9]">
-              © 2025 GALX. All rights reserved.
-            </div>
-            <div className="flex gap-6 text-sm">
-              <Link
-                to="/privacy"
-                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
-              >
-                Privacy
-              </Link>
-              <Link
-                to="/terms"
-                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
-              >
-                Terms
-              </Link>
-              <Link
-                to="/support"
-                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
-              >
-                Support
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </PageLayout>
   );
 }
 

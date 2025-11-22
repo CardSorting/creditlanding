@@ -5,7 +5,7 @@ import { PageLayout } from '../components/PageLayout';
 export default function Terms() {
   return (
     <PageLayout>
-      <div className="bg-slate-950 text-white">
+      <div className="bg-slate-950 text-white w-full">
         <div className="relative overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />

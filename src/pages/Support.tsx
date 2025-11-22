@@ -213,7 +213,7 @@ export default function Support() {
 
   return (
     <PageLayout>
-      <div className="bg-slate-950 text-white">
+      <div className="bg-slate-950 text-white w-full">
       <ApiStatusBanner />
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />

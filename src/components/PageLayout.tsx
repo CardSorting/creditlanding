@@ -23,11 +23,11 @@ export function PageLayout({
 }: PageLayoutProps) {
   return (
     <div className={`flex flex-col min-h-screen ${className}`}>
-      <main className="flex-grow">
+      <main className="flex-grow flex flex-col">
         {children}
       </main>
       {showFooter && (
-        <Footer full={footerVariant === "full"} className="mt-auto" />
+        <Footer full={footerVariant === "full"} className="mt-auto shrink-0" />
       )}
     </div>
   );

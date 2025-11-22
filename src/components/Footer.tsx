@@ -23,7 +23,7 @@ export function Footer({ full = true, className = "" }: FooterProps) {
   if (!full) {
     // Minimal footer version
     return (
-      <footer className={`border-t border-[rgba(255,255,255,0.12)] bg-[#030510]/50 backdrop-blur-xl ${className}`}>
+      <footer className={`border-t border-[rgba(255,255,255,0.12)] bg-[#030510]/50 backdrop-blur-xl w-full relative z-10 ${className}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="text-sm text-[#9fb3c9]">
@@ -57,7 +57,7 @@ export function Footer({ full = true, className = "" }: FooterProps) {
 
   // Full footer version
   return (
-    <footer className={`bg-[#030510] border-t border-[rgba(255,255,255,0.12)] ${className}`}>
+    <footer className={`bg-[#030510] border-t border-[rgba(255,255,255,0.12)] w-full relative z-10 ${className}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 mb-12">
           {/* Brand Section */}

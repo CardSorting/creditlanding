@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { LandingStep } from '../components/avatarforge/LandingStep';
+import { PageLayout } from '../components/PageLayout';
 
 export default function AvatarForgeLanding() {
   const navigate = useNavigate();
@@ -8,6 +9,10 @@ export default function AvatarForgeLanding() {
     navigate('/avatarforge/create');
   };
 
-  return <LandingStep onStart={handleStart} />;
+  return (
+    <PageLayout>
+      <LandingStep onStart={handleStart} />
+    </PageLayout>
+  );
 }
 
