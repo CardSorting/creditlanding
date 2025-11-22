@@ -70,7 +70,7 @@ export function Footer({ full = true, className = "" }: FooterProps) {
           <div className="lg:col-span-1">
             <h3 className="text-xl font-bold text-[#f2f5ff] mb-4">GALX</h3>
             <p className="text-sm text-[#9fb3c9] leading-relaxed mb-4">
-              Design bold credit card skins and premium vinyl decals. Create, customize, and bring your vision to life.
+              Your AI graphic designer that brings digital creations to life as physical products. Create, customize, and transform your designs into reality.
             </p>
           </div>
 
@@ -158,7 +158,7 @@ export function Footer({ full = true, className = "" }: FooterProps) {
               Ready to start?
             </h5>
             <p className="text-sm text-[#9fb3c9] mb-6 leading-relaxed">
-              Join thousands of creators designing premium vinyl decals.
+              Join thousands of creators using AI to design graphics that become physical products.
             </p>
             <button
               onClick={handleGetStarted}
