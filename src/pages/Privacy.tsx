@@ -5,8 +5,8 @@ import { PageLayout } from '../components/PageLayout';
 export default function Privacy() {
   return (
     <PageLayout>
-      <div className="min-h-screen bg-slate-950 text-white">
-      <div className="relative overflow-hidden">
+      <div className="bg-slate-950 text-white">
+        <div className="relative overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />
         <div className="absolute -left-32 top-10 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
