@@ -75,3 +75,35 @@ export const optionalAuthMiddleware = async (
   }
 };
 
+/**
+ * User-friendly authentication middleware for avatar routes
+ * Returns a graceful error response with helpful guidance
+ * Uses 200 status code for better UX (frontend can handle gracefully)
+ */
+export const requireAuthMiddlewareFriendly = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    await requireAuth(req);
+    next();
+  } catch (error: any) {
+    // Return a user-friendly error response with 200 status for graceful handling
+    // Frontend can check success: false to handle the error appropriately
+    const response = {
+      success: false,
+      error: 'AUTHENTICATION_REQUIRED',
+      message: 'Please sign in to use the avatar generation service. Create an account or sign in to continue.',
+      timestamp: new Date().toISOString(),
+      details: {
+        action: 'sign_in_required',
+        helpText: 'You need to be signed in to generate avatars. Please sign in or create an account to continue.',
+        redirectTo: '/signin',
+        statusCode: 401, // Include original status code for reference
+      },
+    };
+    res.status(200).json(response);
+  }
+};
+

@@ -1,10 +1,13 @@
 import { GeminiService } from './geminiService';
 import logger from '../../../shared/utils/logger';
-import { BadRequestError } from '../../../shared/errors';
+import { BadRequestError, InternalServerError } from '../../../shared/errors';
+import { BackblazeService } from '../../../infrastructure/storage/backblazeService';
+import { prisma } from '../../../infrastructure/database/prisma';
 
 /**
  * Avatar generation service
  * Handles the specific logic for generating avatars using Gemini AI
+ * Stores input/output images in Backblaze and saves requests to database
  */
 export class AvatarService {
   /**
@@ -12,13 +15,18 @@ export class AvatarService {
    * 
    * @param imageBase64 - Base64 encoded image data URL
    * @param stylePrompt - Style description for the avatar transformation
-   * @returns Promise resolving to the generated avatar image as a data URL
+   * @param userId - User ID making the request (required, for database association)
+   * @returns Promise resolving to the generated avatar image URL (Backblaze CDN URL)
    */
   static async generateAvatar(
     imageBase64: string,
-    stylePrompt: string
+    stylePrompt: string,
+    userId: string
   ): Promise<string> {
     const startTime = Date.now();
+    let requestId: string | undefined;
+    let inputImageUrl: string | undefined;
+    let inputImageFileId: string | undefined;
     
     try {
       // Validate inputs
@@ -30,6 +38,41 @@ export class AvatarService {
         throw new BadRequestError('Style prompt is required and must be a string');
       }
 
+      // Upload input image to Backblaze
+      logger.info('Uploading input image to Backblaze', {
+        userId,
+        stylePromptLength: stylePrompt.length,
+      });
+
+      const inputUpload = await BackblazeService.uploadImageFromDataUrl(imageBase64, {
+        userId,
+        avatarForgeType: 'input',
+      });
+      inputImageUrl = inputUpload.url;
+      inputImageFileId = inputUpload.fileId;
+
+      // Create request record in database
+      try {
+        const request = await prisma.avatarForgeRequest.create({
+          data: {
+            userId,
+            stylePrompt,
+            inputImageUrl,
+            inputImageFileId,
+            outputImageUrl: null, // Will be updated after generation
+            status: 'processing',
+          },
+        });
+        requestId = request.id;
+        logger.info('Avatar forge request created', { requestId, userId });
+      } catch (dbError: any) {
+        logger.warn('Failed to create avatar forge request record', {
+          error: dbError.message,
+          userId,
+        });
+        // Continue with generation even if DB save fails
+      }
+
       // Construct the comprehensive avatar generation prompt
       const avatarPrompt = `Generate a high-quality profile picture/avatar based on this input image. 
 Transform the subject into the following style: ${stylePrompt}. 
@@ -38,29 +81,96 @@ Ensure the composition is centered and suitable for a social media profile pictu
 The output should be a professional, high-resolution avatar that maintains the person's identity while fully embracing the artistic style.`;
 
       logger.info('Generating avatar with style', {
+        requestId,
         stylePromptLength: stylePrompt.length,
         hasImage: Boolean(imageBase64),
       });
 
       // Use the existing Gemini service to generate the image
-      const generatedImageUrl = await GeminiService.generateEditedImage({
+      const generatedImageDataUrl = await GeminiService.generateEditedImage({
         baseImageBase64: imageBase64,
         overlayImageBase64: null, // Avatars don't use overlay images
         prompt: avatarPrompt,
       });
 
+      // Upload generated image to Backblaze
+      logger.info('Uploading generated avatar to Backblaze', { requestId });
+      const outputUpload = await BackblazeService.uploadImageFromDataUrl(generatedImageDataUrl, {
+        userId,
+        avatarForgeType: 'output',
+      });
+      const outputImageUrl = outputUpload.url;
+      const outputImageFileId = outputUpload.fileId;
+
       const duration = Date.now() - startTime;
+
+      // Update request record with output
+      if (requestId) {
+        try {
+          await prisma.avatarForgeRequest.update({
+            where: { id: requestId },
+            data: {
+              outputImageUrl,
+              outputImageFileId,
+              status: 'completed',
+              processingTimeMs: duration,
+            },
+          });
+          logger.info('Avatar forge request updated', { requestId });
+        } catch (dbError: any) {
+          logger.warn('Failed to update avatar forge request', {
+            error: dbError.message,
+            requestId,
+          });
+        }
+      }
       
       logger.info('Avatar generated successfully', {
+        requestId,
         duration: `${duration}ms`,
         style: stylePrompt.substring(0, 50),
+        outputImageUrl,
       });
 
-      return generatedImageUrl;
+      return outputImageUrl;
     } catch (error: any) {
       const duration = Date.now() - startTime;
       
+      // Update request record with error (if created)
+      if (requestId) {
+        try {
+          await prisma.avatarForgeRequest.update({
+            where: { id: requestId },
+            data: {
+              status: 'failed',
+              errorMessage: error.message || 'Unknown error',
+              processingTimeMs: duration,
+            },
+          });
+        } catch (dbError: any) {
+          logger.warn('Failed to update avatar forge request with error', {
+            error: dbError.message,
+            requestId,
+          });
+        }
+      }
+
+      // Clean up uploaded input image if generation failed
+      if (inputImageFileId && inputImageUrl) {
+        try {
+          const fileName = BackblazeService.extractFileNameFromUrl(inputImageUrl);
+          await BackblazeService.deleteFileVersion(inputImageFileId, fileName || undefined);
+          logger.info('Cleaned up input image after failed generation', { inputImageFileId });
+        } catch (cleanupError: any) {
+          logger.warn('Failed to cleanup input image', {
+            error: cleanupError.message,
+            inputImageFileId,
+          });
+        }
+      }
+      
       logger.error('Avatar generation failed', {
+        requestId,
         error: error.message,
         duration: `${duration}ms`,
         style: stylePrompt?.substring(0, 50),
@@ -75,11 +185,13 @@ The output should be a professional, high-resolution avatar that maintains the p
    * 
    * @param imageBase64 - Base64 encoded image data URL
    * @param stylePrompts - Array of style descriptions
+   * @param userId - User ID making the request (required, for database association)
    * @returns Promise resolving to array of generated avatar URLs
    */
   static async generateAvatarBatch(
     imageBase64: string,
-    stylePrompts: string[]
+    stylePrompts: string[],
+    userId: string
   ): Promise<Array<{ styleId: string; imageUrl: string; status: 'success' | 'error' }>> {
     const startTime = Date.now();
     
@@ -93,6 +205,7 @@ The output should be a professional, high-resolution avatar that maintains the p
       }
 
       logger.info('Generating avatar batch', {
+        userId,
         styleCount: stylePrompts.length,
       });
 
@@ -104,7 +217,7 @@ The output should be a professional, high-resolution avatar that maintains the p
         const styleId = `style-${i}`;
 
         try {
-          const imageUrl = await this.generateAvatar(imageBase64, stylePrompt);
+          const imageUrl = await this.generateAvatar(imageBase64, stylePrompt, userId);
           results.push({
             styleId,
             imageUrl,
@@ -113,6 +226,7 @@ The output should be a professional, high-resolution avatar that maintains the p
         } catch (error: any) {
           logger.warn('Failed to generate avatar for style', {
             styleId,
+            userId,
             error: error.message,
           });
           results.push({
@@ -127,6 +241,7 @@ The output should be a professional, high-resolution avatar that maintains the p
       const successCount = results.filter(r => r.status === 'success').length;
       
       logger.info('Avatar batch generation completed', {
+        userId,
         duration: `${duration}ms`,
         total: stylePrompts.length,
         successful: successCount,
@@ -138,6 +253,7 @@ The output should be a professional, high-resolution avatar that maintains the p
       const duration = Date.now() - startTime;
       
       logger.error('Avatar batch generation failed', {
+        userId,
         error: error.message,
         duration: `${duration}ms`,
       });

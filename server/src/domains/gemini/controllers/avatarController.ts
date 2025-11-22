@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AvatarService } from '../services/avatarService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
-import { BadRequestError } from '../../../shared/errors';
+import { BadRequestError, UnauthorizedError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 
 /**
@@ -29,25 +29,39 @@ export class AvatarController {
         throw new BadRequestError('Style prompt is required');
       }
 
+      // Extract userId from authenticated user (required)
+      // Note: requireAuthMiddleware ensures req.user exists, but we validate userId as defensive programming
+      if (!req.user) {
+        throw new UnauthorizedError('User authentication required');
+      }
+      const userId = req.user.userId || req.user.id;
+      
+      if (!userId) {
+        throw new UnauthorizedError('User ID not found in authentication token');
+      }
+
       logger.debug('Processing avatar generation request', {
+        userId,
         stylePromptLength: stylePrompt?.length || 0,
       });
 
-      const imageDataUrl = await AvatarService.generateAvatar(
+      const imageUrl = await AvatarService.generateAvatar(
         imageBase64,
-        stylePrompt
+        stylePrompt,
+        userId
       );
 
       const duration = Date.now() - startTime;
 
       logger.info('Avatar generation completed successfully', {
+        userId,
         duration: `${duration}ms`,
       });
 
       ApiResponseHelper.success(
         res,
         {
-          imageUrl: imageDataUrl,
+          imageUrl,
           metadata: {
             generatedAt: new Date().toISOString(),
             processingTimeMs: duration,
@@ -95,19 +109,33 @@ export class AvatarController {
         throw new BadRequestError('Maximum 10 styles can be processed at once');
       }
 
+      // Extract userId from authenticated user (required)
+      // Note: requireAuthMiddleware ensures req.user exists, but we validate userId as defensive programming
+      if (!req.user) {
+        throw new UnauthorizedError('User authentication required');
+      }
+      const userId = req.user.userId || req.user.id;
+      
+      if (!userId) {
+        throw new UnauthorizedError('User ID not found in authentication token');
+      }
+
       logger.debug('Processing avatar batch generation request', {
+        userId,
         styleCount: stylePrompts.length,
       });
 
       const results = await AvatarService.generateAvatarBatch(
         imageBase64,
-        stylePrompts
+        stylePrompts,
+        userId
       );
 
       const duration = Date.now() - startTime;
       const successCount = results.filter(r => r.status === 'success').length;
 
       logger.info('Avatar batch generation completed', {
+        userId,
         duration: `${duration}ms`,
         total: stylePrompts.length,
         successful: successCount,

@@ -96,7 +96,15 @@ export function DropCreationWizard({
     
     switch (step) {
       case 'basic':
-        if (!formData.designSetId) newErrors.designSetId = 'Select a design set';
+        if (!formData.designSetId) {
+          newErrors.designSetId = 'Select a design set';
+        } else {
+          // Check if selected design set has alpha/beta variants (carddesigner output)
+          const selectedSet = designSets.find(s => s.setId === formData.designSetId);
+          if (selectedSet && selectedSet.designs.some(d => d.variant_type === 'alpha' || d.variant_type === 'beta')) {
+            newErrors.designSetId = 'Drops cannot be created with carddesigner output (alpha/beta variants). Please select a different design set.';
+          }
+        }
         if (!formData.title || formData.title.length < 3) newErrors.title = 'Title must be at least 3 characters';
         if (!formData.stockLimit || formData.stockLimit < 1) newErrors.stockLimit = 'Stock limit must be at least 1';
         if (!formData.priceCredits || formData.priceCredits < 10) newErrors.priceCredits = 'Price must be at least 10 credits';
@@ -127,7 +135,7 @@ export function DropCreationWizard({
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [formData]);
+  }, [formData, designSets]);
 
   const handleNext = useCallback(() => {
     if (!validateStep(currentStep)) return;

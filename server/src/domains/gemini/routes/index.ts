@@ -6,6 +6,7 @@ import { validate } from '../../../shared/middleware/validator';
 import { geminiImageGenerationSchema } from '../validators';
 import { validateRequestSize } from '../../../shared/middleware/requestSizeValidator';
 import { RATE_LIMITS, REQUEST_LIMITS } from '../../../shared/constants';
+import { requireAuthMiddlewareFriendly } from '../../../lib/auth/middleware';
 
 const router = Router();
 
@@ -105,8 +106,10 @@ router.post(
  * /api/v1/gemini/generate-avatar:
  *   post:
  *     summary: Generate avatar using Gemini AI
- *     description: Generate an avatar with a specific style using Google Gemini AI. Rate limited to 10 requests per 15 minutes.
+ *     description: Generate an avatar with a specific style using Google Gemini AI. Rate limited to 10 requests per 15 minutes. Requires authentication.
  *     tags: [Gemini, Avatar]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -129,6 +132,8 @@ router.post(
  *         description: Avatar generated successfully
  *       400:
  *         description: Bad request
+ *       401:
+ *         description: Unauthorized - authentication required
  *       429:
  *         description: Rate limit exceeded
  */
@@ -136,6 +141,7 @@ router.post(
   '/gemini/generate-avatar',
   geminiRateLimiter,
   validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
+  requireAuthMiddlewareFriendly,
   AvatarController.generateAvatar
 );
 
@@ -144,8 +150,10 @@ router.post(
  * /api/v1/gemini/generate-avatar-batch:
  *   post:
  *     summary: Generate multiple avatars in batch
- *     description: Generate multiple avatars with different styles in one request. Rate limited to 10 requests per 15 minutes.
+ *     description: Generate multiple avatars with different styles in one request. Rate limited to 10 requests per 15 minutes. Requires authentication.
  *     tags: [Gemini, Avatar]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -170,6 +178,8 @@ router.post(
  *         description: Avatars generated successfully
  *       400:
  *         description: Bad request
+ *       401:
+ *         description: Unauthorized - authentication required
  *       429:
  *         description: Rate limit exceeded
  */
@@ -177,6 +187,7 @@ router.post(
   '/gemini/generate-avatar-batch',
   geminiRateLimiter,
   validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
+  requireAuthMiddlewareFriendly,
   AvatarController.generateAvatarBatch
 );
 

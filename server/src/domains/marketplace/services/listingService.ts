@@ -100,6 +100,23 @@ export class ListingService {
         throw new BadRequestError('Design set not found or does not belong to the seller');
       }
 
+      // Prevent drops from being created with carddesigner output (alpha/beta variants)
+      if (input.isDrop === true) {
+        const variantCheck = await client.query<{ variant_type: string }>(
+          `
+            SELECT variant_type 
+            FROM user_designs 
+            WHERE design_set_id = $1 AND variant_type IN ('alpha', 'beta')
+            LIMIT 1
+          `,
+          [input.designSetId]
+        );
+
+        if (variantCheck.rows.length > 0) {
+          throw new BadRequestError('Drops cannot be created with carddesigner output (alpha/beta variants). Please use designs from other sources.');
+        }
+      }
+
       // Validate reselling eligibility using atomic service
       await ResellValidationService.validateResellEligibility(
         client,

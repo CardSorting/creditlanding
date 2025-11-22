@@ -454,6 +454,67 @@ model UserDesign {
   @@map("user_designs")
 }
 
+/// Avatar Forge generation requests
+/// Tracks all avatar generation requests with input/output images stored in Backblaze
+/// Associates requests with users for history and analytics
+model AvatarForgeRequest {
+  /// Unique request identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// User who made this request
+  userId String @map("user_id") @db.VarChar(255)
+
+  /// Style prompt used for generation
+  /// @constraint: 10-5000 characters
+  stylePrompt String @map("style_prompt") @db.Text
+
+  /// Input image URL (stored in Backblaze)
+  /// Format: Backblaze CDN URL
+  inputImageUrl String @map("input_image_url") @db.Text
+
+  /// Input image file ID in Backblaze (for deletion/management)
+  inputImageFileId String? @map("input_image_file_id") @db.VarChar(255)
+
+  /// Output/generated avatar image URL (stored in Backblaze)
+  /// Format: Backblaze CDN URL
+  /// NULL until generation completes
+  outputImageUrl String? @map("output_image_url") @db.Text
+
+  /// Output image file ID in Backblaze (for deletion/management)
+  outputImageFileId String? @map("output_image_file_id") @db.VarChar(255)
+
+  /// Request status: 'pending', 'processing', 'completed', 'failed'
+  status String @default("pending") @db.VarChar(20)
+
+  /// Error message if generation failed
+  errorMessage String? @map("error_message") @db.Text
+
+  /// Processing time in milliseconds
+  processingTimeMs Int? @map("processing_time_ms") @db.Integer
+
+  /// Request creation timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Last modification timestamp
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  /// Soft delete timestamp (NULL = not deleted)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  // Indexes
+  /// Query user's avatar generation history
+  @@index([userId, createdAt(sort: Desc)], map: "idx_avatar_forge_user")
+  /// Filter by status
+  @@index([status], map: "idx_avatar_forge_status")
+  /// Sort by creation date
+  @@index([createdAt(sort: Desc)], map: "idx_avatar_forge_created")
+  /// Composite: User's requests by status
+  @@index([userId, status, createdAt(sort: Desc)], map: "idx_avatar_forge_user_status")
+  /// Composite: Active (non-deleted) user requests
+  @@index([userId, deletedAt, createdAt(sort: Desc)], map: "idx_avatar_forge_user_active")
+  @@map("avatar_forge_requests")
+}
+
 // ============================================
 // MARKETPLACE DOMAIN (continued)
 // ============================================

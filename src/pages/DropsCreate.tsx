@@ -19,10 +19,17 @@ export default function DropsCreate() {
   const [dropFormData, setDropFormData] = useState<DropFormData | null>(null);
   const [creating, setCreating] = useState(false);
 
+  // Filter out design sets with alpha/beta variants (carddesigner output)
+  const validDesignSets = marketplaceData.designSets.filter(set => {
+    return !set.designs.some(design => 
+      design.variant_type === 'alpha' || design.variant_type === 'beta'
+    );
+  });
+
   // Initialize drop form data
   useEffect(() => {
-    if (marketplaceData.designSets.length > 0 && !dropFormData) {
-      const firstSet = marketplaceData.designSets[0];
+    if (validDesignSets.length > 0 && !dropFormData) {
+      const firstSet = validDesignSets[0];
       setDropFormData({
         designSetId: firstSet.setId,
         title: `${firstSet.designs[0]?.name || 'My design'} Drop`,
@@ -39,7 +46,7 @@ export default function DropsCreate() {
         sellerHandle: user?.username || '',
       });
     }
-  }, [marketplaceData.designSets, dropFormData, user?.username]);
+  }, [validDesignSets, dropFormData, user?.username]);
 
   const handleDropComplete = useCallback(
     async (dropData: DropFormData) => {
@@ -103,7 +110,7 @@ export default function DropsCreate() {
     );
   }
 
-  if (marketplaceData.designSets.length === 0) {
+  if (validDesignSets.length === 0) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
         <div className="mx-auto max-w-4xl px-6 py-16">
@@ -125,7 +132,9 @@ export default function DropsCreate() {
               </div>
               <h4 className="text-2xl font-bold text-white mb-3">No Design Sets Available</h4>
               <p className="text-lg text-slate-400 leading-relaxed mb-8">
-                You need to create a design set first before creating a drop.
+                {marketplaceData.designSets.length > 0
+                  ? 'You cannot create drops with carddesigner output (alpha/beta variants). Please use designs from other sources.'
+                  : 'You need to create a design set first before creating a drop.'}
               </p>
               <a
                 href="/designer"
@@ -182,8 +191,8 @@ export default function DropsCreate() {
         {/* Drop Creation Wizard */}
         {dropFormData && (
           <DropCreationWizard
-            designSets={marketplaceData.designSets}
-            selectedSet={marketplaceData.designSets.find(s => s.setId === dropFormData.designSetId)}
+            designSets={validDesignSets}
+            selectedSet={validDesignSets.find(s => s.setId === dropFormData.designSetId)}
             formData={dropFormData}
             onFormDataChange={(updates) => setDropFormData({ ...dropFormData, ...updates })}
             onComplete={handleDropComplete}

@@ -3,9 +3,10 @@
  * 
  * This service handles communication with the backend API for avatar generation.
  * It provides a clean separation between the frontend and backend processing.
+ * Uses Backblaze for image storage and associates requests with authenticated users.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+import { apiPost } from '../../utils/api';
 
 interface AvatarGenerationResponse {
   success: boolean;
@@ -44,30 +45,23 @@ interface AvatarBatchGenerationResponse {
  * 
  * @param imageBase64 - Base64 encoded image data URL
  * @param stylePrompt - Style description for the avatar transformation
- * @returns Promise resolving to the generated avatar image URL
+ * @returns Promise resolving to the generated avatar image URL (Backblaze CDN URL)
  */
 export const generateAvatar = async (
   imageBase64: string,
   stylePrompt: string
 ): Promise<string> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/gemini/generate-avatar`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+    const data = await apiPost<AvatarGenerationResponse>(
+      '/api/v1/gemini/generate-avatar',
+      {
         imageBase64,
         stylePrompt,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: 'Failed to generate avatar' }));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-    }
-
-    const data: AvatarGenerationResponse = await response.json();
+      },
+      {
+        timeoutMs: 60000, // 60 second timeout for image generation
+      }
+    );
     
     if (!data.success || !data.data?.imageUrl) {
       throw new Error('Invalid response from server');
@@ -92,23 +86,16 @@ export const generateAvatarBatch = async (
   stylePrompts: string[]
 ): Promise<Array<{ styleId: string; imageUrl: string; status: 'success' | 'error' }>> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/gemini/generate-avatar-batch`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+    const data = await apiPost<AvatarBatchGenerationResponse>(
+      '/api/v1/gemini/generate-avatar-batch',
+      {
         imageBase64,
         stylePrompts,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: 'Failed to generate avatars' }));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-    }
-
-    const data: AvatarBatchGenerationResponse = await response.json();
+      },
+      {
+        timeoutMs: 120000, // 2 minute timeout for batch generation
+      }
+    );
     
     if (!data.success || !data.data?.results) {
       throw new Error('Invalid response from server');

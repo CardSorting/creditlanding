@@ -14,6 +14,7 @@ interface UploadOptions {
   userId?: string;
   designSetId?: string;
   variantType?: string;
+  avatarForgeType?: 'input' | 'output'; // For avatar forge requests
 }
 
 interface UploadResult {
@@ -129,15 +130,27 @@ export class BackblazeService {
   }
 
   private static buildFileName(extension: string, options?: UploadOptions): string {
-    const parts = ['designs'];
-    if (options?.userId) {
-      parts.push(`user-${options.userId}`);
-    }
-    if (options?.designSetId) {
-      parts.push(`set-${options.designSetId}`);
-    }
-    if (options?.variantType) {
-      parts.push(`variant-${options.variantType}`);
+    const parts: string[] = [];
+    
+    // Avatar forge requests get their own folder structure
+    if (options?.avatarForgeType) {
+      parts.push('avatar-forge');
+      if (options?.userId) {
+        parts.push(`user-${options.userId}`);
+      }
+      parts.push(options.avatarForgeType); // 'input' or 'output'
+    } else {
+      // Regular design uploads
+      parts.push('designs');
+      if (options?.userId) {
+        parts.push(`user-${options.userId}`);
+      }
+      if (options?.designSetId) {
+        parts.push(`set-${options.designSetId}`);
+      }
+      if (options?.variantType) {
+        parts.push(`variant-${options.variantType}`);
+      }
     }
 
     const safePrefix = parts.join('/');
