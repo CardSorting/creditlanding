@@ -167,5 +167,36 @@ export class AvatarController {
       throw error;
     }
   });
+
+  /**
+   * GET /api/v1/gemini/my-avatars
+   * Get current user's avatar generation history
+   */
+  static getMyAvatars = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new UnauthorizedError('User authentication required');
+    }
+    const userId = req.user.userId || req.user.id;
+    
+    if (!userId) {
+      throw new UnauthorizedError('User ID not found in authentication token');
+    }
+
+    const status = req.query.status as 'pending' | 'processing' | 'completed' | 'failed' | 'all' | undefined;
+    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
+    const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : undefined;
+
+    if (status && !['pending', 'processing', 'completed', 'failed', 'all'].includes(status)) {
+      throw new BadRequestError('Invalid status filter');
+    }
+
+    const result = await AvatarService.getUserAvatars(userId, {
+      status: status || 'all',
+      limit,
+      offset,
+    });
+
+    ApiResponseHelper.success(res, result, 'User avatars retrieved successfully');
+  });
 }
 

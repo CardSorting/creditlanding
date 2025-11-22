@@ -12,13 +12,16 @@ import {
   PurchasedDesignSet,
   UserDesignStats
 } from '../services/userDesigns';
+import { getMyAvatars, AvatarRequest } from '../services/avatarforge/avatarApiService';
 
 type FilterType = 'all' | 'alpha' | 'beta';
-type ActiveTab = 'my-designs' | 'purchased';
+type AvatarStatusFilter = 'all' | 'pending' | 'processing' | 'completed' | 'failed';
+type ActiveTab = 'my-designs' | 'purchased' | 'avatars';
 
 interface UsePersonalGalleryOptions {
   isAuth: boolean;
   filter: FilterType;
+  avatarStatusFilter: AvatarStatusFilter;
   activeTab: ActiveTab;
 }
 
@@ -26,6 +29,7 @@ interface UsePersonalGalleryReturn {
   // Data
   sets: DesignSet[];
   purchasedSets: PurchasedDesignSet[];
+  avatars: AvatarRequest[];
   stats: UserDesignStats | null;
   
   // Loading states
@@ -37,22 +41,26 @@ interface UsePersonalGalleryReturn {
   // Actions
   loadDesigns: () => Promise<void>;
   loadPurchasedDesigns: () => Promise<void>;
+  loadAvatars: () => Promise<void>;
   loadStats: () => Promise<void>;
   handleDelete: (designId: string) => Promise<void>;
   
   // Computed
   filteredSets: DesignSet[];
   filteredPurchasedSets: PurchasedDesignSet[];
+  filteredAvatars: AvatarRequest[];
   hasAnyDesigns: boolean;
 }
 
 export const usePersonalGallery = ({
   isAuth,
   filter,
+  avatarStatusFilter,
   activeTab
 }: UsePersonalGalleryOptions): UsePersonalGalleryReturn => {
   const [sets, setSets] = useState<DesignSet[]>([]);
   const [purchasedSets, setPurchasedSets] = useState<PurchasedDesignSet[]>([]);
+  const [avatars, setAvatars] = useState<AvatarRequest[]>([]);
   const [stats, setStats] = useState<UserDesignStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +126,31 @@ export const usePersonalGallery = ({
     }
   }, [filter]);
 
+  const loadAvatars = useCallback(async (isFilterChange = false) => {
+    try {
+      if (isFilterChange) {
+        setFilterLoading(true);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
+      const result = await getMyAvatars({
+        status: avatarStatusFilter === 'all' ? undefined : avatarStatusFilter,
+        limit: 100,
+      });
+      setAvatars(result.avatars || []);
+    } catch (err: any) {
+      console.error('Failed to load avatars:', err);
+      setError(err.message || 'Failed to load avatars');
+    } finally {
+      if (isFilterChange) {
+        setFilterLoading(false);
+      } else {
+        setLoading(false);
+      }
+    }
+  }, [avatarStatusFilter]);
+
   const handleDelete = useCallback(async (designId: string) => {
     if (!confirm('Are you sure you want to delete this design?')) {
       return;
@@ -150,15 +183,17 @@ export const usePersonalGallery = ({
     
     if (activeTab === 'my-designs') {
       loadDesigns(!isInitialLoad);
-    } else {
+    } else if (activeTab === 'purchased') {
       loadPurchasedDesigns(!isInitialLoad);
+    } else if (activeTab === 'avatars') {
+      loadAvatars(!isInitialLoad);
     }
     
     if (isInitialLoad) {
       loadStats();
       setIsInitialLoad(false);
     }
-  }, [isAuth, filter, activeTab, loadDesigns, loadPurchasedDesigns, loadStats, isInitialLoad]);
+  }, [isAuth, filter, avatarStatusFilter, activeTab, loadDesigns, loadPurchasedDesigns, loadAvatars, loadStats, isInitialLoad]);
 
   // Filter sets based on current filter
   const filteredSets: DesignSet[] = sets.filter(set => {
@@ -181,14 +216,23 @@ export const usePersonalGallery = ({
       ? set.designs 
       : set.designs.filter(d => d.variant_type === filter)
   }));
+
+  // Filter avatars by status
+  const filteredAvatars: AvatarRequest[] = avatars.filter(avatar => {
+    if (avatarStatusFilter === 'all') return true;
+    return avatar.status === avatarStatusFilter;
+  });
   
   const hasAnyDesigns = activeTab === 'my-designs' 
     ? filteredSets.length > 0 
-    : filteredPurchasedSets.length > 0;
+    : activeTab === 'purchased'
+    ? filteredPurchasedSets.length > 0
+    : filteredAvatars.length > 0;
 
   return {
     sets,
     purchasedSets,
+    avatars,
     stats,
     loading,
     filterLoading,
@@ -196,10 +240,12 @@ export const usePersonalGallery = ({
     deletingIds,
     loadDesigns,
     loadPurchasedDesigns,
+    loadAvatars,
     loadStats,
     handleDelete,
     filteredSets,
     filteredPurchasedSets,
+    filteredAvatars,
     hasAnyDesigns
   };
 };

@@ -261,5 +261,70 @@ The output should be a professional, high-resolution avatar that maintains the p
       throw error;
     }
   }
+
+  /**
+   * Get user's avatar generation history
+   * 
+   * @param userId - User ID to fetch avatars for
+   * @param options - Query options (status filter, limit, offset)
+   * @returns Promise resolving to array of avatar requests
+   */
+  static async getUserAvatars(
+    userId: string,
+    options: {
+      status?: 'pending' | 'processing' | 'completed' | 'failed' | 'all';
+      limit?: number;
+      offset?: number;
+    } = {}
+  ) {
+    try {
+      const { status = 'all', limit = 100, offset = 0 } = options;
+
+      const where: any = {
+        userId,
+        deletedAt: null, // Only non-deleted avatars
+      };
+
+      if (status !== 'all') {
+        where.status = status;
+      }
+
+      const avatars = await prisma.avatarForgeRequest.findMany({
+        where,
+        orderBy: {
+          createdAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+        select: {
+          id: true,
+          userId: true,
+          stylePrompt: true,
+          inputImageUrl: true,
+          outputImageUrl: true,
+          status: true,
+          errorMessage: true,
+          processingTimeMs: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      const total = await prisma.avatarForgeRequest.count({ where });
+
+      return {
+        avatars,
+        total,
+        limit,
+        offset,
+      };
+    } catch (error: any) {
+      logger.error('Failed to get user avatars', {
+        userId,
+        error: error.message,
+      });
+      throw new InternalServerError('Failed to retrieve avatars');
+    }
+  }
 }
 

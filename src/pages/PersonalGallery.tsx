@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { Grid3x3, Sparkles, ArrowLeft, RefreshCw, XCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { usePersonalGallery } from '../hooks/usePersonalGallery';
 import { SkeletonCard } from '../components/gallery/SkeletonCard';
@@ -13,6 +13,8 @@ import { EmptyState } from '../components/gallery/EmptyState';
 import { PurchasedEmptyState } from '../components/gallery/PurchasedEmptyState';
 import { DesignSetCard } from '../components/gallery/DesignSetCard';
 import { PurchasedDesignSetCard } from '../components/gallery/PurchasedDesignSetCard';
+import { AvatarCard } from '../components/gallery/AvatarCard';
+import { AvatarCardSkeleton } from '../components/gallery/AvatarCardSkeleton';
 import { GalleryStats } from '../components/gallery/GalleryStats';
 import { GalleryTabs } from '../components/gallery/GalleryTabs';
 import { GalleryFilters } from '../components/gallery/GalleryFilters';
@@ -20,8 +22,16 @@ import { GalleryFilters } from '../components/gallery/GalleryFilters';
 export default function PersonalGallery() {
   const { isAuth } = useAuth();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState<'all' | 'alpha' | 'beta'>('all');
-  const [activeTab, setActiveTab] = useState<'my-designs' | 'purchased'>('my-designs');
+  const [searchParams, setSearchParams] = useSearchParams();
+  
+  // Get initial state from URL params
+  const tabFromUrl = searchParams.get('tab') as 'my-designs' | 'purchased' | 'avatars' | null;
+  const filterFromUrl = searchParams.get('filter') as 'all' | 'alpha' | 'beta' | null;
+  const avatarStatusFromUrl = searchParams.get('avatarStatus') as 'all' | 'pending' | 'processing' | 'completed' | 'failed' | null;
+  
+  const [filter, setFilter] = useState<'all' | 'alpha' | 'beta'>(filterFromUrl || 'all');
+  const [avatarStatusFilter, setAvatarStatusFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'failed'>(avatarStatusFromUrl || 'all');
+  const [activeTab, setActiveTab] = useState<'my-designs' | 'purchased' | 'avatars'>(tabFromUrl || 'my-designs');
 
   const {
     stats,
@@ -32,13 +42,34 @@ export default function PersonalGallery() {
     handleDelete,
     filteredSets,
     filteredPurchasedSets,
+    filteredAvatars,
     hasAnyDesigns,
-    loadDesigns
+    loadDesigns,
+    loadAvatars
   } = usePersonalGallery({
     isAuth,
     filter,
+    avatarStatusFilter,
     activeTab
   });
+
+  // Update URL params when filters/tabs change
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (activeTab !== 'my-designs') {
+      params.set('tab', activeTab);
+    }
+    if (activeTab === 'avatars') {
+      if (avatarStatusFilter !== 'all') {
+        params.set('avatarStatus', avatarStatusFilter);
+      }
+    } else {
+      if (filter !== 'all') {
+        params.set('filter', filter);
+      }
+    }
+    setSearchParams(params, { replace: true });
+  }, [activeTab, filter, avatarStatusFilter, setSearchParams]);
 
   useEffect(() => {
     if (!isAuth) {
@@ -77,7 +108,7 @@ export default function PersonalGallery() {
             </div>
           </div>
           <button
-            onClick={() => navigate('/designer')}
+            onClick={() => navigate(activeTab === 'avatars' ? '/avatarforge/create' : '/designer')}
             className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 active:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 font-medium text-xs sm:text-sm transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 touch-manipulation"
           >
             <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -94,7 +125,13 @@ export default function PersonalGallery() {
         {/* Tabs and Filters */}
         <div className="mb-4 sm:mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <GalleryTabs activeTab={activeTab} onTabChange={setActiveTab} />
-          <GalleryFilters filter={filter} onFilterChange={setFilter} />
+          <GalleryFilters 
+            activeTab={activeTab}
+            filter={filter} 
+            avatarStatusFilter={avatarStatusFilter}
+            onFilterChange={setFilter}
+            onAvatarStatusFilterChange={setAvatarStatusFilter}
+          />
         </div>
 
         {/* Error Message */}
@@ -108,7 +145,11 @@ export default function PersonalGallery() {
               <p className="text-red-400/80 text-xs sm:text-sm leading-relaxed mb-2 sm:mb-3 break-words">{error}</p>
               <button
                 onClick={() => {
-                  loadDesigns();
+                  if (activeTab === 'avatars') {
+                    loadAvatars();
+                  } else {
+                    loadDesigns();
+                  }
                 }}
                 className="text-xs text-red-300 hover:text-red-200 active:text-red-100 font-medium flex items-center gap-1.5 transition-colors touch-manipulation"
               >
@@ -142,15 +183,57 @@ export default function PersonalGallery() {
               onCreateClick={() => navigate('/designer')}
               onViewAllClick={filter !== 'all' ? () => setFilter('all') : undefined}
             />
-          ) : (
+          ) : activeTab === 'purchased' ? (
             <PurchasedEmptyState onBrowseMarketplace={() => navigate('/marketplace')} />
+          ) : (
+            <div className="text-center py-12 sm:py-16 md:py-20">
+              <div className="max-w-md mx-auto px-4">
+                <div className="p-4 sm:p-5 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl mb-4 sm:mb-6">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-6 rounded-full bg-purple-500/10 flex items-center justify-center">
+                    <Sparkles className="w-8 h-8 sm:w-10 sm:h-10 text-purple-400" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl md:text-2xl font-display font-bold text-white mb-2 sm:mb-3">
+                    No Avatars Yet
+                  </h3>
+                  <p className="text-slate-400 text-sm sm:text-base mb-4 sm:mb-6">
+                    {avatarStatusFilter !== 'all' 
+                      ? `No avatars found with status "${avatarStatusFilter}".`
+                      : "Create your first avatar to get started!"}
+                  </p>
+                  {avatarStatusFilter !== 'all' ? (
+                    <button
+                      onClick={() => setAvatarStatusFilter('all')}
+                      className="px-4 py-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-medium text-sm transition-all"
+                    >
+                      View All Avatars
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => navigate('/avatarforge/create')}
+                      className="px-4 py-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-medium text-sm transition-all flex items-center gap-2 mx-auto"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      Create Avatar
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           )
         ) : filterLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:gap-6">
-            {Array.from({ length: Math.min(filteredSets.length || 4, 8) }).map((_, index) => (
-              <SkeletonCard key={`skeleton-${index}`} index={index} />
-            ))}
-          </div>
+          activeTab === 'avatars' ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
+              {Array.from({ length: Math.min(filteredAvatars.length || 12, 14) }).map((_, index) => (
+                <AvatarCardSkeleton key={`avatar-skeleton-${index}`} index={index} />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:gap-6">
+              {Array.from({ length: Math.min(filteredSets.length || 4, 8) }).map((_, index) => (
+                <SkeletonCard key={`skeleton-${index}`} index={index} />
+              ))}
+            </div>
+          )
         ) : (
           <div className="space-y-4 sm:space-y-6">
             {activeTab === 'my-designs' ? (
@@ -179,7 +262,7 @@ export default function PersonalGallery() {
                   />
                 )}
               </>
-            ) : (
+            ) : activeTab === 'purchased' ? (
               <>
                 {/* Purchased Design Sets */}
                 {filteredPurchasedSets.length > 0 && (
@@ -197,6 +280,63 @@ export default function PersonalGallery() {
                 {/* Show message if no purchased designs */}
                 {filteredPurchasedSets.length === 0 && (
                   <PurchasedEmptyState onBrowseMarketplace={() => navigate('/marketplace')} />
+                )}
+              </>
+            ) : (
+              <>
+                {/* Avatars - Enhanced Grid Layout */}
+                {filteredAvatars.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4 md:gap-5 lg:gap-6 auto-rows-fr">
+                    {filteredAvatars.map((avatar, index) => (
+                      <AvatarCard
+                        key={avatar.id}
+                        avatar={avatar}
+                        index={index}
+                        onImageClick={(avatar) => {
+                          if (avatar.outputImageUrl) {
+                            window.open(avatar.outputImageUrl, '_blank', 'noopener,noreferrer');
+                          }
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Show message if no avatars */}
+                {filteredAvatars.length === 0 && (
+                  <div className="text-center py-12 sm:py-16 md:py-20">
+                    <div className="max-w-md mx-auto px-4">
+                      <div className="p-4 sm:p-5 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl mb-4 sm:mb-6">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-6 rounded-full bg-purple-500/10 flex items-center justify-center">
+                          <Sparkles className="w-8 h-8 sm:w-10 sm:h-10 text-purple-400" />
+                        </div>
+                        <h3 className="text-lg sm:text-xl md:text-2xl font-display font-bold text-white mb-2 sm:mb-3">
+                          No Avatars Found
+                        </h3>
+                        <p className="text-slate-400 text-sm sm:text-base mb-4 sm:mb-6">
+                          {avatarStatusFilter !== 'all' 
+                            ? `No avatars found with status "${avatarStatusFilter}".`
+                            : "Create your first avatar to get started!"}
+                        </p>
+                        {avatarStatusFilter !== 'all' ? (
+                          <button
+                            onClick={() => setAvatarStatusFilter('all')}
+                            className="px-4 py-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-medium text-sm transition-all"
+                          >
+                            View All Avatars
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => navigate('/avatarforge/create')}
+                            className="px-4 py-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-medium text-sm transition-all flex items-center gap-2 mx-auto"
+                          >
+                            <Sparkles className="w-4 h-4" />
+                            Create Avatar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 )}
               </>
             )}

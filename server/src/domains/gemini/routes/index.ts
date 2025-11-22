@@ -191,4 +191,47 @@ router.post(
   AvatarController.generateAvatarBatch
 );
 
+/**
+ * @swagger
+ * /api/v1/gemini/my-avatars:
+ *   get:
+ *     summary: Get user's avatar generation history
+ *     description: Retrieve the authenticated user's avatar generation history with optional status filtering. Requires authentication.
+ *     tags: [Gemini, Avatar]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, processing, completed, failed, all]
+ *           default: all
+ *         description: Filter avatars by status
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 100
+ *         description: Maximum number of avatars to return
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         description: Number of avatars to skip
+ *     responses:
+ *       200:
+ *         description: User avatars retrieved successfully
+ *       401:
+ *         description: Unauthorized - authentication required
+ *       400:
+ *         description: Bad request - invalid status filter
+ */
+router.get(
+  '/gemini/my-avatars',
+  requireAuthMiddlewareFriendly,
+  AvatarController.getMyAvatars
+);
+
 export default router;

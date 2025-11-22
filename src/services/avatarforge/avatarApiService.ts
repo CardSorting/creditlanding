@@ -6,7 +6,7 @@
  * Uses Backblaze for image storage and associates requests with authenticated users.
  */
 
-import { apiPost } from '../../utils/api';
+import { apiPost, apiGet, ApiRequestOptions } from '../../utils/api';
 
 interface AvatarGenerationResponse {
   success: boolean;
@@ -119,5 +119,69 @@ export const generateAvatarImage = async (
   stylePrompt: string
 ): Promise<string> => {
   return generateAvatar(imageBase64, stylePrompt);
+};
+
+/**
+ * Avatar request from the API
+ */
+export interface AvatarRequest {
+  id: string;
+  userId: string;
+  stylePrompt: string;
+  inputImageUrl: string;
+  outputImageUrl: string | null;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  errorMessage: string | null;
+  processingTimeMs: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Response from getMyAvatars API
+ */
+export interface UserAvatarsResponse {
+  avatars: AvatarRequest[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/**
+ * Get current user's avatar generation history
+ * 
+ * @param params - Query parameters for filtering and pagination
+ * @param options - API request options
+ * @returns Promise resolving to user's avatars
+ */
+export const getMyAvatars = async (
+  params?: {
+    status?: 'pending' | 'processing' | 'completed' | 'failed' | 'all';
+    limit?: number;
+    offset?: number;
+  },
+  options?: ApiRequestOptions
+): Promise<UserAvatarsResponse> => {
+  try {
+    const queryParams = new URLSearchParams();
+    if (params?.status) {
+      queryParams.append('status', params.status);
+    }
+    if (params?.limit) {
+      queryParams.append('limit', params.limit.toString());
+    }
+    if (params?.offset) {
+      queryParams.append('offset', params.offset.toString());
+    }
+
+    const queryString = queryParams.toString();
+    const endpoint = `/api/v1/gemini/my-avatars${queryString ? `?${queryString}` : ''}`;
+
+    const data = await apiGet<UserAvatarsResponse>(endpoint, options);
+    return data;
+  } catch (error) {
+    console.error('Error fetching user avatars:', error);
+    throw error;
+  }
 };
 
