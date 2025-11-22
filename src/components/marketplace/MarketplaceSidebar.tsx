@@ -1,5 +1,5 @@
 import { CreditCard, History } from 'lucide-react';
-import { WalletSummary } from '../../services/marketplace';
+import { WalletSummary } from '../../services/walletService';
 import { CreditTransactionList } from '../CreditTransactionList';
 
 interface MarketplaceSidebarProps {

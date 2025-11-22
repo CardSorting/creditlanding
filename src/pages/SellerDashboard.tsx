@@ -22,7 +22,8 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getWalletSummary, MarketplaceListing, WalletSummary } from '../services/marketplace';
+import { getWalletSummary, WalletSummary } from '../services/walletService';
+import { CardMarketplaceListing } from '../services/cardMarketplace';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { StatusMessage } from '../components/marketplace/StatusMessage';
 import { SellerDropPromo } from '../components/drops/SellerDropPromo';
@@ -572,7 +573,7 @@ function StatCard({ title, value, icon, subtitle, trend, trendValue, color = 'in
 }
 
 interface ListingRowProps {
-  listing: MarketplaceListing;
+  listing: CardMarketplaceListing;
   onAction: (listingId: string, action: string) => void;
   isSelected: boolean;
   onSelect: (listingId: string | null) => void;

@@ -1,10 +1,10 @@
 import { Clock, X, TrendingUp, Tag as TagIcon, FileText } from 'lucide-react';
 import { getRecentSearches, getPopularSearches, generateSearchSuggestions } from '../../utils/marketplace';
-import { MarketplaceListing, Tag } from '../../services/marketplace';
+import { CardMarketplaceListing, Tag } from '../../services/cardMarketplace';
 
 interface MarketplaceSearchSuggestionsProps {
   query: string;
-  listings: MarketplaceListing[];
+  listings: CardMarketplaceListing[];
   tags: Tag[];
   onSelect: (query: string) => void;
   onClear: () => void;

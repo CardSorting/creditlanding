@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Store, ShieldCheck, Coins, RefreshCw, X } from 'lucide-react';
 import { DesignSet } from '../../services/userDesigns';
-import { Tag } from '../../services/marketplace';
-import { CreateListingForm as FormType } from '../../hooks/useCreateListing';
+import { Tag } from '../../services/cardMarketplace';
+import { CreateCardListingForm as FormType } from '../../hooks/useCreateCardListing';
 
 interface CreateListingFormProps {
   form: FormType;

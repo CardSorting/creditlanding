@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Search, X, AlertCircle } from 'lucide-react';
-import { MarketplaceFilters as FiltersType } from '../../hooks/useMarketplaceData';
-import { Tag, MarketplaceListing } from '../../services/marketplace';
+import { CardMarketplaceFilters as FiltersType } from '../../hooks/useCardMarketplaceData';
+import { Tag, CardMarketplaceListing } from '../../services/cardMarketplace';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MarketplaceSearchSuggestions } from './MarketplaceSearchSuggestions';
 import { addRecentSearch, clearRecentSearches, trackSearch } from '../../utils/marketplace';
@@ -10,7 +10,7 @@ import { validateSearchQuery, isLikelyTypo } from '../../utils/searchValidation'
 interface MarketplaceFiltersProps {
   filters: FiltersType;
   popularTags: Tag[];
-  listings: MarketplaceListing[];
+  listings: CardMarketplaceListing[];
   showFilters: boolean;
   hasActiveFilters: boolean;
   onSearchChange: (search: string) => void;

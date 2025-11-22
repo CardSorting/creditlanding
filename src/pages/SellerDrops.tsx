@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchSellerDrops, DropListing } from '../services/drops';
-import { getWalletSummary } from '../services/marketplace';
+import { getWalletSummary } from '../services/walletService';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';

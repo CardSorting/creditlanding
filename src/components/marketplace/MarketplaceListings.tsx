@@ -1,6 +1,6 @@
 import { Grid3x3, List, RefreshCw, SlidersHorizontal, Search, Store, X, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { MarketplaceListing } from '../../services/marketplace';
+import { CardMarketplaceListing } from '../../services/cardMarketplace';
 import { ListingCard } from '../ListingCard';
 import { ListingSkeleton } from '../ListingSkeleton';
 
@@ -11,7 +11,7 @@ interface SearchMetadata {
 }
 
 interface MarketplaceListingsProps {
-  listings: MarketplaceListing[];
+  listings: CardMarketplaceListing[];
   loading: boolean;
   viewMode: 'grid' | 'list';
   hasActiveFilters: boolean;

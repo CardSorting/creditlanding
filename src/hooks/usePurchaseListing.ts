@@ -1,29 +1,9 @@
-import { useState } from 'react';
-import { purchaseMarketplaceListing } from '../services/marketplace';
+/**
+ * Legacy hook - re-exports from usePurchaseCardListing for backward compatibility
+ * @deprecated Use usePurchaseCardListing instead
+ */
 
-export interface UsePurchaseListingReturn {
-  purchaseTarget: string | null;
-  purchaseListing: (listingId: string) => Promise<void>;
-}
-
-export function usePurchaseListing(
-  onSuccess?: () => void
-): UsePurchaseListingReturn {
-  const [purchaseTarget, setPurchaseTarget] = useState<string | null>(null);
-
-  const purchaseListing = async (listingId: string) => {
-    try {
-      setPurchaseTarget(listingId);
-      await purchaseMarketplaceListing(listingId);
-      onSuccess?.();
-    } finally {
-      setPurchaseTarget(null);
-    }
-  };
-
-  return {
-    purchaseTarget,
-    purchaseListing,
-  };
-}
-
+export {
+  usePurchaseCardListing as usePurchaseListing,
+  type UsePurchaseCardListingReturn as UsePurchaseListingReturn,
+} from './usePurchaseCardListing';

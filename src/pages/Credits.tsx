@@ -23,7 +23,7 @@ import {
   getWalletSummary,
   claimDailyCredits,
   WalletSummary,
-} from '../services/marketplace';
+} from '../services/walletService';
 import { CreditBalance } from '../components/CreditBalance';
 import { CreditTransactionList } from '../components/CreditTransactionList';
 import { CreditDisplayInline } from '../components/CreditDisplay';

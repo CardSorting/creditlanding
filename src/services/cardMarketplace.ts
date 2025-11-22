@@ -1,3 +1,10 @@
+/**
+ * Card Marketplace Service
+ * 
+ * Frontend service for card/design set marketplace API calls.
+ * This is separate from the avatar marketplace.
+ */
+
 import { apiGet, apiPost } from '../utils/api';
 
 export interface ListingDesignPreview {
@@ -30,7 +37,7 @@ export interface DropInfo {
   canPurchase: boolean;
 }
 
-export interface MarketplaceListing {
+export interface CardMarketplaceListing {
   id: string;
   design_set_id: string;
   seller_id: string;
@@ -55,33 +62,8 @@ export interface MarketplaceListing {
   dropInfo?: DropInfo;
 }
 
-export interface CreditTransaction {
-  id: string;
-  user_id: string;
-  amount: number;
-  type: 'purchase_debit' | 'sale_credit' | 'credit_grant' | 'refund';
-  description?: string | null;
-  related_listing_id?: string | null;
-  counterparty_id?: string | null;
-  created_at: string;
-}
-
-export interface MarketplacePurchase {
-  id: string;
-  listing_id: string;
-  buyer_id: string;
-  seller_id: string;
-  design_set_id: string;
-  credits_spent: number;
-  created_at: string;
-}
-
-export interface WalletSummary {
-  balance: number;
-  transactions: CreditTransaction[];
-  purchases: MarketplacePurchase[];
-  myListings: MarketplaceListing[];
-}
+// Legacy export for backward compatibility during migration
+export type MarketplaceListing = CardMarketplaceListing;
 
 export const fetchMarketplaceListings = async (params?: {
   status?: string;
@@ -94,7 +76,7 @@ export const fetchMarketplaceListings = async (params?: {
   sortOrder?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
-}): Promise<MarketplaceListing[]> => {
+}): Promise<CardMarketplaceListing[]> => {
   const query = new URLSearchParams();
   if (params?.status) query.append('status', params.status);
   if (params?.sellerId) query.append('sellerId', params.sellerId);
@@ -110,7 +92,7 @@ export const fetchMarketplaceListings = async (params?: {
   if (params?.offset) query.append('offset', params.offset.toString());
 
   const qs = query.toString();
-  return apiGet<MarketplaceListing[]>(`/api/v1/marketplace/listings${qs ? `?${qs}` : ''}`);
+  return apiGet<CardMarketplaceListing[]>(`/api/v1/marketplace/listings${qs ? `?${qs}` : ''}`);
 };
 
 export const fetchTags = async (params?: {
@@ -143,8 +125,8 @@ export const createMarketplaceListing = async (payload: {
   sellerHandle?: string;
   stockLimit?: number | null;
   tags?: string[];
-}): Promise<MarketplaceListing> => {
-  return apiPost<MarketplaceListing>('/api/v1/marketplace/listings', payload);
+}): Promise<CardMarketplaceListing> => {
+  return apiPost<CardMarketplaceListing>('/api/v1/marketplace/listings', payload);
 };
 
 const generateIdempotencyKey = (): string => {
@@ -158,14 +140,12 @@ export const purchaseMarketplaceListing = async (listingId: string, idempotencyK
   return apiPost(`/api/v1/marketplace/listings/${listingId}/purchase`, { idempotencyKey: idempotencyKey || generateIdempotencyKey() });
 };
 
-export const getWalletSummary = async (): Promise<WalletSummary> => {
-  return apiGet<WalletSummary>('/api/v1/marketplace/seller/wallet');
-};
-
-export const claimDailyCredits = async () => {
-  return apiPost('/api/v1/marketplace/seller/credits/claim');
-};
+// Wallet functions moved to shared walletService.ts
+// Re-export for backward compatibility during migration
+export { getWalletSummary, claimDailyCredits } from './walletService';
+export type { WalletSummary, CreditTransaction, MarketplacePurchase } from './walletService';
 
 // DROP FUNCTIONS MOVED TO src/services/drops.ts
 // Drops are now a separate system from marketplace
 // Use: import { fetchUpcomingDrops, fetchLiveDrops, fetchSellerDrops } from '../services/drops';
+

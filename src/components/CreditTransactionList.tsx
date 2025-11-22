@@ -1,4 +1,4 @@
-import { CreditTransaction } from '../services/marketplace';
+import { CreditTransaction } from '../services/walletService';
 import { Coins, ShoppingBag, Store, Gift, ArrowDownRight, ArrowUpRight, RefreshCw } from 'lucide-react';
 
 interface CreditTransactionListProps {

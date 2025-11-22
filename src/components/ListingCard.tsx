@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2, Zap } from 'lucide-react';
-import { MarketplaceListing } from '../services/marketplace';
+import { CardMarketplaceListing } from '../services/cardMarketplace';
 import { CreditDisplayInline } from './CreditDisplay';
 import { SearchHighlight } from './SearchHighlight';
 import { trackSearchClick } from '../utils/searchAnalytics';
 import { DropCountdown } from './DropCountdown';
 
 interface ListingCardProps {
-  listing: MarketplaceListing;
+  listing: CardMarketplaceListing;
   isOwner: boolean;
   alreadyBought: boolean;
   isOutOfStock: boolean;

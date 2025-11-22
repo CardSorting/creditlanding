@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, ShieldCheck, Coins, History, Zap } from 'lucide-react';
 import { CreditBalance } from '../CreditBalance';
-import { WalletSummary } from '../../services/marketplace';
+import { WalletSummary } from '../../services/walletService';
 
 interface MarketplaceHeaderProps {
   wallet: WalletSummary | null;

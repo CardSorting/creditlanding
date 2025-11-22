@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchUpcomingDrops, fetchLiveDrops, DropListing } from '../services/drops';
-import { getWalletSummary } from '../services/marketplace';
+import { getWalletSummary } from '../services/walletService';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';

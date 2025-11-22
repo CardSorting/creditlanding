@@ -1,0 +1,238 @@
+import { useEffect, useState, useRef, useCallback } from 'react';
+import {
+  fetchMarketplaceListings,
+  getWalletSummary,
+  claimDailyCredits,
+  CardMarketplaceListing,
+  WalletSummary,
+  fetchPopularTags,
+  Tag,
+} from '../services/cardMarketplace';
+import { DesignSet, getMyDesigns } from '../services/userDesigns';
+import { marketplaceSearchCache } from '../utils/searchCache';
+import { validateSearchQuery } from '../utils/searchValidation';
+import { trackSearchQuery } from '../utils/searchAnalytics';
+
+export interface CardMarketplaceFilters {
+  search: string;
+  selectedTags: string[];
+  minPrice: number | null;
+  maxPrice: number | null;
+  sortBy: 'relevance' | 'price' | 'sales' | 'created' | 'updated';
+  sortOrder: 'asc' | 'desc';
+}
+
+// Legacy export for backward compatibility
+export type MarketplaceFilters = CardMarketplaceFilters;
+
+export interface SearchMetadata {
+  totalResults?: number;
+  searchTime?: number;
+  cached?: boolean;
+}
+
+export interface UseCardMarketplaceDataReturn {
+  listings: CardMarketplaceListing[];
+  wallet: WalletSummary | null;
+  designSets: DesignSet[];
+  popularTags: Tag[];
+  loading: boolean;
+  loadingListings: boolean;
+  error: string | null;
+  searchMetadata: SearchMetadata | null;
+  refreshListings: () => Promise<void>;
+  refreshWallet: () => Promise<void>;
+  claimCredits: () => Promise<void>;
+}
+
+// Legacy export for backward compatibility
+export type UseMarketplaceDataReturn = UseCardMarketplaceDataReturn;
+
+export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCardMarketplaceDataReturn {
+  const [listings, setListings] = useState<CardMarketplaceListing[]>([]);
+  const [wallet, setWallet] = useState<WalletSummary | null>(null);
+  const [designSets, setDesignSets] = useState<DesignSet[]>([]);
+  const [popularTags, setPopularTags] = useState<Tag[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingListings, setLoadingListings] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchMetadata, setSearchMetadata] = useState<SearchMetadata | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const retryCountRef = useRef(0);
+
+  const loadInitialData = async () => {
+    try {
+      setError(null);
+      const [walletData, listingData, myDesigns, popularTagsData] = await Promise.all([
+        getWalletSummary(),
+        fetchMarketplaceListings(),
+        getMyDesigns(),
+        fetchPopularTags(20),
+      ]);
+
+      setWallet(walletData);
+      setListings(listingData);
+      setDesignSets(myDesigns.sets || []);
+      setPopularTags(popularTagsData);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load marketplace');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadListings = useCallback(async (retryAttempt = 0) => {
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Create new abort controller
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
+    try {
+      setLoadingListings(true);
+      setError(null);
+      retryCountRef.current = retryAttempt;
+
+      // Validate search query
+      if (filters.search) {
+        const validation = validateSearchQuery(filters.search);
+        if (!validation.isValid) {
+          setError(validation.errors.join(', '));
+          setLoadingListings(false);
+          return;
+        }
+      }
+
+      // Build cache key
+      const cacheParams = {
+        search: filters.search || '',
+        tags: filters.selectedTags.join(','),
+        minPrice: filters.minPrice || '',
+        maxPrice: filters.maxPrice || '',
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      };
+
+      // Check cache first
+      const cachedResult = marketplaceSearchCache.get(cacheParams);
+      if (cachedResult && !abortController.signal.aborted) {
+        setListings(cachedResult);
+        setSearchMetadata({ cached: true });
+        setLoadingListings(false);
+        return;
+      }
+
+      // Clear expired cache entries periodically
+      if (Math.random() < 0.1) {
+        marketplaceSearchCache.clearExpired();
+      }
+
+      // Fetch from API
+      const startTime = performance.now();
+      const listingData = await fetchMarketplaceListings({
+        search: filters.search || undefined,
+        tags: filters.selectedTags.length > 0 ? filters.selectedTags : undefined,
+        minPrice: filters.minPrice || undefined,
+        maxPrice: filters.maxPrice || undefined,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      });
+
+      if (abortController.signal.aborted) {
+        return;
+      }
+
+      const searchTime = performance.now() - startTime;
+
+      // Cache the result
+      marketplaceSearchCache.set(cacheParams, listingData);
+
+      // Track search analytics
+      if (filters.search) {
+        trackSearchQuery(filters.search, listingData.length, Math.round(searchTime));
+      }
+
+      setListings(listingData);
+      setSearchMetadata({
+        totalResults: listingData.length,
+        searchTime: Math.round(searchTime),
+        cached: false,
+      });
+    } catch (err: any) {
+      if (abortController.signal.aborted) {
+        return;
+      }
+
+      // Retry logic for network errors
+      if (retryAttempt < 2 && (err?.message?.includes('network') || err?.message?.includes('fetch'))) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * (retryAttempt + 1)));
+        return loadListings(retryAttempt + 1);
+      }
+
+      setError(err?.message || 'Unable to load listings');
+      setSearchMetadata(null);
+    } finally {
+      if (!abortController.signal.aborted) {
+        setLoadingListings(false);
+      }
+    }
+  }, [filters]);
+
+  const refreshWallet = async () => {
+    try {
+      const walletData = await getWalletSummary();
+      setWallet(walletData);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to refresh wallet');
+    }
+  };
+
+  const claimCredits = async () => {
+    try {
+      setError(null);
+      await claimDailyCredits();
+      await refreshWallet();
+    } catch (err: any) {
+      setError(err?.message || 'Unable to claim credits');
+      throw err;
+    }
+  };
+
+  useEffect(() => {
+    loadInitialData();
+  }, []);
+
+  useEffect(() => {
+    if (!loading) {
+      loadListings();
+    }
+
+    // Cleanup: cancel request on unmount
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [filters, loadListings]);
+
+  return {
+    listings,
+    wallet,
+    designSets,
+    popularTags,
+    loading,
+    loadingListings,
+    error,
+    searchMetadata,
+    refreshListings: () => loadListings(0),
+    refreshWallet,
+    claimCredits,
+  };
+}
+
+// Legacy export for backward compatibility
+export const useMarketplaceData = useCardMarketplaceData;
+

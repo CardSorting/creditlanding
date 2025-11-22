@@ -2,10 +2,10 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useMarketplaceData } from '../hooks/useMarketplaceData';
-import { useMarketplaceFilters } from '../hooks/useMarketplaceFilters';
-import { useCreateListing } from '../hooks/useCreateListing';
-import { usePurchaseListing } from '../hooks/usePurchaseListing';
+import { useCardMarketplaceData } from '../hooks/useCardMarketplaceData';
+import { useCardMarketplaceFilters } from '../hooks/useCardMarketplaceFilters';
+import { useCreateCardListing } from '../hooks/useCreateCardListing';
+import { usePurchaseCardListing } from '../hooks/usePurchaseCardListing';
 import { MarketplaceHeader } from '../components/marketplace/MarketplaceHeader';
 import { CreateListingForm } from '../components/marketplace/CreateListingForm';
 import { MarketplaceFilters } from '../components/marketplace/MarketplaceFilters';
@@ -27,8 +27,8 @@ const Marketplace = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Custom hooks for data management
-  const filters = useMarketplaceFilters();
-  const marketplaceData = useMarketplaceData(filters.filters);
+  const filters = useCardMarketplaceFilters();
+  const marketplaceData = useCardMarketplaceData(filters.filters);
 
   // Load filters from URL on mount
   useEffect(() => {
@@ -99,8 +99,8 @@ const Marketplace = () => {
     setStatus({ type: 'success', text: 'Purchase complete. Credits moved, design unlocked.' });
   }, [marketplaceData]);
 
-  const createListing = useCreateListing(marketplaceData.designSets, handleListingCreated);
-  const purchaseListing = usePurchaseListing(handlePurchaseSuccess);
+  const createListing = useCreateCardListing(marketplaceData.designSets, handleListingCreated);
+  const purchaseListing = usePurchaseCardListing(handlePurchaseSuccess);
 
   // Initialize form with first design set
   useEffect(() => {

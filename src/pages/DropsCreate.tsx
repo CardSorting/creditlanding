@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useMarketplaceData } from '../hooks/useMarketplaceData';
+import { useCardMarketplaceData } from '../hooks/useCardMarketplaceData';
 import { DropCreationWizard, DropFormData } from '../components/drops/DropCreationWizard';
 import { createDrop } from '../services/drops';
 import { StatusMessage } from '../components/marketplace/StatusMessage';
@@ -14,7 +14,7 @@ import { Sparkles, ArrowLeft } from 'lucide-react';
 export default function DropsCreate() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const marketplaceData = useMarketplaceData({});
+  const marketplaceData = useCardMarketplaceData({ search: '', selectedTags: [], minPrice: null, maxPrice: null, sortBy: 'relevance', sortOrder: 'desc' });
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [dropFormData, setDropFormData] = useState<DropFormData | null>(null);
   const [creating, setCreating] = useState(false);

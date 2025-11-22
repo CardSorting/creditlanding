@@ -33,7 +33,7 @@ import {
   type MarketInsights
 } from '../services/avatarMarketplace';
 import { getMyAvatars, type AvatarRequest } from '../services/avatarforge/avatarApiService';
-import { getWalletSummary } from '../services/marketplace';
+import { getWalletSummary } from '../services/walletService';
 import { AvatarMarketplaceCard } from '../components/avatarmarketplace/AvatarMarketplaceCard';
 import { TopCreatorsSection } from '../components/avatarmarketplace/CreatorHighlight';
 import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListingForm';
