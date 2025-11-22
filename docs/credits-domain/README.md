@@ -1,5 +1,7 @@
 # Credits Domain Documentation
 
+> **Note**: This directory was renamed from `credits/` to `credits-domain/` for clarity. The credits domain refers to the credit system architecture, not acknowledgments.
+
 ## Overview
 
 Welcome to the comprehensive documentation for the Credits Domain. This documentation covers all aspects of the centralized credit system, from basic usage to advanced features.

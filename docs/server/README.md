@@ -1,298 +1,102 @@
-# GAL-X Backend API
+# Server Documentation
 
-Enterprise-grade Express.js backend server for the GAL-X landing page, built with industry-standard practices and methodologies.
+Comprehensive backend server documentation organized by topic and technology.
 
-## 🏗️ Architecture
-
-The backend follows a clean, layered architecture:
+## 📁 Directory Structure
 
 ```
 server/
-├── src/
-│   ├── config/          # Configuration management
-│   ├── controllers/     # Request handlers
-│   ├── middleware/       # Express middleware
-│   ├── routes/          # Route definitions
-│   ├── services/        # Business logic
-│   ├── types/           # TypeScript type definitions
-│   ├── utils/           # Utility functions
-│   └── validators/      # Request validation schemas
-├── data/                # Mock data
-└── dist/                # Compiled output
+├── README.md              # This file
+├── prisma/                # Prisma ORM and database setup
+├── auth/                  # Authentication and authorization (Stack Auth)
+├── schema/                # Database schema improvements
+└── general/               # General backend improvements and architecture
 ```
 
-## ✨ Features
+## 🎯 Quick Navigation
 
-### Core Features
-- ✅ **RESTful API** with consistent response format
-- ✅ **Type Safety** with TypeScript
-- ✅ **Request Validation** using Zod
-- ✅ **Error Handling** with custom error classes
-- ✅ **Logging** with Winston (structured logging)
-- ✅ **Security** with Helmet, CORS, and rate limiting
-- ✅ **Request Tracing** with unique request IDs
-- ✅ **Compression** for response optimization
-- ✅ **Graceful Shutdown** handling
+### Prisma & Database
+- [Prisma Setup](./prisma/PRISMA_SETUP.md)
+- [Prisma Setup Complete](./prisma/PRISMA_SETUP_COMPLETE.md)
+- [Prisma Migration Guide](./prisma/PRISMA_MIGRATION_GUIDE.md)
+- [Prisma Implementation Summary](./prisma/PRISMA_IMPLEMENTATION_SUMMARY.md)
+- [Prisma Best Practices](./prisma/PRISMA_BEST_PRACTICES.md)
+- [Prisma Schema Upgrade Summary](./prisma/PRISMA_SCHEMA_UPGRADE_SUMMARY.md)
+- [Prisma README](./prisma/PRISMA_README.md)
 
-### Industry Standards
-- **Separation of Concerns**: Controllers, Services, and Data layers
-- **Error Handling**: Centralized error handling with custom error classes
-- **Validation**: Schema-based request validation
-- **Logging**: Structured logging with different levels
-- **Security**: Multiple security layers (Helmet, rate limiting, CORS)
-- **Configuration**: Environment-based configuration management
-- **Type Safety**: Full TypeScript coverage
+### Authentication (Stack Auth)
+- [Stack Auth OAuth Setup](./auth/STACK_AUTH_OAUTH_SETUP.md)
+- [Stack Auth OAuth Quick Start](./auth/STACK_AUTH_OAUTH_QUICK_START.md)
+- [Stack Auth Centralization](./auth/STACK_AUTH_CENTRALIZATION.md)
+- [Stack Auth Centralized Summary](./auth/STACK_AUTH_CENTRALIZED_SUMMARY.md)
+- [Stack Auth Improvements](./auth/STACK_AUTH_IMPROVEMENTS.md)
+- [Stack Auth Streamlined](./auth/STACK_AUTH_STREAMLINED.md)
+
+### Database Schema
+- [Schema Overview](../database/01-schema-overview.md) - See database docs
+- [Schema Improvements 2025](./schema/SCHEMA_IMPROVEMENTS_2025.md)
+- [Schema Improvements Summary](./schema/SCHEMA_IMPROVEMENTS_SUMMARY.txt)
+- [Schema Quick Reference](./schema/SCHEMA_QUICK_REFERENCE.md)
+- [Schema Before/After](./schema/SCHEMA_BEFORE_AFTER.md)
+- [Schema Deployment Checklist](./schema/SCHEMA_DEPLOYMENT_CHECKLIST.md)
+
+### General Backend
+- [Backend Requirements](./general/BACKEND_REQUIREMENTS.md)
+- [Backend Investigation Summary](./general/BACKEND_INVESTIGATION_SUMMARY.md)
+- [Backend Improvements](./general/IMPROVEMENTS.md)
+- [Cache Upgrade Summary](./general/CACHE_UPGRADE_SUMMARY.md)
+- [Circular Dependency Improvements](./general/CIRCULAR_DEPENDENCY_IMPROVEMENTS.md)
+- [Drop Scheduling](./general/DROP_SCHEDULING.md)
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
+### For New Backend Developers
+1. Start with [Backend Requirements](./general/BACKEND_REQUIREMENTS.md)
+2. Review [Prisma Setup](./prisma/PRISMA_SETUP.md)
+3. Check [Stack Auth OAuth Quick Start](./auth/STACK_AUTH_OAUTH_QUICK_START.md)
+4. Read [Prisma Best Practices](./prisma/PRISMA_BEST_PRACTICES.md)
 
-### Installation
+### For Database Work
+1. Review [Prisma Migration Guide](./prisma/PRISMA_MIGRATION_GUIDE.md)
+2. Check [Schema Quick Reference](./schema/SCHEMA_QUICK_REFERENCE.md)
+3. See [Database Documentation](../database/README.md) for complete schema docs
 
-1. Install dependencies:
-```bash
-npm install
-```
+### For Authentication
+1. Start with [Stack Auth OAuth Quick Start](./auth/STACK_AUTH_OAUTH_QUICK_START.md)
+2. Review [Stack Auth Centralization](./auth/STACK_AUTH_CENTRALIZATION.md)
+3. Check [Stack Auth Improvements](./auth/STACK_AUTH_IMPROVEMENTS.md)
 
-2. Create a `.env` file (copy from `.env.example`):
-```bash
-cp server/.env.example server/.env
-```
+## 📊 Architecture Overview
 
-3. Update environment variables as needed.
+### Domain-Driven Design
+The backend follows Domain-Driven Design (DDD) principles:
+- **Admin Domain**: Admin operations
+- **Content Domain**: Testimonials, FAQ, pricing
+- **Creators Domain**: Creator management
+- **Designs Domain**: Design management
+- **Gemini Domain**: AI integration
+- **Marketplace Domain**: Listings, purchases, credits
+- **Drops Domain**: NFT-style ownership system
 
-### Running the Server
+### Technology Stack
+- **Runtime**: Node.js with Express
+- **Language**: TypeScript
+- **ORM**: Prisma
+- **Authentication**: Stack Auth
+- **Storage**: Backblaze B2
+- **Database**: PostgreSQL
 
-#### Development Mode (with hot reload)
-```bash
-npm run server:dev
-```
+## 🔗 Related Documentation
 
-#### Production Build
-```bash
-npm run server:build
-npm run server:start
-```
+- [Database Documentation](../database/README.md) - Complete database schema docs
+- [Deployment Guide](../deployment/DEPLOYMENT.md) - Deployment procedures
+- [Implementation Docs](../implementation/README.md) - Feature implementations
+- [Credits Domain](../credits-domain/README.md) - Credits system architecture
 
-The server will start on `http://localhost:3000` by default.
+## 📝 Contributing
 
-## 📡 API Endpoints
-
-### Core
-- `GET /` - API information
-- `GET /api` - API documentation
-- `GET /api/health` - Health check endpoint
-- `GET /api/health?deep=true` - Health + Neon DB connectivity check (runs `SELECT 1`)
-- `GET /api/admin/health` - Admin-only diagnostics (RBAC)
-- `GET /api/admin/log-level` - Admin-only observability setting snapshot (RBAC)
-
-### Statistics
-- `GET /api/stats` - Platform-wide statistics
-- `GET /api/designs/stats` - Gallery statistics
-
-### Creators
-- `GET /api/creators` - Get creators list (pagination, filtering, sorting)
-  - Query params: `page`, `limit`, `verified`, `sort`, `search`
-- `GET /api/creators/top` - Get top creators
-  - Query params: `limit` (default: 4)
-- `GET /api/creators/:username` - Get creator profile with designs
-
-### Designs
-- `GET /api/designs` - Get designs list (pagination, filtering, sorting)
-  - Query params: `page`, `limit`, `category`, `featured`, `trending`, `creator`, `sort`, `search`
-- `GET /api/designs/:id` - Get design details with related designs
-- `GET /api/designs/stats` - Get gallery statistics
-
-### Content
-- `GET /api/testimonials` - Get testimonials
-  - Query params: `limit`, `verified`
-- `GET /api/faq` - Get FAQ items
-- `GET /api/pricing` - Get pricing plans
-
-### Contact
-- `POST /api/contact` - Submit contact form
-  - Body: `{ name, email, subject?, message }`
-
-### Health & Observability
-- `/api/health` now returns liveness plus runtime diagnostics (uptime, memory, CPU usage, environment, version) for monitoring systems.
-- Add `?deep=true` to include Neon database connectivity (if `DATABASE_URL` is set). Deep checks mark status as `degraded` on DB errors.
-- Admin-only diagnostics available at `/api/admin/health` (requires role header).
-
-## 📝 API Response Format
-
-All responses follow a consistent format:
-
-### Success Response
-```json
-{
-  "success": true,
-  "data": { ... },
-  "message": "Optional success message",
-  "timestamp": "2024-01-01T00:00:00.000Z"
-}
-```
-
-### Error Response
-```json
-{
-  "success": false,
-  "error": "ERROR_CODE",
-  "message": "Human-readable error message",
-  "timestamp": "2024-01-01T00:00:00.000Z",
-  "details": { ... }
-}
-```
-
-## 🔒 Security Features
-
-- **Helmet**: Sets various HTTP headers for security
-- **CORS**: Configurable Cross-Origin Resource Sharing
-- **Rate Limiting**: Prevents abuse (100 requests per 15 minutes by default)
-- **Input Validation**: All inputs validated using Zod schemas
-- **Error Sanitization**: Sensitive error details hidden in production
-- **Hardening**: Request body content-type enforcement, query normalization (prevent param pollution), version headers, `x-powered-by` disabled
-- **RBAC**: Header-driven roles (`admin`, `creator`) with protected admin diagnostics (creator is the default role on signup)
-- **Media Storage**: Optional Backblaze B2 integration for persisting generated images
-
-## 📊 Logging
-
-The application uses Winston for structured logging:
-
-- **Development**: Colored console output with timestamps
-- **Production**: JSON format logs written to files
-- **Log Levels**: `error`, `warn`, `info`, `debug`
-
-Logs are written to:
-- Console (all environments)
-- `logs/error.log` (errors only, production)
-- `logs/combined.log` (all logs, production)
-
-## 🛠️ Configuration
-
-Configuration is managed through environment variables. See `.env.example` for all available options:
-
-- `PORT`: Server port (default: 3000)
-- `NODE_ENV`: Environment (development/production/test)
-- `CORS_ORIGIN`: Allowed CORS origins
-- `RATE_LIMIT_MAX`: Maximum requests per window
-- `LOG_LEVEL`: Logging level (debug/info/warn/error)
-- `LOG_FORMAT`: Log format (simple/json)
-
-Configuration is validated at boot using Zod so the server fails fast on missing or invalid values.
-
-### Neon Auth (React beta)
-If you're using Neon Auth for the React frontend, set:
-
-```
-VITE_STACK_PROJECT_ID=YOUR_NEON_AUTH_PROJECT_ID
-VITE_STACK_PUBLISHABLE_CLIENT_KEY=YOUR_NEON_AUTH_PUBLISHABLE_KEY
-STACK_SECRET_SERVER_KEY=YOUR_NEON_AUTH_SECRET_KEY
-DATABASE_URL=YOUR_NEON_CONNECTION_STRING?sslmode=require&sslaccept=strict
-```
-
-When those values are present, the backend exposes them in `config.neonAuth` for downstream integration (e.g., validating auth tokens or connecting to the Neon-managed Postgres). The server still runs without them; they're optional but recommended to enable auth-aware features.
-
-### Neon Database (Postgres on Neon)
-- `DATABASE_URL` should point at your Neon Postgres instance (owner or role with needed privileges).
-- The backend uses `pg` pooling (`src/services/neonDatabase.ts`) when a `DATABASE_URL` is present; otherwise DB features are disabled.
-- Use `GET /api/health?deep=true` to verify connectivity without impacting normal liveness checks.
-
-### Backblaze B2 (image storage)
-Provide Backblaze credentials to store generated images off-Datastore and return CDN-friendly URLs:
-```
-B2_KEY_ID=YOUR_KEY_ID
-B2_APPLICATION_KEY=YOUR_APPLICATION_KEY
-B2_BUCKET_ID=YOUR_BUCKET_ID
-B2_BUCKET_NAME=YOUR_BUCKET_NAME
-# Optional: override download URL (e.g., CDN/custom domain)
-# B2_DOWNLOAD_URL=https://cdn.example.com
-```
-
-## 🔐 Authentication & RBAC (header-based placeholder)
-- Expected headers (from verified frontend/auth layer):
-  - `x-user-id`: user identifier
-  - `x-user-role`: `admin` | `creator` (creator is the default role on signup)
-  - `x-user-email` (optional)
-  - `Authorization: Bearer <token>` (preferred; verified using `STACK_SECRET_SERVER_KEY` when provided)
-- Admin-only routes (e.g., `/api/admin/health`) require `x-user-role: admin` and `x-user-id` to be present.
-- If an auth token is provided and `STACK_SECRET_SERVER_KEY` is configured, the backend verifies the token and derives the user context/role from claims (`sub`, `role`, `email`). Header-based context is only used as a fallback.
-- If no headers or token are supplied, requests are treated as anonymous (allowed for public routes, blocked for protected routes).
-
-## 🧪 Error Handling
-
-The application uses custom error classes for better error handling:
-
-- `BadRequestError` (400)
-- `UnauthorizedError` (401)
-- `ForbiddenError` (403)
-- `NotFoundError` (404)
-- `ConflictError` (409)
-- `ValidationError` (422)
-- `InternalServerError` (500)
-
-All errors are automatically logged and formatted consistently.
-
-## 📦 Dependencies
-
-### Production
-- `express` - Web framework
-- `cors` - CORS middleware
-- `helmet` - Security headers
-- `compression` - Response compression
-- `express-rate-limit` - Rate limiting
-- `winston` - Logging
-- `zod` - Schema validation
-- `uuid` - Unique ID generation
-- `dotenv` - Environment variables
-
-## 🏃 Development
-
-### Project Structure
-- **Controllers**: Handle HTTP requests/responses
-- **Services**: Business logic and data operations
-- **Middleware**: Request processing (logging, validation, etc.)
-- **Validators**: Zod schemas for request validation
-- **Utils**: Shared utilities (errors, responses, pagination)
-
-### Adding New Endpoints
-
-1. Create a validator in `src/validators/`
-2. Create a service method in `src/services/`
-3. Create a controller method in `src/controllers/`
-4. Add route in `src/routes/api.ts`
-
-### Code Style
-- TypeScript strict mode enabled
-- ESLint for code quality
-- Consistent error handling
-- Async/await for async operations
-
-## 🚢 Production Considerations
-
-- Set `NODE_ENV=production`
-- Configure proper CORS origins
-- Set up log rotation
-- Configure rate limiting appropriately
-- Use reverse proxy (nginx) for SSL termination
-- Set up monitoring and alerting
-- Configure database connection (when implemented)
-
-## 📚 Additional Resources
-
-- See `BACKEND_REQUIREMENTS.md` for detailed API requirements
-- See `data/mockData.ts` for data models
-
-## 🔄 Migration from Old Structure
-
-The backend has been restructured from a flat structure to a layered architecture. Key changes:
-
-- Routes moved to `src/routes/`
-- Business logic extracted to `src/services/`
-- Controllers separated from routes
-- Middleware organized in `src/middleware/`
-- Types centralized in `src/types/`
-- Configuration managed in `src/config/`
-
-All existing endpoints remain functional with improved error handling and validation.
+When adding new server documentation:
+1. Place files in the appropriate subdirectory
+2. Update this README with links
+3. Follow existing naming conventions
+4. Include architecture diagrams where helpful
