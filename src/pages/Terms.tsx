@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileText, Scale, AlertTriangle, CheckCircle } from 'lucide-react';
+import { PageLayout } from '../components/PageLayout';
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <PageLayout>
+      <div className="min-h-screen bg-slate-950 text-white">
       <div className="relative overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />
@@ -318,7 +320,7 @@ export default function Terms() {
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }
 

@@ -1,0 +1,190 @@
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+
+interface FooterProps {
+  /** Whether to show the full footer with all sections (default: true) */
+  full?: boolean;
+  /** Custom className for the footer container */
+  className?: string;
+}
+
+export function Footer({ full = true, className = "" }: FooterProps) {
+  const navigate = useNavigate();
+  const { isAuth } = useAuth();
+
+  const handleGetStarted = () => {
+    if (isAuth) {
+      navigate("/designer");
+    } else {
+      navigate("/signup");
+    }
+  };
+
+  if (!full) {
+    // Minimal footer version
+    return (
+      <footer className={`border-t border-[rgba(255,255,255,0.12)] bg-[#030510]/50 backdrop-blur-xl ${className}`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="text-sm text-[#9fb3c9]">
+              © {new Date().getFullYear()} GALX. All rights reserved.
+            </div>
+            <div className="flex gap-6 text-sm">
+              <Link
+                to="/privacy"
+                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+              >
+                Privacy
+              </Link>
+              <Link
+                to="/terms"
+                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+              >
+                Terms
+              </Link>
+              <Link
+                to="/support"
+                className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+              >
+                Support
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  // Full footer version
+  return (
+    <footer className={`bg-[#030510] border-t border-[rgba(255,255,255,0.12)] ${className}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 mb-12">
+          {/* Brand Section */}
+          <div className="lg:col-span-1">
+            <h3 className="text-xl font-bold text-[#f2f5ff] mb-4">GALX</h3>
+            <p className="text-sm text-[#9fb3c9] leading-relaxed mb-4">
+              Design bold credit card skins and premium vinyl decals. Create, customize, and bring your vision to life.
+            </p>
+          </div>
+
+          {/* Product Links */}
+          <div>
+            <h5 className="text-sm font-bold text-[#f2f5ff] mb-4 uppercase tracking-wider">
+              Product
+            </h5>
+            <nav className="flex flex-col gap-3">
+              <Link
+                to="/marketplace"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+              >
+                Marketplace
+              </Link>
+              <Link
+                to="/designer"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+              >
+                Designer
+              </Link>
+              {isAuth && (
+                <Link
+                  to="/gallery"
+                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+                >
+                  My Gallery
+                </Link>
+              )}
+              {isAuth && (
+                <Link
+                  to="/seller"
+                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+                >
+                  Seller Dashboard
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          {/* Resources Links */}
+          <div>
+            <h5 className="text-sm font-bold text-[#f2f5ff] mb-4 uppercase tracking-wider">
+              Resources
+            </h5>
+            <nav className="flex flex-col gap-3">
+              <Link
+                to="/support"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+              >
+                Support
+              </Link>
+              <Link
+                to="/privacy"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                to="/terms"
+                className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+              >
+                Terms of Service
+              </Link>
+              {!isAuth && (
+                <Link
+                  to="/signup"
+                  className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
+                >
+                  Get Started
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          {/* CTA Section */}
+          <div>
+            <h5 className="text-sm font-bold text-[#f2f5ff] mb-4 uppercase tracking-wider">
+              Ready to start?
+            </h5>
+            <p className="text-sm text-[#9fb3c9] mb-6 leading-relaxed">
+              Join thousands of creators designing premium vinyl decals.
+            </p>
+            <button
+              onClick={handleGetStarted}
+              className="px-6 py-3 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-semibold rounded-lg hover:opacity-90 transition-all duration-300 shadow-lg hover:shadow-[0_0_30px_rgba(124,231,198,0.3)] hover:scale-105"
+            >
+              {isAuth ? "Go to Designer" : "Get Started Free"}
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Bar */}
+        <div className="pt-8 border-t border-[rgba(255,255,255,0.12)] flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="text-sm text-[#9fb3c9]">
+            © {new Date().getFullYear()} GALX. All rights reserved.
+          </div>
+          <div className="flex gap-6 text-sm">
+            <Link
+              to="/privacy"
+              className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+            >
+              Privacy
+            </Link>
+            <Link
+              to="/terms"
+              className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+            >
+              Terms
+            </Link>
+            <Link
+              to="/support"
+              className="text-[#9fb3c9] hover:text-[#7ce7c6] transition-colors duration-300"
+            >
+              Support
+            </Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+

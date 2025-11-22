@@ -36,6 +36,7 @@ import { BookmarkButton } from '../components/BookmarkButton';
 import { RecentlyViewedArticles } from '../components/RecentlyViewedArticles';
 import { addRecentSearch, clearRecentSearches, getBookmarks } from '../utils/knowledgeBase';
 import { Filter, Bookmark as BookmarkIcon } from 'lucide-react';
+import { PageLayout } from '../components/PageLayout';
 
 type ElementType = React.ElementType;
 
@@ -211,7 +212,8 @@ export default function Support() {
 
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <PageLayout>
+      <div className="min-h-screen bg-slate-950 text-white">
       <ApiStatusBanner />
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />
@@ -757,6 +759,7 @@ export default function Support() {
           ) : null}
         </div>
       </div>
-    </div>
+      </div>
+    </PageLayout>
   );
 }
