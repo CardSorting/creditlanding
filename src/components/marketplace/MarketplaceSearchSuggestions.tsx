@@ -1,5 +1,5 @@
 import { Clock, X, TrendingUp, Tag as TagIcon, FileText } from 'lucide-react';
-import { getRecentSearches, getPopularSearches, generateSearchSuggestions } from '../../utils/marketplace';
+import { getRecentSearches, getPopularSearches, generateSearchSuggestions } from '../../utils/cardMarketplace';
 import { CardMarketplaceListing, Tag } from '../../services/cardMarketplace';
 
 interface MarketplaceSearchSuggestionsProps {

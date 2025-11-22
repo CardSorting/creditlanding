@@ -145,10 +145,32 @@ AvatarListing (from avatarMarketplace.ts)
 4. **Type Safety**: Clear types for each marketplace prevent mixing
 5. **Code Organization**: Related code is grouped together
 
+## Utility Layer Separation
+
+### Card Marketplace Utilities (`src/utils/cardMarketplace*.ts`)
+- `cardMarketplace.ts` - Search history, suggestions, and highlighting
+- `cardMarketplaceSearchCache.ts` - Search result caching (separate from avatar)
+- `cardMarketplaceSearchAnalytics.ts` - Search analytics tracking (separate from avatar)
+- `cardMarketplaceSearchValidation.ts` - Search query validation
+
+### Avatar Marketplace Utilities
+- Avatar marketplace can use shared validation utilities or create its own
+- Search caching and analytics are separate from card marketplace
+
+### Shared Utilities
+- `searchValidation.ts` - Generic search validation (can be shared)
+- `walletService.ts` - Shared wallet operations
+
+## Completed Improvements
+
+1. ✅ Created dedicated avatar marketplace hook (`useAvatarMarketplaceData`)
+2. ✅ Separated all card marketplace utilities
+3. ✅ Separated search cache, analytics, and validation
+4. ✅ Clear separation of concerns at all layers
+
 ## Future Improvements
 
-1. Create dedicated avatar marketplace hooks (similar to card marketplace)
-2. Consider extracting shared marketplace utilities into a common module
-3. Add marketplace-specific analytics and insights
-4. Consider separate wallet endpoints if needed in the future
+1. Refactor `AvatarMarketplace.tsx` to use `useAvatarMarketplaceData` hook
+2. Create avatar marketplace-specific search utilities if needed
+3. Consider separate wallet endpoints if needed in the future
 

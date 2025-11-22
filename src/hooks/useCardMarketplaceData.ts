@@ -9,9 +9,9 @@ import {
   Tag,
 } from '../services/cardMarketplace';
 import { DesignSet, getMyDesigns } from '../services/userDesigns';
-import { marketplaceSearchCache } from '../utils/searchCache';
-import { validateSearchQuery } from '../utils/searchValidation';
-import { trackSearchQuery } from '../utils/searchAnalytics';
+import { cardMarketplaceSearchCache } from '../utils/cardMarketplaceSearchCache';
+import { validateSearchQuery } from '../utils/cardMarketplaceSearchValidation';
+import { trackCardMarketplaceSearchQuery } from '../utils/cardMarketplaceSearchAnalytics';
 
 export interface CardMarketplaceFilters {
   search: string;
@@ -117,7 +117,7 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
       };
 
       // Check cache first
-      const cachedResult = marketplaceSearchCache.get(cacheParams);
+      const cachedResult = cardMarketplaceSearchCache.get(cacheParams);
       if (cachedResult && !abortController.signal.aborted) {
         setListings(cachedResult);
         setSearchMetadata({ cached: true });
@@ -127,7 +127,7 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
 
       // Clear expired cache entries periodically
       if (Math.random() < 0.1) {
-        marketplaceSearchCache.clearExpired();
+        cardMarketplaceSearchCache.clearExpired();
       }
 
       // Fetch from API
@@ -148,11 +148,11 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
       const searchTime = performance.now() - startTime;
 
       // Cache the result
-      marketplaceSearchCache.set(cacheParams, listingData);
+      cardMarketplaceSearchCache.set(cacheParams, listingData);
 
       // Track search analytics
       if (filters.search) {
-        trackSearchQuery(filters.search, listingData.length, Math.round(searchTime));
+        trackCardMarketplaceSearchQuery(filters.search, listingData.length, Math.round(searchTime));
       }
 
       setListings(listingData);

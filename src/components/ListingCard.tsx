@@ -3,7 +3,7 @@ import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2, Zap } fr
 import { CardMarketplaceListing } from '../services/cardMarketplace';
 import { CreditDisplayInline } from './CreditDisplay';
 import { SearchHighlight } from './SearchHighlight';
-import { trackSearchClick } from '../utils/searchAnalytics';
+import { trackCardMarketplaceSearchClick } from '../utils/cardMarketplaceSearchAnalytics';
 import { DropCountdown } from './DropCountdown';
 
 interface ListingCardProps {
@@ -276,7 +276,7 @@ export function ListingCard({
               if (searchQuery) {
                 // Track search result click
                 const position = 0; // Would need to be passed as prop for accurate tracking
-                trackSearchClick(searchQuery, listing.id, listing.title, position);
+                trackCardMarketplaceSearchClick(searchQuery, listing.id, listing.title, position);
               }
               onPurchase(listing.id);
             }}

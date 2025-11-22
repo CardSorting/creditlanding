@@ -4,8 +4,8 @@ import { CardMarketplaceFilters as FiltersType } from '../../hooks/useCardMarket
 import { Tag, CardMarketplaceListing } from '../../services/cardMarketplace';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MarketplaceSearchSuggestions } from './MarketplaceSearchSuggestions';
-import { addRecentSearch, clearRecentSearches, trackSearch } from '../../utils/marketplace';
-import { validateSearchQuery, isLikelyTypo } from '../../utils/searchValidation';
+import { addRecentSearch, clearRecentSearches, trackSearch } from '../../utils/cardMarketplace';
+import { validateSearchQuery, isLikelyTypo } from '../../utils/cardMarketplaceSearchValidation';
 
 interface MarketplaceFiltersProps {
   filters: FiltersType;
