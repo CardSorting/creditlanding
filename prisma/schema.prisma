@@ -501,6 +501,52 @@ model AvatarForgeRequest {
   /// Soft delete timestamp (NULL = not deleted)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
+  // ===== CREATOR ATTRIBUTION FIELDS =====
+  /// Original creator's user ID (primary attribution)
+  originalCreatorId String? @map("original_creator_id") @db.VarChar(255)
+
+  /// Original avatar ID this is based on
+  originalAvatarId String? @map("original_avatar_id") @db.Uuid
+
+  /// Attribution type: 'original', 'derivative', 'remix', 'collaboration'
+  attributionType String @default("original") @map("attribution_type") @db.VarChar(20)
+
+  /// C2PA Content Credentials JSON (C2PA standard)
+  /// Contains: assertions, signatures, claim generator info
+  contentCredentials Json? @map("content_credentials") @db.JsonB
+
+  /// C2PA manifest URL (if stored externally)
+  c2paManifestUrl String? @map("c2pa_manifest_url") @db.Text
+
+  /// Creator name (IPTC:Creator)
+  creatorName String? @map("creator_name") @db.VarChar(255)
+
+  /// Copyright notice (IPTC:CopyrightNotice)
+  copyrightNotice String? @map("copyright_notice") @db.Text
+
+  /// Rights usage terms (IPTC:RightsUsageTerms)
+  rightsUsageTerms String? @map("rights_usage_terms") @db.VarChar(255)
+
+  /// Source/attribution URL (IPTC:Source)
+  sourceUrl String? @map("source_url") @db.Text
+
+  /// License identifier (Creative Commons, etc.)
+  licenseIdentifier String? @map("license_identifier") @db.VarChar(100)
+
+  /// Contributor roles JSON array (CRediT taxonomy)
+  /// Format: [{"userId": "id", "role": "creator|designer|editor", "contribution": "..."}]
+  contributorRoles Json? @map("contributor_roles") @db.JsonB
+
+  /// Full provenance chain JSON
+  /// Tracks: creation → modifications → derivatives
+  provenanceChain Json? @map("provenance_chain") @db.JsonB
+
+  /// Timestamp when attribution was verified
+  attributionVerifiedAt DateTime? @map("attribution_verified_at") @db.Timestamptz(6)
+
+  /// Attribution verification method: 'manual', 'auto', 'verified'
+  attributionVerificationMethod String? @map("attribution_verification_method") @db.VarChar(20)
+
   // Indexes
   /// Query user's avatar generation history
   @@index([userId, createdAt(sort: Desc)], map: "idx_avatar_forge_user")
@@ -512,6 +558,11 @@ model AvatarForgeRequest {
   @@index([userId, status, createdAt(sort: Desc)], map: "idx_avatar_forge_user_status")
   /// Composite: Active (non-deleted) user requests
   @@index([userId, deletedAt, createdAt(sort: Desc)], map: "idx_avatar_forge_user_active")
+  /// Attribution indexes
+  @@index([originalCreatorId], map: "idx_avatar_original_creator")
+  @@index([originalAvatarId], map: "idx_avatar_original")
+  @@index([attributionType], map: "idx_avatar_attribution_type")
+  @@index([licenseIdentifier], map: "idx_avatar_license")
   @@map("avatar_forge_requests")
 }
 

@@ -131,6 +131,36 @@ The output should be a professional, high-resolution avatar that maintains the p
               error: metadataError.message,
             });
           }
+
+          // Generate Content Credentials (C2PA) for attribution
+          try {
+            const credential = await ContentCredentialsService.generateContentCredentials(
+              requestId,
+              userId,
+              {
+                inputImageUrl,
+                stylePrompt,
+                outputImageUrl,
+                createdAt: new Date(),
+              }
+            );
+            await ContentCredentialsService.storeContentCredentials(requestId, credential);
+          } catch (credentialError: any) {
+            logger.warn('Failed to generate content credentials (non-critical)', {
+              requestId,
+              error: credentialError.message,
+            });
+          }
+
+          // Auto-detect attribution if same input image used before
+          try {
+            await AttributionService.autoDetectAttribution(requestId, userId, inputImageUrl);
+          } catch (attributionError: any) {
+            logger.warn('Failed to auto-detect attribution (non-critical)', {
+              requestId,
+              error: attributionError.message,
+            });
+          }
         } catch (dbError: any) {
           logger.warn('Failed to update avatar forge request', {
             error: dbError.message,

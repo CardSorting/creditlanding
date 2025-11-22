@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { GeminiController } from '../controllers/geminiController';
 import { AvatarController } from '../controllers/avatarController';
 import { NFTMetadataController } from '../controllers/nftMetadataController';
+import { AttributionController } from '../controllers/attributionController';
 import { validate } from '../../../shared/middleware/validator';
 import { geminiImageGenerationSchema } from '../validators';
 import { validateRequestSize } from '../../../shared/middleware/requestSizeValidator';
@@ -293,6 +294,150 @@ router.get(
 router.get(
   '/gemini/contract-metadata',
   NFTMetadataController.getContractMetadata
+);
+
+// ============================================
+// Attribution Endpoints
+// ============================================
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/{avatarId}/attribution:
+ *   get:
+ *     summary: Get comprehensive attribution information
+ *     description: Returns attribution data including original creator, contributors, license, and provenance chain
+ *     tags: [Gemini, Attribution]
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Avatar ID
+ *     responses:
+ *       200:
+ *         description: Attribution information retrieved
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/avatars/:avatarId/attribution',
+  AttributionController.getAttribution
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/{avatarId}/original-creator:
+ *   get:
+ *     summary: Get original creator information (simplified)
+ *     description: Returns basic original creator information
+ *     tags: [Gemini, Attribution]
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Avatar ID
+ *     responses:
+ *       200:
+ *         description: Original creator information retrieved
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/avatars/:avatarId/original-creator',
+  AttributionController.getOriginalCreator
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/{avatarId}/attribution:
+ *   post:
+ *     summary: Set attribution for an avatar
+ *     description: Set creator attribution (requires ownership of the avatar)
+ *     tags: [Gemini, Attribution]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Avatar ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - originalCreatorId
+ *               - attributionType
+ *             properties:
+ *               originalCreatorId:
+ *                 type: string
+ *                 description: User ID of original creator
+ *               originalAvatarId:
+ *                 type: string
+ *                 description: Avatar ID of original design (optional)
+ *               attributionType:
+ *                 type: string
+ *                 enum: [original, derivative, remix, collaboration]
+ *               contributors:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *               licenseIdentifier:
+ *                 type: string
+ *               copyrightNotice:
+ *                 type: string
+ *               sourceUrl:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Attribution set successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - not avatar owner
+ *       404:
+ *         description: Avatar not found
+ */
+router.post(
+  '/gemini/avatars/:avatarId/attribution',
+  requireAuthMiddlewareFriendly,
+  AttributionController.setAttribution
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatars/{avatarId}/content-credentials:
+ *   get:
+ *     summary: Get C2PA Content Credentials
+ *     description: Returns C2PA Content Credentials for verification
+ *     tags: [Gemini, Attribution]
+ *     parameters:
+ *       - in: path
+ *         name: avatarId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Avatar ID
+ *     responses:
+ *       200:
+ *         description: Content credentials retrieved
+ *       400:
+ *         description: Invalid credentials
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  '/gemini/avatars/:avatarId/content-credentials',
+  AttributionController.getContentCredentials
 );
 
 /**

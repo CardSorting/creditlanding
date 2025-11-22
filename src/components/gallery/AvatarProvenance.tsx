@@ -15,6 +15,7 @@
 
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { CheckCircle, Clock, Zap, Sparkles, Hash, Calendar, Cpu, Image as ImageIcon, Fingerprint, Shield, Check, AlertCircle, Link as LinkIcon, Loader, RefreshCw, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';
 import { formatDate } from '../../utils/dateUtils';
 import { getAvatarStyleMetadata } from '../../utils/avatarStyleMatcher';
@@ -63,6 +64,12 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
   const [tokenURI, setTokenURI] = useState<string>('');
   const [royaltyInfo, setRoyaltyInfo] = useState<{ recipient: string; percentage: number; basisPoints: number } | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [originalCreator, setOriginalCreator] = useState<{
+    isOriginal: boolean;
+    originalCreatorId?: string;
+    originalAvatarId?: string;
+    originalCreatedAt?: Date;
+  } | null>(null);
   const [state, setState] = useState<ProvenanceState>({
     loading: true,
     error: null,
@@ -250,6 +257,27 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
       fetchMetadata();
     }
   }, [selectedMarketplace, avatar.id, avatar.status]);
+
+  // Fetch original creator attribution
+  useEffect(() => {
+    if (avatar.id && avatar.status === 'completed') {
+      const fetchOriginalCreator = async () => {
+        try {
+          const response = await fetch(`/api/v1/gemini/avatars/${avatar.id}/original-creator`);
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.data) {
+              setOriginalCreator(data.data);
+            }
+          }
+        } catch (error) {
+          // Silently fail - attribution is optional
+          console.debug('Failed to fetch original creator:', error);
+        }
+      };
+      fetchOriginalCreator();
+    }
+  }, [avatar.id, avatar.status]);
 
   // Calculate generation quality score using multi-factor analysis
   // Factors considered:
@@ -557,6 +585,50 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
         </div>
       )}
 
+
+      {/* Creator Attribution */}
+      {originalCreator && !originalCreator.isOriginal && (
+        <div className="relative p-6 sm:p-8 bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-pink-500/10 backdrop-blur-xl border-2 border-blue-500/30 rounded-2xl shadow-xl overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5" />
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2.5 bg-blue-500/20 rounded-xl border border-blue-500/30">
+                <Shield className="w-5 h-5 text-blue-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-white mb-1">Creator Attribution</h2>
+                <p className="text-sm text-blue-300/70">Original creator information</p>
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="p-4 bg-gradient-to-br from-slate-800/70 to-slate-900/70 rounded-xl border border-blue-500/20">
+                <div className="text-xs font-semibold text-blue-300 uppercase tracking-wide mb-2">
+                  Original Creator
+                </div>
+                <div className="text-base text-white font-semibold">
+                  {originalCreator.originalCreatorId}
+                </div>
+                {originalCreator.originalCreatedAt && (
+                  <div className="text-xs text-slate-400 mt-1">
+                    Created {formatDate(originalCreator.originalCreatedAt.toISOString())}
+                  </div>
+                )}
+              </div>
+              {originalCreator.originalAvatarId && (
+                <Link
+                  to={`/gallery/avatar/${originalCreator.originalAvatarId}`}
+                  className="flex items-center gap-2 p-4 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-xl border border-blue-500/30 hover:border-blue-400/50 transition-all group"
+                >
+                  <LinkIcon className="w-4 h-4 text-blue-400 group-hover:text-blue-300" />
+                  <span className="text-sm text-blue-300 group-hover:text-blue-200 font-semibold">
+                    View Original Design
+                  </span>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quality Score - Simplified */}
       {qualityScore && (
