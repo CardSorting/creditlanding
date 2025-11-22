@@ -4,10 +4,12 @@
  */
 
 import { useState, useRef, MouseEvent, useMemo, useCallback, memo } from 'react';
-import { Download, CheckCircle, Clock, XCircle, Loader, ExternalLink, Copy } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Download, CheckCircle, Clock, XCircle, Loader, ExternalLink, Copy, Zap, Palette, Grid, Sparkles, Brush, Box, PenTool, Star } from 'lucide-react';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';
 import { formatDate } from '../../utils/dateUtils';
 import { LazyImage } from './LazyImage';
+import { getAvatarStyleMetadata } from '../../utils/avatarStyleMatcher';
 
 interface AvatarCardProps {
   avatar: AvatarRequest;
@@ -47,6 +49,7 @@ const statusConfig = {
 };
 
 export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps) => {
+  const navigate = useNavigate();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
@@ -56,6 +59,25 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
   const statusConfigData = useMemo(() => statusConfig[avatar.status], [avatar.status]);
   const StatusIcon = statusConfigData.icon;
   const hasOutput = avatar.status === 'completed' && !!avatar.outputImageUrl;
+
+  // Get style metadata from NFT style function
+  const styleMetadata = useMemo(() => getAvatarStyleMetadata(avatar.stylePrompt), [avatar.stylePrompt]);
+  
+  // Icon mapping for style icons
+  const iconMap: Record<string, React.ComponentType<any>> = {
+    Zap,
+    Palette,
+    Grid,
+    Sparkles,
+    Brush,
+    Box,
+    PenTool,
+    Star,
+  };
+  
+  const StyleIcon = styleMetadata.style?.iconName 
+    ? (iconMap[styleMetadata.style.iconName] || Sparkles)
+    : Sparkles;
 
   // Optimized mouse move handler with throttling
   const handleCardMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
@@ -115,10 +137,14 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
   }, [avatar.outputImageUrl]);
 
   const handleCardClick = useCallback(() => {
-    if (hasOutput && onImageClick) {
+    // Navigate to detail page for completed avatars
+    if (hasOutput) {
+      navigate(`/gallery/avatar/${avatar.id}`);
+    } else if (onImageClick) {
+      // Fallback to onImageClick for non-completed avatars
       onImageClick(avatar);
     }
-  }, [hasOutput, onImageClick, avatar]);
+  }, [hasOutput, avatar, navigate, onImageClick]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -127,19 +153,15 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
     }
   }, [handleCardClick]);
 
-  // Truncate style prompt intelligently
-  const truncatedPrompt = useMemo(() => {
-    const maxLength = 50;
-    if (avatar.stylePrompt.length <= maxLength) return avatar.stylePrompt;
-    return `${avatar.stylePrompt.substring(0, maxLength).trim()}...`;
-  }, [avatar.stylePrompt]);
 
   return (
     <article
       className="group/card animate-materialize h-full flex flex-col focus-within:outline-none"
       style={{ animationDelay: `${index * 50}ms` }}
       role="article"
-      aria-label={`Avatar: ${truncatedPrompt}`}
+      aria-label={styleMetadata.hasMetadata && styleMetadata.style 
+        ? `Avatar: ${styleMetadata.displayName}` 
+        : 'Custom Avatar'}
     >
       <div 
         ref={cardRef}
@@ -156,17 +178,38 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
           transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale(${isHovered && hasOutput ? 1.02 : 1})`,
         }}
       >
-        {/* Enhanced Ambient Glow */}
-        <div className={`absolute inset-0 bg-gradient-to-r from-purple-500 via-pink-500 to-purple-500 rounded-2xl blur-2xl transition-all duration-500 translate-z-[-20px] ${
-          isHovered && hasOutput ? 'opacity-30 scale-110' : 'opacity-0'
-        }`}></div>
+        {/* Enhanced Ambient Glow - Style-themed */}
+        <div 
+          className={`absolute inset-0 rounded-2xl blur-2xl transition-all duration-500 translate-z-[-20px] ${
+            isHovered && hasOutput ? 'opacity-30 scale-110' : 'opacity-0'
+          }`}
+          style={{
+            background: styleMetadata.hasMetadata && styleMetadata.style
+              ? `linear-gradient(135deg, var(--tw-gradient-stops))`
+              : 'linear-gradient(135deg, rgb(168, 85, 247), rgb(236, 72, 153), rgb(168, 85, 247))',
+          }}
+        >
+          {styleMetadata.hasMetadata && styleMetadata.style && (
+            <div className={`absolute inset-0 ${styleMetadata.displayColor} opacity-60`} />
+          )}
+        </div>
         
-        {/* Card Container */}
-        <div className={`relative rounded-2xl overflow-hidden shadow-2xl border bg-slate-900 aspect-square w-full transition-all duration-300 ${
-          isHovered && hasOutput 
-            ? 'shadow-purple-500/20 border-purple-500/30 shadow-2xl' 
-            : 'shadow-black/80 border-white/10'
-        }`}>
+        {/* Card Container - Style-themed border */}
+        <div 
+          className={`relative rounded-2xl overflow-hidden shadow-2xl border bg-slate-900 aspect-square w-full transition-all duration-300 ${
+            isHovered && hasOutput 
+              ? 'shadow-2xl' 
+              : 'shadow-black/80'
+          }`}
+          style={{
+            borderColor: isHovered && hasOutput && styleMetadata.hasMetadata
+              ? `${styleMetadata.displayColorHex}80`
+              : 'rgba(255, 255, 255, 0.1)',
+            boxShadow: isHovered && hasOutput && styleMetadata.hasMetadata
+              ? `0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px ${styleMetadata.displayColorHex}50`
+              : undefined,
+          }}
+        >
           {/* Glassmorphism Overlay */}
           <div className={`absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent z-20 pointer-events-none transition-opacity duration-500 ${
             isHovered && hasOutput ? 'opacity-100' : 'opacity-0'
@@ -175,7 +218,9 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
           {hasOutput && avatar.outputImageUrl ? (
             <LazyImage
               src={avatar.outputImageUrl}
-              alt={avatar.stylePrompt}
+              alt={styleMetadata.hasMetadata && styleMetadata.style 
+                ? `${styleMetadata.displayName} avatar` 
+                : 'Generated avatar'}
               className="relative z-10"
               onLoad={() => setIsImageLoaded(true)}
             />
@@ -256,8 +301,18 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
             </div>
           )}
 
-          {/* Enhanced Status Badge */}
-          <div className={`absolute top-2 left-2 sm:top-3 sm:left-3 z-50 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 ${
+          {/* Style Badge - Top Left */}
+          {styleMetadata.hasMetadata && styleMetadata.style && (
+            <div className={`absolute top-2 left-2 sm:top-3 sm:left-3 z-50 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 ${styleMetadata.displayColor} border border-white/20 ${
+              isHovered ? 'scale-105 shadow-lg' : ''
+            }`}>
+              <StyleIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />
+              <span className="text-white">{styleMetadata.displayName}</span>
+            </div>
+          )}
+
+          {/* Status Badge - Top Right */}
+          <div className={`absolute top-2 right-2 sm:top-3 sm:right-3 z-50 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 ${
             statusConfigData.bgColor
           } ${statusConfigData.borderColor} border ${
             isHovered ? 'scale-105 shadow-lg' : ''
@@ -277,11 +332,28 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
         </div>
       </div>
       
-      {/* Enhanced Card Info */}
+      {/* Enhanced Card Info - Style-focused, no prompt */}
       <div className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 min-h-[50px] sm:min-h-[60px] flex flex-col justify-between">
-        <h3 className="font-display font-bold text-white leading-tight text-sm sm:text-base md:text-lg line-clamp-2 group-hover/card:text-purple-300 transition-colors duration-300">
-          {truncatedPrompt}
-        </h3>
+        <div className="space-y-1">
+          {/* Style Name Display */}
+          {styleMetadata.hasMetadata && styleMetadata.style ? (
+            <>
+              <div className="flex items-center gap-1.5 mb-1">
+                <div className={`w-2 h-2 rounded-full ${styleMetadata.displayColor} animate-pulse`} />
+                <span className="text-[10px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wide">
+                  {styleMetadata.displayName}
+                </span>
+              </div>
+              <h3 className="font-display font-bold text-white leading-tight text-sm sm:text-base md:text-lg line-clamp-2 group-hover/card:text-purple-300 transition-colors duration-300">
+                {styleMetadata.style.description}
+              </h3>
+            </>
+          ) : (
+            <h3 className="font-display font-bold text-white leading-tight text-sm sm:text-base md:text-lg line-clamp-2 group-hover/card:text-purple-300 transition-colors duration-300">
+              Custom Avatar
+            </h3>
+          )}
+        </div>
         <div className="flex items-center justify-between gap-2">
           <time 
             dateTime={avatar.createdAt}
@@ -289,13 +361,20 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
           >
             {formatDate(avatar.createdAt)}
           </time>
-          {avatar.processingTimeMs && (
-            <span className="text-[10px] sm:text-xs text-slate-500 shrink-0 font-mono">
-              {avatar.processingTimeMs < 1000 
-                ? `${avatar.processingTimeMs}ms` 
-                : `${(avatar.processingTimeMs / 1000).toFixed(1)}s`}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {styleMetadata.hasMetadata && styleMetadata.style && (
+              <div className={`px-1.5 py-0.5 rounded ${styleMetadata.displayColor} opacity-60`}>
+                <StyleIcon className="w-2.5 h-2.5 text-white" />
+              </div>
+            )}
+            {avatar.processingTimeMs && (
+              <span className="text-[10px] sm:text-xs text-slate-500 shrink-0 font-mono">
+                {avatar.processingTimeMs < 1000 
+                  ? `${avatar.processingTimeMs}ms` 
+                  : `${(avatar.processingTimeMs / 1000).toFixed(1)}s`}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </article>

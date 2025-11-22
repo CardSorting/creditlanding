@@ -8,6 +8,7 @@ import AvatarForgeLanding from "./pages/AvatarForgeLanding";
 import AvatarForge from "./pages/AvatarForge";
 import CardDesigner from "./pages/CardDesigner";
 import PersonalGallery from "./pages/PersonalGallery";
+import AvatarDetail from "./pages/AvatarDetail";
 import Marketplace from "./pages/Marketplace";
 import Drops from "./pages/Drops";
 import DropsCreate from "./pages/DropsCreate";
@@ -151,6 +152,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <PersonalGallery />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/gallery/avatar/:id"
+            element={
+              <ProtectedRoute>
+                <AvatarDetail />
               </ProtectedRoute>
             }
           />

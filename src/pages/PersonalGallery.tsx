@@ -292,11 +292,6 @@ export default function PersonalGallery() {
                         key={avatar.id}
                         avatar={avatar}
                         index={index}
-                        onImageClick={(avatar) => {
-                          if (avatar.outputImageUrl) {
-                            window.open(avatar.outputImageUrl, '_blank', 'noopener,noreferrer');
-                          }
-                        }}
                       />
                     ))}
                   </div>
