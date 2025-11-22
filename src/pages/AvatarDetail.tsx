@@ -11,6 +11,7 @@ import { getMyAvatars, AvatarRequest } from '../services/avatarforge/avatarApiSe
 import { formatDate } from '../utils/dateUtils';
 import { getAvatarStyleMetadata } from '../utils/avatarStyleMatcher';
 import { LazyImage } from '../components/gallery/LazyImage';
+import { AvatarProvenance } from '../components/gallery/AvatarProvenance';
 import { Zap as ZapIcon, Palette, Grid, Sparkles, Brush, Box, PenTool, Star } from 'lucide-react';
 
 const iconMap: Record<string, React.ComponentType<any>> = {
@@ -33,6 +34,7 @@ export default function AvatarDetail() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [activeTab, setActiveTab] = useState<'details' | 'provenance'>('details');
 
   useEffect(() => {
     if (!isAuth) {
@@ -337,102 +339,156 @@ export default function AvatarDetail() {
             )}
           </div>
 
-          {/* Details Section */}
+          {/* Details Section with Tabs */}
           <div className="space-y-6">
-            {/* Style Info - Hero Section */}
-            {styleMetadata?.hasMetadata && styleMetadata.style && (
-              <div className={`p-6 sm:p-8 bg-gradient-to-br ${styleMetadata.displayColor} bg-opacity-10 backdrop-blur-xl border border-white/10 rounded-xl relative overflow-hidden`}>
-                <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-50"></div>
-                <div className="relative z-10">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className={`p-3 rounded-xl ${styleMetadata.displayColor} shadow-lg`}>
-                      <StyleIcon className="w-8 h-8 text-white" />
-                    </div>
-                    <div>
-                      <h2 className="text-2xl font-bold text-white mb-1">{styleMetadata.displayName}</h2>
-                      <p className="text-sm text-slate-300">{styleMetadata.style.description}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className="px-2 py-1 bg-white/5 rounded-md">Art Style</span>
-                    <span className="px-2 py-1 bg-white/5 rounded-md font-mono">{styleMetadata.style.id}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Custom Style Info - Only show if no metadata */}
-            {!styleMetadata?.hasMetadata && (
-              <div className="p-4 sm:p-6 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-xl bg-purple-500/20 border border-purple-500/30">
-                    <Sparkles className="w-6 h-6 text-purple-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white mb-1">Custom Style</h3>
-                    <p className="text-sm text-slate-400">
-                      This avatar was created with a unique artistic style.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Metadata */}
-            <div className="p-4 sm:p-6 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl">
-              <h3 className="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wide">Details</h3>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-slate-400">
-                    <Calendar className="w-4 h-4" />
-                    <span className="text-sm">Created</span>
-                  </div>
-                  <time dateTime={avatar.createdAt} className="text-white text-sm font-medium">
-                    {formatDate(avatar.createdAt)}
-                  </time>
-                </div>
-                {avatar.processingTimeMs && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 text-sm">Processing Time</span>
-                    <span className="text-white text-sm font-mono">
-                      {avatar.processingTimeMs < 1000 
-                        ? `${avatar.processingTimeMs}ms` 
-                        : `${(avatar.processingTimeMs / 1000).toFixed(1)}s`}
-                    </span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400 text-sm">Status</span>
-                  <div className="flex items-center gap-2">
-                    <StatusIcon className={`w-4 h-4 ${statusColor} ${avatar.status === 'processing' ? 'animate-spin' : ''}`} />
-                    <span className={`text-sm font-medium ${statusColor}`}>
-                      {statusConfig[avatar.status].label}
-                    </span>
-                  </div>
-                </div>
-                {avatar.updatedAt !== avatar.createdAt && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 text-sm">Last Updated</span>
-                    <time dateTime={avatar.updatedAt} className="text-white text-sm">
-                      {formatDate(avatar.updatedAt)}
-                    </time>
-                  </div>
-                )}
+            {/* Tabs */}
+            <div className="border-b border-white/10">
+              <div className="flex gap-4">
+                {(['details', 'provenance'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`pb-3 px-2 text-sm font-semibold capitalize transition-colors ${
+                      activeTab === tab
+                        ? 'text-purple-300 border-b-2 border-purple-400'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Error Message */}
-            {avatar.status === 'failed' && avatar.errorMessage && (
-              <div className="p-4 sm:p-6 bg-red-500/5 border border-red-500/20 rounded-xl">
-                <div className="flex items-start gap-3">
-                  <XCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-red-300 mb-1">Error</h3>
-                    <p className="text-sm text-red-400/80">{avatar.errorMessage}</p>
+            {/* Tab Content */}
+            <div className="min-h-[400px]">
+              {activeTab === 'details' && (
+                <div className="space-y-6">
+                  {/* Style Info - Hero Section */}
+                  {styleMetadata?.hasMetadata && styleMetadata.style && (
+                    <div className={`p-6 sm:p-8 bg-gradient-to-br ${styleMetadata.displayColor} bg-opacity-10 backdrop-blur-xl border border-white/10 rounded-xl relative overflow-hidden`}>
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-50"></div>
+                      <div className="relative z-10">
+                        <div className="flex items-center gap-4 mb-4">
+                          <div className={`p-3 rounded-xl ${styleMetadata.displayColor} shadow-lg`}>
+                            <StyleIcon className="w-8 h-8 text-white" />
+                          </div>
+                          <div>
+                            <h2 className="text-2xl font-bold text-white mb-1">{styleMetadata.displayName}</h2>
+                            <p className="text-sm text-slate-300">{styleMetadata.style.description}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                          <span className="px-2 py-1 bg-white/5 rounded-md">Art Style</span>
+                          <span className="px-2 py-1 bg-white/5 rounded-md font-mono">{styleMetadata.style.id}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Custom Style Info - Only show if no metadata */}
+                  {!styleMetadata?.hasMetadata && (
+                    <div className="p-4 sm:p-6 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <div className="p-3 rounded-xl bg-purple-500/20 border border-purple-500/30">
+                          <Sparkles className="w-6 h-6 text-purple-400" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-white mb-1">Custom Style</h3>
+                          <p className="text-sm text-slate-400">
+                            This avatar was created with a unique artistic style.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Technical Details - Minimal, no prompt */}
+                  <div className="p-4 sm:p-6 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl">
+                    <h3 className="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wide">Technical Details</h3>
+                    <div className="space-y-3">
+                      {styleMetadata?.hasMetadata && styleMetadata.style && (
+                        <div className="flex items-center justify-between py-2 border-b border-white/5">
+                          <span className="text-sm text-slate-400">Art Style</span>
+                          <div className="flex items-center gap-2">
+                            <div className={`w-2 h-2 rounded-full ${styleMetadata.displayColor}`} />
+                            <span className="text-sm text-white font-medium">{styleMetadata.displayName}</span>
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between py-2 border-b border-white/5">
+                        <span className="text-sm text-slate-400">Generation Method</span>
+                        <span className="text-sm text-white font-medium">AI-Powered</span>
+                      </div>
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-sm text-slate-400">Format</span>
+                        <span className="text-sm text-white font-medium">High Resolution</span>
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Metadata */}
+                  <div className="p-4 sm:p-6 bg-slate-900/30 backdrop-blur-xl border border-white/10 rounded-xl">
+                    <h3 className="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wide">Details</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-slate-400">
+                          <Calendar className="w-4 h-4" />
+                          <span className="text-sm">Created</span>
+                        </div>
+                        <time dateTime={avatar.createdAt} className="text-white text-sm font-medium">
+                          {formatDate(avatar.createdAt)}
+                        </time>
+                      </div>
+                      {avatar.processingTimeMs && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-400 text-sm">Processing Time</span>
+                          <span className="text-white text-sm font-mono">
+                            {avatar.processingTimeMs < 1000 
+                              ? `${avatar.processingTimeMs}ms` 
+                              : `${(avatar.processingTimeMs / 1000).toFixed(1)}s`}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-400 text-sm">Status</span>
+                        <div className="flex items-center gap-2">
+                          <StatusIcon className={`w-4 h-4 ${statusColor} ${avatar.status === 'processing' ? 'animate-spin' : ''}`} />
+                          <span className={`text-sm font-medium ${statusColor}`}>
+                            {statusConfig[avatar.status].label}
+                          </span>
+                        </div>
+                      </div>
+                      {avatar.updatedAt !== avatar.createdAt && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-400 text-sm">Last Updated</span>
+                          <time dateTime={avatar.updatedAt} className="text-white text-sm">
+                            {formatDate(avatar.updatedAt)}
+                          </time>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Error Message */}
+                  {avatar.status === 'failed' && avatar.errorMessage && (
+                    <div className="p-4 sm:p-6 bg-red-500/5 border border-red-500/20 rounded-xl">
+                      <div className="flex items-start gap-3">
+                        <XCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                        <div>
+                          <h3 className="text-sm font-semibold text-red-300 mb-1">Error</h3>
+                          <p className="text-sm text-red-400/80">{avatar.errorMessage}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+
+              {activeTab === 'provenance' && (
+                <AvatarProvenance avatar={avatar} />
+              )}
+            </div>
           </div>
         </div>
       </main>

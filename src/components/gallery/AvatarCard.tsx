@@ -303,11 +303,19 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
 
           {/* Style Badge - Top Left */}
           {styleMetadata.hasMetadata && styleMetadata.style && (
-            <div className={`absolute top-2 left-2 sm:top-3 sm:left-3 z-50 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 ${styleMetadata.displayColor} border border-white/20 ${
-              isHovered ? 'scale-105 shadow-lg' : ''
+            <div className={`absolute top-2 left-2 sm:top-3 sm:left-3 z-50 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 ${styleMetadata.displayColor} border border-white/20 shadow-lg ${
+              isHovered ? 'scale-105 shadow-xl' : ''
             }`}>
               <StyleIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />
               <span className="text-white">{styleMetadata.displayName}</span>
+            </div>
+          )}
+
+          {/* Provenance Indicator - Bottom Left */}
+          {hasOutput && (
+            <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 z-50 px-2 py-1 rounded-lg bg-black/40 backdrop-blur-md border border-white/10 flex items-center gap-1.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-[10px] text-slate-300 font-medium">Verified</span>
             </div>
           )}
 
@@ -328,6 +336,17 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-800/50 z-50">
               <div className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 animate-pulse" style={{ width: '60%' }} />
             </div>
+          )}
+
+          {/* NFT-style Rarity Glow */}
+          {hasOutput && isImageLoaded && (
+            <div className={`absolute inset-0 rounded-2xl pointer-events-none z-0 transition-opacity duration-500 ${
+              isHovered ? 'opacity-100' : 'opacity-0'
+            }`} style={{
+              boxShadow: styleMetadata.hasMetadata && styleMetadata.style
+                ? `inset 0 0 60px ${styleMetadata.displayColorHex}20`
+                : 'inset 0 0 60px rgba(168, 85, 247, 0.1)',
+            }} />
           )}
         </div>
       </div>
