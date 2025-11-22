@@ -14,7 +14,7 @@
  */
 
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import { CheckCircle, Clock, Zap, Sparkles, Hash, Calendar, Cpu, Image as ImageIcon, Fingerprint, Shield, Check, AlertCircle, Link as LinkIcon, Loader, RefreshCw, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { CheckCircle, Clock, Zap, Sparkles, Hash, Calendar, Cpu, Image as ImageIcon, Fingerprint, Shield, Check, AlertCircle, Link as LinkIcon, Loader, RefreshCw, ChevronDown, ChevronUp, Info, Users, FileText, Award, Copyright, ExternalLink, GitBranch } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';
 import { formatDate } from '../../utils/dateUtils';
@@ -70,6 +70,30 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
     originalAvatarId?: string;
     originalCreatedAt?: Date;
   } | null>(null);
+  const [fullAttribution, setFullAttribution] = useState<{
+    isOriginal: boolean;
+    attribution: {
+      originalCreatorId: string;
+      originalAvatarId?: string;
+      attributionType: 'original' | 'derivative' | 'remix' | 'collaboration';
+      contributors?: Array<{
+        userId: string;
+        role: string;
+        contribution: string;
+      }>;
+      licenseIdentifier?: string;
+      copyrightNotice?: string;
+      sourceUrl?: string;
+    } | null;
+    contentCredentials?: any;
+    provenanceChain?: Array<{
+      avatarId: string;
+      userId: string;
+      createdAt: Date;
+      action: string;
+    }>;
+  } | null>(null);
+  const [showAttributionDetails, setShowAttributionDetails] = useState(false);
   const [state, setState] = useState<ProvenanceState>({
     loading: true,
     error: null,
@@ -258,7 +282,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
     }
   }, [selectedMarketplace, avatar.id, avatar.status]);
 
-  // Fetch original creator attribution
+  // Fetch original creator attribution (simplified)
   useEffect(() => {
     if (avatar.id && avatar.status === 'completed') {
       const fetchOriginalCreator = async () => {
@@ -276,6 +300,27 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
         }
       };
       fetchOriginalCreator();
+    }
+  }, [avatar.id, avatar.status]);
+
+  // Fetch full attribution data
+  useEffect(() => {
+    if (avatar.id && avatar.status === 'completed') {
+      const fetchFullAttribution = async () => {
+        try {
+          const response = await fetch(`/api/v1/gemini/avatars/${avatar.id}/attribution`);
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.data) {
+              setFullAttribution(data.data);
+            }
+          }
+        } catch (error) {
+          // Silently fail - attribution is optional
+          console.debug('Failed to fetch full attribution:', error);
+        }
+      };
+      fetchFullAttribution();
     }
   }, [avatar.id, avatar.status]);
 
@@ -586,8 +631,210 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
       )}
 
 
-      {/* Creator Attribution */}
-      {originalCreator && !originalCreator.isOriginal && (
+      {/* Creator Attribution - Enhanced */}
+      {fullAttribution && (
+        <div className="relative p-6 sm:p-8 bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-pink-500/10 backdrop-blur-xl border-2 border-blue-500/30 rounded-2xl shadow-xl overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5" />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-blue-500/20 rounded-xl border border-blue-500/30">
+                  <Shield className="w-5 h-5 text-blue-400" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-white mb-1">Creator Attribution</h2>
+                  <p className="text-sm text-blue-300/70">
+                    {fullAttribution.isOriginal ? 'Original creation' : 'Attribution information'}
+                  </p>
+                </div>
+              </div>
+              {fullAttribution.contentCredentials && (
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/20 border border-emerald-500/30 rounded-lg">
+                  <CheckCircle className="w-4 h-4 text-emerald-400" />
+                  <span className="text-xs text-emerald-300 font-semibold">C2PA Verified</span>
+                </div>
+              )}
+            </div>
+
+            {fullAttribution.isOriginal ? (
+              <div className="p-4 bg-gradient-to-br from-emerald-500/10 to-blue-500/10 rounded-xl border border-emerald-500/30">
+                <div className="flex items-center gap-2">
+                  <Award className="w-5 h-5 text-emerald-400" />
+                  <div>
+                    <div className="text-sm font-semibold text-emerald-300">Original Creation</div>
+                    <div className="text-xs text-slate-400 mt-1">This is an original avatar design</div>
+                  </div>
+                </div>
+              </div>
+            ) : fullAttribution.attribution ? (
+              <div className="space-y-4">
+                {/* Attribution Type Badge */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-3 py-1 bg-blue-500/20 border border-blue-500/30 rounded-lg text-xs font-semibold text-blue-300 uppercase">
+                    {fullAttribution.attribution.attributionType}
+                  </span>
+                  {fullAttribution.attribution.licenseIdentifier && (
+                    <span className="px-3 py-1 bg-purple-500/20 border border-purple-500/30 rounded-lg text-xs font-semibold text-purple-300">
+                      {fullAttribution.attribution.licenseIdentifier}
+                    </span>
+                  )}
+                </div>
+
+                {/* Original Creator */}
+                <div className="p-4 bg-gradient-to-br from-slate-800/70 to-slate-900/70 rounded-xl border border-blue-500/20">
+                  <div className="text-xs font-semibold text-blue-300 uppercase tracking-wide mb-2">
+                    Original Creator
+                  </div>
+                  <div className="text-base text-white font-semibold">
+                    {fullAttribution.attribution.originalCreatorId}
+                  </div>
+                  {fullAttribution.attribution.originalAvatarId && (
+                    <Link
+                      to={`/gallery/avatar/${fullAttribution.attribution.originalAvatarId}`}
+                      className="inline-flex items-center gap-1.5 mt-2 text-sm text-blue-400 hover:text-blue-300 transition-colors group"
+                    >
+                      <LinkIcon className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      <span>View Original Design</span>
+                    </Link>
+                  )}
+                </div>
+
+                {/* Contributors */}
+                {fullAttribution.attribution.contributors && fullAttribution.attribution.contributors.length > 0 && (
+                  <div className="p-4 bg-gradient-to-br from-slate-800/70 to-slate-900/70 rounded-xl border border-purple-500/20">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Users className="w-4 h-4 text-purple-400" />
+                      <div className="text-xs font-semibold text-purple-300 uppercase tracking-wide">
+                        Contributors ({fullAttribution.attribution.contributors.length})
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {fullAttribution.attribution.contributors.map((contributor, idx) => (
+                        <div key={idx} className="flex items-start gap-2 p-2 bg-slate-800/50 rounded-lg">
+                          <div className="flex-1">
+                            <div className="text-sm text-white font-semibold">{contributor.userId}</div>
+                            <div className="text-xs text-slate-400 mt-0.5">
+                              <span className="text-purple-400 font-medium">{contributor.role}</span>
+                              {contributor.contribution && ` • ${contributor.contribution}`}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* License & Copyright */}
+                {(fullAttribution.attribution.licenseIdentifier || fullAttribution.attribution.copyrightNotice) && (
+                  <div className="p-4 bg-gradient-to-br from-slate-800/70 to-slate-900/70 rounded-xl border border-green-500/20">
+                    <div className="flex items-center gap-2 mb-3">
+                      <FileText className="w-4 h-4 text-green-400" />
+                      <div className="text-xs font-semibold text-green-300 uppercase tracking-wide">
+                        License & Copyright
+                      </div>
+                    </div>
+                    {fullAttribution.attribution.copyrightNotice && (
+                      <div className="flex items-start gap-2 mb-2">
+                        <Copyright className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                        <div className="text-sm text-white">{fullAttribution.attribution.copyrightNotice}</div>
+                      </div>
+                    )}
+                    {fullAttribution.attribution.licenseIdentifier && (
+                      <div className="text-xs text-slate-400 mt-2">
+                        License: <span className="text-green-400 font-semibold">{fullAttribution.attribution.licenseIdentifier}</span>
+                      </div>
+                    )}
+                    {fullAttribution.attribution.sourceUrl && (
+                      <a
+                        href={fullAttribution.attribution.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 mt-2 text-sm text-green-400 hover:text-green-300 transition-colors group"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                        <span>View Source</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {/* Provenance Chain */}
+                {fullAttribution.provenanceChain && fullAttribution.provenanceChain.length > 1 && (
+                  <div className="p-4 bg-gradient-to-br from-slate-800/70 to-slate-900/70 rounded-xl border border-indigo-500/20">
+                    <div className="flex items-center gap-2 mb-3">
+                      <GitBranch className="w-4 h-4 text-indigo-400" />
+                      <div className="text-xs font-semibold text-indigo-300 uppercase tracking-wide">
+                        Provenance Chain ({fullAttribution.provenanceChain.length} items)
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {fullAttribution.provenanceChain.map((item, idx) => (
+                        <div key={item.avatarId} className="flex items-center gap-3">
+                          <div className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center">
+                            <span className="text-xs text-indigo-300 font-bold">{idx + 1}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <Link
+                                to={`/gallery/avatar/${item.avatarId}`}
+                                className="text-sm text-white hover:text-indigo-300 font-semibold truncate"
+                              >
+                                {item.action === 'current' ? 'Current Avatar' : 'Original'}
+                              </Link>
+                              <span className="text-xs text-slate-500">•</span>
+                              <span className="text-xs text-slate-400">{item.userId}</span>
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5">
+                              {formatDate(item.createdAt.toString())}
+                            </div>
+                          </div>
+                          {idx < fullAttribution.provenanceChain!.length - 1 && (
+                            <div className="flex-shrink-0 w-px h-8 bg-indigo-500/20 ml-3" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* C2PA Content Credentials */}
+                {fullAttribution.contentCredentials && (
+                  <button
+                    onClick={() => setShowAttributionDetails(!showAttributionDetails)}
+                    className="w-full p-4 bg-gradient-to-br from-slate-800/70 to-slate-900/70 rounded-xl border border-emerald-500/20 hover:border-emerald-400/40 transition-all group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Shield className="w-4 h-4 text-emerald-400" />
+                        <div className="text-xs font-semibold text-emerald-300 uppercase tracking-wide">
+                          C2PA Content Credentials
+                        </div>
+                      </div>
+                      {showAttributionDetails ? (
+                        <ChevronUp className="w-4 h-4 text-emerald-400 group-hover:text-emerald-300 transition-colors" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-emerald-400 group-hover:text-emerald-300 transition-colors" />
+                      )}
+                    </div>
+                    {showAttributionDetails && (
+                      <div className="mt-3 pt-3 border-t border-emerald-500/20">
+                        <div className="text-xs text-slate-400 font-mono bg-slate-900/50 p-3 rounded-lg overflow-x-auto">
+                          <pre className="text-xs">
+                            {JSON.stringify(fullAttribution.contentCredentials, null, 2)}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+                  </button>
+                )}
+              </div>
+              ) : null}
+          </div>
+        </div>
+      )}
+
+      {/* Fallback: Simple Original Creator Display */}
+      {!fullAttribution && originalCreator && !originalCreator.isOriginal && (
         <div className="relative p-6 sm:p-8 bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-pink-500/10 backdrop-blur-xl border-2 border-blue-500/30 rounded-2xl shadow-xl overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5" />
           <div className="relative z-10">

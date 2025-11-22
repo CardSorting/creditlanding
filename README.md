@@ -39,6 +39,11 @@
 - 📚 **Knowledge Base** - Access comprehensive support articles and documentation
 - 💳 **Credits System** - Manage credits for design generation and marketplace purchases
 - 🎯 **Precision Preview** - See exactly how your design will look before production
+- 🏷️ **Creator Attribution** - Automatic attribution tracking with industry standards
+  - Original creator identification and linking
+  - Derivative work tracking
+  - Provenance chain visualization
+  - Embedded metadata in images
 
 ## ✨ Features
 
@@ -57,6 +62,11 @@
 - 📊 **Logging** - Winston logger with structured logging
 - 🛡️ **Error Handling** - Comprehensive error handling and validation
 - 🚀 **Production Ready** - Optimized builds and graceful shutdown
+- 🏷️ **Creator Attribution** - Industry-standard attribution system (C2PA, IPTC/EXIF, CRediT)
+  - C2PA Content Credentials with cryptographic signatures
+  - IPTC/EXIF metadata embedding in images
+  - Provenance chain tracking
+  - Creative Commons attribution support
 
 ### Development Tools
 - 🔧 **Port Management** - Advanced port conflict resolution and cleanup

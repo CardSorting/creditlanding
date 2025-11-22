@@ -22,7 +22,9 @@ All core components of the robust creator attribution system have been implement
 #### MetadataService
 - **File**: `server/src/domains/gemini/services/metadataService.ts`
 - IPTC/EXIF metadata storage and retrieval
-- Ready for image embedding (requires sharp library)
+- **Image metadata embedding** - Fully implemented with Sharp library
+- Embeds creator attribution directly into image files
+- Extracts metadata from existing images
 
 #### AttributionService
 - **File**: `server/src/domains/gemini/services/attributionService.ts`
@@ -90,31 +92,34 @@ curl http://localhost:3000/api/v1/gemini/avatars/{avatarId}/original-creator
 curl http://localhost:3000/api/v1/gemini/avatars/{avatarId}/attribution
 ```
 
-### 4. Optional: Install Sharp for Image Metadata Embedding
+### 4. Sharp Library ✅ (Already Installed)
 
-```bash
-npm install sharp
-npm install --save-dev @types/sharp
-```
-
-Then uncomment the `embedMetadataInImage` function in `metadataService.ts`.
+Sharp is already installed (`sharp@0.34.5`) and fully integrated. The `MetadataService` can now:
+- Embed IPTC/EXIF metadata directly into image buffers
+- Extract metadata from image URLs
+- Store metadata in database for API access
 
 ## 📋 Features
 
-### ✅ Implemented
-- Original creator tracking
-- C2PA Content Credentials generation
-- Attribution API endpoints
-- Frontend attribution display
-- Auto-detection of attribution needs
-- Provenance chain tracking
-- Database schema with indexes
+### ✅ Fully Implemented
+- ✅ Original creator tracking
+- ✅ C2PA Content Credentials generation and verification
+- ✅ IPTC/EXIF metadata embedding in images (Sharp integrated)
+- ✅ Metadata extraction from images
+- ✅ Attribution API endpoints (GET/POST)
+- ✅ Frontend attribution display
+- ✅ Auto-detection of attribution needs
+- ✅ Provenance chain tracking
+- ✅ CRediT contributor roles support
+- ✅ Creative Commons attribution generation
+- ✅ Database schema with indexes
+- ✅ Non-blocking attribution (doesn't fail avatar generation)
 
 ### 🔄 Future Enhancements
-- Image metadata embedding (requires sharp)
-- Attribution UI for setting attribution
+- Attribution UI for setting attribution (manual interface)
 - Collection grouping by original creator
 - Attribution analytics dashboard
+- Batch attribution operations
 
 ## 🎯 Usage Examples
 
@@ -141,11 +146,11 @@ The `AvatarProvenance` component automatically fetches and displays attribution 
 
 ## 📚 Standards Compliance
 
-✅ **C2PA**: Content Credentials embedded  
-✅ **IPTC/EXIF**: Metadata storage (ready for embedding)  
-✅ **Creative Commons**: TASL attribution format  
-✅ **CRediT**: Contributor roles taxonomy  
-✅ **Provenance**: Full chain tracking  
+✅ **C2PA**: Content Credentials embedded with cryptographic signatures  
+✅ **IPTC/EXIF**: Metadata embedded directly in image files using Sharp  
+✅ **Creative Commons**: TASL attribution format support  
+✅ **CRediT**: Contributor roles taxonomy implemented  
+✅ **Provenance**: Full chain tracking from original to derivatives  
 
 ## 🔍 Testing Checklist
 
