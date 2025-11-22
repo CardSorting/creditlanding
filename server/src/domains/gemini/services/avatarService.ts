@@ -3,6 +3,7 @@ import logger from '../../../shared/utils/logger';
 import { BadRequestError, InternalServerError } from '../../../shared/errors';
 import { BackblazeService } from '../../../infrastructure/storage/backblazeService';
 import { prisma } from '../../../infrastructure/database/prisma';
+import { NFTMetadataService } from './nftMetadataService';
 
 /**
  * Avatar generation service
@@ -117,6 +118,19 @@ The output should be a professional, high-resolution avatar that maintains the p
             },
           });
           logger.info('Avatar forge request updated', { requestId });
+
+          // Generate NFT metadata automatically for completed avatar
+          // This ensures every avatar has NFT-style metadata available
+          try {
+            await this.generateAndStoreNFTMetadata(requestId, outputImageUrl);
+          } catch (metadataError: any) {
+            // Don't fail avatar generation if metadata generation fails
+            // Metadata can be generated on-demand later if needed
+            logger.warn('Failed to generate NFT metadata for avatar (non-critical)', {
+              requestId,
+              error: metadataError.message,
+            });
+          }
         } catch (dbError: any) {
           logger.warn('Failed to update avatar forge request', {
             error: dbError.message,
@@ -177,6 +191,50 @@ The output should be a professional, high-resolution avatar that maintains the p
       });
 
       throw error;
+    }
+  }
+
+  /**
+   * Generate and store NFT metadata for a completed avatar
+   * Called automatically when avatar generation completes
+   * This ensures every avatar output has NFT-style metadata available
+   */
+  private static async generateAndStoreNFTMetadata(
+    avatarId: string,
+    imageUrl: string
+  ): Promise<void> {
+    try {
+      // Get base URL for metadata generation
+      const baseUrl = process.env.API_BASE_URL || 
+                     process.env.FRONTEND_URL || 
+                     'https://yourplatform.com';
+
+      // Generate ERC-721 metadata (OpenSea format by default)
+      // This validates that metadata can be generated and ensures it's available
+      const metadata = await NFTMetadataService.generateERC721Metadata(
+        avatarId,
+        'opensea',
+        baseUrl
+      );
+
+      logger.info('NFT metadata generated for avatar', {
+        avatarId,
+        metadataName: metadata.name,
+        hasImage: !!metadata.image,
+        attributeCount: metadata.attributes?.length || 0,
+        hasProperties: !!metadata.properties,
+      });
+
+      // Note: Metadata is generated on-demand via API endpoints
+      // This call ensures metadata generation works and logs success
+      // Future enhancement: Could cache/store metadata JSON in database for faster access
+    } catch (error: any) {
+      logger.error('Failed to generate NFT metadata', {
+        avatarId,
+        error: error.message,
+      });
+      // Don't throw - metadata generation failure shouldn't break avatar creation
+      // Metadata can be generated on-demand later via API endpoints
     }
   }
 

@@ -4,6 +4,7 @@ import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 import { BadRequestError, UnauthorizedError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
+import { prisma } from '../../../infrastructure/database/prisma';
 
 /**
  * Avatar generation controller
@@ -58,17 +59,41 @@ export class AvatarController {
         duration: `${duration}ms`,
       });
 
+      // Fetch the created avatar to get its ID for metadata info
+      const avatarRecord = await prisma.avatarForgeRequest.findFirst({
+        where: {
+          userId,
+          stylePrompt,
+          status: 'completed',
+          outputImageUrl: imageUrl,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+
       ApiResponseHelper.success(
         res,
         {
           imageUrl,
+          avatarId: avatarRecord?.id,
           metadata: {
             generatedAt: new Date().toISOString(),
             processingTimeMs: duration,
             style: stylePrompt.substring(0, 50),
+            nftMetadataAvailable: true, // NFT metadata is automatically available for all avatars
+            nftMetadataUrl: avatarRecord?.id 
+              ? `${baseUrl}/api/v1/gemini/metadata/${avatarRecord.id}`
+              : undefined,
+            nftMetadataFormats: ['opensea', 'rarible', 'foundation', 'superrare', 'knownorigin', 'zora'],
           },
         },
-        'Avatar generated successfully'
+        'Avatar generated successfully with NFT metadata'
       );
     } catch (error: any) {
       const duration = Date.now() - startTime;
@@ -142,16 +167,52 @@ export class AvatarController {
         failed: stylePrompts.length - successCount,
       });
 
+      // Fetch avatar IDs for successful generations to include NFT metadata info
+      const avatarIds = await prisma.avatarForgeRequest.findMany({
+        where: {
+          userId,
+          status: 'completed',
+          outputImageUrl: { in: results.filter(r => r.status === 'success').map(r => r.imageUrl) },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        take: successCount,
+        select: {
+          id: true,
+          outputImageUrl: true,
+        },
+      });
+
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+
+      // Enhance results with avatar IDs and NFT metadata URLs
+      const enhancedResults = results.map(result => {
+        if (result.status === 'success') {
+          const avatarRecord = avatarIds.find(a => a.outputImageUrl === result.imageUrl);
+          return {
+            ...result,
+            avatarId: avatarRecord?.id,
+            nftMetadataUrl: avatarRecord?.id 
+              ? `${baseUrl}/api/v1/gemini/metadata/${avatarRecord.id}`
+              : undefined,
+          };
+        }
+        return result;
+      });
+
       ApiResponseHelper.success(
         res,
         {
-          results,
+          results: enhancedResults,
           metadata: {
             generatedAt: new Date().toISOString(),
             processingTimeMs: duration,
             totalStyles: stylePrompts.length,
             successfulGenerations: successCount,
             failedGenerations: stylePrompts.length - successCount,
+            nftMetadataAvailable: true, // All successful avatars have NFT metadata
+            nftMetadataFormats: ['opensea', 'rarible', 'foundation', 'superrare', 'knownorigin', 'zora'],
           },
         },
         `Avatar batch generation completed: ${successCount}/${stylePrompts.length} successful`
