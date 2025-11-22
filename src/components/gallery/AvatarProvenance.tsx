@@ -27,6 +27,7 @@ import {
   verifyProvenance,
   type ProvenanceVerification,
 } from '../../utils/provenanceUtils';
+import { calculateQualityScore } from '../../utils/qualityScoreCalculator';
 import {
   getTokenMetadata,
   getTokenURI,
@@ -249,16 +250,16 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
     }
   }, [selectedMarketplace, avatar.id, avatar.status]);
 
-  // Calculate generation quality score
+  // Calculate generation quality score using multi-factor analysis
+  // Factors considered:
+  // 1. Processing time (performance metric)
+  // 2. Status (completed/failed)
+  // 3. Error presence
+  // 4. Style complexity (adjusts time thresholds)
+  // Note: This is a performance/optimization score, not artistic quality
   const qualityScore = useMemo(() => {
-    if (!avatar.processingTimeMs) return null;
-    // Quality based on processing time (faster = better optimization)
-    const time = avatar.processingTimeMs;
-    if (time < 5000) return { score: 95, label: 'Excellent' };
-    if (time < 10000) return { score: 85, label: 'Very Good' };
-    if (time < 20000) return { score: 75, label: 'Good' };
-    return { score: 65, label: 'Standard' };
-  }, [avatar.processingTimeMs]);
+    return calculateQualityScore(avatar);
+  }, [avatar]);
 
   const provenanceEvents = useMemo(() => {
     const events = [];
@@ -801,7 +802,9 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                     <div className={`px-4 py-2 rounded-xl border-2 font-bold ${
                       qualityScore.score >= 90 ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300' :
                       qualityScore.score >= 80 ? 'bg-blue-500/20 border-blue-500/40 text-blue-300' :
-                      'bg-slate-500/20 border-slate-500/40 text-slate-300'
+                      qualityScore.score >= 50 ? 'bg-slate-500/20 border-slate-500/40 text-slate-300' :
+                      qualityScore.score > 0 ? 'bg-red-500/20 border-red-500/40 text-red-300' :
+                      'bg-red-500/30 border-red-500/50 text-red-200'
                     }`}>
                       <div className="text-xs uppercase tracking-wider mb-0.5">Quality</div>
                       <div className="text-sm">{qualityScore.label}</div>
@@ -860,11 +863,59 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                 <div className={`px-3 py-1 rounded-lg text-xs font-bold ${
                   qualityScore.score >= 90 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' :
                   qualityScore.score >= 80 ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40' :
-                  'bg-slate-500/20 text-slate-300 border border-slate-500/40'
+                  qualityScore.score >= 50 ? 'bg-slate-500/20 text-slate-300 border border-slate-500/40' :
+                  qualityScore.score > 0 ? 'bg-red-500/20 text-red-300 border border-red-500/40' :
+                  'bg-red-500/30 text-red-200 border-2 border-red-500/50'
                 }`}>
                   {qualityScore.label}
                 </div>
               </div>
+              
+              {/* Quality Factors Breakdown */}
+              {qualityScore.factors && (
+                <div className="pt-4 mt-4 border-t border-purple-500/20">
+                  <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Quality Factors</div>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    {qualityScore.factors.processingTime && (
+                      <div className="p-2 bg-slate-800/40 rounded-lg">
+                        <div className="text-slate-500 mb-1">Processing Time</div>
+                        <div className="text-white font-semibold">
+                          {qualityScore.factors.processingTime < 1000 
+                            ? `${qualityScore.factors.processingTime}ms` 
+                            : `${(qualityScore.factors.processingTime / 1000).toFixed(1)}s`}
+                        </div>
+                      </div>
+                    )}
+                    {qualityScore.factors.styleComplexity !== undefined && (
+                      <div className="p-2 bg-slate-800/40 rounded-lg">
+                        <div className="text-slate-500 mb-1">Style Complexity</div>
+                        <div className="text-white font-semibold">
+                          {qualityScore.factors.styleComplexity < 0.5 ? 'Simple' :
+                           qualityScore.factors.styleComplexity < 0.7 ? 'Medium' :
+                           qualityScore.factors.styleComplexity < 0.85 ? 'Complex' : 'Very Complex'}
+                        </div>
+                      </div>
+                    )}
+                    {qualityScore.factors.baseScore !== undefined && (
+                      <div className="p-2 bg-slate-800/40 rounded-lg">
+                        <div className="text-slate-500 mb-1">Base Score</div>
+                        <div className="text-white font-semibold">{qualityScore.factors.baseScore}</div>
+                      </div>
+                    )}
+                    {qualityScore.factors.adjustments && (
+                      <div className="p-2 bg-slate-800/40 rounded-lg">
+                        <div className="text-slate-500 mb-1">Adjustments</div>
+                        <div className="text-white font-semibold">
+                          {qualityScore.factors.adjustments.complexityBonus ? `+${qualityScore.factors.adjustments.complexityBonus}` :
+                           qualityScore.factors.adjustments.statusPenalty ? `${qualityScore.factors.adjustments.statusPenalty}` :
+                           qualityScore.factors.adjustments.errorPenalty ? `${qualityScore.factors.adjustments.errorPenalty}` :
+                           'None'}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
