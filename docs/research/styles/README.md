@@ -6,11 +6,12 @@ This directory contains style-specific trait documentation organized using a fac
 
 ## Architecture
 
-The trait system uses a factory pattern where:
+The trait system uses a factory pattern with a fluent builder API:
 
 - **Base Structure**: Defined in `BASE_TRAITS.md`
 - **Factory Pattern**: Explained in `STYLE_FACTORY_PATTERN.md`
 - **Implementation**: Guide in `STYLE_FACTORY_IMPLEMENTATION.md`
+- **Builder Pattern**: Fluent API for trait creation - `STYLE_TRAIT_SET_BUILDER.md`
 - **Style Directories**: Each style has its own directory with trait files
 
 ## Style Directories
@@ -78,6 +79,7 @@ const prompt = factory.generateTraitPrompt('eyes', 'laser-eyes');
 - [Base Trait Structure](./BASE_TRAITS.md)
 - [Factory Pattern Overview](./STYLE_FACTORY_PATTERN.md)
 - [Factory Implementation Guide](./STYLE_FACTORY_IMPLEMENTATION.md)
+- [Style Trait Set Builder](./STYLE_TRAIT_SET_BUILDER.md) - Fluent API builder for creating trait sets
 - [Main Research Documentation](../README.md)
 - [User Journey Documentation](../user-journey/README.md)
 - [Technical Documentation](../technical/README.md)

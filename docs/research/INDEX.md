@@ -48,6 +48,7 @@
 |----------|-------------|----------|------|
 | [README.md](./styles/README.md) | Overview of style-specific trait system | Style system overview | `styles` `overview` `traits` |
 | [BASE_TRAITS.md](./styles/BASE_TRAITS.md) | Base structure all styles inherit from | Trait structure reference | `styles` `traits` `structure` `reference` |
+| [STYLE_TRAIT_SET_BUILDER.md](./styles/STYLE_TRAIT_SET_BUILDER.md) | Fluent API builder for creating trait sets with reduced boilerplate | Builder pattern implementation, DRY principles | `styles` `builder` `api` `implementation` |
 | [STYLE_FACTORY_PATTERN.md](./styles/STYLE_FACTORY_PATTERN.md) | Architecture and design pattern | System architecture | `styles` `factory` `pattern` `architecture` |
 | [STYLE_FACTORY_IMPLEMENTATION.md](./styles/STYLE_FACTORY_IMPLEMENTATION.md) | Code implementation guide | Code implementation | `styles` `factory` `implementation` `code` |
 
