@@ -89,6 +89,11 @@ export {
 export { QueueState } from './core/QueueState';
 export { JobStateMachine } from './core/JobStateMachine';
 export { EventManager } from './core/EventManager';
+export { TimeoutManager } from './core/TimeoutManager';
+export { RetryManager } from './core/RetryManager';
+export { RateLimiter } from './core/RateLimiter';
+export { JobScheduler } from './core/JobScheduler';
+export { OperationRegistry } from './core/OperationRegistry';
 
 // Service layer (for advanced usage)
 export { JobLifecycleService } from './services/JobLifecycleService';

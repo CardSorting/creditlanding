@@ -9,6 +9,7 @@
 import { Job, JobAddOptions, JobPriority, JobStatus } from '../types';
 import { QueueState } from '../core/QueueState';
 import { EventManager } from '../core/EventManager';
+import { JobScheduler } from '../core/JobScheduler';
 import { createJob } from '../utils/JobFactory';
 import { isScheduledForFuture } from '../utils/JobValidator';
 import { ERROR_MESSAGES, TIMING } from '../config/QueueConfig';
@@ -209,16 +210,13 @@ export class JobManagementService<T = any> {
    * Insert job into priority queue (maintains sorted order)
    */
   insertJobByPriority(job: Job<T>): void {
-    if (isScheduledForFuture(job)) {
-      // Schedule check for this time
-      const delay = job.scheduledAt!.getTime() - Date.now();
-      setTimeout(() => {
-        if (job.status === JobStatus.PENDING) {
-          this.state.addPendingJob(job);
-          this.sortPendingJobs();
-        }
-      }, delay);
-      return;
+    // Use centralized scheduler for future jobs
+    const scheduledTimeout = JobScheduler.scheduleJob(job, this.state, () => {
+      this.sortPendingJobs();
+    });
+    
+    if (scheduledTimeout) {
+      return; // Job scheduled for future
     }
 
     this.state.addPendingJob(job);

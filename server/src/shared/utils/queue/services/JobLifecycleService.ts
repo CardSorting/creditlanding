@@ -10,6 +10,8 @@ import { Job, JobStatus, QueueProcessor } from '../types';
 import { JobStateMachine } from '../core/JobStateMachine';
 import { QueueState } from '../core/QueueState';
 import { EventManager } from '../core/EventManager';
+import { TimeoutManager } from '../core/TimeoutManager';
+import { OperationRegistry } from '../core/OperationRegistry';
 import { calculateJobDuration, calculateWaitTime } from '../utils/JobFactory';
 import { canProcessJob, canRetryJob } from '../utils/JobValidator';
 import { updateMetricsOnCompletion, updateMetricsOnFailure } from '../utils/MetricsCalculator';
@@ -90,13 +92,8 @@ export class JobLifecycleService<T = any> {
    * Fail a job
    */
   failJob(job: Job<T>, error: string, shouldRetry: boolean): void {
-    // Remove from processing
-    const processingState = this.state.removeProcessingJob(job.id);
-
-    // Clear timeout if exists
-    if (processingState?.timeoutId) {
-      clearTimeout(processingState.timeoutId);
-    }
+    // Remove from processing and clear timeout (centralized operation)
+    OperationRegistry.removeFromProcessing(job.id, this.state);
 
     // Update metrics
     if (this.enableMetrics) {
@@ -146,13 +143,8 @@ export class JobLifecycleService<T = any> {
    * Timeout a job
    */
   timeoutJob(job: Job<T>, timeout: number): void {
-    // Remove from processing
-    const processingState = this.state.removeProcessingJob(job.id);
-
-    // Clear timeout if exists
-    if (processingState?.timeoutId) {
-      clearTimeout(processingState.timeoutId);
-    }
+    // Remove from processing and clear timeout (centralized operation)
+    OperationRegistry.removeFromProcessing(job.id, this.state);
 
     // Transition to timeout state
     JobStateMachine.markTimeout(job, timeout);
@@ -176,19 +168,16 @@ export class JobLifecycleService<T = any> {
    * Cancel a job
    */
   cancelJob(job: Job<T>): boolean {
-    // Check if job can be cancelled
-    if (JobStateMachine.isTerminal(job.status)) {
+    // Check if job can be cancelled (centralized check)
+    if (OperationRegistry.isTerminal(job)) {
       return false;
     }
 
     // Remove from pending if there
     this.state.removePendingJob(job.id);
 
-    // Remove from processing if there
-    const processingState = this.state.removeProcessingJob(job.id);
-    if (processingState?.timeoutId) {
-      clearTimeout(processingState.timeoutId);
-    }
+    // Remove from processing and clear timeout (centralized operation)
+    OperationRegistry.removeFromProcessing(job.id, this.state);
 
     // Transition to cancelled state
     JobStateMachine.markCancelled(job);

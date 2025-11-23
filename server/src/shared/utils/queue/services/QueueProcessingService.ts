@@ -10,6 +10,10 @@ import { Job, QueueProcessor, JobStatus } from '../types';
 import { QueueState } from '../core/QueueState';
 import { EventManager } from '../core/EventManager';
 import { JobLifecycleService } from './JobLifecycleService';
+import { TimeoutManager } from '../core/TimeoutManager';
+import { RetryManager } from '../core/RetryManager';
+import { JobScheduler } from '../core/JobScheduler';
+import { OperationRegistry } from '../core/OperationRegistry';
 import { canProcessJob, isScheduledForFuture } from '../utils/JobValidator';
 import { updateConcurrencyMetrics } from '../utils/MetricsCalculator';
 import { QueueMetrics } from '../types';
@@ -48,10 +52,10 @@ export class QueueProcessingService<T = any> {
       const job = this.state.shiftNextPendingJob();
       if (!job) break;
 
-      // Check if job is scheduled for future
-      if (isScheduledForFuture(job)) {
-        // Re-insert and schedule
-        this.scheduleJob(job);
+      // Check if job is scheduled for future (centralized check)
+      if (JobScheduler.shouldSchedule(job)) {
+        // Re-insert and schedule (centralized operation)
+        JobScheduler.scheduleJob(job, this.state, () => this.processJobs());
         continue;
       }
 
@@ -105,20 +109,18 @@ export class QueueProcessingService<T = any> {
       }
     }
 
-    // Set timeout
+    // Set timeout (centralized timeout management)
     const timeout = job.timeout || this.options.defaultTimeout;
-    const timeoutId = setTimeout(() => {
-      if (job.status === JobStatus.PROCESSING) {
+    const processingState = this.state.getProcessingJob(job.id);
+    TimeoutManager.setJobTimeout(
+      job,
+      timeout,
+      () => {
         this.lifecycle.timeoutJob(job, timeout);
         this.handleJobTimeout(job, processor);
-      }
-    }, timeout);
-
-    // Store timeout in processing state
-    const processingState = this.state.getProcessingJob(job.id);
-    if (processingState) {
-      processingState.timeoutId = timeoutId;
-    }
+      },
+      processingState
+    );
 
     // Get circuit breaker
     const circuitBreaker = this.state.circuitBreakers.get(job.type);
@@ -143,8 +145,10 @@ export class QueueProcessingService<T = any> {
         result = await processor.process(job);
       }
 
-      // Clear timeout
-      clearTimeout(timeoutId);
+      // Clear timeout (centralized timeout management)
+      if (processingState) {
+        TimeoutManager.clearJobTimeout(processingState);
+      }
 
       // Job completed successfully
       this.lifecycle.completeJob(job, result);
@@ -158,7 +162,10 @@ export class QueueProcessingService<T = any> {
       await this.processJobs();
 
     } catch (error) {
-      clearTimeout(timeoutId);
+      // Clear timeout (centralized timeout management)
+      if (processingState) {
+        TimeoutManager.clearJobTimeout(processingState);
+      }
       const errorMessage = error instanceof Error ? error.message : String(error);
 
       // Execute error middleware
@@ -170,16 +177,13 @@ export class QueueProcessingService<T = any> {
       const shouldRetry = job.attempts < job.maxAttempts;
       this.lifecycle.failJob(job, errorMessage, shouldRetry);
 
-      // Schedule retry if needed
+      // Schedule retry if needed (centralized retry management)
       if (shouldRetry) {
-        const delay = this.calculateRetryDelay(job);
-        setTimeout(() => {
-          if (job.status === JobStatus.RETRYING) {
-            job.status = JobStatus.PENDING;
-            this.state.addPendingJob(job);
-            this.processJobs();
-          }
-        }, delay);
+        const delay = RetryManager.calculateRetryDelay(job, {
+          retryBackoff: this.options.retryBackoff,
+          retryDelay: this.options.retryDelay,
+        });
+        RetryManager.scheduleRetry(job, delay, this.state, () => this.processJobs());
       } else {
         // Move to DLQ if enabled
         this.lifecycle.moveToDeadLetterQueue(job);
@@ -213,31 +217,6 @@ export class QueueProcessingService<T = any> {
     this.lifecycle.moveToDeadLetterQueue(job);
   }
 
-  /**
-   * Calculate retry delay with exponential backoff
-   */
-  private calculateRetryDelay(job: Job<T>): number {
-    if (!this.options.retryBackoff) {
-      return job.retryDelay || this.options.retryDelay;
-    }
-
-    // Exponential backoff: delay * 2^(attempts - 1)
-    const baseDelay = job.retryDelay || this.options.retryDelay;
-    return baseDelay * Math.pow(2, job.attempts - 1);
-  }
-
-  /**
-   * Schedule job for future execution
-   */
-  private scheduleJob(job: Job<T>): void {
-    const delay = job.scheduledAt!.getTime() - Date.now();
-    setTimeout(() => {
-      if (job.status === JobStatus.PENDING) {
-        this.state.addPendingJob(job);
-        this.processJobs();
-      }
-    }, delay);
-  }
 
   /**
    * Schedule next processing cycle

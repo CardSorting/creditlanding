@@ -35,17 +35,13 @@ import {
 import { calculateStats, createEmptyMetrics } from './utils/MetricsCalculator';
 import { QueueState } from './core/QueueState';
 import { EventManager } from './core/EventManager';
+import { TimeoutManager } from './core/TimeoutManager';
+import { RateLimiter } from './core/RateLimiter';
+import { OperationRegistry } from './core/OperationRegistry';
 import { JobLifecycleService } from './services/JobLifecycleService';
 import { QueueProcessingService } from './services/QueueProcessingService';
 import { JobManagementService } from './services/JobManagementService';
 
-/**
- * Rate limit state
- */
-interface RateLimitState {
-  count: number;
-  resetAt: Date;
-}
 
 /**
  * In-Memory Queue
@@ -69,8 +65,8 @@ export class InMemoryQueue<T = any> extends EventEmitter {
   // Metrics
   private readonly metrics: QueueMetrics;
   
-  // Rate limiting state
-  private rateLimitState: RateLimitState | null = null;
+  // Centralized rate limiter
+  private readonly rateLimiter: RateLimiter;
 
   constructor(options: QueueOptions = {}) {
     super();
@@ -89,6 +85,9 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     
     // Initialize metrics
     this.metrics = createEmptyMetrics();
+    
+    // Initialize centralized rate limiter
+    this.rateLimiter = new RateLimiter();
     
     // Initialize service layer
     this.lifecycle = new JobLifecycleService(
@@ -156,8 +155,8 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Add a job to the queue
    */
   async add(type: string, data: T, options?: JobAddOptions): Promise<string> {
-    // Rate limiting check
-    if (this.options.rateLimit && !this.checkRateLimit()) {
+    // Rate limiting check (centralized rate limiter)
+    if (this.options.rateLimit && !this.rateLimiter.checkRateLimit(this.options.rateLimit)) {
       throw new Error(ERROR_MESSAGES.RATE_LIMIT_EXCEEDED);
     }
 
@@ -309,27 +308,6 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     return [...this.state.deadLetterQueue];
   }
 
-  /**
-   * Check rate limit
-   */
-  private checkRateLimit(): boolean {
-    if (!this.options.rateLimit) return true;
-
-    const now = new Date();
-    if (!this.rateLimitState || now > this.rateLimitState.resetAt) {
-      this.rateLimitState = {
-        count: 0,
-        resetAt: new Date(now.getTime() + this.options.rateLimit.window),
-      };
-    }
-
-    if (this.rateLimitState.count >= this.options.rateLimit.max) {
-      return false;
-    }
-
-    this.rateLimitState.count++;
-    return true;
-  }
 
   /**
    * Start processing jobs
@@ -362,7 +340,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
 
     for (const [jobId, job] of this.state.jobs.entries()) {
       if (
-        (job.status === JobStatus.COMPLETED || job.status === JobStatus.FAILED || job.status === JobStatus.TIMEOUT) &&
+        (OperationRegistry.isTerminal(job) || OperationRegistry.isErrorState(job)) &&
         job.completedAt &&
         now - job.completedAt.getTime() > maxAge
       ) {
@@ -370,8 +348,13 @@ export class InMemoryQueue<T = any> extends EventEmitter {
       }
     }
 
+    // Use centralized cleanup operation
     for (const jobId of jobsToRemove) {
-      this.state.removeJob(jobId);
+      OperationRegistry.cleanupJob(jobId, this.state, (job) => {
+        const isOld = !!(job.completedAt && (now - job.completedAt.getTime() > maxAge));
+        const isTerminalOrError = OperationRegistry.isTerminal(job) || OperationRegistry.isErrorState(job);
+        return isOld && isTerminalOrError;
+      });
     }
 
     if (jobsToRemove.length > 0) {
@@ -416,17 +399,12 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Stop processing (graceful shutdown)
    */
   async stop(): Promise<void> {
-    if (this.state.processingInterval) {
-      clearTimeout(this.state.processingInterval);
-      this.state.processingInterval = null;
-    }
+    // Clear processing interval (centralized timeout management)
+    TimeoutManager.clearInterval(this.state.processingInterval);
+    this.state.processingInterval = null;
 
-    // Cancel all timeouts
-    for (const processing of this.state.processingJobs.values()) {
-      if (processing.timeoutId) {
-        clearTimeout(processing.timeoutId);
-      }
-    }
+    // Cancel all timeouts (centralized operation)
+    TimeoutManager.clearAllTimeouts(this.state.processingJobs);
 
     // Wait for current jobs to complete (with timeout)
     const startTime = Date.now();
@@ -438,13 +416,10 @@ export class InMemoryQueue<T = any> extends EventEmitter {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
 
-    // Cancel remaining jobs
-    for (const [jobId, processing] of this.state.processingJobs.entries()) {
-      const job = processing.job;
+    // Cancel remaining jobs (centralized operation)
+    OperationRegistry.cancelAllProcessing(this.state, (job) => {
       this.lifecycle.cancelJob(job);
-    }
-
-    this.state.processingJobs.clear();
+    });
     this.state.isProcessing = false;
     logger.info('Queue processing stopped');
   }
