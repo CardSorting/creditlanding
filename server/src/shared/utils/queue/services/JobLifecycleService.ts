@@ -54,54 +54,74 @@ export class JobLifecycleService<T = any> extends BaseService<T> {
 
   /**
    * Complete a job successfully
+   * Ensures result is stored atomically before status transition
    */
   completeJob(job: Job<T>, result: any): void {
-    // Transition to completed state
-    JobStateMachine.markCompleted(job);
+    // Calculate duration first (before state change)
+    const duration = calculateJobDuration(job);
+    
+    // Ensure completedAt timestamp is ready
+    const completedAt = new Date();
 
-    // Ensure completedAt is set
-    if (!job.completedAt) {
-      job.completedAt = new Date();
+    // Prepare job result object BEFORE any state changes
+    // This ensures we have everything ready before atomic operations
+    const jobResult = {
+      jobId: job.id,
+      success: true,
+      data: result || null, // Explicitly handle null/undefined
+      duration,
+      completedAt,
+    };
+
+    // Store result FIRST (before status transition)
+    // This ensures result is available immediately when status is checked
+    const state = this.getState();
+    state.jobResults.set(job.id, jobResult);
+
+    // Verify result was stored successfully
+    const storedResult = state.jobResults.get(job.id);
+    if (!storedResult || storedResult.jobId !== job.id) {
+      const error = `Failed to store result for job ${job.id}`;
+      this.logError(error, { jobId: job.id, type: job.type });
+      throw new Error(error);
     }
 
-    // Remove from processing
-    this.getState().removeProcessingJob(job.id);
+    // NOW transition to completed state (after result is confirmed stored)
+    JobStateMachine.markCompleted(job);
 
-    // Calculate duration
-    const duration = calculateJobDuration(job);
+    // Ensure completedAt is set on job object (should be set by state machine, but double-check)
+    if (!job.completedAt) {
+      job.completedAt = completedAt;
+    }
+
+    // Remove from processing (after result storage)
+    state.removeProcessingJob(job.id);
 
     // Update metrics
     this.updateMetrics((metrics) => {
       updateMetricsOnCompletion(metrics, job, duration);
     });
 
-    // Store result - always store, even if result is null/undefined
-    // This ensures getJobResult() will find a record for completed jobs
-    const jobResult = {
-      jobId: job.id,
-      success: true,
-      data: result || null, // Explicitly handle null/undefined
-      duration,
-      completedAt: job.completedAt,
-    };
-
-    this.getState().jobResults.set(job.id, jobResult);
-
     // Log result structure for debugging
-    this.logInfo('Job completed successfully', {
+    this.logInfo('Job completed successfully with result stored', {
       jobId: job.id,
       type: job.type,
       attempts: job.attempts,
       duration,
       hasResult: result !== null && result !== undefined,
       resultType: result ? typeof result : 'null',
+      resultStored: true,
       // Log key fields if result is an object
       ...(result && typeof result === 'object' && 'imageUrl' in result
-        ? { hasImageUrl: Boolean(result.imageUrl), hasAvatarId: Boolean(result.avatarId) }
+        ? { 
+            hasImageUrl: Boolean(result.imageUrl), 
+            hasAvatarId: Boolean(result.avatarId),
+            imageUrlLength: result.imageUrl ? String(result.imageUrl).length : 0,
+          }
         : {}),
     });
 
-    // Emit event
+    // Emit event (after everything is committed)
     this.getEvents().emitJobCompleted(job);
   }
 

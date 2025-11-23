@@ -156,8 +156,28 @@ export class QueueProcessingService<T = any> extends BaseService<T> {
         TimeoutManager.clearJobTimeout(processingState);
       }
 
-      // Job completed successfully
+      // Validate result before completing (for avatar generation jobs)
+      // This ensures we don't mark jobs as complete with invalid results
+      if (job.type === 'avatar-generation' && result) {
+        if (typeof result === 'object' && 'imageUrl' in result) {
+          const imageUrl = result.imageUrl;
+          if (!imageUrl || typeof imageUrl !== 'string' || imageUrl.trim().length === 0) {
+            throw new Error(`Avatar generation job ${job.id} returned invalid imageUrl`);
+          }
+        }
+      }
+
+      // Job completed successfully - this will store result atomically
       this.lifecycle.completeJob(job, result);
+
+      // Verify result is accessible after completion (defensive check)
+      const storedResult = this.getState().jobResults.get(job.id);
+      if (!storedResult && result !== null && result !== undefined) {
+        this.logWarn('Result verification: Result may not be stored after completion', {
+          jobId: job.id,
+          hasResult: Boolean(result),
+        });
+      }
 
       // Execute after middleware
       if (middlewareChain) {

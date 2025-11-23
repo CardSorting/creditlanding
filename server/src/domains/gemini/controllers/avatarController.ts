@@ -340,53 +340,78 @@ export class AvatarController {
   /**
    * GET /api/v1/gemini/avatar-job/:jobId/status
    * Get job status for avatar generation
+   * Includes retry logic to handle edge cases where result might not be immediately available
    */
   static getAvatarJobStatus = asyncHandler(async (req: Request, res: Response) => {
     const { jobId } = req.params;
+    const maxRetries = 3; // Max retries if result not immediately available
+    let retryCount = 0;
 
     const queue = QueueManager.getQueue<AvatarGenerationJobData>('avatar-generation');
-    const job = queue.getJob(jobId);
-
-    if (!job) {
-      throw new NotFoundError('Job not found');
-    }
-
-    const status = queue.getJobStatus(jobId);
-    const jobResult = queue.getJobResult(jobId);
-
-    // Extract result - prioritize job result data, fallback to metadata
-    let result: { imageUrl?: string; avatarId?: string } | null = null;
     
-    if (jobResult?.data) {
-      // Result from completed job (stored in jobResults) - primary source
-      result = jobResult.data;
-      logger.debug('Retrieved result from jobResults', {
-        jobId,
-        hasImageUrl: Boolean(result?.imageUrl),
-        hasAvatarId: Boolean(result?.avatarId),
-      });
-    } else if (job.metadata?.result) {
-      // Fallback to metadata if jobResults lookup failed
-      result = job.metadata.result;
-      logger.debug('Retrieved result from job metadata (fallback)', {
-        jobId,
-        hasImageUrl: Boolean(result?.imageUrl),
-      });
-    } else if (status === 'completed') {
-      // If job is marked completed but no result found, log warning
-      logger.warn('Job marked as completed but no result found in jobResults or metadata', {
-        jobId,
-        status,
-        hasJobResult: Boolean(jobResult),
-        hasMetadata: Boolean(job.metadata),
-      });
-    }
+    // Helper function to get status with retry logic
+    const getStatusWithRetry = async (): Promise<{
+      job: any;
+      status: string;
+      jobResult: any;
+      result: { imageUrl?: string; avatarId?: string } | null;
+    }> => {
+      const job = queue.getJob(jobId);
+
+      if (!job) {
+        throw new NotFoundError('Job not found');
+      }
+
+      const status = queue.getJobStatus(jobId);
+      let jobResult = queue.getJobResult(jobId);
+
+      // Extract result - prioritize job result data, fallback to metadata
+      let result: { imageUrl?: string; avatarId?: string } | null = null;
+      
+      if (jobResult?.data) {
+        // Result from completed job (stored in jobResults) - primary source
+        result = jobResult.data;
+      } else if (job.metadata?.result) {
+        // Fallback to metadata if jobResults lookup failed
+        result = job.metadata.result;
+      }
+
+      // If job is completed but result not found, retry with small delay
+      // This handles rare race conditions where status changes before result is visible
+      if (status === 'completed' && !result && retryCount < maxRetries) {
+        retryCount++;
+        logger.debug('Completed job result not immediately available, retrying...', {
+          jobId,
+          retryCount,
+          maxRetries,
+        });
+        
+        // Wait a short time for result to become available
+        await new Promise(resolve => setTimeout(resolve, 100 * retryCount)); // Exponential backoff: 100ms, 200ms, 300ms
+        
+        // Retry getting the result
+        jobResult = queue.getJobResult(jobId);
+        if (jobResult?.data) {
+          result = jobResult.data;
+          logger.debug('Result retrieved on retry', {
+            jobId,
+            retryCount,
+            hasImageUrl: Boolean(result?.imageUrl),
+          });
+        }
+      }
+
+      return { job, status, jobResult, result };
+    };
+
+    const { job, status, jobResult, result } = await getStatusWithRetry();
 
     // Validate result structure if job is completed
     if (status === 'completed') {
       if (!result) {
-        logger.error('Completed job has no result data', {
+        logger.error('Completed job has no result data after retries', {
           jobId,
+          retryCount,
           hasJobResult: Boolean(jobResult),
           hasMetadata: Boolean(job.metadata?.result),
         });
@@ -408,6 +433,7 @@ export class AvatarController {
             hasImageUrl: true,
             hasAvatarId: Boolean(result.avatarId),
             imageUrlLength: result.imageUrl.length,
+            retryCount,
           });
         }
       }
