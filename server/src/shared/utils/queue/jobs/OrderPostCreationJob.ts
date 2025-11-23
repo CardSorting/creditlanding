@@ -28,7 +28,7 @@ export interface OrderPostCreationJobResult {
 }
 
 export class OrderPostCreationJobProcessor implements QueueProcessor<OrderPostCreationJobData> {
-  async process(job: Job<OrderPostCreationJobData>): Promise<OrderPostCreationJobResult> {
+  async process(job: Job<OrderPostCreationJobData>): Promise<void> {
     const { orderId, userId, designSetId, variantType, quantity, tasks } = job.data;
 
     logger.info('Processing order post-creation job', {
@@ -149,14 +149,14 @@ export class OrderPostCreationJobProcessor implements QueueProcessor<OrderPostCr
       orderId,
       completedTasks: completedTasks.length,
       failedTasks: failedTasks.length,
+      success: result.success,
       duration: job.startedAt
         ? Date.now() - job.startedAt.getTime()
         : undefined,
     });
 
     // Don't throw errors - these are non-critical tasks
-    // Return result with success status
-    return result;
+    // Result is logged, no need to return it
   }
 
   /**

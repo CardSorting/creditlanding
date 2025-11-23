@@ -22,7 +22,7 @@ export interface WebhookDeliveryJobResult {
 }
 
 export class WebhookDeliveryJobProcessor implements QueueProcessor<WebhookDeliveryJobData> {
-  async process(job: Job<WebhookDeliveryJobData>): Promise<WebhookDeliveryJobResult> {
+  async process(job: Job<WebhookDeliveryJobData>): Promise<void> {
     const { webhookUrl, event, payload, secret, headers = {} } = job.data;
 
     logger.info('Processing webhook delivery job', {
@@ -83,11 +83,7 @@ export class WebhookDeliveryJobProcessor implements QueueProcessor<WebhookDelive
         responseTime,
       });
 
-      return {
-        success: true,
-        statusCode: response.status,
-        responseTime,
-      };
+      // Result is logged, no need to return it
     } catch (error) {
       const responseTime = Date.now() - startTime;
 

@@ -33,6 +33,18 @@ export { OrderPostCreationJobProcessor } from './jobs/OrderPostCreationJob';
 export type { OrderPostCreationJobData, OrderPostCreationJobResult } from './jobs/OrderPostCreationJob';
 export { EventHandlerJobProcessor } from './jobs/EventHandlerJob';
 export type { EventHandlerJobData } from './jobs/EventHandlerJob';
+export { FileUploadJobProcessor } from './jobs/FileUploadJob';
+export type { FileUploadJobData, FileUploadJobResult } from './jobs/FileUploadJob';
+export { DocumentGenerationJobProcessor } from './jobs/DocumentGenerationJob';
+export type { DocumentGenerationJobData, DocumentGenerationJobResult } from './jobs/DocumentGenerationJob';
+export { CreditBatchJobProcessor } from './jobs/CreditBatchJob';
+export type { CreditBatchJobData, CreditBatchJobResult } from './jobs/CreditBatchJob';
+export { MaintenanceJobProcessor } from './jobs/MaintenanceJob';
+export type { MaintenanceJobData, MaintenanceJobResult } from './jobs/MaintenanceJob';
+export { AnalyticsJobProcessor } from './jobs/AnalyticsJob';
+export type { AnalyticsJobData, AnalyticsJobResult } from './jobs/AnalyticsJob';
+export { CacheOperationJobProcessor } from './jobs/CacheOperationJob';
+export type { CacheOperationJobData, CacheOperationJobResult } from './jobs/CacheOperationJob';
 
 // Circuit breaker
 export { CircuitBreaker } from './utils/CircuitBreaker';

@@ -21,7 +21,7 @@ export interface OrderNotificationJobResult {
 }
 
 export class OrderNotificationJobProcessor implements QueueProcessor<OrderNotificationJobData> {
-  async process(job: Job<OrderNotificationJobData>): Promise<OrderNotificationJobResult> {
+  async process(job: Job<OrderNotificationJobData>): Promise<void> {
     const { type, orderId, orderNumber, recipientEmail, data } = job.data;
 
     logger.info('Processing order notification job', {
@@ -56,9 +56,7 @@ export class OrderNotificationJobProcessor implements QueueProcessor<OrderNotifi
           : undefined,
       });
 
-      return {
-        success: true,
-      };
+      // Notification sent successfully
     } catch (error) {
       logger.error('Order notification job failed', {
         jobId: job.id,
@@ -72,9 +70,6 @@ export class OrderNotificationJobProcessor implements QueueProcessor<OrderNotifi
 
       // Don't throw for notification failures - they're non-critical
       // But we still want to track them
-      return {
-        success: false,
-      };
     }
   }
 

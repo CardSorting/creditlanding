@@ -19,7 +19,7 @@ export interface CardDesignJobResult {
 }
 
 export class CardDesignJobProcessor implements QueueProcessor<CardDesignJobData> {
-  async process(job: Job<CardDesignJobData>): Promise<CardDesignJobResult> {
+  async process(job: Job<CardDesignJobData>): Promise<void> {
     const { baseImageBase64, overlayImageBase64, prompt } = job.data;
 
     logger.info('Processing card design job', {
@@ -44,12 +44,14 @@ export class CardDesignJobProcessor implements QueueProcessor<CardDesignJobData>
 
       logger.info('Card design job completed', {
         jobId: job.id,
+        imageDataUrl: result.imageDataUrl,
         duration: job.startedAt
           ? Date.now() - job.startedAt.getTime()
           : undefined,
       });
 
-      return result;
+      // Result is stored in job.result by the queue system
+      // We don't need to return it
     } catch (error) {
       logger.error('Card design job failed', {
         jobId: job.id,

@@ -141,6 +141,12 @@ const { WebhookDeliveryJobProcessor } = await import('./shared/utils/queue/jobs/
 const { OrderNotificationJobProcessor } = await import('./shared/utils/queue/jobs/OrderNotificationJob');
 const { OrderPostCreationJobProcessor } = await import('./shared/utils/queue/jobs/OrderPostCreationJob');
 const { EventHandlerJobProcessor } = await import('./shared/utils/queue/jobs/EventHandlerJob');
+const { FileUploadJobProcessor } = await import('./shared/utils/queue/jobs/FileUploadJob');
+const { DocumentGenerationJobProcessor } = await import('./shared/utils/queue/jobs/DocumentGenerationJob');
+const { CreditBatchJobProcessor } = await import('./shared/utils/queue/jobs/CreditBatchJob');
+const { MaintenanceJobProcessor } = await import('./shared/utils/queue/jobs/MaintenanceJob');
+const { AnalyticsJobProcessor } = await import('./shared/utils/queue/jobs/AnalyticsJob');
+const { CacheOperationJobProcessor } = await import('./shared/utils/queue/jobs/CacheOperationJob');
 const { JobPriority } = await import('./shared/utils/queue');
 const { loggingMiddleware, timingMiddleware, retryTrackingMiddleware } = await import('./shared/utils/queue');
 QueueManager.initialize();
@@ -433,6 +439,248 @@ logger.info('Event handlers queue initialized', {
   maxAttempts: 3,
   timeout: 30000,
   rateLimit: { max: 500, window: 60000 },
+});
+
+// Initialize file upload queue
+const fileUploadQueue = QueueManager.getQueue('file-upload', {
+  concurrency: 5, // Process 5 uploads concurrently
+  maxAttempts: 3, // Retry up to 3 times
+  retryDelay: 5000, // 5 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 120000, // 2 minutes timeout for large files
+  rateLimit: {
+    max: 100, // Max 100 uploads per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 10,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 500,
+});
+
+fileUploadQueue.process(
+  'file-upload',
+  new FileUploadJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('File upload queue initialized', {
+  concurrency: 5,
+  maxAttempts: 3,
+  timeout: 120000,
+  rateLimit: { max: 100, window: 60000 },
+});
+
+// Initialize document generation queue
+const documentGenerationQueue = QueueManager.getQueue('document-generation', {
+  concurrency: 3, // Process 3 documents concurrently
+  maxAttempts: 2, // Retry up to 2 times
+  retryDelay: 3000, // 3 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 60000, // 1 minute timeout
+  rateLimit: {
+    max: 50, // Max 50 documents per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: false, // Don't need DLQ for documents
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 10,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 1800000, // 30 minutes TTL
+  },
+  maxQueueSize: 200,
+});
+
+documentGenerationQueue.process(
+  'document-generation',
+  new DocumentGenerationJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+  ]
+);
+
+logger.info('Document generation queue initialized', {
+  concurrency: 3,
+  maxAttempts: 2,
+  timeout: 60000,
+  rateLimit: { max: 50, window: 60000 },
+});
+
+// Initialize credit batch operations queue
+const creditBatchQueue = QueueManager.getQueue('credit-batch', {
+  concurrency: 2, // Process 2 batches concurrently (batches can be large)
+  maxAttempts: 2, // Retry up to 2 times
+  retryDelay: 10000, // 10 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 300000, // 5 minutes timeout for large batches
+  rateLimit: {
+    max: 20, // Max 20 batches per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 5, // Lower threshold for financial operations
+    resetTimeout: 120000, // 2 minutes before retry
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 100,
+});
+
+creditBatchQueue.process(
+  'credit-batch',
+  new CreditBatchJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('Credit batch operations queue initialized', {
+  concurrency: 2,
+  maxAttempts: 2,
+  timeout: 300000,
+  rateLimit: { max: 20, window: 60000 },
+});
+
+// Initialize maintenance queue
+const maintenanceQueue = QueueManager.getQueue('maintenance', {
+  concurrency: 1, // Process 1 maintenance task at a time (to avoid resource conflicts)
+  maxAttempts: 2, // Retry up to 2 times
+  retryDelay: 30000, // 30 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 300000, // 5 minutes timeout for cleanup tasks
+  rateLimit: {
+    max: 10, // Max 10 tasks per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 5,
+    resetTimeout: 120000, // 2 minutes
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 50,
+});
+
+maintenanceQueue.process(
+  'maintenance',
+  new MaintenanceJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+  ]
+);
+
+logger.info('Maintenance queue initialized', {
+  concurrency: 1,
+  maxAttempts: 2,
+  timeout: 300000,
+  rateLimit: { max: 10, window: 60000 },
+});
+
+// Initialize analytics queue
+const analyticsQueue = QueueManager.getQueue('analytics', {
+  concurrency: 2, // Process 2 analytics jobs concurrently
+  maxAttempts: 2, // Retry up to 2 times
+  retryDelay: 10000, // 10 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 180000, // 3 minutes timeout for heavy analytics queries
+  rateLimit: {
+    max: 20, // Max 20 analytics jobs per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: false, // Don't need DLQ for analytics
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 10,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 1800000, // 30 minutes TTL
+  },
+  maxQueueSize: 100,
+});
+
+analyticsQueue.process(
+  'analytics',
+  new AnalyticsJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+  ]
+);
+
+logger.info('Analytics queue initialized', {
+  concurrency: 2,
+  maxAttempts: 2,
+  timeout: 180000,
+  rateLimit: { max: 20, window: 60000 },
+});
+
+// Initialize cache operations queue
+const cacheOperationsQueue = QueueManager.getQueue('cache-operations', {
+  concurrency: 5, // Process 5 cache operations concurrently
+  maxAttempts: 2, // Retry up to 2 times
+  retryDelay: 2000, // 2 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 30000, // 30 seconds timeout
+  rateLimit: {
+    max: 100, // Max 100 operations per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: false, // Don't need DLQ for cache operations
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 20,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 900000, // 15 minutes TTL
+  },
+  maxQueueSize: 500,
+});
+
+cacheOperationsQueue.process(
+  'cache-operation',
+  new CacheOperationJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+  ]
+);
+
+logger.info('Cache operations queue initialized', {
+  concurrency: 5,
+  maxAttempts: 2,
+  timeout: 30000,
+  rateLimit: { max: 100, window: 60000 },
 });
 
 // Start server

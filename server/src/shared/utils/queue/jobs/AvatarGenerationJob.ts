@@ -19,7 +19,7 @@ export interface AvatarGenerationJobResult {
 }
 
 export class AvatarGenerationJobProcessor implements QueueProcessor<AvatarGenerationJobData> {
-  async process(job: Job<AvatarGenerationJobData>): Promise<AvatarGenerationJobResult> {
+  async process(job: Job<AvatarGenerationJobData>): Promise<void> {
     const { imageBase64, stylePrompt, userId } = job.data;
 
     logger.info('Processing avatar generation job', {
@@ -44,12 +44,14 @@ export class AvatarGenerationJobProcessor implements QueueProcessor<AvatarGenera
       logger.info('Avatar generation job completed', {
         jobId: job.id,
         userId,
+        imageUrl: result.imageUrl,
         duration: job.startedAt
           ? Date.now() - job.startedAt.getTime()
           : undefined,
       });
 
-      return result;
+      // Result is stored in job.result by the queue system
+      // We don't need to return it
     } catch (error) {
       logger.error('Avatar generation job failed', {
         jobId: job.id,
