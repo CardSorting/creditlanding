@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, MouseEvent } from 'react';
 import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Fingerprint, Terminal, Grid3x3 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { FileUploader } from '../components/FileUploader';
-import { generateEditedImage } from '../services/gemini';
+import { generateEditedImage, queueImageGeneration, getJobStatus } from '../services/gemini';
 import { createUserDesign } from '../services/userDesigns';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -455,6 +455,56 @@ export default function CardDesigner() {
     setStep(2);
   };
 
+  const pollJobStatus = async (jobId: string, onComplete: (result: string) => void, onError: (error: string) => void) => {
+    const pollInterval = 2000; // Poll every 2 seconds
+    const maxAttempts = 60; // Max 2 minutes of polling
+    let attempts = 0;
+
+    const poll = async () => {
+      try {
+        const status = await getJobStatus(jobId);
+        
+        // Update progress based on job status
+        if (status.progress !== undefined) {
+          setProgress(status.progress);
+        } else if (status.status === 'processing') {
+          setProgress(50); // Estimate 50% when processing
+        } else if (status.status === 'pending') {
+          setProgress(10); // Estimate 10% when pending
+        }
+
+        if (status.status === 'completed' && status.result?.imageDataUrl) {
+          onComplete(status.result.imageDataUrl);
+          return;
+        }
+
+        if (status.status === 'failed') {
+          onError(status.error || 'Job failed');
+          return;
+        }
+
+        attempts++;
+        if (attempts >= maxAttempts) {
+          onError('Job timed out. Please try again.');
+          return;
+        }
+
+        // Continue polling
+        setTimeout(poll, pollInterval);
+      } catch (err: any) {
+        console.error('Error polling job status:', err);
+        attempts++;
+        if (attempts >= maxAttempts) {
+          onError('Failed to check job status. Please try again.');
+          return;
+        }
+        setTimeout(poll, pollInterval);
+      }
+    };
+
+    poll();
+  };
+
   const handleGenerate = async () => {
     if (!baseTemplates.t1 || !baseTemplates.t2) {
       setError("Base templates are not loaded. Please refresh the page.");
@@ -464,33 +514,73 @@ export default function CardDesigner() {
     setIsGenerating(true);
     setError(null);
     setGeneratedVariants({ v1: null, v2: null });
+    setProgress(0);
 
     try {
-      // Run both generations in parallel with distinct prompts
-      const [result1, result2] = await Promise.all([
-        generateEditedImage(baseTemplates.t1, overlayImage, DEFAULT_PROMPT),
-        generateEditedImage(baseTemplates.t2, overlayImage, VARIANT_PROMPT)
+      // Queue both generations
+      const [jobId1, jobId2] = await Promise.all([
+        queueImageGeneration(baseTemplates.t1, overlayImage, DEFAULT_PROMPT),
+        queueImageGeneration(baseTemplates.t2, overlayImage, VARIANT_PROMPT)
       ]);
 
-      setGeneratedVariants({ v1: result1, v2: result2 });
-      setProgress(100); // Complete progress
-      
-      // Automatically save designs if user is authenticated
-      if (isAuth && user) {
-        await saveDesigns(result1, result2);
-      }
-      
-      // Trigger Flash Sequence
-      setShowFlash(true);
-      setTimeout(() => {
-        setStep(3);
-        setTimeout(() => setShowFlash(false), 1000);
-      }, 200); // Slight delay to see 100%
+      // Poll for both jobs
+      let result1: string | null = null;
+      let result2: string | null = null;
+      let error1: string | null = null;
+      let error2: string | null = null;
+
+      const checkComplete = () => {
+        if (result1 && result2) {
+          setGeneratedVariants({ v1: result1, v2: result2 });
+          setProgress(100);
+          
+          // Automatically save designs if user is authenticated
+          if (isAuth && user) {
+            saveDesigns(result1, result2).catch(err => {
+              console.error('Failed to save designs:', err);
+            });
+          }
+          
+          // Trigger Flash Sequence
+          setShowFlash(true);
+          setTimeout(() => {
+            setStep(3);
+            setTimeout(() => setShowFlash(false), 1000);
+          }, 200);
+          setIsGenerating(false);
+        } else if (error1 || error2) {
+          setError(error1 || error2 || "Failed to generate images. Please try again.");
+          setIsGenerating(false);
+        }
+      };
+
+      pollJobStatus(
+        jobId1,
+        (result) => {
+          result1 = result;
+          checkComplete();
+        },
+        (error) => {
+          error1 = error;
+          checkComplete();
+        }
+      );
+
+      pollJobStatus(
+        jobId2,
+        (result) => {
+          result2 = result;
+          checkComplete();
+        },
+        (error) => {
+          error2 = error;
+          checkComplete();
+        }
+      );
 
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Failed to generate images. Please try again.");
-    } finally {
+      setError(err.message || "Failed to queue image generation. Please try again.");
       setIsGenerating(false);
     }
   };

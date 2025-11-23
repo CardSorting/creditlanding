@@ -64,3 +64,83 @@ export const generateEditedImage = async (
     throw new Error('Failed to generate image. Please try again.');
   }
 };
+
+/**
+ * Queue-based image generation
+ */
+
+export interface QueueJobResponse {
+  jobId: string;
+  status: string;
+  message: string;
+}
+
+export interface JobStatusResponse {
+  jobId: string;
+  status: string;
+  progress: number;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  error?: string;
+  result?: {
+    imageDataUrl?: string;
+  };
+}
+
+/**
+ * Queue an image generation job
+ */
+export const queueImageGeneration = async (
+  baseImageBase64: string,
+  overlayImageBase64: string | null,
+  prompt: string
+): Promise<string> => {
+  try {
+    const data = await apiPost<QueueJobResponse>(
+      '/api/v1/gemini/generate-image-queue',
+      {
+        baseImageBase64,
+        overlayImageBase64,
+        prompt,
+      },
+      {
+        skipAuth: true,
+        timeoutMs: 10000,
+      }
+    );
+
+    if (!data?.jobId) {
+      throw new Error('No job ID received from the server');
+    }
+
+    return data.jobId;
+  } catch (error: any) {
+    if (error instanceof ApiError) {
+      throw new Error(error.message || 'Failed to queue image generation. Please try again.');
+    }
+    throw new Error('Failed to queue image generation. Please try again.');
+  }
+};
+
+/**
+ * Get job status
+ */
+export const getJobStatus = async (jobId: string): Promise<JobStatusResponse> => {
+  try {
+    const data = await apiGet<JobStatusResponse>(
+      `/api/v1/gemini/job/${jobId}/status`,
+      {
+        skipAuth: true,
+        timeoutMs: 5000,
+      }
+    );
+
+    return data;
+  } catch (error: any) {
+    if (error instanceof ApiError) {
+      throw new Error(error.message || 'Failed to get job status.');
+    }
+    throw new Error('Failed to get job status.');
+  }
+};

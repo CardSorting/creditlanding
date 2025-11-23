@@ -185,3 +185,76 @@ export const getMyAvatars = async (
   }
 };
 
+/**
+ * Queue-based avatar generation
+ */
+
+export interface QueueAvatarJobResponse {
+  jobId: string;
+  status: string;
+  message: string;
+}
+
+export interface AvatarJobStatusResponse {
+  jobId: string;
+  status: string;
+  progress: number;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  error?: string;
+  result?: {
+    imageUrl?: string;
+    avatarId?: string;
+  };
+}
+
+/**
+ * Queue an avatar generation job
+ */
+export const queueAvatarGeneration = async (
+  imageBase64: string,
+  stylePrompt: string
+): Promise<string> => {
+  try {
+    const data = await apiPost<QueueAvatarJobResponse>(
+      '/api/v1/gemini/generate-avatar-queue',
+      {
+        imageBase64,
+        stylePrompt,
+      },
+      {
+        timeoutMs: 10000,
+      }
+    );
+
+    if (!data?.jobId) {
+      throw new Error('No job ID received from the server');
+    }
+
+    return data.jobId;
+  } catch (error) {
+    console.error('Error queueing avatar generation:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get avatar job status
+ */
+export const getAvatarJobStatus = async (jobId: string): Promise<AvatarJobStatusResponse> => {
+  try {
+    const data = await apiGet<AvatarJobStatusResponse>(
+      `/api/v1/gemini/avatar-job/${jobId}/status`,
+      {
+        timeoutMs: 5000,
+      }
+    );
+
+    return data;
+  } catch (error) {
+    console.error('Error getting avatar job status:', error);
+    throw error;
+  }
+};
+

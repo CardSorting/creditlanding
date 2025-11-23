@@ -21,6 +21,10 @@ export { QueueManager } from './QueueManager';
 // Job processors
 export { TraitGenerationJobProcessor } from './jobs/TraitGenerationJob';
 export type { TraitGenerationJobData } from './jobs/TraitGenerationJob';
+export { CardDesignJobProcessor } from './jobs/CardDesignJob';
+export type { CardDesignJobData, CardDesignJobResult } from './jobs/CardDesignJob';
+export { AvatarGenerationJobProcessor } from './jobs/AvatarGenerationJob';
+export type { AvatarGenerationJobData, AvatarGenerationJobResult } from './jobs/AvatarGenerationJob';
 
 // Circuit breaker
 export { CircuitBreaker } from './utils/CircuitBreaker';

@@ -106,6 +106,71 @@ router.post(
 
 /**
  * @swagger
+ * /api/v1/gemini/generate-image-queue:
+ *   post:
+ *     summary: Queue a card design image generation job
+ *     description: Queue an image generation job and return job ID. Client should poll for status.
+ *     tags: [Gemini]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - baseImageBase64
+ *               - prompt
+ *             properties:
+ *               baseImageBase64:
+ *                 type: string
+ *                 format: data-url
+ *               overlayImageBase64:
+ *                 type: string
+ *                 format: data-url
+ *                 nullable: true
+ *               prompt:
+ *                 type: string
+ *     responses:
+ *       202:
+ *         description: Job queued successfully
+ *       400:
+ *         description: Bad request
+ *       429:
+ *         description: Rate limit exceeded
+ */
+router.post(
+  '/gemini/generate-image-queue',
+  geminiRateLimiter,
+  validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
+  GeminiController.generateImageQueue
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/job/{jobId}/status:
+ *   get:
+ *     summary: Get card design job status
+ *     description: Get the status and result of a queued image generation job
+ *     tags: [Gemini]
+ *     parameters:
+ *       - in: path
+ *         name: jobId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Job status retrieved
+ *       404:
+ *         description: Job not found
+ */
+router.get(
+  '/gemini/job/:jobId/status',
+  GeminiController.getJobStatus
+);
+
+/**
+ * @swagger
  * /api/v1/gemini/generate-avatar:
  *   post:
  *     summary: Generate avatar using Gemini AI
@@ -192,6 +257,77 @@ router.post(
   validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
   requireAuthMiddlewareFriendly,
   AvatarController.generateAvatarBatch
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/generate-avatar-queue:
+ *   post:
+ *     summary: Queue an avatar generation job
+ *     description: Queue an avatar generation job and return job ID. Client should poll for status.
+ *     tags: [Gemini, Avatar]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - imageBase64
+ *               - stylePrompt
+ *             properties:
+ *               imageBase64:
+ *                 type: string
+ *                 format: data-url
+ *               stylePrompt:
+ *                 type: string
+ *     responses:
+ *       202:
+ *         description: Job queued successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ *       429:
+ *         description: Rate limit exceeded
+ */
+router.post(
+  '/gemini/generate-avatar-queue',
+  geminiRateLimiter,
+  validateRequestSize(REQUEST_LIMITS.GEMINI_REQUEST_SIZE),
+  requireAuthMiddlewareFriendly,
+  AvatarController.generateAvatarQueue
+);
+
+/**
+ * @swagger
+ * /api/v1/gemini/avatar-job/{jobId}/status:
+ *   get:
+ *     summary: Get avatar generation job status
+ *     description: Get the status and result of a queued avatar generation job
+ *     tags: [Gemini, Avatar]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: jobId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Job status retrieved
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Job not found
+ */
+router.get(
+  '/gemini/avatar-job/:jobId/status',
+  requireAuthMiddlewareFriendly,
+  AvatarController.getAvatarJobStatus
 );
 
 /**

@@ -135,6 +135,8 @@ OrderService.initializeTable().catch((error) => {
 // Initialize queue manager with enhanced configuration
 const { QueueManager } = await import('./shared/utils/queue');
 const { TraitGenerationJobProcessor } = await import('./shared/utils/queue');
+const { CardDesignJobProcessor } = await import('./shared/utils/queue/jobs/CardDesignJob');
+const { AvatarGenerationJobProcessor } = await import('./shared/utils/queue/jobs/AvatarGenerationJob');
 const { JobPriority } = await import('./shared/utils/queue');
 const { loggingMiddleware, timingMiddleware, retryTrackingMiddleware } = await import('./shared/utils/queue');
 QueueManager.initialize();
@@ -183,6 +185,88 @@ logger.info('Trait generation queue initialized with enhanced configuration', {
   deduplication: { enabled: true, ttl: 3600000 },
   maxQueueSize: 1000,
   middleware: ['logging', 'timing', 'retryTracking'],
+});
+
+// Initialize card design queue
+const cardDesignQueue = QueueManager.getQueue('card-design', {
+  concurrency: 2, // Process 2 card designs concurrently
+  maxAttempts: 3, // Retry up to 3 times
+  retryDelay: 10000, // 10 seconds between retries
+  retryBackoff: true, // Exponential backoff
+  defaultTimeout: 120000, // 2 minutes timeout for image generation
+  rateLimit: {
+    max: 20, // Max 20 jobs per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 5,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 500,
+});
+
+cardDesignQueue.process(
+  'card-design',
+  new CardDesignJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('Card design queue initialized', {
+  concurrency: 2,
+  maxAttempts: 3,
+  timeout: 120000,
+  rateLimit: { max: 20, window: 60000 },
+});
+
+// Initialize avatar generation queue
+const avatarGenerationQueue = QueueManager.getQueue('avatar-generation', {
+  concurrency: 2, // Process 2 avatars concurrently
+  maxAttempts: 3, // Retry up to 3 times
+  retryDelay: 10000, // 10 seconds between retries
+  retryBackoff: true, // Exponential backoff
+  defaultTimeout: 120000, // 2 minutes timeout for avatar generation
+  rateLimit: {
+    max: 20, // Max 20 jobs per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 5,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 500,
+});
+
+avatarGenerationQueue.process(
+  'avatar-generation',
+  new AvatarGenerationJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('Avatar generation queue initialized', {
+  concurrency: 2,
+  maxAttempts: 3,
+  timeout: 120000,
+  rateLimit: { max: 20, window: 60000 },
 });
 
 // Start server

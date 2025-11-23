@@ -2,9 +2,12 @@ import { Request, Response } from 'express';
 import { AvatarService } from '../services/avatarService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
-import { BadRequestError, UnauthorizedError } from '../../../shared/errors';
+import { BadRequestError, UnauthorizedError, NotFoundError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { prisma } from '../../../infrastructure/database/prisma';
+import { QueueManager } from '../../../shared/utils/queue';
+import { JobPriority } from '../../../shared/utils/queue/types';
+import { AvatarGenerationJobData } from '../../../shared/utils/queue/jobs/AvatarGenerationJob';
 
 /**
  * Avatar generation controller
@@ -258,6 +261,113 @@ export class AvatarController {
     });
 
     ApiResponseHelper.success(res, result, 'User avatars retrieved successfully');
+  });
+
+  /**
+   * POST /api/v1/gemini/generate-avatar-queue
+   * Queue an avatar generation job
+   * Returns job ID immediately, client should poll for status
+   */
+  static generateAvatarQueue = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { imageBase64, stylePrompt } = req.body;
+
+      // Validate required fields
+      if (!imageBase64) {
+        throw new BadRequestError('Image is required');
+      }
+
+      if (!stylePrompt) {
+        throw new BadRequestError('Style prompt is required');
+      }
+
+      // Extract userId from authenticated user (required)
+      if (!req.user) {
+        throw new UnauthorizedError('User authentication required');
+      }
+      const userId = req.user.userId || req.user.id;
+      
+      if (!userId) {
+        throw new UnauthorizedError('User ID not found in authentication token');
+      }
+
+      logger.debug('Queueing avatar generation request', {
+        userId,
+        stylePromptLength: stylePrompt?.length || 0,
+      });
+
+      const queue = QueueManager.getQueue<AvatarGenerationJobData>('avatar-generation');
+
+      const jobId = await queue.add('avatar-generation', {
+        imageBase64,
+        stylePrompt,
+        userId,
+      }, {
+        maxAttempts: 3,
+        retryDelay: 10000, // 10 seconds
+        priority: JobPriority.NORMAL,
+        timeout: 120000, // 2 minutes timeout
+        tags: ['avatar-generation', `style-${stylePrompt.substring(0, 20)}`],
+        metadata: {
+          userId,
+          stylePrompt,
+        },
+      });
+
+      logger.info('Avatar generation job queued', {
+        jobId,
+        userId,
+      });
+
+      ApiResponseHelper.success(
+        res,
+        {
+          jobId,
+          status: 'pending',
+          message: 'Avatar generation queued',
+        },
+        'Avatar generation queued',
+        202
+      );
+    } catch (error: any) {
+      logger.error('Failed to queue avatar generation', {
+        error: error.message,
+      });
+      throw error;
+    }
+  });
+
+  /**
+   * GET /api/v1/gemini/avatar-job/:jobId/status
+   * Get job status for avatar generation
+   */
+  static getAvatarJobStatus = asyncHandler(async (req: Request, res: Response) => {
+    const { jobId } = req.params;
+
+    const queue = QueueManager.getQueue<AvatarGenerationJobData>('avatar-generation');
+    const job = queue.getJob(jobId);
+
+    if (!job) {
+      throw new NotFoundError('Job not found');
+    }
+
+    const status = queue.getJobStatus(jobId);
+    const result = queue.getJobResult(jobId);
+
+    ApiResponseHelper.success(
+      res,
+      {
+        jobId,
+        status,
+        progress: job.progress || 0,
+        createdAt: job.createdAt.toISOString(),
+        startedAt: job.startedAt?.toISOString(),
+        completedAt: job.completedAt?.toISOString(),
+        error: job.error,
+        result: result?.data || (job.metadata?.result || null),
+      },
+      'Job status retrieved'
+    );
   });
 }
 

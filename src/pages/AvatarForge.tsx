@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppStep, GeneratedAvatar } from '../types/avatarforge';
 import { ART_STYLES } from '../constants/artStyles';
-import { generateAvatar } from '../services/avatarforge/avatarApiService';
+import { generateAvatar, queueAvatarGeneration, getAvatarJobStatus } from '../services/avatarforge/avatarApiService';
 import { UploadStep } from '../components/avatarforge/UploadStep';
 import { StyleStep } from '../components/avatarforge/StyleStep';
 import { ProcessingStep } from '../components/avatarforge/ProcessingStep';
@@ -101,6 +101,53 @@ export default function AvatarForge() {
     });
   };
 
+  // Poll job status helper
+  const pollAvatarJobStatus = useCallback(async (
+    jobId: string,
+    styleId: string,
+    onComplete: (imageUrl: string) => void,
+    onError: () => void
+  ) => {
+    const pollInterval = 2000; // Poll every 2 seconds
+    const maxAttempts = 60; // Max 2 minutes of polling
+    let attempts = 0;
+
+    const poll = async () => {
+      try {
+        const status = await getAvatarJobStatus(jobId);
+
+        if (status.status === 'completed' && status.result?.imageUrl) {
+          onComplete(status.result.imageUrl);
+          return;
+        }
+
+        if (status.status === 'failed') {
+          onError();
+          return;
+        }
+
+        attempts++;
+        if (attempts >= maxAttempts) {
+          onError();
+          return;
+        }
+
+        // Continue polling
+        setTimeout(poll, pollInterval);
+      } catch (err) {
+        console.error(`Error polling job status for ${styleId}:`, err);
+        attempts++;
+        if (attempts >= maxAttempts) {
+          onError();
+          return;
+        }
+        setTimeout(poll, pollInterval);
+      }
+    };
+
+    poll();
+  }, []);
+
   // The Heavy Lifting: Generate Avatars
   const startGeneration = useCallback(async () => {
     if (!uploadedImage || selectedStyleIds.length === 0) return;
@@ -110,35 +157,102 @@ export default function AvatarForge() {
     setCompletedCount(0);
 
     const tempResults: GeneratedAvatar[] = [];
+    const jobIds: string[] = [];
 
-    // Process styles individually using backend API
+    // Queue all avatar generation jobs
     for (const styleId of selectedStyleIds) {
       const style = ART_STYLES.find((s) => s.id === styleId);
       if (!style) continue;
 
       try {
-        const generatedImageBase64 = await generateAvatar(uploadedImage, style.promptModifier);
+        const jobId = await queueAvatarGeneration(uploadedImage, style.promptModifier);
+        jobIds.push(jobId);
         
+        // Initialize result as pending
         tempResults.push({
-            styleId,
-            imageUrl: generatedImageBase64,
-            status: 'success'
+          styleId,
+          imageUrl: '',
+          status: 'pending'
         });
       } catch (error) {
-        console.error(`Failed to generate for style ${style.name}`, error);
+        console.error(`Failed to queue generation for style ${style.name}`, error);
         tempResults.push({
-            styleId,
-            imageUrl: '',
-            status: 'error'
+          styleId,
+          imageUrl: '',
+          status: 'error'
         });
-      } finally {
         setCompletedCount(prev => prev + 1);
-        setResults([...tempResults]);
       }
     }
 
-    setCurrentStep(AppStep.RESULTS);
-  }, [uploadedImage, selectedStyleIds, transitionToStep]);
+    setResults([...tempResults]);
+
+    // Poll for each job
+    jobIds.forEach((jobId, index) => {
+      const styleId = selectedStyleIds[index];
+      const style = ART_STYLES.find((s) => s.id === styleId);
+      if (!style) return;
+
+      pollAvatarJobStatus(
+        jobId,
+        styleId,
+        (imageUrl) => {
+          // Update result on success
+          setResults(prev => {
+            const updated = [...prev];
+            const resultIndex = updated.findIndex(r => r.styleId === styleId);
+            if (resultIndex >= 0) {
+              updated[resultIndex] = {
+                styleId,
+                imageUrl,
+                status: 'success'
+              };
+            }
+            return updated;
+          });
+          setCompletedCount(prev => prev + 1);
+          
+          // Check if all jobs are complete
+          setResults(current => {
+            const allComplete = current.every(r => r.status === 'success' || r.status === 'error');
+            if (allComplete && current.length === selectedStyleIds.length) {
+              setTimeout(() => {
+                setCurrentStep(AppStep.RESULTS);
+              }, 500);
+            }
+            return current;
+          });
+        },
+        () => {
+          // Update result on error
+          setResults(prev => {
+            const updated = [...prev];
+            const resultIndex = updated.findIndex(r => r.styleId === styleId);
+            if (resultIndex >= 0) {
+              updated[resultIndex] = {
+                styleId,
+                imageUrl: '',
+                status: 'error'
+              };
+            }
+            return updated;
+          });
+          setCompletedCount(prev => prev + 1);
+          
+          // Check if all jobs are complete
+          setResults(current => {
+            const allComplete = current.every(r => r.status === 'success' || r.status === 'error');
+            if (allComplete && current.length === selectedStyleIds.length) {
+              setTimeout(() => {
+                setCurrentStep(AppStep.RESULTS);
+              }, 500);
+            }
+            return current;
+          });
+        }
+      );
+    });
+  }, [uploadedImage, selectedStyleIds, transitionToStep, pollAvatarJobStatus]);
 
   const handleReset = useCallback(() => {
     setUploadedImage(null);
