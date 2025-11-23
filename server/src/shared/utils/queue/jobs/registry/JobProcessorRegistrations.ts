@@ -1,12 +1,11 @@
 /**
  * Job Processor Registrations
- * Centralized registration of all job processors
- * Single source of truth for processor registration
+ * Declarative, metadata-driven registration system
+ * Single source of truth for processor registration with reduced boilerplate
  */
 
 import { JobProcessorRegistry } from './JobProcessorRegistry';
-import { JobConfigurations, StandardMiddleware } from './JobConfigurations';
-import type { JobProcessorMetadata } from './JobProcessorRegistry';
+import { createJobProcessorMetadata, type JobProcessorMetadataConfig } from './JobProcessorMetadata';
 
 // Import all processors
 import { CardDesignJobProcessor } from '../CardDesignJob';
@@ -24,120 +23,135 @@ import { CacheOperationJobProcessor } from '../CacheOperationJob';
 import { EventHandlerJobProcessor } from '../EventHandlerJob';
 
 /**
- * Register all job processors
+ * All job processor configurations (declarative)
  * This is the single source of truth for processor registration
  */
-export function registerAllJobProcessors(): void {
-  const registrations: JobProcessorMetadata[] = [
-    {
-      name: 'Trait Generation',
-      queueName: 'trait-generation',
-      processor: () => new TraitGenerationJobProcessor(),
-      options: JobConfigurations.compute(),
-      middleware: [StandardMiddleware.default],
-      description: 'Generates drop traits with AI',
-    },
-    {
-      name: 'Card Design',
-      queueName: 'card-design',
-      processor: () => new CardDesignJobProcessor(),
-      options: JobConfigurations.compute(),
-      middleware: [StandardMiddleware.default],
-      description: 'Generates card designs with AI',
-    },
-    {
-      name: 'Avatar Generation',
-      queueName: 'avatar-generation',
-      processor: () => new AvatarGenerationJobProcessor(),
-      options: JobConfigurations.compute(),
-      middleware: [StandardMiddleware.default],
-      description: 'Generates avatars with AI',
-    },
-    {
-      name: 'Webhook Delivery',
-      queueName: 'webhook-delivery',
-      processor: () => new WebhookDeliveryJobProcessor(),
-      options: JobConfigurations.notification(),
-      middleware: [StandardMiddleware.default],
-      description: 'Delivers webhooks asynchronously',
-    },
-    {
-      name: 'Order Notification',
-      queueName: 'order-notifications',
-      processor: () => new OrderNotificationJobProcessor(),
-      options: JobConfigurations.notification(),
-      middleware: [StandardMiddleware.default],
-      description: 'Sends order-related notifications',
-    },
-    {
-      name: 'Order Post-Creation',
-      queueName: 'order-post-creation',
-      processor: () => new OrderPostCreationJobProcessor(),
-      options: JobConfigurations.batch(),
-      middleware: [StandardMiddleware.default],
-      description: 'Handles post-order creation tasks',
-    },
-    {
-      name: 'File Upload',
-      queueName: 'file-upload',
-      processor: () => new FileUploadJobProcessor(),
-      options: JobConfigurations.file(),
-      middleware: [StandardMiddleware.default],
-      description: 'Uploads files to storage asynchronously',
-    },
-    {
-      name: 'Document Generation',
-      queueName: 'document-generation',
-      processor: () => new DocumentGenerationJobProcessor(),
-      options: JobConfigurations.document(),
-      middleware: [StandardMiddleware.default],
-      description: 'Generates documents (PDFs, receipts, etc.)',
-    },
-    {
-      name: 'Credit Batch',
-      queueName: 'credit-batch',
-      processor: () => new CreditBatchJobProcessor(),
-      options: JobConfigurations.batch(),
-      middleware: [StandardMiddleware.default],
-      description: 'Processes credit operations in batches',
-    },
-    {
-      name: 'Maintenance',
-      queueName: 'maintenance',
-      processor: () => new MaintenanceJobProcessor(),
-      options: JobConfigurations.maintenance(),
-      middleware: [StandardMiddleware.minimal],
-      description: 'Runs maintenance and cleanup tasks',
-    },
-    {
-      name: 'Analytics',
-      queueName: 'analytics',
-      processor: () => new AnalyticsJobProcessor(),
-      options: JobConfigurations.batch(),
-      middleware: [StandardMiddleware.default],
-      description: 'Generates analytics reports',
-    },
-    {
-      name: 'Cache Operations',
-      queueName: 'cache-operations',
-      processor: () => new CacheOperationJobProcessor(),
-      options: JobConfigurations.cache(),
-      middleware: [StandardMiddleware.minimal],
-      description: 'Manages cache operations',
-    },
-    {
-      name: 'Event Handler',
-      queueName: 'event-handlers',
-      processor: () => new EventHandlerJobProcessor(),
-      options: JobConfigurations.event(),
-      middleware: [StandardMiddleware.default],
-      description: 'Handles domain events asynchronously',
-    },
-  ];
+const processorConfigs: JobProcessorMetadataConfig[] = [
+  {
+    name: 'Trait Generation',
+    queueName: 'trait-generation',
+    processorClass: TraitGenerationJobProcessor,
+    config: 'compute',
+    middleware: 'default',
+    description: 'Generates drop traits with AI',
+  },
+  {
+    name: 'Card Design',
+    queueName: 'card-design',
+    processorClass: CardDesignJobProcessor,
+    config: 'compute',
+    middleware: 'default',
+    description: 'Generates card designs with AI',
+  },
+  {
+    name: 'Avatar Generation',
+    queueName: 'avatar-generation',
+    processorClass: AvatarGenerationJobProcessor,
+    config: 'compute',
+    middleware: 'default',
+    description: 'Generates avatars with AI',
+  },
+  {
+    name: 'Webhook Delivery',
+    queueName: 'webhook-delivery',
+    processorClass: WebhookDeliveryJobProcessor,
+    config: 'notification',
+    middleware: 'default',
+    description: 'Delivers webhooks asynchronously',
+  },
+  {
+    name: 'Order Notification',
+    queueName: 'order-notifications',
+    processorClass: OrderNotificationJobProcessor,
+    config: 'notification',
+    middleware: 'default',
+    description: 'Sends order-related notifications',
+  },
+  {
+    name: 'Order Post-Creation',
+    queueName: 'order-post-creation',
+    processorClass: OrderPostCreationJobProcessor,
+    config: 'batch',
+    middleware: 'default',
+    description: 'Handles post-order creation tasks',
+  },
+  {
+    name: 'File Upload',
+    queueName: 'file-upload',
+    processorClass: FileUploadJobProcessor,
+    config: 'file',
+    middleware: 'default',
+    description: 'Uploads files to storage asynchronously',
+  },
+  {
+    name: 'Document Generation',
+    queueName: 'document-generation',
+    processorClass: DocumentGenerationJobProcessor,
+    config: 'document',
+    middleware: 'default',
+    description: 'Generates documents (PDFs, receipts, etc.)',
+  },
+  {
+    name: 'Credit Batch',
+    queueName: 'credit-batch',
+    processorClass: CreditBatchJobProcessor,
+    config: 'batch',
+    middleware: 'default',
+    description: 'Processes credit operations in batches',
+  },
+  {
+    name: 'Maintenance',
+    queueName: 'maintenance',
+    processorClass: MaintenanceJobProcessor,
+    config: 'maintenance',
+    middleware: 'minimal',
+    description: 'Runs maintenance and cleanup tasks',
+  },
+  {
+    name: 'Analytics',
+    queueName: 'analytics',
+    processorClass: AnalyticsJobProcessor,
+    config: 'batch',
+    middleware: 'default',
+    description: 'Generates analytics reports',
+  },
+  {
+    name: 'Cache Operations',
+    queueName: 'cache-operations',
+    processorClass: CacheOperationJobProcessor,
+    config: 'cache',
+    middleware: 'minimal',
+    description: 'Manages cache operations',
+  },
+  {
+    name: 'Event Handler',
+    queueName: 'event-handlers',
+    processorClass: EventHandlerJobProcessor,
+    config: 'event',
+    middleware: 'default',
+    description: 'Handles domain events asynchronously',
+  },
+];
 
-  // Register all processors
-  for (const registration of registrations) {
-    JobProcessorRegistry.register(registration);
+/**
+ * Register all job processors
+ * Converts declarative configs to registration format
+ */
+export function registerAllJobProcessors(): void {
+  for (const config of processorConfigs) {
+    // Skip disabled processors
+    if (config.enabled === false) {
+      continue;
+    }
+
+    try {
+      const registration = createJobProcessorMetadata(config);
+      JobProcessorRegistry.register(registration);
+    } catch (error) {
+      throw new Error(
+        `Failed to register job processor "${config.name}": ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
   }
 }
 

@@ -2,12 +2,15 @@
  * Job Processor Initialization
  * Centralized initialization of all job processors
  * Single source of truth for processor setup
+ * Includes validation and health checks
  */
 
 import { QueueManager } from '../../QueueManager';
 import { JobProcessorRegistry } from '../registry/JobProcessorRegistry';
 import { registerAllJobProcessors } from '../registry/JobProcessorRegistrations';
 import { initializeServices } from './initializeServices';
+import { ConfigurationValidator } from '../config/ConfigurationValidator';
+import { serviceHealthChecker, DefaultHealthChecks } from '../health/ServiceHealthChecker';
 import logger from '../../../logger';
 
 /**
@@ -27,6 +30,27 @@ export async function initializeJobProcessors(): Promise<void> {
   // Register each processor with its queue
   const processors = JobProcessorRegistry.getAll();
 
+  // Validate all configurations first
+  const configs = new Map<string, any>();
+  for (const [queueName, metadata] of processors) {
+    configs.set(queueName, metadata.options);
+  }
+
+  const validation = ConfigurationValidator.validateAll(configs);
+  if (!validation.valid) {
+    const errors = Array.from(validation.results.entries())
+      .filter(([_, result]) => !result.valid)
+      .map(([name, result]) => `${name}: ${result.errors.join(', ')}`)
+      .join('; ');
+    throw new Error(`Configuration validation failed: ${errors}`);
+  }
+
+  // Register health checks
+  for (const healthCheck of DefaultHealthChecks) {
+    serviceHealthChecker.register(healthCheck);
+  }
+
+  // Register processors
   for (const [queueName, metadata] of processors) {
     try {
       // Get or create queue with configured options
@@ -61,6 +85,8 @@ export async function initializeJobProcessors(): Promise<void> {
 
   logger.info(`All job processors initialized`, {
     totalProcessors: processors.size,
+    configurationsValidated: true,
+    healthChecksRegistered: DefaultHealthChecks.length,
   });
 }
 

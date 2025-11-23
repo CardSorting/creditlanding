@@ -9,6 +9,8 @@
 import { Job } from '../types';
 import logger from '../../logger';
 import { ServiceLocator, ServiceNames } from './services/ServiceLocator';
+import { ErrorHandler } from './errors/ErrorHandler';
+import { JobValidator, type ValidatorConfig } from './validation/JobValidator';
 
 /**
  * Job execution context with result storage
@@ -74,6 +76,14 @@ export abstract class BaseJobProcessor<T = any> {
   protected abstract executeJob(context: JobExecutionContext<T>): Promise<void>;
 
   /**
+   * Get validation configuration (optional)
+   * Override to add job data validation
+   */
+  protected getValidationConfig(): ValidatorConfig<T> | undefined {
+    return undefined;
+  }
+
+  /**
    * Get additional metadata for logging (optional)
    */
   protected getJobMetadata(job: Job<T>): Record<string, any> {
@@ -101,7 +111,7 @@ export abstract class BaseJobProcessor<T = any> {
 
   /**
    * Main process method - template method pattern
-   * Handles common concerns: logging, timing, error handling
+   * Handles common concerns: validation, logging, timing, error handling
    */
   async process(job: Job<T>): Promise<void> {
     const jobName = this.getJobName();
@@ -112,18 +122,35 @@ export abstract class BaseJobProcessor<T = any> {
       jobName,
     };
 
+    // Validate job data if validation config is provided
+    const validationConfig = this.getValidationConfig();
+    if (validationConfig) {
+      JobValidator.validate(job, validationConfig);
+    }
+
     this.logJobStart(context);
 
     try {
       await this.executeJob(context);
       this.logJobSuccess(context);
     } catch (error) {
+      // Use centralized error handler
+      const errorHandling = await ErrorHandler.handle(error, {
+        jobId: job.id,
+        operation: jobName,
+        jobName,
+      });
+
       this.logJobFailure(context, error);
       
-      if (this.shouldRetryOnError(error, context)) {
+      // Determine if should retry based on error handler
+      const shouldRetry = errorHandling.shouldRetry && this.shouldRetryOnError(error, context);
+      
+      if (shouldRetry) {
         throw error;
       }
-      // If not retryable, still throw but mark as non-retryable
+      
+      // If not retryable, wrap in JobProcessorError if not already
       throw error instanceof JobProcessorError 
         ? error 
         : new JobProcessorError(

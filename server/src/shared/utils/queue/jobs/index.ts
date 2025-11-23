@@ -27,6 +27,18 @@ export type { CreateJobOptions } from './factory/JobFactory';
 // Helper utilities
 export * from './utils/JobProcessorHelpers';
 
+// Error handling
+export * from './errors';
+
+// Validation
+export * from './validation';
+
+// Health checks
+export * from './health';
+
+// Configuration validation
+export * from './config';
+
 // Job processors
 export { CardDesignJobProcessor } from './CardDesignJob';
 export type { CardDesignJobData, CardDesignJobResult } from './CardDesignJob';
