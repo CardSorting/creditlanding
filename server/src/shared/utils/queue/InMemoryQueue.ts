@@ -4,11 +4,12 @@
  * Following industry best practices with centralized architecture
  * 
  * Architecture:
+ * - QueueContext: Single source of truth for all dependencies
  * - Centralized state management (QueueState)
  * - Job state machine (JobStateMachine)
  * - Event manager (EventManager)
  * - Service layer (JobLifecycleService, QueueProcessingService, JobManagementService)
- * - Single source of truth for all operations
+ * - OperationDispatcher: Unified operation handling
  */
 
 import { EventEmitter } from 'events';
@@ -27,101 +28,47 @@ import {
 import { CircuitBreaker } from './utils/CircuitBreaker';
 import { JobMiddlewareChain } from './middleware/JobMiddleware';
 import {
-  mergeQueueOptions,
   TIMING,
   ERROR_MESSAGES,
   HEALTH_THRESHOLDS,
 } from './config/QueueConfig';
-import { calculateStats, createEmptyMetrics } from './utils/MetricsCalculator';
-import { QueueState } from './core/QueueState';
-import { EventManager } from './core/EventManager';
+import { calculateStats } from './utils/MetricsCalculator';
+import { QueueContext } from './core/QueueContext';
+import { OperationDispatcher } from './core/OperationDispatcher';
 import { TimeoutManager } from './core/TimeoutManager';
-import { RateLimiter } from './core/RateLimiter';
 import { OperationRegistry } from './core/OperationRegistry';
-import { JobLifecycleService } from './services/JobLifecycleService';
-import { QueueProcessingService } from './services/QueueProcessingService';
-import { JobManagementService } from './services/JobManagementService';
 
 
 /**
  * In-Memory Queue
- * Refactored with centralized architecture for improved maintainability
+ * Refactored with QueueContext for single source of truth
+ * All dependencies accessed through centralized context
  */
 export class InMemoryQueue<T = any> extends EventEmitter {
-  // Centralized state management
-  private readonly state: QueueState<T>;
+  // Centralized context - single source of truth for all dependencies
+  private readonly context: QueueContext<T>;
   
-  // Centralized event management
-  private readonly events: EventManager;
-  
-  // Service layer
-  private readonly lifecycle: JobLifecycleService<T>;
-  private readonly processing: QueueProcessingService<T>;
-  private readonly management: JobManagementService<T>;
-  
-  // Configuration (merged with defaults)
-  private readonly options: ReturnType<typeof mergeQueueOptions>;
-  
-  // Metrics
-  private readonly metrics: QueueMetrics;
-  
-  // Centralized rate limiter
-  private readonly rateLimiter: RateLimiter;
+  // Operation dispatcher for unified operation handling
+  private readonly dispatcher: OperationDispatcher<T>;
 
   constructor(options: QueueOptions = {}) {
     super();
     
-    // Merge options with defaults
-    this.options = mergeQueueOptions(options);
+    // Initialize centralized context (single source of truth)
+    this.context = new QueueContext<T>(options);
     
-    // Initialize centralized state
-    this.state = new QueueState<T>();
-    
-    // Initialize event manager
-    this.events = new EventManager();
+    // Initialize operation dispatcher
+    this.dispatcher = new OperationDispatcher(this.context);
     
     // Forward events from EventManager to this EventEmitter
     this.setupEventForwarding();
-    
-    // Initialize metrics
-    this.metrics = createEmptyMetrics();
-    
-    // Initialize centralized rate limiter
-    this.rateLimiter = new RateLimiter();
-    
-    // Initialize service layer
-    this.lifecycle = new JobLifecycleService(
-      this.state,
-      this.events,
-      this.metrics,
-      this.options.enableMetrics
-    );
-    
-    this.processing = new QueueProcessingService(
-      this.state,
-      this.events,
-      this.lifecycle,
-      this.metrics,
-      {
-        concurrency: this.options.concurrency,
-        defaultTimeout: this.options.defaultTimeout,
-        enableMetrics: this.options.enableMetrics,
-        retryBackoff: this.options.retryBackoff,
-        retryDelay: this.options.retryDelay,
-      }
-    );
-    
-    this.management = new JobManagementService(
-      this.state,
-      this.events,
-      {
-        maxQueueSize: this.options.maxQueueSize,
-        deduplication: this.options.deduplication,
-        batchOptions: this.options.batchOptions,
-        enableMetrics: this.options.enableMetrics,
-      },
-      this.metrics
-    );
+  }
+
+  /**
+   * Get context for advanced usage
+   */
+  getContext(): QueueContext<T> {
+    return this.context;
   }
 
   /**
@@ -145,7 +92,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     ] as const;
     
     for (const eventName of eventNames) {
-      this.events.on(eventName, (...args: any[]) => {
+      this.context.events.on(eventName, (...args: any[]) => {
         this.emit(eventName, ...args);
       });
     }
@@ -156,12 +103,12 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    */
   async add(type: string, data: T, options?: JobAddOptions): Promise<string> {
     // Rate limiting check (centralized rate limiter)
-    if (this.options.rateLimit && !this.rateLimiter.checkRateLimit(this.options.rateLimit)) {
+    if (this.context.options.rateLimit && !this.context.rateLimiter.checkRateLimit(this.context.options.rateLimit)) {
       throw new Error(ERROR_MESSAGES.RATE_LIMIT_EXCEEDED);
     }
 
-    // Use centralized job management service
-    const jobId = await this.management.addJob(type, data, options, this.options);
+    // Use centralized job management service through context
+    const jobId = await this.context.management.addJob(type, data, options, this.context.options);
     
     // Start processing
     this.startProcessing();
@@ -173,7 +120,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Register a processor for a job type with optional middleware
    */
   process(type: string, processor: QueueProcessor<T>, middleware?: JobMiddleware<T>[]): void {
-    this.state.processors.set(type, processor);
+    this.context.state.processors.set(type, processor);
 
     // Initialize middleware chain
     if (middleware && middleware.length > 0) {
@@ -181,21 +128,21 @@ export class InMemoryQueue<T = any> extends EventEmitter {
       for (const mw of middleware) {
         chain.use(mw);
       }
-      this.state.middlewareChains.set(type, chain);
+      this.context.state.middlewareChains.set(type, chain);
     }
 
     // Initialize circuit breaker if configured
-    if (this.options.circuitBreaker) {
-      this.state.circuitBreakers.set(type, new CircuitBreaker({
-        failureThreshold: this.options.circuitBreaker.failureThreshold,
-        resetTimeout: this.options.circuitBreaker.resetTimeout,
+    if (this.context.options.circuitBreaker) {
+      this.context.state.circuitBreakers.set(type, new CircuitBreaker({
+        failureThreshold: this.context.options.circuitBreaker.failureThreshold,
+        resetTimeout: this.context.options.circuitBreaker.resetTimeout,
       }));
     }
 
     logger.info('Processor registered for job type', {
       type,
       hasMiddleware: middleware && middleware.length > 0,
-      hasCircuitBreaker: !!this.options.circuitBreaker,
+      hasCircuitBreaker: !!this.context.options.circuitBreaker,
     });
     
     this.startProcessing();
@@ -205,18 +152,18 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Pause queue processing
    */
   pause(): void {
-    this.state.isPaused = true;
+    this.context.state.isPaused = true;
     logger.info('Queue processing paused');
-    this.events.emitQueuePaused();
+    this.context.events.emitQueuePaused();
   }
 
   /**
    * Resume queue processing
    */
   resume(): void {
-    this.state.isPaused = false;
+    this.context.state.isPaused = false;
     logger.info('Queue processing resumed');
-    this.events.emitQueueResumed();
+    this.context.events.emitQueueResumed();
     this.startProcessing();
   }
 
@@ -224,23 +171,23 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Get job result
    */
   getJobResult(jobId: string): JobResult<T> | undefined {
-    return this.state.jobResults.get(jobId);
+    return this.context.state.jobResults.get(jobId);
   }
 
   /**
    * Replay a failed job from DLQ
    */
   async replayJob(jobId: string): Promise<string> {
-    const job = this.state.deadLetterQueue.find(j => j.id === jobId);
+    const job = this.context.state.deadLetterQueue.find(j => j.id === jobId);
     if (!job) {
       throw new Error(ERROR_MESSAGES.JOB_NOT_FOUND(jobId));
     }
 
-    // Use centralized lifecycle service
-    this.lifecycle.replayJob(job);
+    // Use centralized lifecycle service through context
+    this.context.lifecycle.replayJob(job);
     
     // Re-insert into priority queue
-    this.management.insertJobByPriority(job);
+    this.context.management.insertJobByPriority(job);
     
     this.startProcessing();
     
@@ -251,14 +198,14 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Get job by ID
    */
   getJob(jobId: string): Job<T> | undefined {
-    return this.state.getJob(jobId);
+    return this.context.state.getJob(jobId);
   }
 
   /**
    * Get job status
    */
   getJobStatus(jobId: string): string | null {
-    const job = this.state.getJob(jobId);
+    const job = this.context.state.getJob(jobId);
     return job?.status || null;
   }
 
@@ -266,10 +213,10 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Update job progress
    */
   updateProgress(jobId: string, progress: number): void {
-    const job = this.state.getJob(jobId);
+    const job = this.context.state.getJob(jobId);
     if (job && job.status === JobStatus.PROCESSING) {
       job.progress = Math.max(0, Math.min(100, progress));
-      this.events.emitJobProgress(job);
+      this.context.events.emitJobProgress(job);
     }
   }
 
@@ -277,18 +224,18 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Cancel a job
    */
   async cancel(jobId: string): Promise<boolean> {
-    const job = this.state.getJob(jobId);
+    const job = this.context.state.getJob(jobId);
     if (!job) return false;
 
-    // Use centralized lifecycle service
-    return this.lifecycle.cancelJob(job);
+    // Use centralized lifecycle service through context
+    return this.context.lifecycle.cancelJob(job);
   }
 
   /**
    * Get queue statistics
    */
   getStats(): QueueStats {
-    return calculateStats(this.state.getAllJobs());
+    return calculateStats(this.context.state.getAllJobs());
   }
 
   /**
@@ -296,8 +243,8 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    */
   getMetrics(): QueueMetrics {
     return {
-      ...this.metrics,
-      currentConcurrency: this.state.getProcessingCount(),
+      ...this.context.metrics,
+      currentConcurrency: this.context.state.getProcessingCount(),
     };
   }
 
@@ -305,7 +252,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Get dead letter queue
    */
   getDeadLetterQueue(): Job<T>[] {
-    return [...this.state.deadLetterQueue];
+    return [...this.context.state.deadLetterQueue];
   }
 
 
@@ -313,20 +260,20 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Start processing jobs
    */
   private startProcessing(): void {
-    if (this.state.isProcessing || this.state.isPaused) {
+    if (this.context.state.isProcessing || this.context.state.isPaused) {
       return;
     }
 
-    this.state.isProcessing = true;
-    this.processing.processJobs().then(() => {
-      this.state.isProcessing = false;
+    this.context.state.isProcessing = true;
+    this.context.processing.processJobs().then(() => {
+      this.context.state.isProcessing = false;
       
       // If there are still pending jobs, schedule next processing cycle
-      if (this.state.getPendingCount() > 0) {
-        this.processing.scheduleNextProcessing();
+      if (this.context.state.getPendingCount() > 0) {
+        this.context.processing.scheduleNextProcessing();
       }
     }).catch(error => {
-      this.state.isProcessing = false;
+      this.context.state.isProcessing = false;
       logger.error('Error in processing loop', { error });
     });
   }
@@ -338,7 +285,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     const now = Date.now();
     const jobsToRemove: string[] = [];
 
-    for (const [jobId, job] of this.state.jobs.entries()) {
+    for (const [jobId, job] of this.context.state.jobs.entries()) {
       if (
         (OperationRegistry.isTerminal(job) || OperationRegistry.isErrorState(job)) &&
         job.completedAt &&
@@ -350,7 +297,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
 
     // Use centralized cleanup operation
     for (const jobId of jobsToRemove) {
-      OperationRegistry.cleanupJob(jobId, this.state, (job) => {
+      OperationRegistry.cleanupJob(jobId, this.context.state, (job) => {
         const isOld = !!(job.completedAt && (now - job.completedAt.getTime() > maxAge));
         const isTerminalOrError = OperationRegistry.isTerminal(job) || OperationRegistry.isErrorState(job);
         return isOld && isTerminalOrError;
@@ -370,7 +317,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     const stats = this.getStats();
 
     // Check if queue is processing
-    if (!this.state.isProcessing && stats.pending > 0) {
+    if (!this.context.state.isProcessing && stats.pending > 0) {
       issues.push('Queue is not processing but has pending jobs');
     }
 
@@ -380,13 +327,13 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     }
 
     // Check if processors are registered
-    if (this.state.processors.size === 0) {
+    if (this.context.state.processors.size === 0) {
       issues.push('No processors registered');
     }
 
     // Check memory usage (approximate)
-    if (this.state.jobs.size > HEALTH_THRESHOLDS.HIGH_JOB_COUNT) {
-      issues.push(`High job count: ${this.state.jobs.size} jobs in memory`);
+    if (this.context.state.jobs.size > HEALTH_THRESHOLDS.HIGH_JOB_COUNT) {
+      issues.push(`High job count: ${this.context.state.jobs.size} jobs in memory`);
     }
 
     return {
@@ -400,27 +347,27 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    */
   async stop(): Promise<void> {
     // Clear processing interval (centralized timeout management)
-    TimeoutManager.clearInterval(this.state.processingInterval);
-    this.state.processingInterval = null;
+    TimeoutManager.clearInterval(this.context.state.processingInterval);
+    this.context.state.processingInterval = null;
 
     // Cancel all timeouts (centralized operation)
-    TimeoutManager.clearAllTimeouts(this.state.processingJobs);
+    TimeoutManager.clearAllTimeouts(this.context.state.processingJobs);
 
     // Wait for current jobs to complete (with timeout)
     const startTime = Date.now();
 
     while (
-      this.state.getProcessingCount() > 0 &&
+      this.context.state.getProcessingCount() > 0 &&
       (Date.now() - startTime) < TIMING.SHUTDOWN_MAX_WAIT
     ) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
 
     // Cancel remaining jobs (centralized operation)
-    OperationRegistry.cancelAllProcessing(this.state, (job) => {
-      this.lifecycle.cancelJob(job);
+    OperationRegistry.cancelAllProcessing(this.context.state, (job) => {
+      this.context.lifecycle.cancelJob(job);
     });
-    this.state.isProcessing = false;
+    this.context.state.isProcessing = false;
     logger.info('Queue processing stopped');
   }
 }

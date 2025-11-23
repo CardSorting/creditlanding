@@ -94,6 +94,9 @@ export { RetryManager } from './core/RetryManager';
 export { RateLimiter } from './core/RateLimiter';
 export { JobScheduler } from './core/JobScheduler';
 export { OperationRegistry } from './core/OperationRegistry';
+export { QueueContext } from './core/QueueContext';
+export { OperationDispatcher } from './core/OperationDispatcher';
+export { BaseService } from './core/BaseService';
 
 // Service layer (for advanced usage)
 export { JobLifecycleService } from './services/JobLifecycleService';

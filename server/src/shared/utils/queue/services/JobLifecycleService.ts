@@ -3,32 +3,31 @@
  * Centralized business logic for job lifecycle management
  * Single source of truth for job processing logic
  * 
- * Architecture: Service layer pattern for business logic separation
+ * Architecture: Service layer pattern with BaseService for reduced boilerplate
  */
 
 import { Job, JobStatus, QueueProcessor } from '../types';
 import { JobStateMachine } from '../core/JobStateMachine';
-import { QueueState } from '../core/QueueState';
-import { EventManager } from '../core/EventManager';
-import { TimeoutManager } from '../core/TimeoutManager';
 import { OperationRegistry } from '../core/OperationRegistry';
-import { calculateJobDuration, calculateWaitTime } from '../utils/JobFactory';
+import { calculateJobDuration } from '../utils/JobFactory';
 import { canProcessJob, canRetryJob } from '../utils/JobValidator';
 import { updateMetricsOnCompletion, updateMetricsOnFailure } from '../utils/MetricsCalculator';
-import { QueueMetrics } from '../types';
-import logger from '../../logger';
+import { BaseService, BaseServiceConfig } from '../core/BaseService';
 
 /**
  * Job Lifecycle Service
  * Handles all job lifecycle operations with centralized logic
+ * Extends BaseService for common functionality
  */
-export class JobLifecycleService<T = any> {
+export class JobLifecycleService<T = any> extends BaseService<T> {
   constructor(
-    private state: QueueState<T>,
-    private events: EventManager,
-    private metrics: QueueMetrics,
-    private enableMetrics: boolean
-  ) {}
+    state: any,
+    events: any,
+    metrics: any,
+    enableMetrics: boolean
+  ) {
+    super(state, events, metrics, { enableMetrics });
+  }
 
   /**
    * Start processing a job
@@ -44,10 +43,10 @@ export class JobLifecycleService<T = any> {
     JobStateMachine.markProcessing(job);
 
     // Add to processing state
-    this.state.addProcessingJob(job.id, { job });
+    this.getState().addProcessingJob(job.id, { job });
 
     // Emit event
-    this.events.emitJobProcessing(job);
+    this.getEvents().emitJobProcessing(job);
   }
 
   /**
@@ -58,18 +57,18 @@ export class JobLifecycleService<T = any> {
     JobStateMachine.markCompleted(job);
 
     // Remove from processing
-    this.state.removeProcessingJob(job.id);
+    this.getState().removeProcessingJob(job.id);
 
     // Calculate duration
     const duration = calculateJobDuration(job);
 
     // Update metrics
-    if (this.enableMetrics) {
-      updateMetricsOnCompletion(this.metrics, job, duration);
-    }
+    this.updateMetrics((metrics) => {
+      updateMetricsOnCompletion(metrics, job, duration);
+    });
 
     // Store result
-    this.state.jobResults.set(job.id, {
+    this.getState().jobResults.set(job.id, {
       jobId: job.id,
       success: true,
       data: result,
@@ -77,7 +76,7 @@ export class JobLifecycleService<T = any> {
       completedAt: job.completedAt,
     });
 
-    logger.info('Job completed successfully', {
+    this.logInfo('Job completed successfully', {
       jobId: job.id,
       type: job.type,
       attempts: job.attempts,
@@ -85,7 +84,7 @@ export class JobLifecycleService<T = any> {
     });
 
     // Emit event
-    this.events.emitJobCompleted(job);
+    this.getEvents().emitJobCompleted(job);
   }
 
   /**
@@ -93,12 +92,12 @@ export class JobLifecycleService<T = any> {
    */
   failJob(job: Job<T>, error: string, shouldRetry: boolean): void {
     // Remove from processing and clear timeout (centralized operation)
-    OperationRegistry.removeFromProcessing(job.id, this.state);
+    OperationRegistry.removeFromProcessing(job.id, this.getState());
 
     // Update metrics
-    if (this.enableMetrics) {
-      updateMetricsOnFailure(this.metrics);
-    }
+    this.updateMetrics((metrics) => {
+      updateMetricsOnFailure(metrics);
+    });
 
     // Check if should retry
     if (shouldRetry && canRetryJob(job)) {
@@ -107,7 +106,7 @@ export class JobLifecycleService<T = any> {
       // Max attempts reached - mark as failed
       JobStateMachine.markFailed(job, error);
 
-      logger.error('Job failed after maximum attempts', {
+      this.logError('Job failed after maximum attempts', {
         jobId: job.id,
         type: job.type,
         attempts: job.attempts,
@@ -115,7 +114,7 @@ export class JobLifecycleService<T = any> {
       });
 
       // Emit event
-      this.events.emitJobFailed(job);
+      this.getEvents().emitJobFailed(job);
     }
   }
 
@@ -127,7 +126,7 @@ export class JobLifecycleService<T = any> {
     JobStateMachine.markRetrying(job);
     job.error = error;
 
-    logger.warn('Job will be retried', {
+    this.logWarn('Job will be retried', {
       jobId: job.id,
       type: job.type,
       attempts: job.attempts,
@@ -136,7 +135,7 @@ export class JobLifecycleService<T = any> {
     });
 
     // Emit event
-    this.events.emitJobRetrying(job);
+    this.getEvents().emitJobRetrying(job);
   }
 
   /**
@@ -144,24 +143,24 @@ export class JobLifecycleService<T = any> {
    */
   timeoutJob(job: Job<T>, timeout: number): void {
     // Remove from processing and clear timeout (centralized operation)
-    OperationRegistry.removeFromProcessing(job.id, this.state);
+    OperationRegistry.removeFromProcessing(job.id, this.getState());
 
     // Transition to timeout state
     JobStateMachine.markTimeout(job, timeout);
 
     // Update metrics
-    if (this.enableMetrics) {
-      updateMetricsOnFailure(this.metrics);
-    }
+    this.updateMetrics((metrics) => {
+      updateMetricsOnFailure(metrics);
+    });
 
-    logger.error('Job timed out', {
+    this.logError('Job timed out', {
       jobId: job.id,
       type: job.type,
       timeout,
     });
 
     // Emit event
-    this.events.emitJobTimeout(job);
+    this.getEvents().emitJobTimeout(job);
   }
 
   /**
@@ -174,16 +173,16 @@ export class JobLifecycleService<T = any> {
     }
 
     // Remove from pending if there
-    this.state.removePendingJob(job.id);
+    this.getState().removePendingJob(job.id);
 
     // Remove from processing and clear timeout (centralized operation)
-    OperationRegistry.removeFromProcessing(job.id, this.state);
+    OperationRegistry.removeFromProcessing(job.id, this.getState());
 
     // Transition to cancelled state
     JobStateMachine.markCancelled(job);
 
     // Emit event
-    this.events.emitJobCancelled(job);
+    this.getEvents().emitJobCancelled(job);
 
     return true;
   }
@@ -192,8 +191,8 @@ export class JobLifecycleService<T = any> {
    * Move job to dead letter queue
    */
   moveToDeadLetterQueue(job: Job<T>): void {
-    this.state.addToDeadLetterQueue(job);
-    this.events.emitJobDeadLetter(job);
+    this.getState().addToDeadLetterQueue(job);
+    this.getEvents().emitJobDeadLetter(job);
   }
 
   /**
@@ -204,12 +203,12 @@ export class JobLifecycleService<T = any> {
     JobStateMachine.resetForReplay(job);
 
     // Remove from DLQ
-    this.state.removeFromDeadLetterQueue(job.id);
+    this.getState().removeFromDeadLetterQueue(job.id);
 
     // Add back to pending
-    this.state.addPendingJob(job);
+    this.getState().addPendingJob(job);
 
-    logger.info('Job replayed from DLQ', { jobId: job.id });
+    this.logInfo('Job replayed from DLQ', { jobId: job.id });
   }
 }
 
