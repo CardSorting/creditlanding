@@ -89,14 +89,30 @@ export class TraitApplicationHandler {
     // Nano Banana Pro API input - prompt-only application (no masking)
     // Matches Gemini service approach: base image + prompt = edited result
     // No rate limiting (for automated batch generation)
-    // Note: image should be a URL (not base64), as this is for batch operations
-    const apiInput: any = {
+    // 
+    // API Schema (google/nano-banana-pro):
+    // - prompt: text description of the image to generate
+    // - image_input: array of input images (URLs) - supports up to 14 images
+    // - aspect_ratio: "match_input_image" (default) or specific ratio
+    // - resolution: "2K" (default) or other resolution
+    // - output_format: "jpg" (default) or other format
+    // - safety_filter_level: "block_only_high" (default), "block_medium_and_above", or "block_low_and_above"
+    //
+    // Output: URI (string) of generated image
+    const apiInput: {
+      prompt: string;
+      image_input: string[];
+      aspect_ratio?: string;
+      resolution?: string;
+      output_format?: string;
+      safety_filter_level?: string;
+    } = {
       prompt: input.prompt,
-      image: input.imageUrl, // URL format (user-selected avatar's outputImageUrl)
-      aspect_ratio: '1:1',
-      num_outputs: 1,
-      guidance_scale: 7.5,
-      num_inference_steps: 50,
+      image_input: [input.imageUrl], // Array of image URLs (user-selected avatar's outputImageUrl)
+      aspect_ratio: 'match_input_image', // Match the input image aspect ratio
+      resolution: '2K', // 2K resolution for high quality
+      output_format: 'jpg', // JPG format for smaller file sizes
+      safety_filter_level: 'block_only_high', // Most permissive safety filter
     };
 
     logDebug('Calling Nano Banana Pro API (prompt-only)', {
@@ -120,27 +136,38 @@ export class TraitApplicationHandler {
 
   /**
    * Parse API output (centralized logic)
+   * 
+   * Output schema: URI (string) of the generated image
    */
   private static parseApiOutput(
     output: any,
     fallbackUrl: string,
     context: TraitApplicationInput
   ): string {
-    if (Array.isArray(output) && output.length > 0) {
-      return typeof output[0] === 'string' 
-        ? output[0] 
-        : (output[0] as any).url || fallbackUrl;
-    }
-    
+    // Output is a URI (string) according to API schema
     if (typeof output === 'string') {
       return output;
     }
-
-    // Fallback to original image
+    
+    // Handle array output (if API returns array of URIs)
+    if (Array.isArray(output) && output.length > 0) {
+      const firstOutput = output[0];
+      if (typeof firstOutput === 'string') {
+        return firstOutput;
+      }
+      // If array contains objects with url property
+      if (firstOutput && typeof firstOutput === 'object' && firstOutput.url) {
+        return firstOutput.url;
+      }
+    }
+    
+    // Fallback to original image if output format is unexpected
     logWarning('Unexpected output format from Nano Banana Pro', {
       tokenNumber: context.tokenNumber,
       category: context.category,
       outputType: typeof output,
+      isArray: Array.isArray(output),
+      outputSample: typeof output === 'object' ? JSON.stringify(output).substring(0, 100) : output,
     });
     
     return fallbackUrl;

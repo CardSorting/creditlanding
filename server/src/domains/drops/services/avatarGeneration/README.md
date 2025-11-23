@@ -19,6 +19,29 @@ This directory contains the **centralized, single source of truth** components f
 - **Rate Limiting**: None (internal batch generation, not user-facing)
 - **Sequential Processing**: Each trait uses the result from previous trait as the new base image
 
+### Replicate API Schema (google/nano-banana-pro)
+
+**Input Schema:**
+- `prompt` (string, required): Text description of the image to generate
+- `image_input` (array, default: []): Array of input image URLs (supports up to 14 images)
+- `resolution` (string, default: "2K"): Resolution of the generated image
+- `aspect_ratio` (string, default: "match_input_image"): Aspect ratio of the generated image
+- `output_format` (string, default: "jpg"): Format of the output image
+- `safety_filter_level` (string, default: "block_only_high"): Safety filter level
+  - `"block_only_high"`: Most permissive
+  - `"block_medium_and_above"`: Blocks some prompts
+  - `"block_low_and_above"`: Strictest
+
+**Output Schema:**
+- Type: `uri` (string) - URI of the generated image
+
+**Current Configuration:**
+- Uses single image in `image_input` array (base image URL)
+- `aspect_ratio: "match_input_image"` (matches input aspect ratio)
+- `resolution: "2K"` (high quality)
+- `output_format: "jpg"` (smaller file sizes)
+- `safety_filter_level: "block_only_high"` (most permissive)
+
 ## Architecture Principles
 
 - **Single Source of Truth**: Each concern has exactly one authoritative implementation
