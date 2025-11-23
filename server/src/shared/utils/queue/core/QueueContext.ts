@@ -3,7 +3,7 @@
  * Centralized single source of truth for all queue dependencies and state
  * Provides unified access to all queue components following dependency injection pattern
  * 
- * Architecture: Context pattern for centralized dependency management
+ * Architecture: Context pattern with ServiceFactory for centralized dependency management
  * Benefits: Single source of truth, reduced coupling, easier testing, better maintainability
  */
 
@@ -15,11 +15,14 @@ import { QueueProcessingService } from '../services/QueueProcessingService';
 import { JobManagementService } from '../services/JobManagementService';
 import { RateLimiter } from './RateLimiter';
 import { mergeQueueOptions } from '../config/QueueConfig';
+import { ServiceFactory, ServiceBundle, ServiceDependencies } from './ServiceFactory';
+import { ServiceConfigFactory } from '../config/ServiceConfig';
 
 /**
  * Queue Context
  * Centralized container for all queue dependencies
  * Single source of truth for accessing queue components
+ * Uses ServiceFactory for consistent service creation
  */
 export class QueueContext<T = any> {
   // Core state and event management
@@ -37,64 +40,36 @@ export class QueueContext<T = any> {
   public readonly rateLimiter: RateLimiter;
 
   constructor(options: QueueOptions = {}) {
-    // Initialize core components
+    // Merge options with defaults
     this.options = mergeQueueOptions(options);
-    this.state = new QueueState<T>();
-    this.events = new EventManager();
-    this.metrics = this.createEmptyMetrics();
-    this.rateLimiter = new RateLimiter();
+    
+    // Create dependencies using ServiceFactory
+    const dependencies: ServiceDependencies<T> = ServiceFactory.createDependencies<T>();
+    
+    // Assign dependencies
+    this.state = dependencies.state;
+    this.events = dependencies.events;
+    this.metrics = dependencies.metrics;
+    this.rateLimiter = dependencies.rateLimiter;
 
-    // Initialize service layer with context
-    this.lifecycle = new JobLifecycleService(
-      this.state,
-      this.events,
-      this.metrics,
-      this.options.enableMetrics
+    // Create service configuration from queue options
+    const serviceConfig = ServiceConfigFactory.createFromQueueOptions(this.options);
+
+    // Create all services using ServiceFactory
+    const services: ServiceBundle<T> = ServiceFactory.createServices<T>(
+      dependencies,
+      serviceConfig
     );
+    
+    // Assign services
+    this.lifecycle = services.lifecycle;
+    this.processing = services.processing;
+    this.management = services.management;
 
-    this.processing = new QueueProcessingService(
-      this.state,
-      this.events,
-      this.lifecycle,
-      this.metrics,
-      {
-        concurrency: this.options.concurrency,
-        defaultTimeout: this.options.defaultTimeout,
-        enableMetrics: this.options.enableMetrics,
-        retryBackoff: this.options.retryBackoff,
-        retryDelay: this.options.retryDelay,
-      }
-    );
-
-    this.management = new JobManagementService(
-      this.state,
-      this.events,
-      {
-        maxQueueSize: this.options.maxQueueSize,
-        deduplication: this.options.deduplication,
-        batchOptions: this.options.batchOptions,
-        enableMetrics: this.options.enableMetrics,
-      },
-      this.metrics
-    );
-  }
-
-  /**
-   * Create empty metrics object
-   */
-  private createEmptyMetrics(): QueueMetrics {
-    return {
-      jobsProcessed: 0,
-      jobsFailed: 0,
-      jobsCompleted: 0,
-      totalProcessingTime: 0,
-      totalWaitTime: 0,
-      peakConcurrency: 0,
-      currentConcurrency: 0,
-      jobsDeduplicated: 0,
-      jobsBatched: 0,
-      circuitBreakerTrips: 0,
-    };
+    // Validate services
+    if (!ServiceFactory.validateServices(services)) {
+      throw new Error('Failed to initialize queue services');
+    }
   }
 
   /**

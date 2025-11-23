@@ -3,41 +3,40 @@
  * Centralized business logic for job management operations
  * Single source of truth for job creation, deduplication, and enqueueing
  * 
- * Architecture: Service layer pattern for business logic separation
+ * Architecture: Service layer pattern with BaseService for reduced boilerplate
  */
 
-import { Job, JobAddOptions, JobPriority, JobStatus } from '../types';
+import { Job, JobAddOptions, JobPriority, JobStatus, QueueMetrics } from '../types';
 import { QueueState } from '../core/QueueState';
 import { EventManager } from '../core/EventManager';
+import { BaseService } from '../core/BaseService';
 import { JobScheduler } from '../core/JobScheduler';
 import { createJob } from '../utils/JobFactory';
 import { isScheduledForFuture } from '../utils/JobValidator';
 import { ERROR_MESSAGES, TIMING } from '../config/QueueConfig';
-import logger from '../../logger';
+import { ManagementServiceConfig } from '../config/ServiceConfig';
 
 /**
  * Job Management Service
  * Handles all job management operations with centralized logic
+ * Extends BaseService for common functionality
  */
-export class JobManagementService<T = any> {
+export class JobManagementService<T = any> extends BaseService<T> {
   constructor(
-    private state: QueueState<T>,
-    private events: EventManager,
-    private options: {
-      maxQueueSize?: number;
-      deduplication?: {
-        enabled: boolean;
-        ttl: number;
-        keyGenerator?: (job: Job<any>) => string;
-      };
-      batchOptions?: {
-        size: number;
-        timeout: number;
-      };
-      enableMetrics: boolean;
-    },
-    private metrics: { jobsProcessed: number; jobsDeduplicated: number; jobsBatched: number }
-  ) {}
+    state: QueueState<T>,
+    events: EventManager,
+    metrics: QueueMetrics,
+    config: ManagementServiceConfig
+  ) {
+    super(state, events, metrics, config);
+  }
+  
+  /**
+   * Get management config with type safety
+   */
+  private get managementConfig(): ManagementServiceConfig {
+    return this.config as ManagementServiceConfig;
+  }
 
   /**
    * Add a job to the queue with priority support, deduplication, and backpressure
@@ -48,10 +47,13 @@ export class JobManagementService<T = any> {
     options?: JobAddOptions,
     queueDefaults?: any
   ): Promise<string> {
+    const state = this.getState();
+    const events = this.getEvents();
+    
     // Backpressure check
-    if (this.options.maxQueueSize && this.state.getPendingCount() >= this.options.maxQueueSize) {
+    if (this.managementConfig.maxQueueSize && state.getPendingCount() >= this.managementConfig.maxQueueSize) {
       throw new Error(
-        ERROR_MESSAGES.QUEUE_FULL(this.options.maxQueueSize, this.state.getPendingCount())
+        ERROR_MESSAGES.QUEUE_FULL(this.managementConfig.maxQueueSize, state.getPendingCount())
       );
     }
 
@@ -63,41 +65,39 @@ export class JobManagementService<T = any> {
 
     // Create new job
     const job = createJob(type, data, options, queueDefaults);
-    this.state.addJob(job);
+    state.addJob(job);
 
     // Store deduplication key if enabled
-    if (this.options.deduplication?.enabled) {
+    if (this.managementConfig.deduplication?.enabled) {
       const dedupKey = options?.deduplicationKey || this.generateDeduplicationKey(type, data);
-      this.state.deduplicationCache.set(dedupKey, {
+      state.deduplicationCache.set(dedupKey, {
         jobId: job.id,
         expiresAt: new Date(
-          Date.now() + (this.options.deduplication?.ttl || TIMING.DEDUPLICATION_TTL)
+          Date.now() + (this.managementConfig.deduplication?.ttl || TIMING.DEDUPLICATION_TTL)
         ),
       });
     }
 
     // Enqueue job
-    if (this.options.batchOptions) {
+    if (this.managementConfig.batchOptions) {
       this.addToBatch(type, job);
     } else {
       this.insertJobByPriority(job);
     }
 
-    // Update metrics
-    if (this.options.enableMetrics) {
-      this.metrics.jobsProcessed++;
-    }
+    // Update metrics using BaseService helper
+    this.incrementMetric('jobsProcessed');
 
-    logger.info('Job added to queue', {
+    this.logInfo('Job added to queue', {
       jobId: job.id,
       type,
       priority: JobPriority[job.priority],
-      queueSize: this.state.getPendingCount(),
+      queueSize: state.getPendingCount(),
       scheduledAt: job.scheduledAt,
     });
 
     // Emit event
-    this.events.emitJobAdded(job);
+    events.emitJobAdded(job);
 
     return job.id;
   }
@@ -111,20 +111,20 @@ export class JobManagementService<T = any> {
     data: T,
     options?: JobAddOptions
   ): Promise<string | null> {
-    if (!this.options.deduplication?.enabled) {
+    if (!this.managementConfig.deduplication?.enabled) {
       return null;
     }
 
+    const state = this.getState();
     const dedupKey = options?.deduplicationKey || this.generateDeduplicationKey(type, data);
-    const existing = this.state.deduplicationCache.get(dedupKey);
+    const existing = state.deduplicationCache.get(dedupKey);
 
     if (existing) {
       if (existing.expiresAt > new Date()) {
         // Job already exists and hasn't expired
-        if (this.options.enableMetrics) {
-          this.metrics.jobsDeduplicated++;
-        }
-        logger.info('Job deduplicated', {
+        this.incrementMetric('jobsDeduplicated');
+        
+        this.logInfo('Job deduplicated', {
           existingJobId: existing.jobId,
           type,
           dedupKey,
@@ -132,7 +132,7 @@ export class JobManagementService<T = any> {
         return existing.jobId;
       } else {
         // Expired, remove it
-        this.state.deduplicationCache.delete(dedupKey);
+        state.deduplicationCache.delete(dedupKey);
       }
     }
 
@@ -143,10 +143,10 @@ export class JobManagementService<T = any> {
    * Generate deduplication key
    */
   private generateDeduplicationKey(type: string, data: T): string {
-    if (this.options.deduplication?.keyGenerator) {
+    if (this.managementConfig.deduplication?.keyGenerator) {
       // Create a temporary job for key generation
-      const tempJob = createJob(type, data, undefined, this.options as any);
-      return this.options.deduplication.keyGenerator(tempJob);
+      const tempJob = createJob(type, data, undefined, this.managementConfig as any);
+      return this.managementConfig.deduplication.keyGenerator(tempJob);
     }
     // Default: hash type + JSON stringified data
     return `${type}:${JSON.stringify(data)}`;
@@ -156,25 +156,26 @@ export class JobManagementService<T = any> {
    * Add job to batch queue
    */
   private addToBatch(type: string, job: Job<T>): void {
-    if (!this.options.batchOptions) return;
+    if (!this.managementConfig.batchOptions) return;
 
-    let batchQueue = this.state.batchQueues.get(type);
+    const state = this.getState();
+    let batchQueue = state.batchQueues.get(type);
     if (!batchQueue) {
       batchQueue = { jobs: [] };
-      this.state.batchQueues.set(type, batchQueue);
+      state.batchQueues.set(type, batchQueue);
     }
 
     batchQueue.jobs.push(job);
 
     // If batch is full, process it immediately
-    if (batchQueue.jobs.length >= this.options.batchOptions.size) {
+    if (batchQueue.jobs.length >= this.managementConfig.batchOptions.size) {
       this.processBatch(type);
     } else {
       // Set timeout to process batch even if not full
       if (!batchQueue.timeoutId) {
         batchQueue.timeoutId = setTimeout(() => {
           this.processBatch(type);
-        }, this.options.batchOptions.timeout);
+        }, this.managementConfig.batchOptions!.timeout);
       }
     }
   }
@@ -183,7 +184,8 @@ export class JobManagementService<T = any> {
    * Process a batch of jobs
    */
   private processBatch(type: string): void {
-    const batchQueue = this.state.batchQueues.get(type);
+    const state = this.getState();
+    const batchQueue = state.batchQueues.get(type);
     if (!batchQueue || batchQueue.jobs.length === 0) return;
 
     if (batchQueue.timeoutId) {
@@ -191,27 +193,30 @@ export class JobManagementService<T = any> {
       batchQueue.timeoutId = undefined;
     }
 
-    const jobs = batchQueue.jobs.splice(0, this.options.batchOptions!.size);
+    const jobs = batchQueue.jobs.splice(0, this.managementConfig.batchOptions!.size);
 
-    if (this.options.enableMetrics) {
-      this.metrics.jobsBatched += jobs.length;
-    }
+    // Update metrics using BaseService helper
+    this.updateMetrics((metrics) => {
+      metrics.jobsBatched += jobs.length;
+    });
 
     // Add all jobs to priority queue
     for (const job of jobs) {
       this.insertJobByPriority(job);
     }
 
-    this.state.batchQueues.delete(type);
-    logger.info('Batch processed', { type, count: jobs.length });
+    state.batchQueues.delete(type);
+    this.logInfo('Batch processed', { type, count: jobs.length });
   }
 
   /**
    * Insert job into priority queue (maintains sorted order)
    */
   insertJobByPriority(job: Job<T>): void {
+    const state = this.getState();
+    
     // Use centralized scheduler for future jobs
-    const scheduledTimeout = JobScheduler.scheduleJob(job, this.state, () => {
+    const scheduledTimeout = JobScheduler.scheduleJob(job, state, () => {
       this.sortPendingJobs();
     });
     
@@ -219,7 +224,7 @@ export class JobManagementService<T = any> {
       return; // Job scheduled for future
     }
 
-    this.state.addPendingJob(job);
+    state.addPendingJob(job);
     this.sortPendingJobs();
   }
 
@@ -227,7 +232,8 @@ export class JobManagementService<T = any> {
    * Sort pending jobs by priority (descending) and creation time (ascending)
    */
   private sortPendingJobs(): void {
-    this.state.pendingJobs.sort((a, b) => {
+    const state = this.getState();
+    state.pendingJobs.sort((a, b) => {
       // First by priority (higher first)
       if (b.priority !== a.priority) {
         return b.priority - a.priority;

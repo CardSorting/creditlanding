@@ -6,13 +6,16 @@
  * Architecture: Service layer pattern with BaseService for reduced boilerplate
  */
 
-import { Job, JobStatus, QueueProcessor } from '../types';
+import { Job, JobStatus, QueueProcessor, QueueMetrics } from '../types';
+import { QueueState } from '../core/QueueState';
+import { EventManager } from '../core/EventManager';
 import { JobStateMachine } from '../core/JobStateMachine';
 import { OperationRegistry } from '../core/OperationRegistry';
 import { calculateJobDuration } from '../utils/JobFactory';
 import { canProcessJob, canRetryJob } from '../utils/JobValidator';
 import { updateMetricsOnCompletion, updateMetricsOnFailure } from '../utils/MetricsCalculator';
-import { BaseService, BaseServiceConfig } from '../core/BaseService';
+import { BaseService } from '../core/BaseService';
+import { LifecycleServiceConfig } from '../config/ServiceConfig';
 
 /**
  * Job Lifecycle Service
@@ -21,12 +24,12 @@ import { BaseService, BaseServiceConfig } from '../core/BaseService';
  */
 export class JobLifecycleService<T = any> extends BaseService<T> {
   constructor(
-    state: any,
-    events: any,
-    metrics: any,
-    enableMetrics: boolean
+    state: QueueState<T>,
+    events: EventManager,
+    metrics: QueueMetrics,
+    config: LifecycleServiceConfig
   ) {
-    super(state, events, metrics, { enableMetrics });
+    super(state, events, metrics, config);
   }
 
   /**

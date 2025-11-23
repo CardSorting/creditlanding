@@ -3,12 +3,13 @@
  * Centralized business logic for queue processing operations
  * Single source of truth for processing logic
  * 
- * Architecture: Service layer pattern for business logic separation
+ * Architecture: Service layer pattern with BaseService for reduced boilerplate
  */
 
-import { Job, QueueProcessor, JobStatus } from '../types';
+import { Job, QueueProcessor, JobStatus, QueueMetrics } from '../types';
 import { QueueState } from '../core/QueueState';
 import { EventManager } from '../core/EventManager';
+import { BaseService } from '../core/BaseService';
 import { JobLifecycleService } from './JobLifecycleService';
 import { TimeoutManager } from '../core/TimeoutManager';
 import { RetryManager } from '../core/RetryManager';
@@ -16,55 +17,60 @@ import { JobScheduler } from '../core/JobScheduler';
 import { OperationRegistry } from '../core/OperationRegistry';
 import { canProcessJob, isScheduledForFuture } from '../utils/JobValidator';
 import { updateConcurrencyMetrics } from '../utils/MetricsCalculator';
-import { QueueMetrics } from '../types';
 import { TIMING } from '../config/QueueConfig';
 import { CircuitBreaker } from '../utils/CircuitBreaker';
 import { JobMiddlewareChain } from '../middleware/JobMiddleware';
-import logger from '../../logger';
+import { ProcessingServiceConfig } from '../config/ServiceConfig';
 
 /**
  * Queue Processing Service
  * Handles all queue processing operations with centralized logic
+ * Extends BaseService for common functionality
  */
-export class QueueProcessingService<T = any> {
+export class QueueProcessingService<T = any> extends BaseService<T> {
   constructor(
-    private state: QueueState<T>,
-    private events: EventManager,
-    private lifecycle: JobLifecycleService<T>,
-    private metrics: QueueMetrics,
-    private options: {
-      concurrency: number;
-      defaultTimeout: number;
-      enableMetrics: boolean;
-      retryBackoff: boolean;
-      retryDelay: number;
-    }
-  ) {}
+    state: QueueState<T>,
+    events: EventManager,
+    private readonly lifecycle: JobLifecycleService<T>,
+    metrics: QueueMetrics,
+    config: ProcessingServiceConfig
+  ) {
+    super(state, events, metrics, config);
+  }
+  
+  /**
+   * Get processing config with type safety
+   */
+  private get processingConfig(): ProcessingServiceConfig {
+    return this.config as ProcessingServiceConfig;
+  }
 
   /**
    * Process jobs from the queue
    */
   async processJobs(): Promise<void> {
+    const state = this.getState();
+    
     while (
-      this.state.getPendingCount() > 0 &&
-      this.state.getProcessingCount() < this.options.concurrency
+      state.getPendingCount() > 0 &&
+      state.getProcessingCount() < this.processingConfig.concurrency
     ) {
-      const job = this.state.shiftNextPendingJob();
+      const job = state.shiftNextPendingJob();
       if (!job) break;
 
       // Check if job is scheduled for future (centralized check)
       if (JobScheduler.shouldSchedule(job)) {
         // Re-insert and schedule (centralized operation)
-        JobScheduler.scheduleJob(job, this.state, () => this.processJobs());
+        JobScheduler.scheduleJob(job, state, () => this.processJobs());
         continue;
       }
 
       // Get processor
-      const processor = this.state.processors.get(job.type);
+      const processor = state.processors.get(job.type);
       const validation = canProcessJob(job, !!processor);
       
       if (!validation.valid) {
-        logger.warn(validation.error || 'Job cannot be processed', { jobId: job.id });
+        this.logWarn(validation.error || 'Job cannot be processed', { jobId: job.id });
         this.lifecycle.failJob(job, validation.error || 'No processor available', false);
         continue;
       }
@@ -72,27 +78,29 @@ export class QueueProcessingService<T = any> {
       // Start processing
       this.lifecycle.startJob(job, processor!);
       
-      // Process asynchronously
+      // Process asynchronously with error handling from BaseService
       this.executeJob(job, processor!).catch(error => {
-        logger.error('Error processing job', {
+        this.logError('Error processing job', {
           jobId: job.id,
           error: error instanceof Error ? error.message : String(error),
         });
       });
     }
 
-    // Update metrics
-    if (this.options.enableMetrics) {
-      updateConcurrencyMetrics(this.metrics, this.state.getProcessingCount());
-    }
+    // Update metrics using BaseService helper
+    this.updateMetrics((metrics) => {
+      updateConcurrencyMetrics(metrics, state.getProcessingCount());
+    });
   }
 
   /**
    * Execute a single job with timeout, middleware, and circuit breaker
    */
   private async executeJob(job: Job<T>, processor: QueueProcessor<T>): Promise<void> {
+    const state = this.getState();
+    
     // Get middleware chain
-    const middlewareChain = this.state.middlewareChains.get(job.type);
+    const middlewareChain = state.middlewareChains.get(job.type);
 
     // Execute before middleware
     if (middlewareChain) {
@@ -110,8 +118,8 @@ export class QueueProcessingService<T = any> {
     }
 
     // Set timeout (centralized timeout management)
-    const timeout = job.timeout || this.options.defaultTimeout;
-    const processingState = this.state.getProcessingJob(job.id);
+    const timeout = job.timeout || this.processingConfig.defaultTimeout;
+    const processingState = state.getProcessingJob(job.id);
     TimeoutManager.setJobTimeout(
       job,
       timeout,
@@ -123,7 +131,7 @@ export class QueueProcessingService<T = any> {
     );
 
     // Get circuit breaker
-    const circuitBreaker = this.state.circuitBreakers.get(job.type);
+    const circuitBreaker = state.circuitBreakers.get(job.type);
     let result: any;
 
     try {
@@ -132,10 +140,8 @@ export class QueueProcessingService<T = any> {
         result = await circuitBreaker.execute(
           () => processor.process(job),
           () => {
-            if (this.options.enableMetrics) {
-              this.metrics.circuitBreakerTrips++;
-            }
-            logger.warn('Circuit breaker is open, job rejected', {
+            this.incrementMetric('circuitBreakerTrips');
+            this.logWarn('Circuit breaker is open, job rejected', {
               jobId: job.id,
               type: job.type,
             });
@@ -180,10 +186,10 @@ export class QueueProcessingService<T = any> {
       // Schedule retry if needed (centralized retry management)
       if (shouldRetry) {
         const delay = RetryManager.calculateRetryDelay(job, {
-          retryBackoff: this.options.retryBackoff,
-          retryDelay: this.options.retryDelay,
+          retryBackoff: this.processingConfig.retryBackoff,
+          retryDelay: this.processingConfig.retryDelay,
         });
-        RetryManager.scheduleRetry(job, delay, this.state, () => this.processJobs());
+        RetryManager.scheduleRetry(job, delay, state, () => this.processJobs());
       } else {
         // Move to DLQ if enabled
         this.lifecycle.moveToDeadLetterQueue(job);
@@ -205,11 +211,11 @@ export class QueueProcessingService<T = any> {
         // Check if result is a Promise
         if (timeoutResult && typeof timeoutResult === 'object' && 'then' in timeoutResult) {
           (timeoutResult as Promise<void>).catch((error: Error) => {
-            logger.error('Error in timeout handler', { jobId: job.id, error });
+            this.logError('Error in timeout handler', { jobId: job.id, error });
           });
         }
       } catch (error) {
-        logger.error('Error in timeout handler', { jobId: job.id, error });
+        this.logError('Error in timeout handler', { jobId: job.id, error });
       }
     }
 
@@ -217,17 +223,18 @@ export class QueueProcessingService<T = any> {
     this.lifecycle.moveToDeadLetterQueue(job);
   }
 
-
   /**
    * Schedule next processing cycle
    */
   scheduleNextProcessing(): void {
-    if (this.state.processingInterval) {
+    const state = this.getState();
+    
+    if (state.processingInterval) {
       return;
     }
 
-    this.state.processingInterval = setTimeout(() => {
-      this.state.processingInterval = null;
+    state.processingInterval = setTimeout(() => {
+      state.processingInterval = null;
       this.processJobs();
     }, TIMING.PROCESSING_CHECK_INTERVAL);
   }

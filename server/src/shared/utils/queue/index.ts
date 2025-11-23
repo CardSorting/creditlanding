@@ -103,6 +103,25 @@ export { JobLifecycleService } from './services/JobLifecycleService';
 export { QueueProcessingService } from './services/QueueProcessingService';
 export { JobManagementService } from './services/JobManagementService';
 
+// Service Factory and Config
+export { ServiceFactory } from './core/ServiceFactory';
+export type { ServiceBundle, ServiceDependencies } from './core/ServiceFactory';
+export { ServiceConfigFactory } from './config/ServiceConfig';
+export type {
+  BaseServiceConfig,
+  LifecycleServiceConfig,
+  ProcessingServiceConfig,
+  ManagementServiceConfig,
+  ServiceConfigBundle,
+} from './config/ServiceConfig';
+
+// Validation utilities
+export { ValidationHelper } from './utils/ValidationHelper';
+export type { ValidationResult } from './utils/ValidationHelper';
+
+// Constants
+export * from './constants';
+
 // Types
 export * from './types';
 
