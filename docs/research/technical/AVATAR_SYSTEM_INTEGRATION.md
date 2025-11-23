@@ -195,10 +195,10 @@ const enhancedAvatars = await generateAvatarsWithTraits(
 
 ## Related Documentation
 
-- [Drop Creation User Flow](./DROP_CREATION_USER_FLOW.md) - Complete user journey
+- [Drop Creation User Flow](../user-journey/DROP_CREATION_USER_FLOW.md) - Complete user journey
 - [Automated Drop Trait Generation](./AUTOMATED_DROP_TRAIT_GENERATION.md) - Trait generation system
 - [Nano Banana Pro Trait System](./NANO_BANANA_PRO_TRAIT_SYSTEM.md) - Avatar editing implementation
-- [Style Factory Documentation](./styles/README.md) - Style-specific trait system
+- [Style Factory Documentation](../styles/README.md) - Style-specific trait system
 
 ---
 

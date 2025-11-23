@@ -4,6 +4,29 @@
 
 This guide explains how to integrate the automated trait generation system with the existing drop system, enabling automated curation and unique avatar generation for each drop token.
 
+---
+
+## 📑 Table of Contents
+
+- [Integration Points](#integration-points)
+  - [1. Complete User Flow](#1-complete-user-flow)
+  - [2. Integration with Avatar System](#2-integration-with-avatar-system)
+  - [2. Database Schema Updates](#2-database-schema-updates)
+  - [3. Service Integration](#3-service-integration)
+    - [DropTraitGenerationService](#droptraitgenerationservice)
+    - [DropAvatarGenerationService](#dropavatargenerationservice)
+  - [4. Purchase Flow Integration](#4-purchase-flow-integration)
+  - [5. API Endpoints](#5-api-endpoints)
+- [Frontend Integration](#frontend-integration)
+  - [Drop Creation Form](#drop-creation-form)
+  - [Generation Status Page](#generation-status-page)
+- [Testing](#testing)
+  - [Unit Tests](#unit-tests)
+- [Migration Strategy](#migration-strategy)
+- [See Also](#see-also)
+
+---
+
 ## Integration Points
 
 ### 1. Complete User Flow
@@ -501,6 +524,29 @@ describe('DropTraitGenerationService', () => {
 4. **Phase 4**: Update frontend
 5. **Phase 5**: Enable for new drops
 6. **Phase 6**: Migrate existing drops (optional)
+
+---
+
+## See Also
+
+### Related Technical Documentation
+- [Automated Drop Trait Generation](./AUTOMATED_DROP_TRAIT_GENERATION.md) - Trait generation system
+- [Drop Rarity & Curation System](./DROP_RARITY_CURATION_SYSTEM.md) - Rarity calculations
+- [Nano Banana Pro Trait System](./NANO_BANANA_PRO_TRAIT_SYSTEM.md) - API integration
+- [Avatar System Integration](./AVATAR_SYSTEM_INTEGRATION.md) - Style integration
+
+### Related User Journey Documentation
+- [Drop Creation User Flow](../user-journey/DROP_CREATION_USER_FLOW.md) - Complete UX flow
+- [User Journey Summary](../user-journey/USER_JOURNEY_SUMMARY.md) - System overview
+
+### Style Documentation
+- [Style Factory Implementation](../styles/STYLE_FACTORY_IMPLEMENTATION.md) - Trait system code
+- [Style Factory Pattern](../styles/STYLE_FACTORY_PATTERN.md) - Architecture
+
+### Navigation Tools
+- [Navigation Guide](../NAVIGATION.md) - Find documents by task
+- [Task Checklists](../TASK_CHECKLISTS.md) - Implementation checklists
+- [Document Summaries](../DOCUMENT_SUMMARIES.md) - Quick abstracts
 
 ---
 

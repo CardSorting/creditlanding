@@ -79,6 +79,8 @@ const prompt = factory.generateTraitPrompt('eyes', 'laser-eyes');
 - [Factory Pattern Overview](./STYLE_FACTORY_PATTERN.md)
 - [Factory Implementation Guide](./STYLE_FACTORY_IMPLEMENTATION.md)
 - [Main Research Documentation](../README.md)
+- [User Journey Documentation](../user-journey/README.md)
+- [Technical Documentation](../technical/README.md)
 
 ---
 

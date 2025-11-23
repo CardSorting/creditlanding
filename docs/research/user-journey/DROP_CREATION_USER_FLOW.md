@@ -4,6 +4,31 @@
 
 This document details the complete user-facing flow for creating drops from avatar generation through drop launch, including the upsell process and credit cost calculation.
 
+---
+
+## 📑 Table of Contents
+
+- [Complete User Journey](#complete-user-journey)
+  - [Step 1: Avatar Generation](#step-1-avatar-generation)
+  - [Step 2: User Review & Satisfaction Detection](#step-2-user-review--satisfaction-detection)
+  - [Step 3: Drop Creation Upsell Presentation](#step-3-drop-creation-upsell-presentation)
+  - [Step 4: Drop Creation Upsell Page](#step-4-drop-creation-upsell-page)
+  - [Step 5: User Purchases Drop Creation](#step-5-user-purchases-drop-creation)
+  - [Step 6: System Curates & Automates Production](#step-6-system-curates--automates-production)
+  - [Step 7: System Schedules Drop](#step-7-system-schedules-drop)
+  - [Step 8: Drop Goes Live](#step-8-drop-goes-live)
+  - [Step 9: Purchase & Token Assignment](#step-9-purchase--token-assignment)
+- [UI/UX Components](#uiux-components)
+  - [Drop Creation Upsell Modal](#drop-creation-upsell-modal)
+  - [Drop Creation Page](#drop-creation-page)
+  - [Generation Progress Page](#generation-progress-page)
+- [Credit Cost Structure](#credit-cost-structure)
+  - [Base Costs](#base-costs)
+- [Benefits of This Flow](#benefits-of-this-flow)
+- [See Also](#see-also)
+
+---
+
 ## Complete User Journey
 
 ### Step 1: Avatar Generation
@@ -491,6 +516,24 @@ const examples = {
 4. **Automated Production**: System handles complex generation
 5. **Quality Assurance**: Automated curation ensures quality
 6. **Scheduled Launch**: Drops go live automatically
+
+---
+
+## See Also
+
+### Related User Journey Documentation
+- [User Journey Summary](./USER_JOURNEY_SUMMARY.md) - Quick overview and journey map
+- [Quick Reference](../QUICK_REFERENCE.md) - Credit costs and metrics
+
+### Related Technical Documentation
+- [Drop Trait Integration Guide](../technical/DROP_TRAIT_INTEGRATION_GUIDE.md) - Technical implementation details
+- [Automated Drop Trait Generation](../technical/AUTOMATED_DROP_TRAIT_GENERATION.md) - Trait generation system
+- [Avatar System Integration](../technical/AVATAR_SYSTEM_INTEGRATION.md) - Avatar generation integration
+
+### Navigation Tools
+- [Navigation Guide](../NAVIGATION.md) - Find documents by task
+- [Document Summaries](../DOCUMENT_SUMMARIES.md) - Quick abstracts
+- [Task Checklists](../TASK_CHECKLISTS.md) - Step-by-step task guides
 
 ---
 
