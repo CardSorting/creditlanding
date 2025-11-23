@@ -9,6 +9,7 @@ implementation/
 ├── README.md              # This file
 ├── admin/                 # Admin panel and order management
 ├── avatar/                # Avatar features (attribution, authenticity, marketplace, etc.)
+├── card-designer/         # Card designer generation flow and API
 ├── credits/               # Credits system improvements
 ├── general/               # General improvements and cross-cutting concerns
 ├── nft/                   # NFT and drop-related implementations
@@ -30,6 +31,10 @@ implementation/
 - [Avatar Creator Attribution](./avatar/AVATAR_CREATOR_ATTRIBUTION.md)
 - [Avatar Forge Improvements](./avatar/AVATAR_FORGE_IMPROVEMENTS.md)
 - [Avatar Provenance Tabs](./avatar/AVATAR_PROVENANCE_TABS_IMPLEMENTATION.md)
+
+### Card Designer
+- [Card Designer Generation Flow](./card-designer/CARD_DESIGNER_GENERATION_FLOW.md)
+- [Card Designer API Reference](./card-designer/CARD_DESIGNER_API.md)
 
 ### Credits System
 - [Credits Centralization](./credits/CREDITS_CENTRALIZATION.md)
@@ -62,6 +67,7 @@ implementation/
 
 ### ✅ Completed Features
 - Avatar attribution and authenticity systems
+- Card designer with robust generation flow
 - Credits centralization
 - Admin panel redesign
 - NFT metadata generation
