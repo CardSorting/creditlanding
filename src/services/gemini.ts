@@ -1,4 +1,4 @@
-import { apiPost, ApiError } from '../utils/api';
+import { apiPost, apiGet, ApiError } from '../utils/api';
 
 /**
  * Frontend service for generating images via the backend API

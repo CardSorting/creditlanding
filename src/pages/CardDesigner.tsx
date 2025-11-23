@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, MouseEvent } from 'react';
 import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Fingerprint, Terminal, Grid3x3 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { FileUploader } from '../components/FileUploader';
-import { generateEditedImage, queueImageGeneration, getJobStatus } from '../services/gemini';
+import { queueImageGeneration, getJobStatus } from '../services/gemini';
 import { createUserDesign } from '../services/userDesigns';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -368,6 +368,27 @@ export default function CardDesigner() {
   const [isTemplateLoading, setIsTemplateLoading] = useState<boolean>(true);
   const [loadingMessage, setLoadingMessage] = useState<string>("Initializing...");
   const [showFlash, setShowFlash] = useState(false);
+  
+  // Refs to track polling state and prevent updates after unmount
+  const pollingRefs = useRef<{ 
+    timeouts: ReturnType<typeof setTimeout>[], 
+    isActive: boolean,
+    completed: { job1: boolean, job2: boolean },
+    progress: { job1: number, job2: number },
+    partialTimeout: ReturnType<typeof setTimeout> | null,
+    globalTimeout: ReturnType<typeof setTimeout> | null,
+    startTime: number | null,
+    checkCompleteLock: boolean
+  }>({ 
+    timeouts: [], 
+    isActive: false,
+    completed: { job1: false, job2: false },
+    progress: { job1: 0, job2: 0 },
+    partialTimeout: null,
+    globalTimeout: null,
+    startTime: null,
+    checkCompleteLock: false
+  });
 
   
   useEffect(() => {
@@ -455,53 +476,122 @@ export default function CardDesigner() {
     setStep(2);
   };
 
-  const pollJobStatus = async (jobId: string, onComplete: (result: string) => void, onError: (error: string) => void) => {
+  const pollJobStatus = async (
+    jobId: string, 
+    jobKey: 'job1' | 'job2',
+    onComplete: (result: string) => void, 
+    onError: (error: string) => void
+  ) => {
     const pollInterval = 2000; // Poll every 2 seconds
     const maxAttempts = 60; // Max 2 minutes of polling
     let attempts = 0;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     const poll = async () => {
+      // Check if polling should continue
+      if (!pollingRefs.current.isActive || pollingRefs.current.completed[jobKey]) {
+        return;
+      }
+
       try {
         const status = await getJobStatus(jobId);
         
-        // Update progress based on job status
-        if (status.progress !== undefined) {
-          setProgress(status.progress);
-        } else if (status.status === 'processing') {
-          setProgress(50); // Estimate 50% when processing
-        } else if (status.status === 'pending') {
-          setProgress(10); // Estimate 10% when pending
+        // Check again after async operation
+        if (!pollingRefs.current.isActive || pollingRefs.current.completed[jobKey]) {
+          return;
+        }
+        
+        // Update progress based on job status (only if still active)
+        if (pollingRefs.current.isActive) {
+          let jobProgress = 0;
+          if (status.progress !== undefined) {
+            jobProgress = status.progress;
+          } else if (status.status === 'processing') {
+            jobProgress = 50; // Estimate 50% when processing
+          } else if (status.status === 'pending') {
+            jobProgress = 10; // Estimate 10% when pending
+          }
+          
+          // Update individual job progress
+          pollingRefs.current.progress[jobKey] = jobProgress;
+          
+          // Calculate weighted progress: each job contributes 50% to total
+          // If one job is complete (100%), it contributes 50%, the other contributes its progress * 0.5
+          const job1Weight = pollingRefs.current.completed.job1 ? 50 : pollingRefs.current.progress.job1 * 0.5;
+          const job2Weight = pollingRefs.current.completed.job2 ? 50 : pollingRefs.current.progress.job2 * 0.5;
+          const totalProgress = job1Weight + job2Weight;
+          
+          setProgress(Math.min(Math.round(totalProgress), 99)); // Cap at 99% until both complete
         }
 
         if (status.status === 'completed' && status.result?.imageDataUrl) {
-          onComplete(status.result.imageDataUrl);
+          if (!pollingRefs.current.completed[jobKey] && pollingRefs.current.isActive) {
+            pollingRefs.current.completed[jobKey] = true;
+            pollingRefs.current.progress[jobKey] = 100; // Mark as complete
+            
+            // Update overall progress - completed job contributes 50%
+            const job1Weight = pollingRefs.current.completed.job1 ? 50 : pollingRefs.current.progress.job1 * 0.5;
+            const job2Weight = pollingRefs.current.completed.job2 ? 50 : pollingRefs.current.progress.job2 * 0.5;
+            const totalProgress = job1Weight + job2Weight;
+            setProgress(Math.min(Math.round(totalProgress), 99));
+            
+            onComplete(status.result.imageDataUrl);
+          }
           return;
         }
 
         if (status.status === 'failed') {
-          onError(status.error || 'Job failed');
+          if (!pollingRefs.current.completed[jobKey] && pollingRefs.current.isActive) {
+            pollingRefs.current.completed[jobKey] = true;
+            onError(status.error || 'Job failed');
+          }
           return;
         }
 
         attempts++;
         if (attempts >= maxAttempts) {
-          onError('Job timed out. Please try again.');
+          if (!pollingRefs.current.completed[jobKey] && pollingRefs.current.isActive) {
+            pollingRefs.current.completed[jobKey] = true;
+            onError('Job timed out. Please try again.');
+          }
           return;
         }
 
-        // Continue polling
-        setTimeout(poll, pollInterval);
+        // Continue polling only if still active
+        if (pollingRefs.current.isActive && !pollingRefs.current.completed[jobKey]) {
+          timeoutId = setTimeout(poll, pollInterval);
+          if (timeoutId) {
+            pollingRefs.current.timeouts.push(timeoutId);
+          }
+        }
       } catch (err: any) {
         console.error('Error polling job status:', err);
-        attempts++;
-        if (attempts >= maxAttempts) {
-          onError('Failed to check job status. Please try again.');
+        
+        // Check if should continue after error
+        if (!pollingRefs.current.isActive || pollingRefs.current.completed[jobKey]) {
           return;
         }
-        setTimeout(poll, pollInterval);
+        
+        attempts++;
+        if (attempts >= maxAttempts) {
+          if (!pollingRefs.current.completed[jobKey] && pollingRefs.current.isActive) {
+            pollingRefs.current.completed[jobKey] = true;
+            onError('Failed to check job status. Please try again.');
+          }
+          return;
+        }
+        
+        // Continue polling only if still active
+        if (pollingRefs.current.isActive && !pollingRefs.current.completed[jobKey]) {
+          timeoutId = setTimeout(poll, pollInterval);
+          if (timeoutId) {
+            pollingRefs.current.timeouts.push(timeoutId);
+          }
+        }
       }
     };
 
+    // Start polling
     poll();
   };
 
@@ -510,6 +600,23 @@ export default function CardDesigner() {
       setError("Base templates are not loaded. Please refresh the page.");
       return;
     }
+    
+    // Clean up any existing polling
+    pollingRefs.current.timeouts.forEach(timeout => clearTimeout(timeout));
+    pollingRefs.current.timeouts = [];
+    if (pollingRefs.current.partialTimeout) {
+      clearTimeout(pollingRefs.current.partialTimeout);
+      pollingRefs.current.partialTimeout = null;
+    }
+    if (pollingRefs.current.globalTimeout) {
+      clearTimeout(pollingRefs.current.globalTimeout);
+      pollingRefs.current.globalTimeout = null;
+    }
+    pollingRefs.current.isActive = true;
+    pollingRefs.current.completed = { job1: false, job2: false };
+    pollingRefs.current.progress = { job1: 0, job2: 0 };
+    pollingRefs.current.startTime = Date.now();
+    pollingRefs.current.checkCompleteLock = false;
     
     setIsGenerating(true);
     setError(null);
@@ -523,63 +630,190 @@ export default function CardDesigner() {
         queueImageGeneration(baseTemplates.t2, overlayImage, VARIANT_PROMPT)
       ]);
 
-      // Poll for both jobs
+      // Poll for both jobs - declare variables first
       let result1: string | null = null;
       let result2: string | null = null;
       let error1: string | null = null;
       let error2: string | null = null;
+      let hasResolved = false; // Prevent multiple resolutions
+
+      const resolveGeneration = (
+        variant1: string | null,
+        variant2: string | null,
+        errorMessage: string | null = null
+      ) => {
+        if (hasResolved || !pollingRefs.current.isActive) {
+          return;
+        }
+
+        hasResolved = true;
+        pollingRefs.current.isActive = false;
+        pollingRefs.current.checkCompleteLock = false;
+        
+        // Clear all timeouts
+        pollingRefs.current.timeouts.forEach(timeout => clearTimeout(timeout));
+        pollingRefs.current.timeouts = [];
+        if (pollingRefs.current.partialTimeout) {
+          clearTimeout(pollingRefs.current.partialTimeout);
+          pollingRefs.current.partialTimeout = null;
+        }
+        if (pollingRefs.current.globalTimeout) {
+          clearTimeout(pollingRefs.current.globalTimeout);
+          pollingRefs.current.globalTimeout = null;
+        }
+        
+        setGeneratedVariants({ 
+          v1: variant1, 
+          v2: variant2 
+        });
+        setProgress(100);
+        
+        if (errorMessage) {
+          setError(errorMessage);
+        }
+        
+        // Save designs if we have at least one result
+        if (isAuth && user && (variant1 || variant2)) {
+          saveDesigns(variant1 || '', variant2 || '').catch(err => {
+            console.error('Failed to save designs:', err);
+          });
+        }
+        
+        // Trigger Flash Sequence and move to results
+        setShowFlash(true);
+        setTimeout(() => {
+          setStep(3);
+          setTimeout(() => setShowFlash(false), 1000);
+        }, 200);
+        setIsGenerating(false);
+      };
 
       const checkComplete = () => {
-        if (result1 && result2) {
-          setGeneratedVariants({ v1: result1, v2: result2 });
-          setProgress(100);
-          
-          // Automatically save designs if user is authenticated
-          if (isAuth && user) {
-            saveDesigns(result1, result2).catch(err => {
-              console.error('Failed to save designs:', err);
-            });
+        // Prevent concurrent execution and duplicate state updates
+        if (hasResolved || !pollingRefs.current.isActive || pollingRefs.current.checkCompleteLock) {
+          return;
+        }
+
+        pollingRefs.current.checkCompleteLock = true;
+
+        try {
+          // Both succeeded - resolve immediately
+          if (result1 && result2) {
+            resolveGeneration(result1, result2);
+            return;
           }
-          
-          // Trigger Flash Sequence
-          setShowFlash(true);
-          setTimeout(() => {
-            setStep(3);
-            setTimeout(() => setShowFlash(false), 1000);
-          }, 200);
-          setIsGenerating(false);
-        } else if (error1 || error2) {
-          setError(error1 || error2 || "Failed to generate images. Please try again.");
-          setIsGenerating(false);
+
+          // Both failed - resolve with error
+          if (error1 && error2) {
+            resolveGeneration(null, null, "Both image generations failed. Please try again.");
+            return;
+          }
+
+          // One succeeded and one failed - resolve with partial success
+          if ((result1 && error2) || (result2 && error1)) {
+            const message = "One variant failed to generate, but the other completed successfully.";
+            resolveGeneration(result1, result2, message);
+            return;
+          }
+
+          // One failed, waiting for the other - set a timeout if not already set
+          if ((error1 || error2) && !result1 && !result2 && !pollingRefs.current.partialTimeout) {
+            // Wait up to 30 seconds for the other job to complete
+            const waitTime = 30000;
+            pollingRefs.current.partialTimeout = setTimeout(() => {
+              if (!hasResolved && pollingRefs.current.isActive) {
+                // Re-check after timeout
+                if (result1 || result2) {
+                  // One succeeded, show partial success
+                  const message = "One variant failed to generate, but the other completed successfully.";
+                  resolveGeneration(result1, result2, message);
+                } else {
+                  // Both failed
+                  resolveGeneration(null, null, error1 || error2 || "Failed to generate images. Please try again.");
+                }
+              }
+              pollingRefs.current.partialTimeout = null;
+            }, waitTime);
+          }
+        } finally {
+          pollingRefs.current.checkCompleteLock = false;
         }
       };
 
+      // Set global timeout to ensure operation always resolves (4 minutes max)
+      const GLOBAL_TIMEOUT_MS = 240000; // 4 minutes
+      pollingRefs.current.globalTimeout = setTimeout(() => {
+        if (!hasResolved && pollingRefs.current.isActive) {
+          // Force resolution after global timeout
+          const elapsed = pollingRefs.current.startTime 
+            ? Date.now() - pollingRefs.current.startTime 
+            : 0;
+          
+          if (result1 || result2) {
+            // At least one succeeded
+            const message = elapsed > GLOBAL_TIMEOUT_MS - 30000
+              ? "Generation timed out, but one variant completed successfully."
+              : "One variant completed successfully.";
+            resolveGeneration(result1, result2, message);
+          } else if (error1 || error2) {
+            // At least one failed
+            resolveGeneration(null, null, error1 || error2 || "Image generation timed out. Please try again.");
+          } else {
+            // Both still pending - timeout
+            resolveGeneration(null, null, "Image generation timed out. Please try again.");
+          }
+        }
+        pollingRefs.current.globalTimeout = null;
+      }, GLOBAL_TIMEOUT_MS);
+
       pollJobStatus(
         jobId1,
+        'job1',
         (result) => {
-          result1 = result;
-          checkComplete();
+          if (!hasResolved && pollingRefs.current.isActive) {
+            result1 = result;
+            checkComplete();
+          }
         },
         (error) => {
-          error1 = error;
-          checkComplete();
+          if (!hasResolved && pollingRefs.current.isActive) {
+            error1 = error;
+            checkComplete();
+          }
         }
       );
 
       pollJobStatus(
         jobId2,
+        'job2',
         (result) => {
-          result2 = result;
-          checkComplete();
+          if (!hasResolved && pollingRefs.current.isActive) {
+            result2 = result;
+            checkComplete();
+          }
         },
         (error) => {
-          error2 = error;
-          checkComplete();
+          if (!hasResolved && pollingRefs.current.isActive) {
+            error2 = error;
+            checkComplete();
+          }
         }
       );
 
     } catch (err: any) {
       console.error(err);
+      pollingRefs.current.isActive = false;
+      pollingRefs.current.checkCompleteLock = false;
+      pollingRefs.current.timeouts.forEach(timeout => clearTimeout(timeout));
+      pollingRefs.current.timeouts = [];
+      if (pollingRefs.current.partialTimeout) {
+        clearTimeout(pollingRefs.current.partialTimeout);
+        pollingRefs.current.partialTimeout = null;
+      }
+      if (pollingRefs.current.globalTimeout) {
+        clearTimeout(pollingRefs.current.globalTimeout);
+        pollingRefs.current.globalTimeout = null;
+      }
       setError(err.message || "Failed to queue image generation. Please try again.");
       setIsGenerating(false);
     }
@@ -635,12 +869,49 @@ export default function CardDesigner() {
     return savedCount > 0 ? designSetId : null;
   };
 
+  // Cleanup polling on unmount or reset
+  useEffect(() => {
+    return () => {
+      // Cleanup on unmount
+      pollingRefs.current.isActive = false;
+      pollingRefs.current.checkCompleteLock = false;
+      pollingRefs.current.timeouts.forEach(timeout => clearTimeout(timeout));
+      pollingRefs.current.timeouts = [];
+      if (pollingRefs.current.partialTimeout) {
+        clearTimeout(pollingRefs.current.partialTimeout);
+        pollingRefs.current.partialTimeout = null;
+      }
+      if (pollingRefs.current.globalTimeout) {
+        clearTimeout(pollingRefs.current.globalTimeout);
+        pollingRefs.current.globalTimeout = null;
+      }
+    };
+  }, []);
+
   const handleReset = () => {
+    // Stop all polling
+    pollingRefs.current.isActive = false;
+    pollingRefs.current.checkCompleteLock = false;
+    pollingRefs.current.timeouts.forEach(timeout => clearTimeout(timeout));
+    pollingRefs.current.timeouts = [];
+    if (pollingRefs.current.partialTimeout) {
+      clearTimeout(pollingRefs.current.partialTimeout);
+      pollingRefs.current.partialTimeout = null;
+    }
+    if (pollingRefs.current.globalTimeout) {
+      clearTimeout(pollingRefs.current.globalTimeout);
+      pollingRefs.current.globalTimeout = null;
+    }
+    pollingRefs.current.completed = { job1: false, job2: false };
+    pollingRefs.current.progress = { job1: 0, job2: 0 };
+    pollingRefs.current.startTime = null;
+    
     setStep(1);
     setOverlayImage(null);
     setGeneratedVariants({ v1: null, v2: null });
     setError(null);
     setProgress(0);
+    setIsGenerating(false);
   };
 
   const steps = [
