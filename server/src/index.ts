@@ -137,6 +137,10 @@ const { QueueManager } = await import('./shared/utils/queue');
 const { TraitGenerationJobProcessor } = await import('./shared/utils/queue');
 const { CardDesignJobProcessor } = await import('./shared/utils/queue/jobs/CardDesignJob');
 const { AvatarGenerationJobProcessor } = await import('./shared/utils/queue/jobs/AvatarGenerationJob');
+const { WebhookDeliveryJobProcessor } = await import('./shared/utils/queue/jobs/WebhookDeliveryJob');
+const { OrderNotificationJobProcessor } = await import('./shared/utils/queue/jobs/OrderNotificationJob');
+const { OrderPostCreationJobProcessor } = await import('./shared/utils/queue/jobs/OrderPostCreationJob');
+const { EventHandlerJobProcessor } = await import('./shared/utils/queue/jobs/EventHandlerJob');
 const { JobPriority } = await import('./shared/utils/queue');
 const { loggingMiddleware, timingMiddleware, retryTrackingMiddleware } = await import('./shared/utils/queue');
 QueueManager.initialize();
@@ -267,6 +271,168 @@ logger.info('Avatar generation queue initialized', {
   maxAttempts: 3,
   timeout: 120000,
   rateLimit: { max: 20, window: 60000 },
+});
+
+// Initialize webhook delivery queue
+const webhookDeliveryQueue = QueueManager.getQueue('webhook-delivery', {
+  concurrency: 5, // Process 5 webhooks concurrently
+  maxAttempts: 3, // Retry up to 3 times
+  retryDelay: 5000, // 5 seconds between retries
+  retryBackoff: true, // Exponential backoff
+  defaultTimeout: 30000, // 30 seconds timeout
+  rateLimit: {
+    max: 50, // Max 50 webhooks per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 10, // Open circuit after 10 failures
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 1000,
+});
+
+webhookDeliveryQueue.process(
+  'webhook-delivery',
+  new WebhookDeliveryJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('Webhook delivery queue initialized', {
+  concurrency: 5,
+  maxAttempts: 3,
+  timeout: 30000,
+  rateLimit: { max: 50, window: 60000 },
+});
+
+// Initialize order notifications queue
+const orderNotificationsQueue = QueueManager.getQueue('order-notifications', {
+  concurrency: 3, // Process 3 notifications concurrently
+  maxAttempts: 2, // Retry up to 2 times (notifications are non-critical)
+  retryDelay: 3000, // 3 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 15000, // 15 seconds timeout
+  rateLimit: {
+    max: 100, // Max 100 notifications per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: false, // Don't need DLQ for notifications
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 20, // Higher threshold for non-critical operations
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 1800000, // 30 minutes TTL
+  },
+  maxQueueSize: 2000,
+});
+
+orderNotificationsQueue.process(
+  'order-notification',
+  new OrderNotificationJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+  ]
+);
+
+logger.info('Order notifications queue initialized', {
+  concurrency: 3,
+  maxAttempts: 2,
+  timeout: 15000,
+  rateLimit: { max: 100, window: 60000 },
+});
+
+// Initialize order post-creation queue
+const orderPostCreationQueue = QueueManager.getQueue('order-post-creation', {
+  concurrency: 4, // Process 4 post-creation tasks concurrently
+  maxAttempts: 2, // Retry up to 2 times
+  retryDelay: 5000, // 5 seconds between retries
+  retryBackoff: true,
+  defaultTimeout: 60000, // 1 minute timeout
+  rateLimit: {
+    max: 200, // Max 200 tasks per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: false, // Don't need DLQ for post-creation tasks
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 15,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 3600000, // 1 hour TTL
+  },
+  maxQueueSize: 1000,
+});
+
+orderPostCreationQueue.process(
+  'order-post-creation',
+  new OrderPostCreationJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+  ]
+);
+
+logger.info('Order post-creation queue initialized', {
+  concurrency: 4,
+  maxAttempts: 2,
+  timeout: 60000,
+  rateLimit: { max: 200, window: 60000 },
+});
+
+// Initialize event handlers queue
+const eventHandlersQueue = QueueManager.getQueue('event-handlers', {
+  concurrency: 10, // Process 10 event handlers concurrently
+  maxAttempts: 3, // Retry up to 3 times
+  retryDelay: 1000, // 1 second between retries
+  retryBackoff: true,
+  defaultTimeout: 30000, // 30 seconds timeout
+  rateLimit: {
+    max: 500, // Max 500 handlers per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true,
+  enableMetrics: true,
+  circuitBreaker: {
+    failureThreshold: 20,
+    resetTimeout: 60000,
+  },
+  deduplication: {
+    enabled: true,
+    ttl: 1800000, // 30 minutes TTL
+  },
+  maxQueueSize: 5000,
+});
+
+eventHandlersQueue.process(
+  'event-handler',
+  new EventHandlerJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('Event handlers queue initialized', {
+  concurrency: 10,
+  maxAttempts: 3,
+  timeout: 30000,
+  rateLimit: { max: 500, window: 60000 },
 });
 
 // Start server

@@ -34,41 +34,61 @@ export interface NotificationData {
 
 export class OrderNotificationService {
   /**
-   * Send order notification
+   * Send order notification (queued)
    */
   static async sendNotification(
     type: NotificationType,
     data: NotificationData
   ): Promise<void> {
     try {
-      const template = this.getTemplate(type, data);
+      // Queue notification for asynchronous processing
+      const { QueueManager } = await import('../../../shared/utils/queue');
+      const queue = QueueManager.getQueue<import('../../../shared/utils/queue/jobs/OrderNotificationJob').OrderNotificationJobData>('order-notifications');
       
-      // In production, this would integrate with email service (SendGrid, AWS SES, etc.)
-      logger.info('Order notification prepared', {
+      // Map notification types
+      const queueType = type === 'order_confirmation' ? 'order_confirmation' :
+                       type === 'order_shipped' ? 'order_shipped' :
+                       type === 'order_delivered' ? 'order_delivered' :
+                       type === 'order_cancelled' ? 'order_cancelled' :
+                       type === 'return_refunded' ? 'order_refunded' :
+                       'order_confirmation'; // Default
+
+      await queue.add('order-notification', {
+        type: queueType,
+        orderId: data.order.id,
+        orderNumber: data.order.order_number || data.order.id.slice(0, 8),
+        userId: data.order.user_id,
+        recipientEmail: data.order.shipping_email,
+        data: {
+          order: data.order,
+          status: data.status,
+          trackingNumber: data.trackingNumber,
+          returnId: data.returnId,
+          ...data,
+        },
+      }, {
+        maxAttempts: 2, // Fewer retries for notifications
+        retryDelay: 3000, // 3 seconds between retries
+        retryBackoff: true,
+        defaultTimeout: 15000, // 15 seconds timeout
+        priority: 0, // Low priority - notifications are non-critical
+        tags: ['notification', type, `order-${data.order.id}`],
+      });
+
+      logger.debug('Order notification queued', {
         type,
         orderId: data.order.id,
         orderNumber: data.order.order_number,
-        recipient: data.order.shipping_email,
-        subject: template.subject,
       });
 
       // Emit notification event for potential webhook/email service integration
       emitDomainEvent(DomainEventType.ORDER_UPDATED, {
         orderId: data.order.id,
         notificationType: type,
-        template,
         data,
       });
-
-      // TODO: Integrate with actual email service
-      // await emailService.send({
-      //   to: data.order.shipping_email,
-      //   subject: template.subject,
-      //   text: template.body,
-      //   html: template.htmlBody,
-      // });
     } catch (error: any) {
-      logger.error('Failed to send notification', {
+      logger.error('Failed to queue notification', {
         error: error?.message,
         stack: error?.stack,
         type,

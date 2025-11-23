@@ -54,9 +54,37 @@ class EventHandlerRegistry {
     // Execute handlers
     for (const config of handlers) {
       if (config.async) {
-        // Add to queue for async processing
-        this.eventQueue.push({ event, config });
-        this.processQueue();
+        // Queue for async processing using the queue system
+        try {
+          const { QueueManager } = await import('../utils/queue');
+          const queue = QueueManager.getQueue<import('../utils/queue/jobs/EventHandlerJob').EventHandlerJobData>('event-handlers');
+          
+          await queue.add('event-handler', {
+            eventType: event.type,
+            event,
+            handlerId: config.handler.name,
+          }, {
+            maxAttempts: config.retries || 3,
+            retryDelay: config.retryDelay || 1000,
+            retryBackoff: true,
+            defaultTimeout: 30000, // 30 seconds timeout
+            priority: config.priority || 1,
+            tags: ['event-handler', event.type, config.handler.name || 'anonymous'],
+          });
+
+          logger.debug('Event handler queued', {
+            eventType: event.type,
+            handlerId: config.handler.name,
+          });
+        } catch (error) {
+          logger.error('Failed to queue event handler', {
+            eventType: event.type,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          // Fallback to simple async queue if queue system fails
+          this.eventQueue.push({ event, config });
+          this.processQueue();
+        }
       } else {
         // Execute synchronously
         await this.executeHandler(event, config);

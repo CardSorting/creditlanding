@@ -262,7 +262,7 @@ export class OrderWebhookService {
   }
 
   /**
-   * Send webhook notification
+   * Send webhook notification (queued)
    */
   private static async sendWebhook(
     webhook: Webhook,
@@ -270,31 +270,32 @@ export class OrderWebhookService {
     payload: any
   ): Promise<void> {
     try {
-      const response = await fetch(webhook.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Webhook-Event': event,
-          'X-Webhook-Id': webhook.id,
-          ...(webhook.secret && { 'X-Webhook-Signature': this.signPayload(payload, webhook.secret) }),
-        },
-        body: JSON.stringify({
-          event,
-          payload,
-          timestamp: new Date().toISOString(),
-        }),
+      // Queue webhook delivery for asynchronous processing
+      const { QueueManager } = await import('../../../shared/utils/queue');
+      const queue = QueueManager.getQueue<import('../../../shared/utils/queue/jobs/WebhookDeliveryJob').WebhookDeliveryJobData>('webhook-delivery');
+      
+      await queue.add('webhook-delivery', {
+        webhookId: webhook.id,
+        webhookUrl: webhook.url,
+        event,
+        payload,
+        secret: webhook.secret || undefined,
+      }, {
+        maxAttempts: 3,
+        retryDelay: 5000, // 5 seconds between retries
+        retryBackoff: true,
+        defaultTimeout: 30000, // 30 seconds timeout
+        priority: 1, // Normal priority
+        tags: ['webhook', `webhook-${webhook.id}`, event],
       });
 
-      if (!response.ok) {
-        logger.warn('Webhook delivery failed', {
-          webhookId: webhook.id,
-          url: webhook.url,
-          event,
-          status: response.status,
-        });
-      }
+      logger.debug('Webhook delivery queued', {
+        webhookId: webhook.id,
+        url: webhook.url,
+        event,
+      });
     } catch (error: any) {
-      logger.error('Failed to send webhook', {
+      logger.error('Failed to queue webhook delivery', {
         error: error?.message,
         webhookId: webhook.id,
         url: webhook.url,

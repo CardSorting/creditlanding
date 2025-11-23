@@ -301,71 +301,42 @@ export class OrderService {
       await client.query('COMMIT');
       const order = result.rows[0];
       
-      // Analyze order risk
+      // Queue post-creation tasks for asynchronous processing
       try {
-        const { OrderRiskService } = await import('./orderRiskService');
-        await OrderRiskService.analyzeOrder(order);
+        const { QueueManager } = await import('../../../shared/utils/queue');
+        const queue = QueueManager.getQueue<import('../../../shared/utils/queue/jobs/OrderPostCreationJob').OrderPostCreationJobData>('order-post-creation');
+        
+        await queue.add('order-post-creation', {
+          orderId: order.id,
+          userId,
+          designSetId: input.designSetId,
+          variantType: input.variantType,
+          quantity,
+          tasks: {
+            riskAnalysis: true,
+            lineItems: true,
+            fulfillment: true,
+            statusHistory: true,
+          },
+        }, {
+          maxAttempts: 2, // Fewer retries for post-creation tasks
+          retryDelay: 5000, // 5 seconds between retries
+          retryBackoff: true,
+          defaultTimeout: 60000, // 1 minute timeout
+          priority: 1, // Normal priority
+          tags: ['order-post-creation', `order-${order.id}`],
+        });
+
+        logger.debug('Order post-creation tasks queued', {
+          orderId: order.id,
+          userId,
+        });
       } catch (error) {
-        logger.warn('Failed to analyze order risk', {
+        logger.warn('Failed to queue order post-creation tasks', {
           orderId: order.id,
           error: error instanceof Error ? error.message : 'Unknown error',
         });
-      }
-      
-      // Send order confirmation notification
-      try {
-        const { OrderNotificationService } = await import('./orderNotificationService');
-        await OrderNotificationService.sendOrderConfirmation(order);
-      } catch (error) {
-        logger.warn('Failed to send order confirmation notification', {
-          orderId: order.id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      }
-      
-      // Create order line items
-      try {
-        const { OrderLineItemsService } = await import('./orderLineItemsService');
-        await OrderLineItemsService.createLineItems(
-          order.id,
-          input.designSetId,
-          input.variantType,
-          quantity
-        );
-      } catch (error) {
-        logger.warn('Failed to create order line items', {
-          orderId: order.id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      }
-      
-      // Create initial fulfillment record
-      try {
-        await pool.query(
-          `INSERT INTO order_fulfillments (order_id, fulfillment_status) VALUES ($1, 'unfulfilled')`,
-          [order.id]
-        );
-      } catch (error) {
-        logger.warn('Failed to create initial fulfillment', {
-          orderId: order.id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      }
-      
-      // Create initial status history entry
-      try {
-        const { OrderStatusHistoryService } = await import('./orderStatusHistoryService');
-        await OrderStatusHistoryService.createHistory({
-          orderId: order.id,
-          status: 'pending',
-          performedBy: userId,
-        });
-      } catch (error) {
-        // Log but don't fail if history creation fails
-        logger.warn('Failed to create initial order status history', {
-          orderId: order.id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
+        // Continue - these are non-critical tasks
       }
       
       // Emit domain event

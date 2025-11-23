@@ -25,6 +25,14 @@ export { CardDesignJobProcessor } from './jobs/CardDesignJob';
 export type { CardDesignJobData, CardDesignJobResult } from './jobs/CardDesignJob';
 export { AvatarGenerationJobProcessor } from './jobs/AvatarGenerationJob';
 export type { AvatarGenerationJobData, AvatarGenerationJobResult } from './jobs/AvatarGenerationJob';
+export { WebhookDeliveryJobProcessor } from './jobs/WebhookDeliveryJob';
+export type { WebhookDeliveryJobData, WebhookDeliveryJobResult } from './jobs/WebhookDeliveryJob';
+export { OrderNotificationJobProcessor } from './jobs/OrderNotificationJob';
+export type { OrderNotificationJobData, OrderNotificationJobResult } from './jobs/OrderNotificationJob';
+export { OrderPostCreationJobProcessor } from './jobs/OrderPostCreationJob';
+export type { OrderPostCreationJobData, OrderPostCreationJobResult } from './jobs/OrderPostCreationJob';
+export { EventHandlerJobProcessor } from './jobs/EventHandlerJob';
+export type { EventHandlerJobData } from './jobs/EventHandlerJob';
 
 // Circuit breaker
 export { CircuitBreaker } from './utils/CircuitBreaker';
