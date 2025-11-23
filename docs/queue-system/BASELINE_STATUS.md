@@ -3,9 +3,24 @@
 > **Comprehensive assessment of current queue system implementation**  
 > Establishing baseline for production readiness evaluation
 
-**Date:** January 2025  
-**Version:** 2.0  
-**Status:** ✅ Implemented (In-Memory)
+**Last Updated:** January 2025 | **Version:** 2.0 | **Status:** ✅ Complete (In-Memory)
+
+---
+
+## 🚀 Quick Navigation
+
+**Related Documents:**
+- 📘 [README.md](./README.md) - Main entry point
+- 📗 [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) - Production assessment
+- 📙 [ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md) - Architecture details
+- 📙 [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) - Limitations
+- 📗 [SINGLE_INSTANCE_GUIDE.md](./SINGLE_INSTANCE_GUIDE.md) - Deployment guide
+
+**Quick Links:**
+- [Executive Summary](#executive-summary) - Current state overview
+- [Feature Inventory](#feature-inventory) - All features
+- [Component Inventory](#component-inventory) - All components
+- [Code Quality Metrics](#code-quality-metrics) - Quality metrics
 
 ---
 
@@ -96,52 +111,207 @@ Currently in production use for:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     QueueManager                             │
-│                   (Singleton Pattern)                        │
-└─────────────────────┬───────────────────────────────────────┘
-                      │
-                      │ manages
-                      │
-┌─────────────────────▼───────────────────────────────────────┐
-│                   InMemoryQueue                              │
-│              (Per Queue Instance)                            │
-└─────────────────────┬───────────────────────────────────────┘
-                      │
-                      │ uses
-                      │
-┌─────────────────────▼───────────────────────────────────────┐
-│                  QueueContext                                │
-│            (Dependency Container)                            │
-│  ┌──────────────┬──────────────┬──────────────┐            │
-│  │    State     │    Events    │   Metrics    │            │
-│  └──────────────┴──────────────┴──────────────┘            │
-│  ┌──────────────┬──────────────┬──────────────┐            │
-│  │  Lifecycle   │  Processing  │  Management  │            │
-│  └──────────────┴──────────────┴──────────────┘            │
-└─────────────────────────────────────────────────────────────┘
+│                    Application Layer                         │
+│  (Controllers, Services using QueueManager)                  │
+└───────────────────────┬──────────────────────────────────────┘
+                        │
+                        │ uses
+                        │
+┌───────────────────────▼──────────────────────────────────────┐
+│                      QueueManager                             │
+│                   (Singleton Pattern)                         │
+│  • Manages multiple queue instances                           │
+│  • Provides singleton access                                  │
+│  • Handles cleanup and metrics aggregation                    │
+│  • Event listeners for monitoring                             │
+└───────────────────────┬──────────────────────────────────────┘
+                        │
+                        │ manages (Map<string, InMemoryQueue>)
+                        │
+┌───────────────────────▼──────────────────────────────────────┐
+│                     InMemoryQueue                             │
+│              (Per Queue Instance)                             │
+│  • Public API surface (extends EventEmitter)                  │
+│  • Event forwarding (EventManager → EventEmitter)             │
+│  • Rate limiting enforcement                                  │
+│  • Health checks and metrics                                  │
+└───────────────────────┬──────────────────────────────────────┘
+                        │
+                        │ uses (single context per queue)
+                        │
+┌───────────────────────▼──────────────────────────────────────┐
+│                     QueueContext                              │
+│            (Dependency Injection Container)                   │
+│                                                               │
+│  ┌─────────────────────────────────────────────────────────┐ │
+│  │ Core Components                                         │ │
+│  ├──────────────┬──────────────┬───────────────────────────┤ │
+│  │    State     │    Events    │   Metrics                 │ │
+│  │ (QueueState) │(EventManager)│(QueueMetrics)             │ │
+│  └──────────────┴──────────────┴───────────────────────────┘ │
+│                                                               │
+│  ┌─────────────────────────────────────────────────────────┐ │
+│  │ Service Layer (Business Logic)                          │ │
+│  ├──────────────┬──────────────┬───────────────────────────┤ │
+│  │  Lifecycle   │  Processing  │  Management               │ │
+│  │   Service    │   Service    │   Service                 │ │
+│  └──────────────┴──────────────┴───────────────────────────┘ │
+│                                                               │
+│  ┌─────────────────────────────────────────────────────────┐ │
+│  │ Feature Managers                                        │ │
+│  ├──────────────┬──────────────┬───────────────────────────┤ │
+│  │RateLimiter   │RetryManager  │TimeoutManager             │ │
+│  │JobScheduler  │JobStateMachine│CircuitBreaker             │ │
+│  └──────────────┴──────────────┴───────────────────────────┘ │
+└───────────────────────────────────────────────────────────────┘
 ```
 
 ### Core Patterns
 
-1. **Context Pattern** - Single source of truth for dependencies
-2. **Service Layer** - Clear separation of business logic
-3. **State Machine** - Validated state transitions
-4. **Factory Pattern** - Consistent service creation
-5. **Observer Pattern** - Event-driven architecture
+1. **Context Pattern** - Single source of truth for dependencies via `QueueContext`
+2. **Service Layer** - Clear separation of business logic (Lifecycle, Processing, Management)
+3. **State Machine** - Validated state transitions via `JobStateMachine`
+4. **Factory Pattern** - Consistent service creation via `ServiceFactory`
+5. **Observer Pattern** - Event-driven architecture via `EventManager`
+6. **Template Method** - BaseService provides common functionality
+7. **Singleton** - QueueManager for centralized queue management
 
 ### Dependency Flow
 
 ```
-InMemoryQueue
-    └─> QueueContext
-            ├─> QueueState (state management)
-            ├─> EventManager (events)
-            ├─> QueueMetrics (metrics)
-            ├─> JobLifecycleService (lifecycle)
-            ├─> QueueProcessingService (processing)
-            ├─> JobManagementService (management)
-            └─> RateLimiter (rate limiting)
+InMemoryQueue (Public API)
+    └─> QueueContext (Dependency Container)
+            ├─> Core Dependencies (created by ServiceFactory.createDependencies)
+            │   ├─> QueueState (state management)
+            │   ├─> EventManager (events)
+            │   ├─> QueueMetrics (metrics)
+            │   └─> RateLimiter (rate limiting)
+            │
+            ├─> Service Configuration (created by ServiceConfigFactory)
+            │   ├─> LifecycleServiceConfig
+            │   ├─> ProcessingServiceConfig
+            │   └─> ManagementServiceConfig
+            │
+            └─> Services (created by ServiceFactory.createServices)
+                ├─> JobLifecycleService (lifecycle state transitions)
+                ├─> QueueProcessingService (job execution)
+                └─> JobManagementService (job CRUD operations)
 ```
+
+### Technical Implementation Details
+
+#### QueueManager (Singleton)
+
+**Purpose:** Centralized queue management across the application
+
+**Technical Details:**
+- Static `Map<string, InMemoryQueue>` for queue instances
+- Singleton pattern ensures single instance globally
+- Automatic cleanup intervals for old jobs
+- Metrics aggregation across all queues
+- Event listener setup for monitoring
+
+**Code Structure:**
+```typescript
+export class QueueManager {
+  private static queues: Map<string, InMemoryQueue> = new Map();
+  private static cleanupInterval: NodeJS.Timeout | null = null;
+  private static metricsInterval: NodeJS.Timeout | null = null;
+
+  static getQueue<T>(name: string, options?: QueueOptions): InMemoryQueue<T> {
+    if (!this.queues.has(name)) {
+      const queueOptions = mergeQueueOptions(options);
+      const queue = new InMemoryQueue<T>(queueOptions);
+      this.queues.set(name, queue);
+      this.setupQueueListeners(queue, name);
+    }
+    return this.queues.get(name)! as InMemoryQueue<T>;
+  }
+
+  static initialize(): void {
+    // Setup periodic cleanup and metrics collection
+  }
+
+  static shutdown(): Promise<void> {
+    // Graceful shutdown of all queues
+  }
+}
+```
+
+#### InMemoryQueue (Per Instance)
+
+**Purpose:** Public API surface for queue operations
+
+**Technical Details:**
+- Extends `EventEmitter` for external event subscriptions
+- Single `QueueContext` per instance (created in constructor)
+- Event forwarding from internal `EventManager` to `EventEmitter`
+- Rate limiting checked before job addition
+- Async processing triggers via `startProcessing()`
+
+**Key Technical Methods:**
+- `add()` - Rate limit check → `management.addJob()` → trigger processing
+- `process()` - Register processor, setup middleware, setup circuit breaker
+- `startProcessing()` - Async processing loop (non-blocking)
+- `stop()` - Graceful shutdown with timeout handling
+
+#### QueueContext (Dependency Container)
+
+**Purpose:** Centralized dependency injection and single source of truth
+
+**Technical Details:**
+- All dependencies are `readonly` after construction
+- ServiceFactory creates dependencies and services in correct order
+- ServiceConfigFactory converts QueueOptions to ServiceConfig
+- Service validation ensures proper initialization
+- Cleanup method for resource management
+
+**Initialization Flow:**
+1. Merge options with defaults (`mergeQueueOptions`)
+2. Create dependencies (`ServiceFactory.createDependencies`)
+3. Create service config (`ServiceConfigFactory.createFromQueueOptions`)
+4. Create services (`ServiceFactory.createServices`)
+5. Validate services (`ServiceFactory.validateServices`)
+
+#### QueueState (State Container)
+
+**Purpose:** Centralized state management following Redux/Flux principles
+
+**Technical Details:**
+- Maps for O(1) lookup (jobs, processingJobs, processors)
+- Arrays for ordered collections (pendingJobs, deadLetterQueue)
+- Priority queue implemented as sorted array
+- State mutations only via accessor methods
+- Complete state reset via `clear()` method
+
+**State Structure:**
+- `jobs: Map<string, Job>` - Master registry (all jobs by ID)
+- `pendingJobs: Job[]` - Priority-sorted queue (array for sorting)
+- `processingJobs: Map<string, ProcessingJobState>` - Active jobs with timeouts
+- `deadLetterQueue: Job[]` - Failed jobs beyond retry
+- Feature-specific state (deduplication, batches, rate limits)
+
+#### Service Layer (Business Logic)
+
+**Purpose:** Separation of concerns with centralized business logic
+
+**Technical Details:**
+- All services extend `BaseService<T>` for common functionality
+- Service dependencies injected via constructor
+- Configuration passed to each service
+- Services communicate via shared state and events
+- No direct service-to-service dependencies (except Processing → Lifecycle)
+
+**Service Responsibilities:**
+- **JobLifecycleService**: State transitions, event emission, metrics updates
+- **QueueProcessingService**: Job execution, concurrency control, middleware, retry scheduling
+- **JobManagementService**: Job creation, deduplication, priority queue management, batch processing
+
+**BaseService Benefits:**
+- Unified logging (debug, info, warn, error with service name)
+- Metrics management (increment, update with conditional enabling)
+- Error handling (safeExecute, safeExecuteSync, executeWithRetry)
+- Accessor methods (getState, getEvents, getMetrics, getConfig)
 
 ---
 
@@ -469,11 +639,27 @@ interface JobAddOptions {
 
 ### Next Steps
 
-See [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) for production readiness assessment and [IMPROVEMENT_ROADMAP.md](./IMPROVEMENT_ROADMAP.md) for improvement recommendations.
+---
+
+## 🔗 Related Documentation
+
+### Next Steps
+- **Production Readiness:** [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) - Readiness assessment
+- **Improvement Plans:** [IMPROVEMENT_ROADMAP.md](./IMPROVEMENT_ROADMAP.md) - Improvement roadmap
+
+### Related Documents
+- 📘 [README.md](./README.md) - Main entry point
+- 📗 [SINGLE_INSTANCE_GUIDE.md](./SINGLE_INSTANCE_GUIDE.md) - Deployment guide
+- 📙 [ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md) - Architecture details
+- 📙 [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) - Limitations
+
+### Navigation
+- 📋 [INDEX.md](./INDEX.md) - Complete document index
+- 🔝 [Back to Top](#queue-system---baseline-status) - Top of document
 
 ---
 
-**Document Version:** 1.0  
+**Document Version:** 2.0  
 **Last Updated:** January 2025  
-**Next Review:** Quarterly
+**Next Review:** Quarterly or on significant changes
 
