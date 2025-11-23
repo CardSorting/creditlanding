@@ -1,5 +1,5 @@
 /**
- * In-Memory Queue (Refactored)
+ * In-Memory Queue
  * Production-ready in-memory queue implementation
  * Following industry best practices with centralized architecture
  * 
@@ -9,7 +9,6 @@
  * - Job state machine (JobStateMachine)
  * - Event manager (EventManager)
  * - Service layer (JobLifecycleService, QueueProcessingService, JobManagementService)
- * - OperationDispatcher: Unified operation handling
  */
 
 import { EventEmitter } from 'events';
@@ -34,9 +33,8 @@ import {
 } from './config/QueueConfig';
 import { calculateStats } from './utils/MetricsCalculator';
 import { QueueContext } from './core/QueueContext';
-import { OperationDispatcher } from './core/OperationDispatcher';
 import { TimeoutManager } from './core/TimeoutManager';
-import { OperationRegistry } from './core/OperationRegistry';
+import { JobStateMachine } from './core/JobStateMachine';
 
 
 /**
@@ -47,9 +45,6 @@ import { OperationRegistry } from './core/OperationRegistry';
 export class InMemoryQueue<T = any> extends EventEmitter {
   // Centralized context - single source of truth for all dependencies
   private readonly context: QueueContext<T>;
-  
-  // Operation dispatcher for unified operation handling
-  private readonly dispatcher: OperationDispatcher<T>;
 
   constructor(options: QueueOptions = {}) {
     super();
@@ -57,10 +52,8 @@ export class InMemoryQueue<T = any> extends EventEmitter {
     // Initialize centralized context (single source of truth)
     this.context = new QueueContext<T>(options);
     
-    // Initialize operation dispatcher
-    this.dispatcher = new OperationDispatcher(this.context);
-    
     // Forward events from EventManager to this EventEmitter
+    // Required for QueueManager event listeners
     this.setupEventForwarding();
   }
 
@@ -73,7 +66,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
 
   /**
    * Forward events from EventManager to this EventEmitter
-   * This ensures backward compatibility with existing code that listens to this EventEmitter
+   * Required for QueueManager event listeners
    */
   private setupEventForwarding(): void {
     // Forward specific events from EventManager to this EventEmitter
@@ -287,7 +280,7 @@ export class InMemoryQueue<T = any> extends EventEmitter {
 
     for (const [jobId, job] of this.context.state.jobs.entries()) {
       if (
-        (OperationRegistry.isTerminal(job) || OperationRegistry.isErrorState(job)) &&
+        (JobStateMachine.isTerminal(job.status) || JobStateMachine.isErrorState(job.status)) &&
         job.completedAt &&
         now - job.completedAt.getTime() > maxAge
       ) {
@@ -295,13 +288,17 @@ export class InMemoryQueue<T = any> extends EventEmitter {
       }
     }
 
-    // Use centralized cleanup operation
+    // Remove jobs through state management
     for (const jobId of jobsToRemove) {
-      OperationRegistry.cleanupJob(jobId, this.context.state, (job) => {
-        const isOld = !!(job.completedAt && (now - job.completedAt.getTime() > maxAge));
-        const isTerminalOrError = OperationRegistry.isTerminal(job) || OperationRegistry.isErrorState(job);
-        return isOld && isTerminalOrError;
-      });
+      const job = this.context.state.getJob(jobId);
+      if (job) {
+        // Clear timeout if processing
+        const processingState = this.context.state.getProcessingJob(jobId);
+        TimeoutManager.clearJobTimeout(processingState);
+        
+        // Remove from state
+        this.context.state.removeJob(jobId);
+      }
     }
 
     if (jobsToRemove.length > 0) {
@@ -346,16 +343,17 @@ export class InMemoryQueue<T = any> extends EventEmitter {
    * Stop processing (graceful shutdown)
    */
   async stop(): Promise<void> {
-    // Clear processing interval (centralized timeout management)
-    TimeoutManager.clearInterval(this.context.state.processingInterval);
-    this.context.state.processingInterval = null;
+    // Clear processing interval
+    if (this.context.state.processingInterval) {
+      TimeoutManager.clearInterval(this.context.state.processingInterval);
+      this.context.state.processingInterval = null;
+    }
 
-    // Cancel all timeouts (centralized operation)
+    // Cancel all processing job timeouts
     TimeoutManager.clearAllTimeouts(this.context.state.processingJobs);
 
     // Wait for current jobs to complete (with timeout)
     const startTime = Date.now();
-
     while (
       this.context.state.getProcessingCount() > 0 &&
       (Date.now() - startTime) < TIMING.SHUTDOWN_MAX_WAIT
@@ -363,10 +361,12 @@ export class InMemoryQueue<T = any> extends EventEmitter {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
 
-    // Cancel remaining jobs (centralized operation)
-    OperationRegistry.cancelAllProcessing(this.context.state, (job) => {
-      this.context.lifecycle.cancelJob(job);
-    });
+    // Cancel remaining processing jobs
+    for (const [jobId, processing] of this.context.state.processingJobs.entries()) {
+      this.context.lifecycle.cancelJob(processing.job);
+    }
+    this.context.state.processingJobs.clear();
+    
     this.context.state.isProcessing = false;
     logger.info('Queue processing stopped');
   }
