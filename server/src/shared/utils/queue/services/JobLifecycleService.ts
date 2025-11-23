@@ -59,6 +59,11 @@ export class JobLifecycleService<T = any> extends BaseService<T> {
     // Transition to completed state
     JobStateMachine.markCompleted(job);
 
+    // Ensure completedAt is set
+    if (!job.completedAt) {
+      job.completedAt = new Date();
+    }
+
     // Remove from processing
     this.getState().removeProcessingJob(job.id);
 
@@ -70,20 +75,30 @@ export class JobLifecycleService<T = any> extends BaseService<T> {
       updateMetricsOnCompletion(metrics, job, duration);
     });
 
-    // Store result
-    this.getState().jobResults.set(job.id, {
+    // Store result - always store, even if result is null/undefined
+    // This ensures getJobResult() will find a record for completed jobs
+    const jobResult = {
       jobId: job.id,
       success: true,
-      data: result,
+      data: result || null, // Explicitly handle null/undefined
       duration,
       completedAt: job.completedAt,
-    });
+    };
 
+    this.getState().jobResults.set(job.id, jobResult);
+
+    // Log result structure for debugging
     this.logInfo('Job completed successfully', {
       jobId: job.id,
       type: job.type,
       attempts: job.attempts,
       duration,
+      hasResult: result !== null && result !== undefined,
+      resultType: result ? typeof result : 'null',
+      // Log key fields if result is an object
+      ...(result && typeof result === 'object' && 'imageUrl' in result
+        ? { hasImageUrl: Boolean(result.imageUrl), hasAvatarId: Boolean(result.avatarId) }
+        : {}),
     });
 
     // Emit event

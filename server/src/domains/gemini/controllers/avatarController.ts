@@ -352,7 +352,66 @@ export class AvatarController {
     }
 
     const status = queue.getJobStatus(jobId);
-    const result = queue.getJobResult(jobId);
+    const jobResult = queue.getJobResult(jobId);
+
+    // Extract result - prioritize job result data, fallback to metadata
+    let result: { imageUrl?: string; avatarId?: string } | null = null;
+    
+    if (jobResult?.data) {
+      // Result from completed job (stored in jobResults) - primary source
+      result = jobResult.data;
+      logger.debug('Retrieved result from jobResults', {
+        jobId,
+        hasImageUrl: Boolean(result?.imageUrl),
+        hasAvatarId: Boolean(result?.avatarId),
+      });
+    } else if (job.metadata?.result) {
+      // Fallback to metadata if jobResults lookup failed
+      result = job.metadata.result;
+      logger.debug('Retrieved result from job metadata (fallback)', {
+        jobId,
+        hasImageUrl: Boolean(result?.imageUrl),
+      });
+    } else if (status === 'completed') {
+      // If job is marked completed but no result found, log warning
+      logger.warn('Job marked as completed but no result found in jobResults or metadata', {
+        jobId,
+        status,
+        hasJobResult: Boolean(jobResult),
+        hasMetadata: Boolean(job.metadata),
+      });
+    }
+
+    // Validate result structure if job is completed
+    if (status === 'completed') {
+      if (!result) {
+        logger.error('Completed job has no result data', {
+          jobId,
+          hasJobResult: Boolean(jobResult),
+          hasMetadata: Boolean(job.metadata?.result),
+        });
+      } else {
+        // Ensure imageUrl is present and valid
+        if (!result.imageUrl || typeof result.imageUrl !== 'string' || result.imageUrl.trim().length === 0) {
+          logger.warn('Job marked as completed but result missing valid imageUrl', {
+            jobId,
+            result: {
+              hasImageUrl: Boolean(result.imageUrl),
+              imageUrlType: typeof result.imageUrl,
+              hasAvatarId: Boolean(result.avatarId),
+            },
+          });
+        } else {
+          // Result is valid - log success for debugging
+          logger.debug('Valid result retrieved for completed job', {
+            jobId,
+            hasImageUrl: true,
+            hasAvatarId: Boolean(result.avatarId),
+            imageUrlLength: result.imageUrl.length,
+          });
+        }
+      }
+    }
 
     ApiResponseHelper.success(
       res,
@@ -364,7 +423,7 @@ export class AvatarController {
         startedAt: job.startedAt?.toISOString(),
         completedAt: job.completedAt?.toISOString(),
         error: job.error,
-        result: result?.data || (job.metadata?.result || null),
+        result,
       },
       'Job status retrieved'
     );

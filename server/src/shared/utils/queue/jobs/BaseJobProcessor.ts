@@ -112,8 +112,9 @@ export abstract class BaseJobProcessor<T = any> {
   /**
    * Main process method - template method pattern
    * Handles common concerns: validation, logging, timing, error handling
+   * Returns the result stored in context.result for queue completion tracking
    */
-  async process(job: Job<T>): Promise<void> {
+  async process(job: Job<T>): Promise<any> {
     const jobName = this.getJobName();
     const startTime = Date.now();
     const context: JobExecutionContext<T> = {
@@ -133,6 +134,9 @@ export abstract class BaseJobProcessor<T = any> {
     try {
       await this.executeJob(context);
       this.logJobSuccess(context);
+      
+      // Return the result stored in context for queue system to track
+      return (context as any).result;
     } catch (error) {
       // Use centralized error handler
       const errorHandling = await ErrorHandler.handle(error, {

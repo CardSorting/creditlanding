@@ -6,6 +6,8 @@
 import { JobExecutionContext } from './BaseJobProcessor';
 import { BaseJobProcessor } from './BaseJobProcessor';
 import { AvatarService } from '../../../../domains/gemini/services/avatarService';
+import { prisma } from '../../../../infrastructure/database/prisma';
+import logger from '../../../logger';
 
 export interface AvatarGenerationJobData {
   imageBase64: string;
@@ -31,9 +33,11 @@ export class AvatarGenerationJobProcessor extends BaseJobProcessor<AvatarGenerat
   }
 
   protected getResultMetadata(context: JobExecutionContext<AvatarGenerationJobData>): Record<string, any> {
+    const result = (context as any).result as AvatarGenerationJobResult | undefined;
     return {
       userId: context.job.data.userId,
-      imageUrl: (context as any).result?.imageUrl,
+      imageUrl: result?.imageUrl,
+      avatarId: result?.avatarId,
     };
   }
 
@@ -48,8 +52,75 @@ export class AvatarGenerationJobProcessor extends BaseJobProcessor<AvatarGenerat
       userId
     );
 
-    // Store result in context for logging
-    (context as any).result = { imageUrl };
+    // Fetch the created avatar record to get its ID
+    let avatarId: string | undefined;
+    try {
+      const avatarRecord = await prisma.avatarForgeRequest.findFirst({
+        where: {
+          userId,
+          stylePrompt,
+          status: 'completed',
+          outputImageUrl: imageUrl,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        select: {
+          id: true,
+        },
+      });
+      
+      avatarId = avatarRecord?.id;
+      
+      if (avatarId) {
+        logger.debug('Avatar ID retrieved for job result', {
+          jobId: job.id,
+          avatarId,
+          imageUrl,
+        });
+      } else {
+        logger.warn('Avatar ID not found after generation', {
+          jobId: job.id,
+          userId,
+          imageUrl,
+        });
+      }
+    } catch (error: any) {
+      // Non-critical error - log but don't fail the job
+      logger.warn('Failed to fetch avatar ID (non-critical)', {
+        jobId: job.id,
+        error: error.message,
+        imageUrl,
+      });
+    }
+
+    // Validate imageUrl before storing result
+    if (!imageUrl || typeof imageUrl !== 'string' || imageUrl.trim().length === 0) {
+      const errorMessage = 'Avatar generation completed but returned invalid imageUrl';
+      logger.error(errorMessage, {
+        jobId: job.id,
+        imageUrl,
+        imageUrlType: typeof imageUrl,
+      });
+      throw new Error(errorMessage);
+    }
+
+    // Store result in context for queue system and logging
+    // Ensure result is always properly structured
+    const result: AvatarGenerationJobResult = {
+      imageUrl: imageUrl.trim(), // Normalize by trimming whitespace
+      ...(avatarId ? { avatarId } : {}), // Only include avatarId if present
+    };
+
+    (context as any).result = result;
+
+    // Log successful result storage
+    logger.info('Avatar generation result stored in context', {
+      jobId: job.id,
+      hasImageUrl: true,
+      hasAvatarId: Boolean(avatarId),
+      imageUrlLength: result.imageUrl.length,
+    });
   }
 }
 

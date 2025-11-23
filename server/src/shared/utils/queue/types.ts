@@ -66,7 +66,7 @@ export interface QueueOptions {
 }
 
 export interface QueueProcessor<T = any> {
-  process(job: Job<T>): Promise<void>;
+  process(job: Job<T>): Promise<any>; // Returns job result (if any) for completion tracking
   onProgress?(job: Job<T>, progress: number): void | Promise<void>;
   onTimeout?(job: Job<T>): void | Promise<void>;
 }
