@@ -6,6 +6,7 @@ import { DropCreationWizard, DropFormData } from '../components/drops/DropCreati
 import { createDrop } from '../services/drops';
 import { StatusMessage } from '../components/common/StatusMessage';
 import { Sparkles, ArrowLeft } from 'lucide-react';
+import { DropCreationSessionData, getDropCreationSession, clearDropCreationSession } from '../utils/dropCreationSession';
 
 /**
  * Dedicated page for creating drops
@@ -18,9 +19,14 @@ export default function DropsCreate() {
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [dropFormData, setDropFormData] = useState<DropFormData | null>(null);
   const [creating, setCreating] = useState(false);
+  const [dropSession, setDropSession] = useState<DropCreationSessionData | null>(null);
 
-  // Filter out design sets with alpha/beta variants (carddesigner output)
-  const validDesignSets = marketplaceData.designSets.filter(set => {
+  useEffect(() => {
+    setDropSession(getDropCreationSession());
+  }, []);
+
+  // Filter out CardDesigner alpha/beta sets - they cannot be used for drops
+  const designSets = marketplaceData.designSets.filter(set => {
     return !set.designs.some(design => 
       design.variant_type === 'alpha' || design.variant_type === 'beta'
     );
@@ -28,25 +34,42 @@ export default function DropsCreate() {
 
   // Initialize drop form data
   useEffect(() => {
-    if (validDesignSets.length > 0 && !dropFormData) {
-      const firstSet = validDesignSets[0];
-      setDropFormData({
-        designSetId: firstSet.setId,
-        title: `${firstSet.designs[0]?.name || 'My design'} Drop`,
-        description: '',
-        dropTeaser: '',
-        priceCredits: 180,
-        stockLimit: 100,
-        dropStartTime: '',
-        dropEndTime: null,
-        collectionName: '',
-        rarity: 'common',
-        traits: [],
-        tags: [],
-        sellerHandle: user?.username || '',
-      });
-    }
-  }, [validDesignSets, dropFormData, user?.username]);
+    if (designSets.length === 0 || dropFormData) return;
+
+    const sessionPreferredSet = dropSession
+      ? designSets.find(set => set.setId === dropSession.designSetId)
+      : null;
+
+    const selectedSet = sessionPreferredSet || designSets[0];
+    if (!selectedSet) return;
+
+    const defaultStartTime = dropSession
+      ? new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
+      : '';
+
+    setDropFormData({
+      designSetId: selectedSet.setId,
+      title: dropSession
+        ? `${selectedSet.designs[0]?.name || 'Avatar'} Limited Drop`
+        : `${selectedSet.designs[0]?.name || 'My design'} Drop`,
+      description: dropSession
+        ? 'Automated avatar-to-drop collection created directly from your latest designer output.'
+        : '',
+      dropTeaser: dropSession
+        ? 'Coming soon: limited release generated from your recent avatar session.'
+        : '',
+      priceCredits: 180,
+      stockLimit: dropSession ? 250 : 100,
+      dropStartTime: defaultStartTime,
+      dropEndTime: null,
+      collectionName: dropSession ? `${selectedSet.designs[0]?.name || 'Avatar'} Collection` : '',
+      rarity: 'common',
+      traits: [],
+      tags: [],
+      sellerHandle: user?.username || '',
+      primaryVariantType: selectedSet.designs[0]?.variant_type === 'beta' ? 'beta' : 'alpha',
+    });
+  }, [designSets, dropFormData, dropSession, user?.username]);
 
   const handleDropComplete = useCallback(
     async (dropData: DropFormData) => {
@@ -76,6 +99,8 @@ export default function DropsCreate() {
           type: 'success',
           text: 'Drop created successfully! Share your drops page to promote it.',
         });
+        clearDropCreationSession();
+        setDropSession(null);
 
         // Redirect to seller drops page after a delay
         setTimeout(() => {
@@ -110,7 +135,7 @@ export default function DropsCreate() {
     );
   }
 
-  if (validDesignSets.length === 0) {
+  if (designSets.length === 0) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
         <div className="mx-auto max-w-4xl px-6 py-16">
@@ -133,7 +158,7 @@ export default function DropsCreate() {
               <h4 className="text-2xl font-bold text-white mb-3">No Design Sets Available</h4>
               <p className="text-lg text-slate-400 leading-relaxed mb-8">
                 {marketplaceData.designSets.length > 0
-                  ? 'You cannot create drops with carddesigner output (alpha/beta variants). Please use designs from other sources.'
+                  ? 'CardDesigner outputs (alpha/beta variants) cannot be used for drops. Please use designs from other sources.'
                   : 'You need to create a design set first before creating a drop.'}
               </p>
               <a
@@ -177,6 +202,32 @@ export default function DropsCreate() {
           </p>
         </div>
 
+        {dropSession && dropSession.avatarPreviews.length > 0 && (
+          <div className="mb-8 rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-widest text-indigo-200 mb-2">
+                  Synced from Card Designer
+                </div>
+                <p className="text-slate-100 text-sm max-w-lg">
+                  We captured your latest avatar session so you can launch a drop without re-uploading assets. Traits,
+                  rarity, and scheduling follow the Avatar → Drop research flow.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                {dropSession.avatarPreviews.slice(0, 2).map((preview, index) => (
+                  <div key={`${preview}-${index}`} className="relative h-20 w-32 overflow-hidden rounded-xl border border-white/10 bg-slate-900/60">
+                    <img src={preview} alt={`Drop preview ${index + 1}`} className="h-full w-full object-cover" />
+                    <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white backdrop-blur-sm">
+                      Variant {index === 0 ? 'Alpha' : 'Beta'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Status Message */}
         {status && (
           <div className="mb-6">
@@ -191,8 +242,8 @@ export default function DropsCreate() {
         {/* Drop Creation Wizard */}
         {dropFormData && (
           <DropCreationWizard
-            designSets={validDesignSets}
-            selectedSet={validDesignSets.find(s => s.setId === dropFormData.designSetId)}
+            designSets={designSets}
+            selectedSet={designSets.find(s => s.setId === dropFormData.designSetId)}
             formData={dropFormData}
             onFormDataChange={(updates) => setDropFormData({ ...dropFormData, ...updates })}
             onComplete={handleDropComplete}

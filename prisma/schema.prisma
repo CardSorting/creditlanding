@@ -253,6 +253,33 @@ model MarketplaceListing {
   /// Example: [{"trait_type": "Background", "value": "Blue"}, {"trait_type": "Style", "value": "Abstract"}]
   dropTraits Json? @map("drop_traits") @db.JsonB
 
+  /// Trait generation configuration (styleId, rarityDistribution, etc.)
+  dropTraitConfig Json? @map("drop_trait_config") @db.JsonB
+
+  /// Pre-generated trait combinations (legacy, use DropGeneratedAvatar table)
+  dropGeneratedTraits Json? @map("drop_generated_traits") @db.JsonB
+
+  /// Trait generation status: 'pending' | 'generating' | 'completed' | 'failed'
+  dropGenerationStatus String? @map("drop_generation_status") @db.VarChar(20)
+
+  /// Generation progress (0-100)
+  dropGenerationProgress Int? @default(0) @map("drop_generation_progress") @db.Integer
+
+  /// Curation status: 'pending' | 'approved' | 'rejected' | 'requires_review'
+  dropCurationStatus String? @map("drop_curation_status") @db.VarChar(20)
+
+  /// Curation validation results and recommendations
+  dropCurationReport Json? @map("drop_curation_report") @db.JsonB
+
+  /// Curation quality score (0-100)
+  dropCurationScore Int? @map("drop_curation_score") @db.Integer
+
+  /// When curation was approved
+  dropCurationApprovedAt DateTime? @map("drop_curation_approved_at") @db.Timestamptz(6)
+
+  /// User who approved curation
+  dropCurationApprovedBy String? @map("drop_curation_approved_by") @db.Uuid
+
   /// Listing creation timestamp
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -266,6 +293,7 @@ model MarketplaceListing {
   purchases DesignSetPurchase[]
   tags ListingTag[]
   dropOwnerships DropOwnership[]
+  dropGeneratedAvatars DropGeneratedAvatar[]
 
   // Constraints
   /// PARTIAL UNIQUE: Only one active listing per design set per seller
@@ -711,6 +739,7 @@ model DropOwnership {
   transfers DropOwnershipTransfer[]
   secondaryListings DropOwnershipListing[]
   activities DropOwnershipActivity[]
+  generatedAvatar DropGeneratedAvatar?
   
   @@map("drop_ownership")
 }
@@ -868,4 +897,62 @@ model DropOwnershipActivity {
   /// Composite: Actor + type (for user activity analytics)
   @@index([actorId, activityType, createdAt(sort: Desc)], map: "idx_drop_activity_actor_type")
   @@map("drop_ownership_activities")
+}
+
+/// Pre-generated avatars for drop collections
+/// Stores unique trait combinations and generated avatar images before drop goes live
+/// When a user purchases from a drop, they receive a pre-generated token
+model DropGeneratedAvatar {
+  /// Unique generated avatar identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// The drop listing this avatar belongs to
+  listingId String @map("listing_id") @db.Uuid
+
+  /// Token number within the drop collection (1, 2, 3...)
+  /// Must be unique per listing
+  tokenNumber Int @map("token_number") @db.Integer
+
+  /// Trait combination (JSON array of {trait_type, value} objects)
+  /// Example: [{"trait_type": "Background", "value": "Neon City"}, {"trait_type": "Eyes", "value": "Laser Eyes"}]
+  traits Json @db.JsonB
+
+  /// Rarity tier: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+  rarity String @db.VarChar(20)
+
+  /// Calculated rarity score (higher = rarer)
+  /// Based on trait frequency analysis across the collection
+  rarityScore Decimal? @map("rarity_score") @db.Decimal(10, 4)
+
+  /// URL of the generated avatar image
+  /// Stored in cloud storage (Backblaze or similar)
+  avatarImageUrl String @map("avatar_image_url") @db.Text
+
+  /// When this avatar was generated
+  generatedAt DateTime @default(now()) @map("generated_at") @db.Timestamptz(6)
+
+  /// Reference to drop_ownership when token is purchased
+  /// NULL means this avatar is still available for purchase
+  assignedToTokenId String? @map("assigned_to_token_id") @db.Uuid
+
+  // Relations
+  listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  assignedToken DropOwnership? @relation(fields: [assignedToTokenId], references: [id], onDelete: SetNull)
+
+  // Constraints
+  /// Token numbers must be unique within a listing
+  @@unique([listingId, tokenNumber], map: "ux_drop_generated_avatar_token")
+
+  // Indexes
+  /// Query all avatars for a listing
+  @@index([listingId], map: "idx_drop_generated_avatar_listing")
+  /// Query by assigned token
+  @@index([assignedToTokenId], map: "idx_drop_generated_avatar_token")
+  /// Query unassigned avatars (available for purchase)
+  @@index([listingId, assignedToTokenId], map: "idx_drop_generated_avatar_unassigned")
+  /// Query by rarity
+  @@index([listingId, rarity], map: "idx_drop_generated_avatar_rarity")
+  /// Query by token number (for ordering)
+  @@index([listingId, tokenNumber(sort: Asc)], map: "idx_drop_generated_avatar_token_number")
+  @@map("drop_generated_avatars")
 }

@@ -19,6 +19,7 @@ export const environmentSchema = z.object({
   
   // External Services
   GEMINI_API_KEY: z.string().optional(),
+  REPLICATE_API_TOKEN: z.string().optional(),
   
   // Storage
   B2_KEY_ID: z.string().optional(),

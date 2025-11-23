@@ -1,24 +1,19 @@
 import { useState, useCallback, useMemo } from 'react';
-import { 
-  Sparkles, 
-  Calendar, 
-  Package, 
-  Clock, 
-  Eye, 
-  Check, 
-  ArrowRight, 
+import {
+  Sparkles,
+  Calendar,
+  Clock,
+  Eye,
+  Check,
+  ArrowRight,
   ArrowLeft,
   Zap,
-  TrendingUp,
-  Users,
   Coins,
-  Tag,
   Layers,
-  BarChart3,
-  AlertCircle,
-  Info
+  Info,
 } from 'lucide-react';
 import { DesignSet } from '../../services/userDesigns';
+import { calculateDropCost } from '../../utils/dropCost';
 
 export interface DropFormData {
   // Basic info
@@ -62,6 +57,13 @@ const STEPS = [
   { id: 'preview', label: 'Preview', icon: Eye },
 ] as const;
 
+const COST_PRESETS = [
+  { label: 'Small', supply: 100 },
+  { label: 'Medium', supply: 500 },
+  { label: 'Large', supply: 1000 },
+  { label: 'XL', supply: 5000 },
+] as const;
+
 type StepId = typeof STEPS[number]['id'];
 
 export function DropCreationWizard({
@@ -98,12 +100,6 @@ export function DropCreationWizard({
       case 'basic':
         if (!formData.designSetId) {
           newErrors.designSetId = 'Select a design set';
-        } else {
-          // Check if selected design set has alpha/beta variants (carddesigner output)
-          const selectedSet = designSets.find(s => s.setId === formData.designSetId);
-          if (selectedSet && selectedSet.designs.some(d => d.variant_type === 'alpha' || d.variant_type === 'beta')) {
-            newErrors.designSetId = 'Drops cannot be created with carddesigner output (alpha/beta variants). Please select a different design set.';
-          }
         }
         if (!formData.title || formData.title.length < 3) newErrors.title = 'Title must be at least 3 characters';
         if (!formData.stockLimit || formData.stockLimit < 1) newErrors.stockLimit = 'Stock limit must be at least 1';
@@ -187,6 +183,16 @@ export function DropCreationWizard({
       rarity: formData.rarity || 'common',
     };
   }, [formData]);
+
+  const dropCost = useMemo(() => calculateDropCost(formData.stockLimit || 0), [formData.stockLimit]);
+  const presetCosts = useMemo(
+    () =>
+      COST_PRESETS.map((preset) => ({
+        ...preset,
+        totalCost: calculateDropCost(preset.supply).totalCost,
+      })),
+    []
+  );
 
   return (
     <div className="rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-950/95 to-slate-900/95 backdrop-blur-xl border border-white/10 p-8">
@@ -404,6 +410,38 @@ export function DropCreationWizard({
                 <Info className="h-4 w-4 mt-0.5 shrink-0" />
                 Like NFT mints, this sets the total supply. Once sold out, the drop ends.
               </p>
+
+              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4">
+                <div className="flex items-center justify-between text-sm text-slate-300">
+                  <span>Base drop cost</span>
+                  <span className="font-semibold text-white">{dropCost.baseCost.toLocaleString()} credits</span>
+                </div>
+                <div className="flex items-center justify-between text-sm text-slate-300 mt-2">
+                  <span>Generation ({dropCost.totalTokens} tokens)</span>
+                  <span className="font-semibold text-white">
+                    {(dropCost.totalTokens * dropCost.generationCostPerToken).toLocaleString()} credits
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-base font-bold text-emerald-300">
+                  <span>Total estimated credits</span>
+                  <span>{dropCost.totalCost.toLocaleString()}</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  Estimated production time:{' '}
+                  {dropCost.estimatedTimeMinutes === 0
+                    ? '< 1 minute'
+                    : `${dropCost.estimatedTimeMinutes} minute${dropCost.estimatedTimeMinutes === 1 ? '' : 's'}`}
+                </p>
+
+                <div className="mt-4 grid gap-3 text-xs text-slate-400 sm:grid-cols-2">
+                  {presetCosts.map((preset) => (
+                    <div key={preset.supply} className="rounded-xl border border-white/5 bg-slate-950/50 px-3 py-2 flex items-center justify-between">
+                      <span>{preset.label} ({preset.supply})</span>
+                      <span className="font-semibold text-white">{preset.totalCost.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div>

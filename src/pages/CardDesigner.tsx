@@ -264,7 +264,7 @@ const TiltCard = ({
 }: { 
   imageSrc: string, 
   title: string, 
-  index: number
+  index: number;
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -368,6 +368,7 @@ export default function CardDesigner() {
   const [isTemplateLoading, setIsTemplateLoading] = useState<boolean>(true);
   const [loadingMessage, setLoadingMessage] = useState<string>("Initializing...");
   const [showFlash, setShowFlash] = useState(false);
+
   
   useEffect(() => {
     const loadTemplates = async () => {
@@ -409,6 +410,7 @@ export default function CardDesigner() {
 
     loadTemplates();
   }, []);
+
 
   useEffect(() => {
     if (isGenerating) {
@@ -493,13 +495,14 @@ export default function CardDesigner() {
     }
   };
 
-  const saveDesigns = async (variant1: string, variant2: string) => {
-    if (!isAuth || !user) return;
+  const saveDesigns = async (variant1: string, variant2: string): Promise<string | null> => {
+    if (!isAuth || !user) return null;
 
     const designName = `Nano Design ${new Date().toLocaleDateString()}`;
     
     // Generate a unique set ID to group these two variants together
     const designSetId = crypto.randomUUID();
+    let savedCount = 0;
 
     // Save variant 1 (alpha)
     if (variant1) {
@@ -513,6 +516,7 @@ export default function CardDesigner() {
           overlayImageUrl: overlayImage || undefined,
           prompt: DEFAULT_PROMPT,
         });
+        savedCount += 1;
       } catch (err) {
         console.error('Failed to save variant alpha:', err);
         // Don't show error to user - saving is automatic and silent
@@ -531,11 +535,14 @@ export default function CardDesigner() {
           overlayImageUrl: overlayImage || undefined,
           prompt: VARIANT_PROMPT,
         });
+        savedCount += 1;
       } catch (err) {
         console.error('Failed to save variant beta:', err);
         // Don't show error to user - saving is automatic and silent
       }
     }
+
+    return savedCount > 0 ? designSetId : null;
   };
 
   const handleReset = () => {

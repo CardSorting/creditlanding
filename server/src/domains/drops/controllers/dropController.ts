@@ -13,9 +13,13 @@ import { DropTransferService } from '../services/dropTransferService';
 import { DropActivityService } from '../services/dropActivityService';
 import { DropAnalyticsService } from '../services/dropAnalyticsService';
 import { DropUserLookupService } from '../services/dropUserLookupService';
+import { DropTraitGenerationService } from '../services/dropTraitGenerationService';
+import { DropCurationService } from '../services/dropCurationService';
+import { getDatabasePool } from '../utils/database';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
 import { BadRequestError, UnauthorizedError, NotFoundError } from '../../../shared/errors';
+import { TraitGenerationConfig } from '../../../shared/utils/styleFactory/types';
 
 /**
  * Controller for drop operations
@@ -438,6 +442,241 @@ export class DropController {
     });
 
     ApiResponseHelper.success(res, result, 'Rarity rankings retrieved');
+  });
+
+  /**
+   * POST /api/v1/drops/:listingId/generate-traits
+   * Generate traits for a drop collection
+   */
+  static generateTraits = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { listingId } = req.params;
+    const { styleId, stockLimit, rarityDistribution, traitCategories, ensureUniqueness } = req.body;
+
+    if (!styleId || !stockLimit) {
+      throw new BadRequestError('styleId and stockLimit are required');
+    }
+
+    // Verify listing exists and user owns it
+    const pool = getDatabasePool();
+    const listingResult = await pool.query<{
+      seller_id: string;
+      is_drop: boolean;
+    }>(
+      `
+        SELECT seller_id, is_drop
+        FROM marketplace_listings
+        WHERE id = $1
+      `,
+      [listingId]
+    );
+
+    if (listingResult.rows.length === 0) {
+      throw new NotFoundError('Listing not found');
+    }
+
+    if (listingResult.rows[0].seller_id !== req.user.id) {
+      throw new UnauthorizedError('You can only generate traits for your own drops');
+    }
+
+    if (!listingResult.rows[0].is_drop) {
+      throw new BadRequestError('This listing is not a drop');
+    }
+
+    // Store config in database
+    const config: TraitGenerationConfig = {
+      styleId,
+      stockLimit: parseInt(stockLimit, 10),
+      rarityDistribution,
+      traitCategories,
+      ensureUniqueness: ensureUniqueness !== false,
+    };
+
+    await pool.query(
+      `
+        UPDATE marketplace_listings
+        SET 
+          drop_trait_config = $1,
+          drop_generation_status = 'pending',
+          drop_generation_progress = 0,
+          updated_at = NOW()
+        WHERE id = $2
+      `,
+      [JSON.stringify(config), listingId]
+    );
+
+    // Queue trait generation (async - don't wait for completion)
+    DropTraitGenerationService.generateDropTraits(listingId, config).catch(error => {
+      // Error already logged in service
+      console.error('Trait generation failed:', error);
+    });
+
+    ApiResponseHelper.success(
+      res,
+      {
+        listingId,
+        status: 'pending',
+        message: 'Trait generation queued',
+      },
+      'Trait generation queued',
+      202
+    );
+  });
+
+  /**
+   * GET /api/v1/drops/:listingId/generation-status
+   * Get trait generation status
+   */
+  static getGenerationStatus = asyncHandler(async (req: Request, res: Response) => {
+    const { listingId } = req.params;
+
+    const pool = getDatabasePool();
+    const result = await pool.query<{
+      drop_generation_status: string;
+      drop_generation_progress: number;
+    }>(
+      `
+        SELECT 
+          drop_generation_status,
+          drop_generation_progress
+        FROM marketplace_listings
+        WHERE id = $1
+      `,
+      [listingId]
+    );
+
+    if (result.rows.length === 0) {
+      throw new NotFoundError('Listing not found');
+    }
+
+    ApiResponseHelper.success(res, {
+      status: result.rows[0].drop_generation_status,
+      progress: result.rows[0].drop_generation_progress,
+    });
+  });
+
+  /**
+   * POST /api/v1/drops/:listingId/curate
+   * Curate a drop collection
+   */
+  static curateDrop = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { listingId } = req.params;
+
+    // Verify listing exists
+    const pool = getDatabasePool();
+    const listingResult = await pool.query<{
+      seller_id: string;
+    }>(
+      `
+        SELECT seller_id
+        FROM marketplace_listings
+        WHERE id = $1
+      `,
+      [listingId]
+    );
+
+    if (listingResult.rows.length === 0) {
+      throw new NotFoundError('Listing not found');
+    }
+
+    const curation = await DropCurationService.curateDrop(listingId);
+
+    ApiResponseHelper.success(res, curation, 'Curation completed');
+  });
+
+  /**
+   * GET /api/v1/drops/:listingId/curation-report
+   * Get curation report
+   */
+  static getCurationReport = asyncHandler(async (req: Request, res: Response) => {
+    const { listingId } = req.params;
+
+    const pool = getDatabasePool();
+    const result = await pool.query<{
+      drop_curation_report: any;
+      drop_curation_score: number;
+      drop_curation_status: string;
+    }>(
+      `
+        SELECT 
+          drop_curation_report,
+          drop_curation_score,
+          drop_curation_status
+        FROM marketplace_listings
+        WHERE id = $1
+      `,
+      [listingId]
+    );
+
+    if (result.rows.length === 0) {
+      throw new NotFoundError('Listing not found');
+    }
+
+    ApiResponseHelper.success(res, {
+      report: result.rows[0].drop_curation_report,
+      score: result.rows[0].drop_curation_score,
+      status: result.rows[0].drop_curation_status,
+    });
+  });
+
+  /**
+   * POST /api/v1/drops/:listingId/approve
+   * Approve drop for going live
+   */
+  static approveDrop = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const { listingId } = req.params;
+
+    // Verify listing exists
+    const pool = getDatabasePool();
+    const listingResult = await pool.query<{
+      seller_id: string;
+      drop_curation_status: string;
+    }>(
+      `
+        SELECT seller_id, drop_curation_status
+        FROM marketplace_listings
+        WHERE id = $1
+      `,
+      [listingId]
+    );
+
+    if (listingResult.rows.length === 0) {
+      throw new NotFoundError('Listing not found');
+    }
+
+    // Run curation first
+    const curation = await DropCurationService.curateDrop(listingId);
+
+    if (!curation.isValid) {
+      throw new BadRequestError('Drop does not meet curation criteria');
+    }
+
+    // Approve drop
+    await pool.query(
+      `
+        UPDATE marketplace_listings
+        SET 
+          drop_curation_status = 'approved',
+          drop_curation_approved_at = NOW(),
+          drop_curation_approved_by = $1,
+          updated_at = NOW()
+        WHERE id = $2
+      `,
+      [req.user.id, listingId]
+    );
+
+    ApiResponseHelper.success(res, { listingId, approved: true }, 'Drop approved');
   });
 
 }

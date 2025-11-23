@@ -37,17 +37,59 @@ export class DropOwnershipService {
     purchasePrice: number
   ): Promise<DropOwnershipToken> {
     try {
-      // Get the next token number for this listing
-      const tokenNumberResult = await client.query<{ max_token: number | null }>(
+      // Check if there are pre-generated avatars available
+      const generatedAvatarResult = await client.query<{
+        id: string;
+        token_number: number;
+        traits: any;
+        rarity: string;
+        rarity_score: number | null;
+        avatar_image_url: string;
+      }>(
         `
-          SELECT COALESCE(MAX(token_number), 0) as max_token
-          FROM drop_ownership
-          WHERE listing_id = $1
+          SELECT id, token_number, traits, rarity, rarity_score, avatar_image_url
+          FROM drop_generated_avatars
+          WHERE listing_id = $1 
+            AND assigned_to_token_id IS NULL
+          ORDER BY token_number ASC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
         `,
         [listingId]
       );
 
-      const nextTokenNumber = (tokenNumberResult.rows[0]?.max_token || 0) + 1;
+      let tokenNumber: number;
+      let generatedAvatarId: string | null = null;
+
+      if (generatedAvatarResult.rows.length > 0) {
+        // Use pre-generated avatar
+        const generatedAvatar = generatedAvatarResult.rows[0];
+        tokenNumber = generatedAvatar.token_number;
+        generatedAvatarId = generatedAvatar.id;
+        
+        logger.info(`Assigning pre-generated avatar #${tokenNumber} for listing ${listingId}`, {
+          listingId,
+          tokenNumber,
+          generatedAvatarId,
+        });
+      } else {
+        // Fallback: Get the next token number for this listing (legacy behavior)
+        const tokenNumberResult = await client.query<{ max_token: number | null }>(
+          `
+            SELECT COALESCE(MAX(token_number), 0) as max_token
+            FROM drop_ownership
+            WHERE listing_id = $1
+          `,
+          [listingId]
+        );
+
+        tokenNumber = (tokenNumberResult.rows[0]?.max_token || 0) + 1;
+        
+        logger.info(`Creating new token #${tokenNumber} for listing ${listingId} (no pre-generated avatar)`, {
+          listingId,
+          tokenNumber,
+        });
+      }
 
       // Create the ownership token
       const result = await client.query<DropOwnershipToken>(
@@ -63,7 +105,7 @@ export class DropOwnershipService {
           ) VALUES ($1, $2, $3, $4, $5, $6, NOW())
           RETURNING *
         `,
-        [listingId, designSetId, ownerId, purchaseId, nextTokenNumber, purchasePrice]
+        [listingId, designSetId, ownerId, purchaseId, tokenNumber, purchasePrice]
       );
 
       if (result.rows.length === 0) {
@@ -72,6 +114,23 @@ export class DropOwnershipService {
 
       const token = result.rows[0];
 
+      // If we used a pre-generated avatar, mark it as assigned
+      if (generatedAvatarId) {
+        await client.query(
+          `
+            UPDATE drop_generated_avatars
+            SET assigned_to_token_id = $1
+            WHERE id = $2
+          `,
+          [token.id, generatedAvatarId]
+        );
+        
+        logger.info(`Marked generated avatar as assigned`, {
+          generatedAvatarId,
+          tokenId: token.id,
+        });
+      }
+
       // Log mint activity
       await DropActivityService.logActivity(client, {
         ownershipId: token.id,
@@ -79,16 +138,18 @@ export class DropOwnershipService {
         actorId: ownerId,
         price: purchasePrice,
         metadata: {
-          tokenNumber: nextTokenNumber,
+          tokenNumber,
           listingId,
           purchaseId,
+          fromGeneratedAvatar: generatedAvatarId !== null,
         },
       });
 
-      logger.info(`Created drop ownership token #${nextTokenNumber} for listing ${listingId}`, {
+      logger.info(`Created drop ownership token #${tokenNumber} for listing ${listingId}`, {
         tokenId: token.id,
         ownerId,
         purchaseId,
+        fromGeneratedAvatar: generatedAvatarId !== null,
       });
 
       return token;

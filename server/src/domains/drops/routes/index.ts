@@ -660,5 +660,160 @@ router.post('/metadata/:tokenId/convert', DropNFTMetadataController.convertMetad
  */
 router.get('/metadata/:tokenId/verify', DropNFTMetadataController.verifyOwnership);
 
+// ============================================
+// Trait Generation Endpoints
+// ============================================
+
+/**
+ * @swagger
+ * /api/v1/drops/{listingId}/generate-traits:
+ *   post:
+ *     summary: Generate traits for a drop collection
+ *     description: Queue trait generation for a drop. This will generate unique trait combinations and create avatars using Nano Banana Pro.
+ *     tags: [Drops, Trait Generation]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - styleId
+ *               - stockLimit
+ *             properties:
+ *               styleId:
+ *                 type: string
+ *                 enum: [cyberpunk, watercolor, pixel-art, anime, oil-painting, 3d-render, pencil-sketch, pop-art]
+ *               stockLimit:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 10000
+ *               rarityDistribution:
+ *                 type: object
+ *                 properties:
+ *                   common:
+ *                     type: number
+ *                   uncommon:
+ *                     type: number
+ *                   rare:
+ *                     type: number
+ *                   epic:
+ *                     type: number
+ *                   legendary:
+ *                     type: number
+ *     responses:
+ *       202:
+ *         description: Trait generation queued
+ *       400:
+ *         description: Invalid request
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Listing not found
+ */
+router.post('/:listingId/generate-traits', DropController.generateTraits);
+
+/**
+ * @swagger
+ * /api/v1/drops/{listingId}/generation-status:
+ *   get:
+ *     summary: Get trait generation status
+ *     description: Get the current status and progress of trait generation for a drop
+ *     tags: [Drops, Trait Generation]
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Generation status retrieved
+ *       404:
+ *         description: Listing not found
+ */
+router.get('/:listingId/generation-status', DropController.getGenerationStatus);
+
+/**
+ * @swagger
+ * /api/v1/drops/{listingId}/curate:
+ *   post:
+ *     summary: Curate a drop collection
+ *     description: Run automated curation on a drop collection to validate uniqueness, rarity distribution, and quality
+ *     tags: [Drops, Curation]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Curation completed
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Listing not found
+ */
+router.post('/:listingId/curate', DropController.curateDrop);
+
+/**
+ * @swagger
+ * /api/v1/drops/{listingId}/curation-report:
+ *   get:
+ *     summary: Get curation report
+ *     description: Get the curation report for a drop collection
+ *     tags: [Drops, Curation]
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Curation report retrieved
+ *       404:
+ *         description: Listing not found
+ */
+router.get('/:listingId/curation-report', DropController.getCurationReport);
+
+/**
+ * @swagger
+ * /api/v1/drops/{listingId}/approve:
+ *   post:
+ *     summary: Approve drop for going live
+ *     description: Approve a curated drop collection to go live
+ *     tags: [Drops, Curation]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Drop approved
+ *       400:
+ *         description: Drop does not meet curation criteria
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Listing not found
+ */
+router.post('/:listingId/approve', DropController.approveDrop);
+
 export default router;
 

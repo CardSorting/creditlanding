@@ -278,6 +278,9 @@ STACK_SECRET_SERVER_KEY=your_secret_key
 # AI Integration (Google Gemini)
 GEMINI_API_KEY=your_gemini_api_key
 
+# Avatar Generation (Replicate - Nano Banana Pro)
+REPLICATE_API_TOKEN=your_replicate_api_token
+
 # Storage (Backblaze B2)
 B2_KEY_ID=your_b2_key_id
 B2_APPLICATION_KEY=your_b2_app_key
