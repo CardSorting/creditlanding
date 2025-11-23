@@ -1,184 +1,221 @@
 /**
  * 3D Render Style Factory
  * Implements trait generation for 3D render art style
+ * Uses centralized configuration and helper functions to reduce boilerplate
  */
 
 import { BaseStyleFactory } from '../BaseStyleFactory';
 import { Trait } from '../types';
+import {
+  createColoredEyesTrait,
+  createGlowEffectTrait,
+  createClothingTrait,
+  createBackgroundTrait,
+  createAccessoryTrait,
+  createSpecialEffectTrait,
+} from '../helpers/TraitHelpers';
+import { createTraitFromTemplate, COMMON_TRAIT_TEMPLATES } from '../templates/TraitTemplates';
 
 export class ThreeDRenderStyleFactory extends BaseStyleFactory {
   styleId = '3d-render';
-  styleName = '3D Render';
-  promptModifier = '3d render, pixar style, soft lighting, volumetric lighting, cute, stylized, 3d rendered';
   
   getBackgroundTraits(): Trait[] {
+    const styleName = this.styleName;
+    const styleModifier = this.promptModifier;
+    
     return [
-      {
-        id: '3d-sky',
-        name: '3D Sky',
-        rarity: 'common',
-        prompt: 'Add a 3D rendered sky background with soft lighting and Pixar-style aesthetic.',
-        styleSpecificInstructions: 'Use volumetric lighting. Add soft shadows and cute, stylized appearance.',
-      },
-      {
-        id: '3d-room',
-        name: '3D Room',
-        rarity: 'common',
-        prompt: 'Change background to a 3D rendered room with soft lighting and Pixar-style design.',
-        styleSpecificInstructions: 'Maintain volumetric lighting. Add depth with soft shadows.',
-      },
-      {
-        id: '3d-nature',
-        name: '3D Nature',
-        rarity: 'uncommon',
-        prompt: 'Transform background to 3D rendered nature scene with soft lighting and cute aesthetic.',
-        styleSpecificInstructions: 'Use volumetric effects. Add depth with soft shadows and stylized shapes.',
-      },
-      {
-        id: '3d-fantasy',
-        name: '3D Fantasy',
-        rarity: 'rare',
-        prompt: 'Create a 3D rendered fantasy background with volumetric lighting and Pixar-style atmosphere.',
-        styleSpecificInstructions: 'Use soft lighting with volumetric effects. Add depth with cute, stylized details.',
-      },
-      {
-        id: '3d-void',
-        name: '3D Void',
-        rarity: 'epic',
-        prompt: 'Generate a 3D rendered void space with volumetric lighting, soft shadows, and ethereal atmosphere.',
-        styleSpecificInstructions: 'Use volumetric effects with soft lighting. Add depth with 3D rendered details.',
-      },
+      createBackgroundTrait(
+        '3D Sky',
+        'common',
+        styleName,
+        styleModifier,
+        'Use volumetric lighting. Add soft shadows and cute, stylized appearance.'
+      ),
+      createBackgroundTrait(
+        '3D Room',
+        'common',
+        styleName,
+        styleModifier,
+        'Maintain volumetric lighting. Add depth with soft shadows.'
+      ),
+      createBackgroundTrait(
+        '3D Nature',
+        'uncommon',
+        styleName,
+        styleModifier,
+        'Use volumetric effects. Add depth with soft shadows and stylized shapes.'
+      ),
+      createBackgroundTrait(
+        '3D Fantasy',
+        'rare',
+        styleName,
+        styleModifier,
+        'Use soft lighting with volumetric effects. Add depth with cute, stylized details.'
+      ),
+      createBackgroundTrait(
+        '3D Void',
+        'epic',
+        styleName,
+        styleModifier,
+        'Use volumetric effects with soft lighting. Add depth with 3D rendered details.'
+      ),
     ];
   }
   
   getEyesTraits(): Trait[] {
+    const styleName = this.styleName;
+    const styleModifier = this.promptModifier;
+    
     return [
-      {
-        id: 'normal-eyes',
-        name: 'Normal Eyes',
-        rarity: 'common',
-        prompt: 'Edit the character\'s eyes to be normal, standard 3D rendered eyes with Pixar-like proportions and soft lighting.',
-        styleSpecificInstructions: '3D rendered, volumetric features with soft lighting. NFT profile picture style.',
-      },
-      {
-        id: '3d-blue-eyes',
-        name: '3D Blue Eyes',
-        rarity: 'uncommon',
-        prompt: 'Transform the character\'s eyes to vibrant 3D rendered blue (#3498DB) with volumetric lighting and soft shadows.',
-        styleSpecificInstructions: 'The eyes should be 3D rendered with volumetric depth and soft highlights.',
-      },
-      {
-        id: '3d-green-eyes',
-        name: '3D Green Eyes',
-        rarity: 'uncommon',
-        prompt: 'Transform the character\'s eyes to bright 3D rendered green (#2ECC71) with volumetric lighting and cute, stylized design.',
-        styleSpecificInstructions: 'The eyes should be 3D rendered with volumetric softness and cute highlights.',
-      },
-      {
-        id: 'sparkle-3d',
-        name: 'Sparkle 3D',
-        rarity: 'rare',
-        prompt: 'Add 3D rendered sparkle effects to the eyes with volumetric lighting and Pixar-style aesthetic.',
-        styleSpecificInstructions: 'Use soft lighting with volumetric effects. Add cute, stylized sparkles.',
-      },
-      {
-        id: 'glow-3d',
-        name: 'Glow 3D',
-        rarity: 'epic',
-        prompt: 'Create glowing 3D rendered eyes with volumetric lighting, soft shadows, and ethereal effects.',
-        styleSpecificInstructions: 'Use volumetric effects with soft lighting. Add depth with 3D rendered glow.',
-      },
+      createTraitFromTemplate(
+        COMMON_TRAIT_TEMPLATES.eyes.normal,
+        styleName,
+        styleModifier,
+        { 
+          prompt: 'Edit the character\'s eyes to be normal, standard 3D rendered eyes with Pixar-like proportions and soft lighting.',
+          styleSpecificInstructions: '3D rendered, volumetric features with soft lighting. NFT profile picture style.' 
+        }
+      ),
+      createTraitFromTemplate(
+        COMMON_TRAIT_TEMPLATES.eyes.closed,
+        styleName,
+        styleModifier,
+        { styleSpecificInstructions: '3D rendered closed eyelids with volumetric softness. NFT collection aesthetic.' }
+      ),
+      createColoredEyesTrait(
+        '3D Blue',
+        '#3498DB',
+        'uncommon',
+        styleName,
+        styleModifier,
+        'The eyes should be 3D rendered with volumetric depth and soft highlights. Vibrant, 3D rendered appearance.'
+      ),
+      createColoredEyesTrait(
+        '3D Green',
+        '#2ECC71',
+        'uncommon',
+        styleName,
+        styleModifier,
+        'The eyes should be 3D rendered with volumetric softness and cute highlights. Bright, 3D rendered appearance.'
+      ),
+      createSpecialEffectTrait(
+        'Sparkle 3D',
+        'rare',
+        styleName,
+        styleModifier,
+        'Use soft lighting with volumetric effects. Add cute, stylized sparkles.'
+      ),
+      createGlowEffectTrait(
+        'Glow 3D',
+        'epic',
+        styleName,
+        styleModifier,
+        'Use volumetric effects with soft lighting. Add depth with 3D rendered glow.'
+      ),
     ];
   }
   
   getExpressionTraits(): Trait[] {
+    const styleName = this.styleName;
+    const styleModifier = this.promptModifier;
+    
     return [
-      {
-        id: 'cute-smile',
-        name: 'Cute Smile',
-        rarity: 'common',
-        prompt: 'Set expression to a cute, friendly smile with 3D rendered features and Pixar-style aesthetic.',
-        styleSpecificInstructions: 'Maintain soft, volumetric features. Use cute, stylized appearance.',
-      },
-      {
-        id: 'happy',
-        name: 'Happy',
-        rarity: 'uncommon',
-        prompt: 'Create a happy 3D rendered expression with soft lighting and cute aesthetic.',
-        styleSpecificInstructions: 'Use volumetric lighting. Add depth with soft shadows.',
-      },
-      {
-        id: 'mysterious',
-        name: 'Mysterious',
-        rarity: 'rare',
-        prompt: 'Transform expression to mysterious with 3D rendered shadows and soft lighting.',
-        styleSpecificInstructions: 'Use soft lighting with volumetric effects. Add depth with 3D rendered details.',
-      },
+      createTraitFromTemplate(
+        COMMON_TRAIT_TEMPLATES.expression.smile,
+        styleName,
+        styleModifier,
+        { 
+          name: 'Cute Smile',
+          styleSpecificInstructions: 'Maintain soft, volumetric features. Use cute, stylized appearance.' 
+        }
+      ),
+      createSpecialEffectTrait(
+        'Happy',
+        'uncommon',
+        styleName,
+        styleModifier,
+        'Use volumetric lighting. Add depth with soft shadows.'
+      ),
+      createSpecialEffectTrait(
+        'Mysterious',
+        'rare',
+        styleName,
+        styleModifier,
+        'Use soft lighting with volumetric effects. Add depth with 3D rendered details.'
+      ),
     ];
   }
   
   getClothingTraits(): Trait[] {
+    const styleName = this.styleName;
+    const styleModifier = this.promptModifier;
+    
     return [
-      {
-        id: '3d-outfit',
-        name: '3D Outfit',
-        rarity: 'common',
-        prompt: 'Add a 3D rendered outfit with soft lighting and Pixar-style design.',
-        styleSpecificInstructions: 'Use volumetric lighting. Add depth with soft shadows and cute, stylized appearance.',
-      },
-      {
-        id: '3d-armor',
-        name: '3D Armor',
-        rarity: 'rare',
-        prompt: 'Create 3D rendered armor with volumetric lighting, soft shadows, and cute aesthetic.',
-        styleSpecificInstructions: 'Use soft lighting with volumetric effects. Add depth with 3D rendered details.',
-      },
+      createClothingTrait(
+        '3D Outfit',
+        'common',
+        styleName,
+        styleModifier,
+        'Use volumetric lighting. Add depth with soft shadows and cute, stylized appearance.'
+      ),
+      createClothingTrait(
+        '3D Armor',
+        'rare',
+        styleName,
+        styleModifier,
+        'Use soft lighting with volumetric effects. Add depth with 3D rendered details.'
+      ),
     ];
   }
   
   getAccessoriesTraits(): Trait[] {
+    const styleName = this.styleName;
+    const styleModifier = this.promptModifier;
+    
     return [
-      {
-        id: '3d-glasses',
-        name: '3D Glasses',
-        rarity: 'uncommon',
-        prompt: 'Add 3D rendered glasses with soft lighting and Pixar-style design.',
-        styleSpecificInstructions: 'Use volumetric lighting. Add cute, stylized appearance.',
-      },
-      {
-        id: '3d-accessories',
-        name: '3D Accessories',
-        rarity: 'rare',
-        prompt: 'Add 3D rendered accessories with volumetric lighting, soft shadows, and cute aesthetic.',
-        styleSpecificInstructions: 'Use soft lighting with volumetric effects. Add depth with 3D rendered details.',
-      },
+      createAccessoryTrait(
+        '3D Glasses',
+        'uncommon',
+        styleName,
+        styleModifier,
+        'Use volumetric lighting. Add cute, stylized appearance.'
+      ),
+      createAccessoryTrait(
+        '3D Accessories',
+        'rare',
+        styleName,
+        styleModifier,
+        'Use soft lighting with volumetric effects. Add depth with 3D rendered details.'
+      ),
     ];
   }
   
   getSpecialEffectsTraits(): Trait[] {
+    const styleName = this.styleName;
+    const styleModifier = this.promptModifier;
+    
     return [
-      {
-        id: '3d-particles',
-        name: '3D Particles',
-        rarity: 'rare',
-        prompt: 'Add 3D rendered particle effects around the character with volumetric lighting and soft shadows.',
-        styleSpecificInstructions: 'Use volumetric effects with soft lighting. Add cute, stylized particles.',
-      },
-      {
-        id: '3d-aura',
-        name: '3D Aura',
-        rarity: 'epic',
-        prompt: 'Create a 3D rendered aura with volumetric lighting, soft shadows, and ethereal effects.',
-        styleSpecificInstructions: 'Use volumetric effects. Add depth with soft lighting and 3D rendered details.',
-      },
-      {
-        id: '3d-magic',
-        name: '3D Magic',
-        rarity: 'legendary',
-        prompt: 'Generate powerful 3D rendered magic effects with volumetric lighting, soft shadows, and Pixar-style atmosphere.',
-        styleSpecificInstructions: 'Combine multiple 3D effects: particles, aura, lighting. Use soft lighting and volumetric depth.',
-      },
+      createGlowEffectTrait(
+        '3D Particles',
+        'rare',
+        styleName,
+        styleModifier,
+        'Use volumetric effects with soft lighting. Add cute, stylized particles.'
+      ),
+      createGlowEffectTrait(
+        '3D Aura',
+        'epic',
+        styleName,
+        styleModifier,
+        'Use volumetric effects. Add depth with soft lighting and 3D rendered details.'
+      ),
+      createSpecialEffectTrait(
+        '3D Magic',
+        'legendary',
+        styleName,
+        styleModifier,
+        'Combine multiple 3D effects: particles, aura, lighting. Use soft lighting and volumetric depth.'
+      ),
     ];
   }
 }
-

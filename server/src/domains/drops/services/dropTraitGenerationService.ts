@@ -14,17 +14,18 @@ import {
   Trait,
   TraitCategory 
 } from '../../../shared/utils/styleFactory/types';
+import { 
+  DEFAULT_RARITY_DISTRIBUTION,
+  calculateDistributionCounts,
+  getCombinationKey,
+  weightedRandomSelect,
+  shuffleArray,
+  getFallbackRarity,
+  RarityDistribution,
+} from '../../../shared/utils/styleFactory';
 import { getDatabasePool, withTransaction } from '../utils/database';
 import { DropAvatarGenerationService } from './dropAvatarGenerationService';
 import { DropRarityService } from './dropRarityService';
-
-const DEFAULT_RARITY_DISTRIBUTION: RarityDistribution = {
-  common: 0.55,      // 55%
-  uncommon: 0.25,    // 25%
-  rare: 0.15,        // 15%
-  epic: 0.04,        // 4%
-  legendary: 0.01,   // 1%
-};
 
 export interface GeneratedAvatar {
   tokenNumber: number;
@@ -134,7 +135,7 @@ export class DropTraitGenerationService {
     }
     
     // Shuffle to randomize order
-    return this.shuffleArray(combinations);
+    return shuffleArray(combinations);
   }
   
   /**
@@ -174,7 +175,7 @@ export class DropTraitGenerationService {
         }
       }
       
-      key = this.getCombinationKey(combination);
+      key = getCombinationKey(combination);
       attempts++;
       
       if (attempts > maxAttempts) {
@@ -203,16 +204,8 @@ export class DropTraitGenerationService {
     
     // If no traits in tier, fall back to lower rarity
     if (tierTraits.length === 0) {
-      const fallbackOrder: RarityTier[] = ['uncommon', 'common', 'rare', 'epic', 'legendary'];
-      const targetIndex = fallbackOrder.indexOf(targetRarity);
-      
-      for (let i = targetIndex - 1; i >= 0; i--) {
-        const fallbackRarity = fallbackOrder[i];
-        tierTraits = traits.filter(t => t.rarity === fallbackRarity);
-        if (tierTraits.length > 0) {
-          break;
-        }
-      }
+      const fallbackRarity = getFallbackRarity(targetRarity);
+      tierTraits = traits.filter(t => t.rarity === fallbackRarity);
       
       // Ultimate fallback: use all traits
       if (tierTraits.length === 0) {
@@ -221,91 +214,18 @@ export class DropTraitGenerationService {
     }
     
     // Weighted random selection within tier
-    return this.weightedRandomSelect(tierTraits);
-  }
-  
-  /**
-   * Weighted random selection
-   */
-  private static weightedRandomSelect(traits: Trait[]): Trait {
-    if (traits.length === 0) {
-      throw new Error('Cannot select from empty trait array');
-    }
-    
-    // Higher weight for traits with lower frequency (rarer)
-    const weights = traits.map(t => 1 / (t.frequency || 1));
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    
-    let random = Math.random() * totalWeight;
-    
-    for (let i = 0; i < traits.length; i++) {
-      random -= weights[i];
-      if (random <= 0) {
-        return traits[i];
-      }
-    }
-    
-    return traits[traits.length - 1];
+    return weightedRandomSelect(tierTraits);
   }
   
   /**
    * Calculate rarity distribution counts
+   * Uses centralized utility function
    */
   private static calculateDistribution(
     stockLimit: number,
     percentages: RarityDistribution
   ): Record<RarityTier, number> {
-    const distribution: Record<RarityTier, number> = {
-      common: Math.floor(stockLimit * percentages.common),
-      uncommon: Math.floor(stockLimit * percentages.uncommon),
-      rare: Math.floor(stockLimit * percentages.rare),
-      epic: Math.floor(stockLimit * percentages.epic),
-      legendary: Math.floor(stockLimit * percentages.legendary),
-    };
-    
-    // Adjust for rounding - add remainder to common
-    const total = Object.values(distribution).reduce((a, b) => a + b, 0);
-    const remainder = stockLimit - total;
-    distribution.common += remainder;
-    
-    return distribution;
-  }
-  
-  /**
-   * Get unique key for trait combination
-   */
-  private static getCombinationKey(combination: TraitCombination): string {
-    const parts: string[] = [];
-    
-    const categories: TraitCategory[] = [
-      'background',
-      'eyes',
-      'expression',
-      'clothing',
-      'accessories',
-      'specialEffects',
-    ];
-    
-    for (const category of categories) {
-      const trait = combination[category];
-      if (trait) {
-        parts.push(`${category}:${trait.id}`);
-      }
-    }
-    
-    return parts.join('|');
-  }
-  
-  /**
-   * Shuffle array (Fisher-Yates)
-   */
-  private static shuffleArray<T>(array: T[]): T[] {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
+    return calculateDistributionCounts(stockLimit, percentages);
   }
   
   /**

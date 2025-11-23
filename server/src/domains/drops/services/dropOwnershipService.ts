@@ -74,14 +74,14 @@ export class DropOwnershipService {
         });
       } else {
         // Fallback: Get the next token number for this listing (legacy behavior)
-        const tokenNumberResult = await client.query<{ max_token: number | null }>(
-          `
-            SELECT COALESCE(MAX(token_number), 0) as max_token
-            FROM drop_ownership
-            WHERE listing_id = $1
-          `,
-          [listingId]
-        );
+      const tokenNumberResult = await client.query<{ max_token: number | null }>(
+        `
+          SELECT COALESCE(MAX(token_number), 0) as max_token
+          FROM drop_ownership
+          WHERE listing_id = $1
+        `,
+        [listingId]
+      );
 
         tokenNumber = (tokenNumberResult.rows[0]?.max_token || 0) + 1;
         

@@ -41,8 +41,8 @@ export interface RarityDistribution {
 
 export interface StyleTraitFactory {
   styleId: string;
-  styleName: string;
-  promptModifier: string;
+  readonly styleName: string;  // Read-only, comes from config
+  readonly promptModifier: string;  // Read-only, comes from config
   
   getBackgroundTraits(): Trait[];
   getEyesTraits(): Trait[];
