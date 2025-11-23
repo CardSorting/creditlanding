@@ -1,30 +1,51 @@
 /**
  * Drop Avatar Generation Service
  * Handles avatar generation using Nano Banana Pro via Replicate API
+ * Implements industry-standard patterns: circuit breaker, retry with jitter, metrics, config management
  */
 
-import Replicate from 'replicate';
-import logger from '../../../shared/utils/logger';
 import { StyleFactory } from '../../../shared/utils/styleFactory';
 import { TraitCombination, TraitGenerationConfig } from '../../../shared/utils/styleFactory/types';
 import { getDatabasePool } from '../utils/database';
 import { GeneratedAvatar } from './dropTraitGenerationService';
+import { getAvatarGenerationConfig } from './avatarGenerationConfig';
+import { AvatarGenerationOperationExecutor, AvatarGenerationServiceFactory } from './avatarGenerationServiceFactory';
+import { avatarGenerationMetrics } from './avatarGenerationMetrics';
+import {
+  delay,
+  getAvatarDelay,
+  getTraitDelay,
+  startGenerationTiming,
+  completeGenerationTiming,
+  logError,
+  logWarning,
+  logInfo,
+  logDebug,
+  validateAvatar,
+  calculateProgress,
+  formatDuration,
+  createProgressMessage,
+  type ErrorContext,
+} from './avatarGenerationHelpers';
 
+/**
+ * Drop Avatar Generation Service
+ * Centralized service using factory pattern and helpers for maintainability
+ * 
+ * Architecture:
+ * - Uses AvatarGenerationOperationExecutor for all API calls (single source of truth)
+ * - Uses centralized helpers to reduce boilerplate
+ * - Clear separation of concerns
+ */
 export class DropAvatarGenerationService {
-  private static replicate: Replicate | null = null;
+  // Cache for base avatars (keyed by listingId) - single source of truth for base avatars
+  private static baseAvatarCache: Map<string, string> = new Map();
   
   /**
-   * Get Replicate client instance
+   * Get configuration (delegated to centralized config)
    */
-  private static getReplicate(): Replicate {
-    if (!this.replicate) {
-      const apiToken = process.env.REPLICATE_API_TOKEN;
-      if (!apiToken) {
-        throw new Error('REPLICATE_API_TOKEN environment variable is not set');
-      }
-      this.replicate = new Replicate({ auth: apiToken });
-    }
-    return this.replicate;
+  private static getConfig() {
+    return getAvatarGenerationConfig();
   }
   
   /**
@@ -37,22 +58,25 @@ export class DropAvatarGenerationService {
     combinations: TraitCombination[],
     config: TraitGenerationConfig,
     startTokenNumber: number = 1,
-    onAvatarGenerated?: (avatar: GeneratedAvatar) => Promise<void>
+    onAvatarGenerated?: (avatar: GeneratedAvatar) => Promise<void>,
+    onError?: (error: Error, tokenNumber: number) => boolean // Return true to continue, false to stop
   ): Promise<GeneratedAvatar[]> {
     // Get base avatar from design set
     const baseAvatarUrl = await this.getBaseAvatar(listingId);
     
     const avatars: GeneratedAvatar[] = [];
     const totalCombinations = combinations.length;
-    const startProgress = 25; // Starting at 25% (after trait combination generation)
-    const progressRange = 50; // 25% to 75% for avatar generation
     
-    logger.info(`Starting sequential avatar generation for drop ${listingId}`, {
+    logInfo('Starting sequential avatar generation', {
       listingId,
       totalCombinations,
       startTokenNumber,
       incrementalStorage: !!onAvatarGenerated,
     });
+    
+    const generationConfig = this.getConfig();
+    const PROGRESS_START = 25; // Starting at 25% (after trait combination generation)
+    const PROGRESS_RANGE = 50; // 25% to 75% for avatar generation
     
     // Process avatars sequentially (one at a time) to ensure traits are handled one by one
     for (let i = 0; i < totalCombinations; i++) {
@@ -60,21 +84,43 @@ export class DropAvatarGenerationService {
       const tokenNumber = startTokenNumber + i; // Use provided offset
       
       try {
-        logger.debug(`Generating avatar ${i + 1}/${totalCombinations} (token #${tokenNumber}) for drop ${listingId}`, {
+        const progressMsg = createProgressMessage(i + 1, totalCombinations, 'Avatar generation');
+        logDebug(`Generating avatar ${progressMsg} (token #${tokenNumber})`, {
           listingId,
           tokenNumber,
           index: i + 1,
           totalCombinations,
         });
+      
+        // Track generation start (centralized helper)
+        const genTiming = startGenerationTiming();
         
         // Generate avatar with traits (traits are processed sequentially within generateAvatar)
-        const avatar = await this.generateAvatar(
-          baseAvatarUrl,
-          combination,
-          config.styleId,
-          tokenNumber,
-          listingId
-        );
+        let avatar: GeneratedAvatar;
+        let generationSuccess = false;
+        
+        try {
+          avatar = await this.generateAvatar(
+            baseAvatarUrl,
+            combination,
+            config.styleId, // This is TraitGenerationConfig, not AvatarGenerationConfig
+            tokenNumber,
+            listingId
+          );
+          
+          // Validate avatar before proceeding
+          if (!validateAvatar(avatar)) {
+            throw new Error(`Invalid avatar generated for token ${tokenNumber}`);
+          }
+          
+          generationSuccess = true;
+        } catch (error) {
+          generationSuccess = false;
+          throw error;
+        } finally {
+          // Record generation completion (centralized helper)
+          completeGenerationTiming(genTiming, generationSuccess);
+        }
         
         avatars.push(avatar);
         
@@ -82,49 +128,55 @@ export class DropAvatarGenerationService {
         if (onAvatarGenerated) {
           try {
             await onAvatarGenerated(avatar);
-            logger.debug(`Stored avatar incrementally for token ${tokenNumber}`, {
-              listingId,
-              tokenNumber,
-            });
+            logDebug('Stored avatar incrementally', { listingId, tokenNumber });
           } catch (storageError) {
-            logger.error(`Failed to store avatar incrementally for token ${tokenNumber}`, {
+            logError('Failed to store avatar incrementally', storageError, {
               listingId,
               tokenNumber,
-              error: storageError instanceof Error ? storageError.message : String(storageError),
             });
             // Continue processing but log the error
             // The avatar is still in memory for batch storage fallback
           }
         }
         
-        // Update progress after each avatar (more granular progress tracking)
-        // Progress is based on all combinations, not just remaining ones
-        const progress = startProgress + Math.floor((i + 1) / totalCombinations * progressRange);
+        // Update progress using centralized helper
+        const progress = calculateProgress(i + 1, totalCombinations, PROGRESS_START, PROGRESS_START + PROGRESS_RANGE);
         await this.updateProgress(listingId, progress);
         
-        // Small delay between avatars to avoid overwhelming the API
-        // Only delay if not the last avatar
+        // Delay between avatars (centralized helper with config)
         if (i < totalCombinations - 1) {
-          await this.delay(100); // 100ms delay between avatars
+          await delay(getAvatarDelay());
         }
         
       } catch (error) {
-        logger.error(`Failed to generate avatar for token ${tokenNumber}`, {
+        const errorContext: ErrorContext = {
           listingId,
           tokenNumber,
           index: i + 1,
           totalCombinations,
-          error: error instanceof Error ? error.message : String(error),
-          stack: error instanceof Error ? error.stack : undefined,
-        });
+        };
         
-        // Decide on error strategy: fail fast for now
-        // Could be made configurable to allow partial completion
+        // Handle error with callback if provided
+        if (onError && error instanceof Error) {
+          const shouldContinue = onError(error, tokenNumber);
+          if (shouldContinue) {
+            // Continue with next avatar (partial success)
+            logWarning('Continuing generation after error', errorContext);
+            continue;
+          } else {
+            // Stop processing
+            logError('Avatar generation failed, stopping', error, errorContext);
+            throw error;
+          }
+        }
+        
+        // Default: fail fast if no error handler
+        logError('Avatar generation failed', error, errorContext);
         throw error;
       }
     }
     
-    logger.info(`Completed avatar generation for drop ${listingId}`, {
+    logInfo('Completed avatar generation', {
       listingId,
       totalGenerated: avatars.length,
       totalExpected: totalCombinations,
@@ -134,12 +186,6 @@ export class DropAvatarGenerationService {
     return avatars;
   }
   
-  /**
-   * Utility method to add delay between operations
-   */
-  private static async delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
   
   /**
    * Generate single avatar with traits
@@ -169,7 +215,7 @@ export class DropAvatarGenerationService {
     const totalTraits = traitOrder.filter(cat => combination[cat]).length;
     let processedTraits = 0;
     
-    logger.debug(`Processing ${totalTraits} traits for token ${tokenNumber}`, {
+    logDebug(`Processing ${totalTraits} traits for token`, {
       listingId,
       tokenNumber,
       totalTraits,
@@ -183,28 +229,30 @@ export class DropAvatarGenerationService {
       processedTraits++;
       
       try {
-        // Get trait prompt from factory
-        const prompt = factory.generateTraitPrompt(category, trait.id);
+      // Get trait prompt from factory
+      const prompt = factory.generateTraitPrompt(category, trait.id);
         
-        logger.debug(`Applying trait ${processedTraits}/${totalTraits} for token ${tokenNumber}`, {
+        logDebug(`Applying trait ${processedTraits}/${totalTraits}`, {
           listingId,
           tokenNumber,
           category,
           traitId: trait.id,
           traitName: trait.name,
-          progress: `${processedTraits}/${totalTraits}`,
+          progress: createProgressMessage(processedTraits, totalTraits, 'Trait'),
         });
-        
-        // Generate mask for trait area (optional, can be null for full image edits)
-        const maskUrl = await this.generateMask(category, currentImageUrl);
-        
+      
+      // Generate mask for trait area (optional, can be null for full image edits)
+      const maskUrl = await this.generateMask(category, currentImageUrl);
+      
         // Apply trait using Nano Banana Pro (sequential processing)
+        // Uses centralized trait application handler (single source of truth)
         currentImageUrl = await this.applyTraitWithNanoBanana(
           currentImageUrl,
           prompt,
           maskUrl,
           tokenNumber,
-          category
+          category,
+          listingId
         );
         
         // Track trait after successful application
@@ -213,14 +261,13 @@ export class DropAvatarGenerationService {
           value: trait.name,
         });
         
-        // Small delay between trait applications to prevent API rate limiting
-        // Only delay if not the last trait
+        // Delay between trait applications (centralized helper with config)
         if (processedTraits < totalTraits) {
-          await this.delay(50); // 50ms delay between trait applications
+          await delay(getTraitDelay());
         }
         
       } catch (error) {
-        logger.error(`Failed to apply trait ${trait.id} for token ${tokenNumber}`, {
+        logError('Failed to apply trait', error, {
           listingId,
           category,
           traitId: trait.id,
@@ -228,14 +275,9 @@ export class DropAvatarGenerationService {
           tokenNumber,
           processedTraits,
           totalTraits,
-          error: error instanceof Error ? error.message : String(error),
-          stack: error instanceof Error ? error.stack : undefined,
         });
         
-        // Decide whether to continue or fail:
-        // Option 1: Continue with other traits (current behavior)
-        // Option 2: Fail the entire avatar generation
-        // Using Option 2 for now to ensure quality - can be made configurable
+        // Fail the entire avatar generation to ensure quality
         throw new Error(
           `Failed to apply trait "${trait.name}" (${category}) for token ${tokenNumber}: ${error instanceof Error ? error.message : String(error)}`
         );
@@ -245,7 +287,7 @@ export class DropAvatarGenerationService {
     // Determine rarity from combination
     const rarity = this.determineRarity(combination);
     
-    logger.debug(`Successfully generated avatar for token ${tokenNumber}`, {
+    logDebug('Successfully generated avatar', {
       listingId,
       tokenNumber,
       traitsApplied: traits.length,
@@ -262,156 +304,29 @@ export class DropAvatarGenerationService {
   
   /**
    * Apply trait using Nano Banana Pro
-   * Processes one trait at a time with detailed logging, error handling, and retry logic
+   * Uses centralized trait application handler (single source of truth)
    */
   private static async applyTraitWithNanoBanana(
     imageUrl: string,
     prompt: string,
     maskUrl: string | null,
     tokenNumber?: number,
-    category?: string
+    category?: string,
+    listingId?: string
   ): Promise<string> {
-    const maxRetries = 3;
-    const baseRetryDelay = 1000; // 1 second base delay
+    // Use centralized trait application handler (single source of truth)
+    const { TraitApplicationHandler } = await import('./avatarGeneration/traitApplicationHandler');
     
-    let lastError: Error | unknown;
-    
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      try {
-        return await this.executeTraitApplication(
-          imageUrl,
-          prompt,
-          maskUrl,
-          tokenNumber,
-          category,
-          attempt
-        );
-      } catch (error) {
-        lastError = error;
-        
-        // Don't retry on the last attempt
-        if (attempt === maxRetries) {
-          break;
-        }
-        
-        // Calculate exponential backoff delay
-        const retryDelay = baseRetryDelay * Math.pow(2, attempt - 1);
-        
-        logger.warn(`Trait application failed, retrying (attempt ${attempt}/${maxRetries})`, {
-          tokenNumber,
-          category,
-          attempt,
-          maxRetries,
-          retryDelay: `${retryDelay}ms`,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        
-        // Wait before retrying
-        await this.delay(retryDelay);
-      }
-    }
-    
-    // All retries exhausted
-    const errorMessage = lastError instanceof Error 
-      ? lastError.message 
-      : String(lastError);
-    
-    logger.error(`Trait application failed after ${maxRetries} attempts`, {
+    const result = await TraitApplicationHandler.applyTrait({
+      imageUrl,
+      prompt,
+      maskUrl,
       tokenNumber,
       category,
-      maxRetries,
-      finalError: errorMessage,
+      listingId,
     });
     
-    throw lastError;
-  }
-  
-  /**
-   * Execute a single trait application attempt
-   */
-  private static async executeTraitApplication(
-    imageUrl: string,
-    prompt: string,
-    maskUrl: string | null,
-    tokenNumber: number | undefined,
-    category: string | undefined,
-    attempt: number
-  ): Promise<string> {
-    const replicate = this.getReplicate();
-    const startTime = Date.now();
-    
-    try {
-      const input: any = {
-        prompt: prompt,
-        image: imageUrl,
-        aspect_ratio: '1:1',
-        num_outputs: 1,
-        guidance_scale: 7.5,
-        num_inference_steps: 50,
-      };
-      
-      // Add mask if provided
-      if (maskUrl) {
-        input.mask = maskUrl;
-      }
-      
-      logger.debug(`Calling Nano Banana Pro API for trait application`, {
-        tokenNumber,
-        category,
-        attempt,
-        hasMask: !!maskUrl,
-        promptLength: prompt.length,
-      });
-      
-      const output = await replicate.run('google/nano-banana-pro', { input });
-      
-      const duration = Date.now() - startTime;
-      
-      logger.debug(`Nano Banana Pro API call completed`, {
-        tokenNumber,
-        category,
-        attempt,
-        duration: `${duration}ms`,
-      });
-      
-      // Output is typically an array of URLs or a single URL
-      let resultUrl: string;
-      
-      if (Array.isArray(output) && output.length > 0) {
-        resultUrl = typeof output[0] === 'string' 
-          ? output[0] 
-          : (output[0] as any).url || imageUrl;
-      } else if (typeof output === 'string') {
-        resultUrl = output;
-      } else {
-        // Fallback to original image if output format is unexpected
-        logger.warn('Unexpected output format from Nano Banana Pro', { 
-          tokenNumber,
-          category,
-          attempt,
-          outputType: typeof output,
-          output: output,
-        });
-        resultUrl = imageUrl;
-      }
-      
-      return resultUrl;
-      
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      
-      logger.error('Nano Banana Pro API error', {
-        tokenNumber,
-        category,
-        attempt,
-        duration: `${duration}ms`,
-        error: error instanceof Error ? error.message : String(error),
-        prompt: prompt.substring(0, 100),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-      
-      throw error;
-    }
+    return result.imageUrl;
   }
   
   /**
@@ -429,9 +344,15 @@ export class DropAvatarGenerationService {
   }
   
   /**
-   * Get base avatar from design set
+   * Get base avatar from design set (with caching)
    */
   private static async getBaseAvatar(listingId: string): Promise<string> {
+    // Check cache first (single source of truth for base avatars)
+    if (this.baseAvatarCache.has(listingId)) {
+      logDebug('Using cached base avatar', { listingId });
+      return this.baseAvatarCache.get(listingId)!;
+    }
+    
     const pool = getDatabasePool();
     
     const result = await pool.query<{
@@ -472,7 +393,26 @@ export class DropAvatarGenerationService {
       throw new Error(`No designs found for design set ${designSetId}`);
     }
     
-    return designResult.rows[0].image_data_url;
+    const baseAvatarUrl = designResult.rows[0].image_data_url;
+    
+    // Cache the result (single source of truth)
+    this.baseAvatarCache.set(listingId, baseAvatarUrl);
+    logDebug('Cached base avatar', { listingId });
+    
+    return baseAvatarUrl;
+  }
+  
+  /**
+   * Clear base avatar cache for a listing (useful for testing or when base avatar changes)
+   */
+  static clearBaseAvatarCache(listingId?: string): void {
+    if (listingId) {
+      this.baseAvatarCache.delete(listingId);
+      logDebug('Cleared base avatar cache', { listingId });
+    } else {
+      this.baseAvatarCache.clear();
+      logDebug('Cleared all base avatar caches');
+    }
   }
   
   /**
