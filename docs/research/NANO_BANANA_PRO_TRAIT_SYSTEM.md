@@ -6,12 +6,14 @@ Complete implementation guide for using Nano Banana Pro to edit styled avatars a
 
 ## Architecture
 
-### Workflow
+### Workflow in Drop Creation
 
 ```
-1. Avatar System → Creates styled avatar (cyberpunk, watercolor, etc.)
-2. Nano Banana Pro → Edits styled avatar to add traits
-3. Result → Styled avatar with new traits, style preserved
+1. Avatar System → Creates base styled avatar (cyberpunk, watercolor, etc.)
+2. User Creates Drop → Purchases drop creation with base avatar
+3. Automated Generation → System generates trait combinations
+4. Nano Banana Pro → Edits base avatar to add traits (for each token)
+5. Result → Collection of unique avatars with traits, style preserved
 ```
 
 ## Nano Banana Pro Capabilities
