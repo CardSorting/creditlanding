@@ -1,221 +1,89 @@
 /**
  * Anime Style Factory
  * Implements trait generation for anime art style
- * Uses centralized configuration and helper functions to reduce boilerplate
+ * Uses StyleTraitSetBuilder for fluent, DRY trait creation
  */
 
 import { BaseStyleFactory } from '../BaseStyleFactory';
 import { Trait } from '../types';
-import {
-  createColoredEyesTrait,
-  createGlowEffectTrait,
-  createClothingTrait,
-  createBackgroundTrait,
-  createAccessoryTrait,
-  createSpecialEffectTrait,
-} from '../helpers/TraitHelpers';
-import { createTraitFromTemplate, COMMON_TRAIT_TEMPLATES } from '../templates/TraitTemplates';
+import { createTraitSetBuilder } from '../builders/StyleTraitSetBuilder';
 
 export class AnimeStyleFactory extends BaseStyleFactory {
   styleId = 'anime';
   
+  private traitCache: Record<string, Trait[]> | null = null;
+
+  private buildTraits(): Record<string, Trait[]> {
+    if (this.traitCache) {
+      return this.traitCache;
+    }
+
+    const builder = createTraitSetBuilder(this.styleId);
+
+    const traitSet = builder
+      // Backgrounds
+      .withBackground('Anime Sky', 'common', 'Use vibrant colors with cel shading. Add expressive, stylized shapes.')
+      .withBackground('Anime City', 'common', 'Use cel shading. Add vibrant colors and expressive details.')
+      .withBackground('Magical Forest', 'uncommon', 'Use vibrant colors with cel shading. Add expressive, organic shapes.')
+      .withBackground('Starry Night', 'rare', 'Use high contrast with vibrant colors. Add cel shading and expressive details.')
+      .withBackground('Spirit Realm', 'epic', 'Use iridescent colors with cel shading. Add depth with expressive effects.')
+      
+      // Eyes
+      .withCommonEyes({
+        normal: 'Large, expressive features with anime-style highlights. NFT profile picture style.',
+      })
+      .withColoredEyes('Vibrant Blue', '#3498DB', 'uncommon', 'The eyes should be large and expressive with anime-style highlights and sparkles. Vibrant, expressive appearance.')
+      .withColoredEyes('Vibrant Green', '#2ECC71', 'uncommon', 'The eyes should be large and expressive with anime-style highlights. Bright, stylized appearance.')
+      .withSpecialEffect('Sparkle Eyes', 'rare', 'Use vibrant colors with cel shading. Add expressive sparkle effects.')
+      .withGlowEffect('Magical Glow', 'epic', 'Use iridescent colors with expressive highlights. Add depth with cel shading.')
+      
+      // Expressions
+      .withCommonExpressions({
+        smile: { name: 'Happy Smile', instructions: 'Maintain large, expressive features. Use vibrant colors with cel shading.' },
+      })
+      .withSpecialEffect('Determined', 'uncommon', 'Use high contrast with vibrant colors. Add expressive details.')
+      .withSpecialEffect('Mysterious', 'rare', 'Use dramatic cel shading. Add depth with vibrant accents.')
+      
+      // Clothing
+      .withClothingItem('Anime Uniform', 'common', 'Use vibrant colors with cel shading. Add expressive, stylized details.')
+      .withClothingItem('Magical Dress', 'rare', 'Use iridescent colors. Add expressive details with cel shading.')
+      
+      // Accessories
+      .withAccessory('Anime Hairpin', 'uncommon', 'Use vibrant colors with cel shading. Add expressive details.')
+      .withAccessory('Magical Jewelry', 'rare', 'Use iridescent colors. Add expressive sparkle effects.')
+      
+      // Special Effects
+      .withGlowEffect('Anime Sparkles', 'rare', 'Use vibrant colors with cel shading. Add expressive sparkle patterns.')
+      .withGlowEffect('Magical Aura', 'epic', 'Use iridescent colors. Add depth with expressive cel shading.')
+      .withSpecialEffect('Spirit Energy', 'legendary', 'Combine multiple anime effects: sparkles, aura, energy. Use high contrast and vibrant colors.')
+      
+      .build();
+
+    this.traitCache = traitSet;
+    return traitSet;
+  }
+
   getBackgroundTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createBackgroundTrait(
-        'Anime Sky',
-        'common',
-        styleName,
-        styleModifier,
-        'Use vibrant colors with cel shading. Add expressive, stylized shapes.'
-      ),
-      createBackgroundTrait(
-        'Anime City',
-        'common',
-        styleName,
-        styleModifier,
-        'Use cel shading. Add vibrant colors and expressive details.'
-      ),
-      createBackgroundTrait(
-        'Magical Forest',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'Use vibrant colors with cel shading. Add expressive, organic shapes.'
-      ),
-      createBackgroundTrait(
-        'Starry Night',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use high contrast with vibrant colors. Add cel shading and expressive details.'
-      ),
-      createBackgroundTrait(
-        'Spirit Realm',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use iridescent colors with cel shading. Add depth with expressive effects.'
-      ),
-    ];
+    return this.buildTraits().background;
   }
-  
+
   getEyesTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createTraitFromTemplate(
-        COMMON_TRAIT_TEMPLATES.eyes.normal,
-        styleName,
-        styleModifier,
-        { 
-          prompt: 'Edit the character\'s eyes to be normal, standard anime-style eyes with large, expressive proportions and vibrant colors.',
-          styleSpecificInstructions: 'Large, expressive features with anime-style highlights. NFT profile picture style.' 
-        }
-      ),
-      createTraitFromTemplate(
-        COMMON_TRAIT_TEMPLATES.eyes.closed,
-        styleName,
-        styleModifier,
-        { styleSpecificInstructions: 'Gentle closed eyelids with anime softness. NFT collection aesthetic.' }
-      ),
-      createColoredEyesTrait(
-        'Vibrant Blue',
-        '#3498DB',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'The eyes should be large and expressive with anime-style highlights and sparkles. Vibrant, expressive appearance.'
-      ),
-      createColoredEyesTrait(
-        'Vibrant Green',
-        '#2ECC71',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'The eyes should be large and expressive with anime-style highlights. Bright, stylized appearance.'
-      ),
-      createSpecialEffectTrait(
-        'Sparkle Eyes',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use vibrant colors with cel shading. Add expressive sparkle effects.'
-      ),
-      createGlowEffectTrait(
-        'Magical Glow',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use iridescent colors with expressive highlights. Add depth with cel shading.'
-      ),
-    ];
+    return this.buildTraits().eyes;
   }
-  
+
   getExpressionTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createTraitFromTemplate(
-        COMMON_TRAIT_TEMPLATES.expression.smile,
-        styleName,
-        styleModifier,
-        { 
-          name: 'Happy Smile',
-          styleSpecificInstructions: 'Maintain large, expressive features. Use vibrant colors with cel shading.' 
-        }
-      ),
-      createSpecialEffectTrait(
-        'Determined',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'Use high contrast with vibrant colors. Add expressive details.'
-      ),
-      createSpecialEffectTrait(
-        'Mysterious',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use dramatic cel shading. Add depth with vibrant accents.'
-      ),
-    ];
+    return this.buildTraits().expression;
   }
-  
+
   getClothingTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createClothingTrait(
-        'Anime Uniform',
-        'common',
-        styleName,
-        styleModifier,
-        'Use vibrant colors with cel shading. Add expressive, stylized details.'
-      ),
-      createClothingTrait(
-        'Magical Dress',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use iridescent colors. Add expressive details with cel shading.'
-      ),
-    ];
+    return this.buildTraits().clothing;
   }
-  
+
   getAccessoriesTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createAccessoryTrait(
-        'Anime Hairpin',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'Use vibrant colors with cel shading. Add expressive details.'
-      ),
-      createAccessoryTrait(
-        'Magical Jewelry',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use iridescent colors. Add expressive sparkle effects.'
-      ),
-    ];
+    return this.buildTraits().accessories;
   }
-  
+
   getSpecialEffectsTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createGlowEffectTrait(
-        'Anime Sparkles',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use vibrant colors with cel shading. Add expressive sparkle patterns.'
-      ),
-      createGlowEffectTrait(
-        'Magical Aura',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use iridescent colors. Add depth with expressive cel shading.'
-      ),
-      createSpecialEffectTrait(
-        'Spirit Energy',
-        'legendary',
-        styleName,
-        styleModifier,
-        'Combine multiple anime effects: sparkles, aura, energy. Use high contrast and vibrant colors.'
-      ),
-    ];
+    return this.buildTraits().specialEffects;
   }
 }

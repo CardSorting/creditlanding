@@ -1,221 +1,90 @@
 /**
  * Oil Painting Style Factory
  * Implements trait generation for oil painting art style
- * Uses centralized configuration and helper functions to reduce boilerplate
+ * Uses StyleTraitSetBuilder for fluent, DRY trait creation
  */
 
 import { BaseStyleFactory } from '../BaseStyleFactory';
 import { Trait } from '../types';
-import {
-  createColoredEyesTrait,
-  createGlowEffectTrait,
-  createClothingTrait,
-  createBackgroundTrait,
-  createAccessoryTrait,
-  createSpecialEffectTrait,
-} from '../helpers/TraitHelpers';
-import { createTraitFromTemplate, COMMON_TRAIT_TEMPLATES } from '../templates/TraitTemplates';
+import { createTraitSetBuilder } from '../builders/StyleTraitSetBuilder';
 
 export class OilPaintingStyleFactory extends BaseStyleFactory {
   styleId = 'oil-painting';
   
+  private traitCache: Record<string, Trait[]> | null = null;
+
+  private buildTraits(): Record<string, Trait[]> {
+    if (this.traitCache) {
+      return this.traitCache;
+    }
+
+    const builder = createTraitSetBuilder(this.styleId);
+
+    const traitSet = builder
+      // Backgrounds
+      .withBackground('Classical Sky', 'common', 'Use rich colors with canvas texture. Add chiaroscuro lighting and impasto effects.')
+      .withBackground('Studio Backdrop', 'common', 'Maintain museum quality aesthetic. Use dramatic lighting with rich textures.')
+      .withBackground('Baroque Interior', 'uncommon', 'Use dramatic chiaroscuro. Add textured brushwork and canvas texture.')
+      .withBackground('Dramatic Landscape', 'rare', 'Use rich colors with impasto effects. Add depth with chiaroscuro.')
+      .withBackground('Masterpiece Background', 'epic', 'Use layered brushwork with impasto. Add depth with chiaroscuro and canvas texture.')
+      
+      // Eyes
+      .withCommonEyes({
+        normal: 'Textured, dramatic features with classical painting highlights. NFT profile picture style.',
+        closed: 'Textured closed eyelids with rembrandt lighting. NFT collection aesthetic.',
+      })
+      .withColoredEyes('Classical Blue', '#1E3A8A', 'uncommon', 'The eyes should have textured, painterly appearance with classical highlights. Rich, classical appearance.')
+      .withColoredEyes('Warm Brown', '#8B4513', 'uncommon', 'The eyes should have rich, textured appearance with dramatic lighting. Warm, classical appearance.')
+      .withSpecialEffect('Dramatic Gaze', 'rare', 'Use high contrast with textured brushwork. Add depth with rembrandt lighting.')
+      .withSpecialEffect('Masterpiece Eyes', 'epic', 'Use layered brushwork with canvas texture. Add depth with chiaroscuro.')
+      
+      // Expressions
+      .withCommonExpressions({
+        neutral: { name: 'Noble Expression', instructions: 'Maintain textured features with rembrandt lighting on the face.' },
+      })
+      .withSpecialEffect('Contemplative', 'uncommon', 'Use chiaroscuro lighting. Add depth with textured brushwork.')
+      .withSpecialEffect('Dramatic', 'rare', 'Use high contrast with impasto effects. Add depth with chiaroscuro.')
+      
+      // Clothing
+      .withClothingItem('Classical Robe', 'common', 'Use canvas texture. Add depth with chiaroscuro lighting.')
+      .withClothingItem('Baroque Garment', 'rare', 'Use layered brushwork. Add depth with dramatic lighting.')
+      
+      // Accessories
+      .withAccessory('Classical Jewelry', 'uncommon', 'Use rich textures with rembrandt lighting. Add depth with chiaroscuro.')
+      .withAccessory('Masterpiece Crown', 'epic', 'Use layered brushwork. Add depth with dramatic lighting.')
+      
+      // Special Effects
+      .withGlowEffect('Dramatic Lighting', 'rare', 'Use high contrast with textured brushwork. Add depth with rembrandt lighting.')
+      .withGlowEffect('Canvas Texture', 'epic', 'Use layered brushwork. Add depth with textured effects.')
+      .withSpecialEffect('Masterpiece Glow', 'legendary', 'Combine multiple oil painting effects: texture, lighting, impasto. Use high contrast and dramatic lighting.')
+      
+      .build();
+
+    this.traitCache = traitSet;
+    return traitSet;
+  }
+
   getBackgroundTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createBackgroundTrait(
-        'Classical Sky',
-        'common',
-        styleName,
-        styleModifier,
-        'Use rich colors with canvas texture. Add chiaroscuro lighting and impasto effects.'
-      ),
-      createBackgroundTrait(
-        'Studio Backdrop',
-        'common',
-        styleName,
-        styleModifier,
-        'Maintain museum quality aesthetic. Use dramatic lighting with rich textures.'
-      ),
-      createBackgroundTrait(
-        'Baroque Interior',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'Use dramatic chiaroscuro. Add textured brushwork and canvas texture.'
-      ),
-      createBackgroundTrait(
-        'Dramatic Landscape',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use rich colors with impasto effects. Add depth with chiaroscuro.'
-      ),
-      createBackgroundTrait(
-        'Masterpiece Background',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use layered brushwork with impasto. Add depth with chiaroscuro and canvas texture.'
-      ),
-    ];
+    return this.buildTraits().background;
   }
-  
+
   getEyesTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createTraitFromTemplate(
-        COMMON_TRAIT_TEMPLATES.eyes.normal,
-        styleName,
-        styleModifier,
-        { 
-          prompt: 'Edit the character\'s eyes to be normal, standard eyes with realistic proportions, textured brushwork, and classical painting aesthetic.',
-          styleSpecificInstructions: 'Textured, dramatic features with classical painting highlights. NFT profile picture style.' 
-        }
-      ),
-      createTraitFromTemplate(
-        COMMON_TRAIT_TEMPLATES.eyes.closed,
-        styleName,
-        styleModifier,
-        { styleSpecificInstructions: 'Textured closed eyelids with rembrandt lighting. NFT collection aesthetic.' }
-      ),
-      createColoredEyesTrait(
-        'Classical Blue',
-        '#1E3A8A',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'The eyes should have textured, painterly appearance with classical highlights. Rich, classical appearance.'
-      ),
-      createColoredEyesTrait(
-        'Warm Brown',
-        '#8B4513',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'The eyes should have rich, textured appearance with dramatic lighting. Warm, classical appearance.'
-      ),
-      createSpecialEffectTrait(
-        'Dramatic Gaze',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use high contrast with textured brushwork. Add depth with rembrandt lighting.'
-      ),
-      createSpecialEffectTrait(
-        'Masterpiece Eyes',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use layered brushwork with canvas texture. Add depth with chiaroscuro.'
-      ),
-    ];
+    return this.buildTraits().eyes;
   }
-  
+
   getExpressionTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createTraitFromTemplate(
-        COMMON_TRAIT_TEMPLATES.expression.neutral,
-        styleName,
-        styleModifier,
-        { 
-          name: 'Noble Expression',
-          styleSpecificInstructions: 'Maintain textured features with rembrandt lighting on the face.' 
-        }
-      ),
-      createSpecialEffectTrait(
-        'Contemplative',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'Use chiaroscuro lighting. Add depth with textured brushwork.'
-      ),
-      createSpecialEffectTrait(
-        'Dramatic',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use high contrast with impasto effects. Add depth with chiaroscuro.'
-      ),
-    ];
+    return this.buildTraits().expression;
   }
-  
+
   getClothingTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createClothingTrait(
-        'Classical Robe',
-        'common',
-        styleName,
-        styleModifier,
-        'Use canvas texture. Add depth with chiaroscuro lighting.'
-      ),
-      createClothingTrait(
-        'Baroque Garment',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use layered brushwork. Add depth with dramatic lighting.'
-      ),
-    ];
+    return this.buildTraits().clothing;
   }
-  
+
   getAccessoriesTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createAccessoryTrait(
-        'Classical Jewelry',
-        'uncommon',
-        styleName,
-        styleModifier,
-        'Use rich textures with rembrandt lighting. Add depth with chiaroscuro.'
-      ),
-      createAccessoryTrait(
-        'Masterpiece Crown',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use layered brushwork. Add depth with dramatic lighting.'
-      ),
-    ];
+    return this.buildTraits().accessories;
   }
-  
+
   getSpecialEffectsTraits(): Trait[] {
-    const styleName = this.styleName;
-    const styleModifier = this.promptModifier;
-    
-    return [
-      createGlowEffectTrait(
-        'Dramatic Lighting',
-        'rare',
-        styleName,
-        styleModifier,
-        'Use high contrast with textured brushwork. Add depth with rembrandt lighting.'
-      ),
-      createGlowEffectTrait(
-        'Canvas Texture',
-        'epic',
-        styleName,
-        styleModifier,
-        'Use layered brushwork. Add depth with textured effects.'
-      ),
-      createSpecialEffectTrait(
-        'Masterpiece Glow',
-        'legendary',
-        styleName,
-        styleModifier,
-        'Combine multiple oil painting effects: texture, lighting, impasto. Use high contrast and dramatic lighting.'
-      ),
-    ];
+    return this.buildTraits().specialEffects;
   }
 }
