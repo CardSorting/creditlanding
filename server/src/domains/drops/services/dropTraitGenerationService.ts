@@ -37,8 +37,12 @@ import { DropRarityService } from './dropRarityService';
 import {
   ProgressTracker,
   AvatarGenerationDatabaseOperations,
+  PROGRESS_STAGES,
+  ConfigurationService,
 } from './avatarGeneration';
 
+// Re-export GeneratedAvatar type for backwards compatibility
+// The canonical type is now in avatarGeneration/types.ts
 export interface GeneratedAvatar {
   tokenNumber: number;
   traits: Array<{ trait_type: string; value: string }>;
@@ -107,12 +111,12 @@ export class DropTraitGenerationService {
           const initialProgress = startFromIndex > 0 
             ? ProgressTracker.calculateStageProgress({
                 name: 'avatar-generation',
-                startPercent: ProgressTracker.STAGES.AVATAR_GENERATION.start,
-                endPercent: ProgressTracker.STAGES.AVATAR_GENERATION.end,
+                startPercent: PROGRESS_STAGES.AVATAR_GENERATION.start,
+                endPercent: PROGRESS_STAGES.AVATAR_GENERATION.end,
                 current: startFromIndex,
                 total: combinations.length,
               })
-            : ProgressTracker.STAGES.AVATAR_GENERATION.start;
+            : PROGRESS_STAGES.AVATAR_GENERATION.start;
           
           await ProgressTracker.updateProgress({
             listingId,
@@ -129,16 +133,17 @@ export class DropTraitGenerationService {
           startFromToken: startFromIndex + 1,
         });
       
-        // Batch storage configuration
-        const storageBatchSize = 10; // Store avatars in batches for better performance
+        // Batch storage configuration (using centralized config)
+        const batchConfig = ConfigurationService.getBatchConfig();
+        const storageBatchSize = batchConfig.storageBatchSize;
         const avatarBuffer: GeneratedAvatar[] = [];
         let totalGenerated = 0;
         let failedCount = 0;
         const failedTokens: number[] = [];
         
-        // Progress tracking constants
-        const startProgressValue = 25; // Starting at 25% (after trait combination generation)
-        const progressRangeValue = 50; // 25% to 75% for avatar generation
+        // Progress tracking constants (using centralized constants)
+        const startProgressValue = PROGRESS_STAGES.AVATAR_GENERATION.start;
+        const progressRangeValue = PROGRESS_STAGES.AVATAR_GENERATION.end - PROGRESS_STAGES.AVATAR_GENERATION.start;
         
         // Generate and store incrementally with batch storage and error handling
         const generatedAvatars = await DropAvatarGenerationService.generateAvatars(
@@ -219,7 +224,7 @@ export class DropTraitGenerationService {
         await ProgressTracker.updateProgress({
           listingId,
           status: 'generating',
-          progress: ProgressTracker.STAGES.RARITY_CALCULATION.start,
+          progress: PROGRESS_STAGES.RARITY_CALCULATION.start,
           client,
         });
         

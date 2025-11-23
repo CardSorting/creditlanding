@@ -1,19 +1,152 @@
 # Avatar Generation - Centralized Architecture
 
-This directory contains the **centralized, single source of truth** components for avatar generation operations.
+This directory contains the **centralized, single source of truth** components for avatar generation operations. The architecture follows industry best practices with a focus on maintainability, clarity, and reduced boilerplate.
 
 ## Architecture Principles
 
 - **Single Source of Truth**: Each concern has exactly one authoritative implementation
-- **DRY (Don't Repeat Yourself)**: No code duplication
+- **DRY (Don't Repeat Yourself)**: No code duplication - common patterns extracted to reusable services
 - **Clear Separation of Concerns**: Each module has a single, well-defined responsibility
 - **Maintainability**: Changes are localized to their respective modules
+- **Type Safety**: Strong typing throughout with centralized type definitions
+- **Constants Management**: No magic numbers or strings - all values defined as named constants
+- **Configuration Centralization**: Single point for all configuration access patterns
 
 ## Module Structure
 
-### Core Components
+### Core Services & Utilities
 
-#### 1. `operationPipeline.ts` - Operation Pipeline Pattern
+#### 1. `types.ts` - Centralized Type Definitions
+**Single Source of Truth for:** All type definitions
+
+All avatar generation types are defined in one place for consistency and easy reference.
+
+```typescript
+import type { 
+  GeneratedAvatar, 
+  TraitApplicationInput,
+  AvatarGenerationContext,
+  BaseAvatarResult 
+} from './avatarGeneration';
+```
+
+**Benefits:**
+- Single source for all types
+- Consistent type definitions across the system
+- Easy to find and update types
+- Strong type safety
+
+#### 2. `constants.ts` - Centralized Constants
+**Single Source of Truth for:** All constant values
+
+All magic numbers and strings are replaced with named constants.
+
+```typescript
+import { 
+  PROGRESS_STAGES,
+  TRAIT_APPLICATION_ORDER,
+  RARITY_ORDER,
+  OPERATION_NAMES,
+  ERROR_MESSAGES,
+  DB_TABLES,
+  DB_COLUMNS 
+} from './avatarGeneration';
+
+// Use constants instead of magic numbers
+const progress = PROGRESS_STAGES.AVATAR_GENERATION.start;
+const errorMsg = ERROR_MESSAGES.LISTING_NOT_FOUND(listingId);
+```
+
+**Benefits:**
+- No magic numbers or strings
+- Easy to update values globally
+- Self-documenting code
+- Prevents typos and inconsistencies
+
+#### 3. `baseAvatarService.ts` - Base Avatar Management
+**Single Source of Truth for:** Base avatar retrieval and caching
+
+Centralized service for managing base avatars with built-in caching.
+
+```typescript
+import { BaseAvatarService } from './avatarGeneration';
+
+// Get base avatar (cached automatically)
+const baseAvatar = await BaseAvatarService.getBaseAvatar(listingId);
+
+// Clear cache if needed
+BaseAvatarService.clearCache(listingId);
+```
+
+**Benefits:**
+- Centralized caching logic
+- Consistent base avatar access pattern
+- Easy to extend with new caching strategies
+- Reduced database queries
+
+#### 4. `rarityService.ts` - Rarity Determination
+**Single Source of Truth for:** Rarity calculation logic
+
+Centralized service for determining and comparing avatar rarities.
+
+```typescript
+import { RarityService } from './avatarGeneration';
+
+// Determine rarity from trait combination
+const rarity = RarityService.determineRarity({ combination });
+
+// Compare rarities
+const isRarer = RarityService.isRarer('legendary', 'common');
+```
+
+**Benefits:**
+- Single source for rarity logic
+- Consistent rarity determination
+- Easy to update rarity rules
+- Reusable comparison utilities
+
+#### 5. `maskGenerationService.ts` - Mask Generation
+**Single Source of Truth for:** Mask generation for trait application
+
+Centralized service for generating masks for targeted trait application.
+
+```typescript
+import { MaskGenerationService } from './avatarGeneration';
+
+// Generate mask for trait category
+const maskUrl = await MaskGenerationService.generateMask({
+  category: 'eyes',
+  imageUrl,
+  tokenNumber,
+});
+```
+
+**Benefits:**
+- Extensible mask generation strategies
+- Easy to add region-specific masking
+- Consistent mask generation interface
+
+#### 6. `configurationService.ts` - Configuration Access
+**Single Source of Truth for:** Configuration access patterns
+
+Centralized service providing typed, cached access to configuration values.
+
+```typescript
+import { ConfigurationService } from './avatarGeneration';
+
+// Get specific config sections
+const retryConfig = ConfigurationService.getRetryConfig();
+const rateLimitConfig = ConfigurationService.getRateLimitConfig();
+const batchConfig = ConfigurationService.getBatchConfig();
+```
+
+**Benefits:**
+- Type-safe configuration access
+- Cached configuration (performance)
+- Grouped configuration access
+- Easy to mock in tests
+
+#### 7. `operationPipeline.ts` - Operation Pipeline Pattern
 **Single Source of Truth for:** Operation execution flow
 
 Unified pipeline pattern for executing operations through stages with consistent error handling, metrics, and logging.
@@ -149,14 +282,59 @@ import { TraitApplicationHandler } from './avatarGeneration';
 await TraitApplicationHandler.applyTrait(...);
 ```
 
+## Architecture Improvements
+
+### Before vs After
+
+**Before (Scattered Logic):**
+```typescript
+// Magic numbers scattered throughout
+const PROGRESS_START = 25;
+const PROGRESS_RANGE = 50;
+
+// Duplicated base avatar fetching logic
+private static baseAvatarCache: Map<string, string> = new Map();
+private static async getBaseAvatar(listingId: string) { /* ... */ }
+
+// Inline rarity determination
+private static determineRarity(combination) {
+  const rarityOrder = ['common', 'uncommon', ...];
+  // ... complex logic
+}
+
+// Direct config access
+const config = getAvatarGenerationConfig();
+const delay = config.avatarDelayMs;
+```
+
+**After (Centralized):**
+```typescript
+// Using constants
+const progress = PROGRESS_STAGES.AVATAR_GENERATION.start;
+
+// Using centralized service
+const baseAvatar = await BaseAvatarService.getBaseAvatar(listingId);
+
+// Using centralized service
+const rarity = RarityService.determineRarity({ combination });
+
+// Using configuration service
+const rateLimitConfig = ConfigurationService.getRateLimitConfig();
+const delay = rateLimitConfig.avatarDelayMs;
+```
+
 ## Benefits of Centralization
 
-1. **Maintainability**: Changes to database queries, progress tracking, or trait application logic only need to be made in one place
+1. **Maintainability**: Changes to database queries, progress tracking, trait application, or any other logic only need to be made in one place
 2. **Consistency**: All operations follow the same patterns and conventions
-3. **Testability**: Each component can be tested in isolation
+3. **Testability**: Each component can be tested in isolation with clear interfaces
 4. **Reusability**: Components can be easily reused across different services
 5. **Clarity**: Clear separation of concerns makes the codebase easier to understand
 6. **Performance**: Centralized operations can be optimized once and benefit everywhere
+7. **Type Safety**: Centralized types ensure consistency and catch errors at compile time
+8. **No Magic Values**: Named constants make code self-documenting and easy to modify
+9. **Reduced Boilerplate**: Common patterns extracted to services reduce code duplication
+10. **Better Configuration Management**: Grouped, typed configuration access improves developer experience
 
 ## Migration Path
 
@@ -186,3 +364,90 @@ export class AvatarGenerationDatabaseOperations {
 ```
 
 Now it's available everywhere and follows the same patterns!
+
+## Usage Examples
+
+### Complete Avatar Generation Flow
+
+```typescript
+import {
+  BaseAvatarService,
+  RarityService,
+  MaskGenerationService,
+  ConfigurationService,
+  TraitApplicationHandler,
+  ProgressTracker,
+  AvatarGenerationDatabaseOperations,
+  PROGRESS_STAGES,
+  TRAIT_APPLICATION_ORDER,
+} from './avatarGeneration';
+
+// Get base avatar (using centralized service)
+const baseAvatar = await BaseAvatarService.getBaseAvatar(listingId);
+
+// Get configuration (using centralized service)
+const config = ConfigurationService.getConfig();
+const rateLimitConfig = ConfigurationService.getRateLimitConfig();
+
+// Generate avatar with traits
+for (const category of TRAIT_APPLICATION_ORDER) {
+  const maskUrl = await MaskGenerationService.generateMask({
+    category,
+    imageUrl: currentImageUrl,
+    tokenNumber,
+  });
+  
+  const result = await TraitApplicationHandler.applyTrait({
+    imageUrl: currentImageUrl,
+    prompt,
+    maskUrl,
+    tokenNumber,
+    category,
+    listingId,
+  });
+  
+  await delay(rateLimitConfig.traitDelayMs);
+}
+
+// Determine rarity (using centralized service)
+const rarity = RarityService.determineRarity({ combination });
+
+// Update progress (using constants)
+const progress = ProgressTracker.calculateStageProgress({
+  name: 'avatar-generation',
+  startPercent: PROGRESS_STAGES.AVATAR_GENERATION.start,
+  endPercent: PROGRESS_STAGES.AVATAR_GENERATION.end,
+  current: 50,
+  total: 100,
+});
+
+// Store avatar (using centralized database operations)
+await AvatarGenerationDatabaseOperations.storeAvatar(listingId, avatar, client);
+```
+
+## File Organization
+
+```
+avatarGeneration/
+├── types.ts                 # All type definitions
+├── constants.ts             # All constant values
+├── baseAvatarService.ts     # Base avatar management
+├── rarityService.ts         # Rarity determination
+├── maskGenerationService.ts # Mask generation
+├── configurationService.ts  # Configuration access
+├── operationPipeline.ts     # Operation pipeline pattern
+├── traitApplicationHandler.ts # Trait application
+├── databaseOperations.ts    # Database operations
+├── progressTracker.ts       # Progress tracking
+├── index.ts                 # Centralized exports
+└── README.md                # This file
+```
+
+## Best Practices
+
+1. **Always use constants** - Never use magic numbers or strings
+2. **Use centralized services** - Don't duplicate logic across files
+3. **Import from index.ts** - Use the centralized export point
+4. **Extend, don't duplicate** - When adding functionality, extend existing services
+5. **Keep types centralized** - Define all types in `types.ts`
+6. **Use configuration service** - Access config through `ConfigurationService`, not directly

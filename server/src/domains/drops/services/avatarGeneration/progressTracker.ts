@@ -11,6 +11,7 @@
 
 import { getDatabasePool } from '../../utils/database';
 import type { PoolClient } from 'pg';
+import { DB_TABLES, DB_COLUMNS, PROGRESS_STAGES } from './constants';
 
 export interface ProgressUpdate {
   listingId: string;
@@ -41,11 +42,11 @@ export class ProgressTracker {
 
     await query.query(
       `
-        UPDATE marketplace_listings
+        UPDATE ${DB_TABLES.MARKETPLACE_LISTINGS}
         SET 
-          drop_generation_status = $1,
-          drop_generation_progress = $2,
-          updated_at = NOW()
+          ${DB_COLUMNS.DROP_GENERATION_STATUS} = $1,
+          ${DB_COLUMNS.DROP_GENERATION_PROGRESS} = $2,
+          ${DB_COLUMNS.UPDATED_AT} = NOW()
         WHERE id = $3
       `,
       [status, progress, listingId]
@@ -80,8 +81,8 @@ export class ProgressTracker {
       drop_generation_progress: number;
     }>(
       `
-        SELECT drop_generation_status, drop_generation_progress
-        FROM marketplace_listings
+        SELECT ${DB_COLUMNS.DROP_GENERATION_STATUS}, ${DB_COLUMNS.DROP_GENERATION_PROGRESS}
+        FROM ${DB_TABLES.MARKETPLACE_LISTINGS}
         WHERE id = $1
       `,
       [listingId]
@@ -98,14 +99,8 @@ export class ProgressTracker {
   }
 
   /**
-   * Define standard progress stages
+   * Define standard progress stages (using centralized constants)
    */
-  static readonly STAGES = {
-    INITIALIZATION: { start: 0, end: 5 },
-    TRAIT_COMBINATION_GENERATION: { start: 5, end: 25 },
-    AVATAR_GENERATION: { start: 25, end: 75 },
-    RARITY_CALCULATION: { start: 75, end: 90 },
-    FINALIZATION: { start: 90, end: 100 },
-  } as const;
+  static readonly STAGES = PROGRESS_STAGES;
 }
 

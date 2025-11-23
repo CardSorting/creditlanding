@@ -10,24 +10,14 @@
  */
 
 import Replicate from 'replicate';
-import { getAvatarGenerationConfig } from '../avatarGenerationConfig';
+import { ConfigurationService } from './configurationService';
 import { AvatarGenerationOperationExecutor } from '../avatarGenerationServiceFactory';
 import { logDebug, logWarning } from '../avatarGenerationHelpers';
+import { OPERATION_NAMES, ERROR_MESSAGES } from './constants';
+import type { TraitApplicationInput, TraitApplicationResult } from './types';
 
-export interface TraitApplicationInput {
-  imageUrl: string;
-  prompt: string;
-  maskUrl: string | null;
-  tokenNumber?: number;
-  category?: string;
-  listingId?: string;
-}
-
-export interface TraitApplicationResult {
-  imageUrl: string;
-  duration: number;
-  success: boolean;
-}
+// Re-export types for backwards compatibility
+export type { TraitApplicationInput, TraitApplicationResult } from './types';
 
 /**
  * Unified Trait Application Handler
@@ -43,7 +33,7 @@ export class TraitApplicationHandler {
     if (!this.replicate) {
       const apiToken = process.env.REPLICATE_API_TOKEN;
       if (!apiToken) {
-        throw new Error('REPLICATE_API_TOKEN environment variable is not set');
+        throw new Error(ERROR_MESSAGES.REPLICATE_TOKEN_MISSING);
       }
       this.replicate = new Replicate({ auth: apiToken });
     }
@@ -65,7 +55,7 @@ export class TraitApplicationHandler {
         listingId: input.listingId,
         tokenNumber: input.tokenNumber,
         category: input.category,
-        operationName: 'trait-application',
+        operationName: OPERATION_NAMES.TRAIT_APPLICATION,
       }
     );
 
@@ -87,7 +77,7 @@ export class TraitApplicationHandler {
     input: TraitApplicationInput
   ): Promise<string> {
     const replicate = this.getReplicate();
-    const config = getAvatarGenerationConfig();
+    const timeoutConfig = ConfigurationService.getTimeoutConfig();
 
     const apiInput: any = {
       prompt: input.prompt,
@@ -113,8 +103,8 @@ export class TraitApplicationHandler {
     const apiCall = () => replicate.run('google/nano-banana-pro', { input: apiInput });
     const output = await AvatarGenerationOperationExecutor.withTimeout(
       apiCall,
-      config.traitApplicationTimeout,
-      'Trait application'
+      timeoutConfig.traitApplicationTimeout,
+      OPERATION_NAMES.TRAIT_APPLICATION
     );
 
     // Parse output (centralized logic)

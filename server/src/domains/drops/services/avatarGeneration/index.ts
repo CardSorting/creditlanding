@@ -20,8 +20,6 @@ export {
 
 export {
   TraitApplicationHandler,
-  type TraitApplicationInput,
-  type TraitApplicationResult,
 } from './traitApplicationHandler';
 
 // Database Operations (Single Source of Truth for DB)
@@ -35,6 +33,54 @@ export {
   type ProgressUpdate,
   type ProgressStage,
 } from './progressTracker';
+
+// Base Avatar Service (Single Source of Truth for Base Avatar Management)
+export {
+  BaseAvatarService,
+} from './baseAvatarService';
+
+// Rarity Service (Single Source of Truth for Rarity Determination)
+export {
+  RarityService,
+} from './rarityService';
+
+// Mask Generation Service (Single Source of Truth for Mask Generation)
+export {
+  MaskGenerationService,
+} from './maskGenerationService';
+
+// Configuration Service (Single Source of Truth for Configuration Access)
+export {
+  ConfigurationService,
+} from './configurationService';
+
+// Types (Single Source of Truth for Types)
+export type {
+  GeneratedAvatar,
+  TraitApplicationInput,
+  TraitApplicationResult,
+  AvatarGenerationContext,
+  AvatarGenerationResult,
+  BatchGenerationOptions,
+  BaseAvatarResult,
+  RarityDeterminationInput,
+  MaskGenerationOptions,
+} from './types';
+
+// Constants (Single Source of Truth for Constants)
+export {
+  PROGRESS_STAGES,
+  TRAIT_APPLICATION_ORDER,
+  RARITY_ORDER,
+  DEFAULT_BATCH_SIZE,
+  DEFAULT_STORAGE_BATCH_SIZE,
+  JOB_LOCK_PREFIX,
+  CACHE_KEYS,
+  OPERATION_NAMES,
+  ERROR_MESSAGES,
+  DB_TABLES,
+  DB_COLUMNS,
+} from './constants';
 
 // Configuration (Single Source of Truth)
 export {
@@ -91,7 +137,6 @@ export {
   type GenerationTiming,
 } from '../avatarGenerationHelpers';
 
-// Types
-export type { GeneratedAvatar } from '../dropTraitGenerationService';
-export type { TraitGenerationConfig, TraitCombination } from '../../../shared/utils/styleFactory/types';
+// Types from other modules
+export type { TraitGenerationConfig, TraitCombination } from '../../../../shared/utils/styleFactory/types';
 

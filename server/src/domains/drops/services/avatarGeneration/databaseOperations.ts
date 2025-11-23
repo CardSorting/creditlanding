@@ -13,6 +13,7 @@ import { PoolClient } from 'pg';
 import { getDatabasePool } from '../../utils/database';
 import type { GeneratedAvatar } from '../dropTraitGenerationService';
 import { logError, logDebug, type ErrorContext } from '../avatarGenerationHelpers';
+import { DB_TABLES, DB_COLUMNS, JOB_LOCK_PREFIX } from './constants';
 
 /**
  * Centralized Database Operations
@@ -31,14 +32,14 @@ export class AvatarGenerationDatabaseOperations {
     
     await query.query(
       `
-        INSERT INTO drop_generated_avatars (
-          listing_id, token_number, traits, rarity, rarity_score, avatar_image_url
+        INSERT INTO ${DB_TABLES.DROP_GENERATED_AVATARS} (
+          ${DB_COLUMNS.LISTING_ID}, ${DB_COLUMNS.TOKEN_NUMBER}, ${DB_COLUMNS.TRAITS}, ${DB_COLUMNS.RARITY}, ${DB_COLUMNS.RARITY_SCORE}, ${DB_COLUMNS.AVATAR_IMAGE_URL}
         )
         VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (listing_id, token_number) DO UPDATE SET
-          traits = EXCLUDED.traits,
-          rarity = EXCLUDED.rarity,
-          avatar_image_url = EXCLUDED.avatar_image_url
+        ON CONFLICT (${DB_COLUMNS.LISTING_ID}, ${DB_COLUMNS.TOKEN_NUMBER}) DO UPDATE SET
+          ${DB_COLUMNS.TRAITS} = EXCLUDED.${DB_COLUMNS.TRAITS},
+          ${DB_COLUMNS.RARITY} = EXCLUDED.${DB_COLUMNS.RARITY},
+          ${DB_COLUMNS.AVATAR_IMAGE_URL} = EXCLUDED.${DB_COLUMNS.AVATAR_IMAGE_URL}
       `,
       [
         listingId,
@@ -82,14 +83,14 @@ export class AvatarGenerationDatabaseOperations {
 
     await query.query(
       `
-        INSERT INTO drop_generated_avatars (
-          listing_id, token_number, traits, rarity, rarity_score, avatar_image_url
+        INSERT INTO ${DB_TABLES.DROP_GENERATED_AVATARS} (
+          ${DB_COLUMNS.LISTING_ID}, ${DB_COLUMNS.TOKEN_NUMBER}, ${DB_COLUMNS.TRAITS}, ${DB_COLUMNS.RARITY}, ${DB_COLUMNS.RARITY_SCORE}, ${DB_COLUMNS.AVATAR_IMAGE_URL}
         )
         VALUES ${values}
-        ON CONFLICT (listing_id, token_number) DO UPDATE SET
-          traits = EXCLUDED.traits,
-          rarity = EXCLUDED.rarity,
-          avatar_image_url = EXCLUDED.avatar_image_url
+        ON CONFLICT (${DB_COLUMNS.LISTING_ID}, ${DB_COLUMNS.TOKEN_NUMBER}) DO UPDATE SET
+          ${DB_COLUMNS.TRAITS} = EXCLUDED.${DB_COLUMNS.TRAITS},
+          ${DB_COLUMNS.RARITY} = EXCLUDED.${DB_COLUMNS.RARITY},
+          ${DB_COLUMNS.AVATAR_IMAGE_URL} = EXCLUDED.${DB_COLUMNS.AVATAR_IMAGE_URL}
       `,
       params
     );
@@ -114,9 +115,9 @@ export class AvatarGenerationDatabaseOperations {
     for (const avatar of avatars) {
       await query.query(
         `
-          UPDATE drop_generated_avatars
-          SET rarity_score = $1
-          WHERE listing_id = $2 AND token_number = $3
+          UPDATE ${DB_TABLES.DROP_GENERATED_AVATARS}
+          SET ${DB_COLUMNS.RARITY_SCORE} = $1
+          WHERE ${DB_COLUMNS.LISTING_ID} = $2 AND ${DB_COLUMNS.TOKEN_NUMBER} = $3
         `,
         [avatar.rarityScore || null, listingId, avatar.tokenNumber]
       );
@@ -135,8 +136,8 @@ export class AvatarGenerationDatabaseOperations {
     const result = await query.query<{ count: string }>(
       `
         SELECT COUNT(*) as count
-        FROM drop_generated_avatars
-        WHERE listing_id = $1
+        FROM ${DB_TABLES.DROP_GENERATED_AVATARS}
+        WHERE ${DB_COLUMNS.LISTING_ID} = $1
       `,
       [listingId]
     );
@@ -157,10 +158,10 @@ export class AvatarGenerationDatabaseOperations {
       avatar_image_url: string;
     }>(
       `
-        SELECT token_number, traits, rarity, rarity_score, avatar_image_url
-        FROM drop_generated_avatars
-        WHERE listing_id = $1
-        ORDER BY token_number ASC
+        SELECT ${DB_COLUMNS.TOKEN_NUMBER}, ${DB_COLUMNS.TRAITS}, ${DB_COLUMNS.RARITY}, ${DB_COLUMNS.RARITY_SCORE}, ${DB_COLUMNS.AVATAR_IMAGE_URL}
+        FROM ${DB_TABLES.DROP_GENERATED_AVATARS}
+        WHERE ${DB_COLUMNS.LISTING_ID} = $1
+        ORDER BY ${DB_COLUMNS.TOKEN_NUMBER} ASC
       `,
       [listingId]
     );
@@ -188,7 +189,7 @@ export class AvatarGenerationDatabaseOperations {
         `
           SELECT pg_try_advisory_xact_lock(hashtext($1)) as lock_acquired
         `,
-        [`trait-gen-${listingId}`]
+        [`${JOB_LOCK_PREFIX}${listingId}`]
       );
 
       return result.rows[0]?.lock_acquired === true;
