@@ -1,46 +1,94 @@
 # Avatar Generation - Centralized Architecture
 
-This directory contains the **centralized, single source of truth** components for avatar generation operations. The architecture follows industry best practices with a focus on maintainability, clarity, and reduced boilerplate.
+This directory contains the **centralized, single source of truth** components for drop avatar generation operations. The architecture follows industry best practices with a focus on maintainability, clarity, and reduced boilerplate.
 
-## Drop Generation Flow
+## Overview
 
-### Complete User Flow
+The avatar generation system for drops is a centralized, production-ready implementation that generates unique avatar variants by applying traits sequentially to a user-selected base avatar. This system integrates with the Replicate API using the `google/nano-banana-pro` model for image editing operations.
 
-1. **User selects avatar** → User picks an avatar from their avatars (from `AvatarForgeRequest` table)
-2. **User creates drop** → User selects "make a drop" → The `baseImageUrl` (avatar's `outputImageUrl`) is stored in `drop_trait_config.baseImageUrl` as the "base style"
-3. **Automated production** → When automated drop production is selected, traits are produced one by one using Replicate system with `google/nano-banana-pro`
-4. **Trait application** → Traits are applied sequentially via prompt-only approach (no masking), matching the Gemini service approach but without rate limiting
+## Drop Avatar Generation Flow
 
-### Key Architecture Points
+### Complete User Journey
 
-- **Base Image Source**: User-selected avatar's `outputImageUrl` stored in `drop_trait_config.baseImageUrl`
-- **Trait Application**: Prompt-only (no masking), same as Gemini service
-- **API Service**: Replicate with `google/nano-banana-pro` model
+1. **Avatar Generation** → User generates a styled avatar via the Avatar Forge system (uses Gemini API)
+   - User uploads an image
+   - System applies selected art style (cyberpunk, watercolor, etc.)
+   - Result: Styled avatar stored in `AvatarForgeRequest.outputImageUrl`
+
+2. **Drop Creation** → User selects "make a drop" and configures drop settings
+   - User selects their generated avatar as the base image
+   - The avatar's `outputImageUrl` is stored in `drop_trait_config.baseImageUrl`
+   - Drop configuration includes style ID, stock limit, rarity distribution, etc.
+
+3. **Trait Generation** → System generates unique trait combinations following rarity distribution
+   - Calculates trait distribution based on rarity tiers
+   - Generates unique combinations ensuring no duplicates
+   - Validates trait variety and uniqueness
+
+4. **Avatar Production** → System generates avatars by applying traits sequentially
+   - Uses Replicate API with `google/nano-banana-pro` model
+   - Applies traits one-by-one in a predefined order
+   - Each trait application uses the previous result as the new base image
+   - Supports checkpoint/resume for long-running generation jobs
+
+5. **Storage & Assignment** → Generated avatars are stored and assigned to tokens on purchase
+   - Avatars stored in `drop_generated_avatars` table
+   - Each avatar linked to a token number and listing ID
+   - Assigned to users when they purchase from the drop
+
+### Key Architecture Principles
+
+#### Base Image Management
+- **Source**: User-selected avatar's `outputImageUrl` from `AvatarForgeRequest` table
+- **Storage**: Stored in `marketplace_listings.drop_trait_config.baseImageUrl` when drop is created
+- **Purpose**: Serves as the foundation for all trait variations in the drop
+
+#### Trait Application Method
+- **Approach**: Prompt-only application (no masking)
+- **Method**: Each trait is applied via text prompt describing the desired modification
+- **Ordering**: Traits applied sequentially in predefined order: background → eyes → expression → clothing → accessories → specialEffects
+- **Processing**: Each trait application produces a new image that becomes the input for the next trait
+
+#### API Integration
+- **Service**: Replicate API
+- **Model**: `google/nano-banana-pro`
 - **Rate Limiting**: None (internal batch generation, not user-facing)
-- **Sequential Processing**: Each trait uses the result from previous trait as the new base image
+- **Error Handling**: Circuit breaker pattern with retry logic and exponential backoff
 
-### Replicate API Schema (google/nano-banana-pro)
+#### Generation Strategy
+- **Sequential Processing**: Avatars generated one at a time to ensure quality
+- **Incremental Storage**: Avatars stored in batches to optimize database performance
+- **Resume Capability**: Generation can be resumed from last checkpoint if interrupted
+- **Progress Tracking**: Real-time progress updates with granular stage tracking
 
-**Input Schema:**
-- `prompt` (string, required): Text description of the image to generate
-- `image_input` (array, default: []): Array of input image URLs (supports up to 14 images)
-- `resolution` (string, default: "2K"): Resolution of the generated image
-- `aspect_ratio` (string, default: "match_input_image"): Aspect ratio of the generated image
-- `output_format` (string, default: "jpg"): Format of the output image
-- `safety_filter_level` (string, default: "block_only_high"): Safety filter level
-  - `"block_only_high"`: Most permissive
-  - `"block_medium_and_above"`: Blocks some prompts
-  - `"block_low_and_above"`: Strictest
+### Replicate API Configuration (google/nano-banana-pro)
 
-**Output Schema:**
-- Type: `uri` (string) - URI of the generated image
+**API Input Schema:**
+```typescript
+{
+  prompt: string;              // Required: Text description of desired modification
+  image_input: string[];       // Array of input image URLs (supports up to 14 images)
+  resolution?: string;         // Default: "2K" - Resolution of generated image
+  aspect_ratio?: string;       // Default: "match_input_image" - Aspect ratio matching
+  output_format?: string;      // Default: "jpg" - Output file format
+  safety_filter_level?: string; // Default: "block_only_high" - Safety filter strictness
+}
+```
 
-**Current Configuration:**
-- Uses single image in `image_input` array (base image URL)
-- `aspect_ratio: "match_input_image"` (matches input aspect ratio)
-- `resolution: "2K"` (high quality)
-- `output_format: "jpg"` (smaller file sizes)
-- `safety_filter_level: "block_only_high"` (most permissive)
+**API Output Schema:**
+- Type: `uri` (string) - URI/URL of the generated image
+
+**Current Implementation Configuration:**
+- `image_input`: Single-element array containing the base image URL
+- `aspect_ratio`: `"match_input_image"` (preserves input image dimensions)
+- `resolution`: `"2K"` (high quality output)
+- `output_format`: `"jpg"` (optimized file size)
+- `safety_filter_level`: `"block_only_high"` (most permissive for automated generation)
+
+**Safety Filter Levels:**
+- `"block_only_high"`: Most permissive - blocks only high-risk content
+- `"block_medium_and_above"`: Moderate filtering - blocks medium and high-risk content
+- `"block_low_and_above"`: Strictest filtering - blocks all flagged content
 
 ## Architecture Principles
 

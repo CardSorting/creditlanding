@@ -82,6 +82,60 @@ server/src/domains/drops/
 4. **Type Safety**: TypeScript ensures correctness
 5. **Maintainability**: Easy to update and extend
 
+### Avatar & Trait Generation Integration
+
+The drop system integrates with the avatar generation system to create unique, trait-based avatar collections. This integration follows a centralized architecture pattern with clear separation of concerns.
+
+#### Integration Flow
+
+1. **Avatar Generation** (Avatar Forge System)
+   - User generates styled avatar using Gemini API
+   - Avatar stored in `AvatarForgeRequest` table with `outputImageUrl`
+   - User selects this avatar as the base for drop creation
+
+2. **Drop Creation**
+   - User configures drop settings including base avatar selection
+   - Base image URL (`outputImageUrl`) stored in `drop_trait_config.baseImageUrl`
+   - Drop listing created with generation status `pending`
+
+3. **Trait Generation**
+   - System generates unique trait combinations following rarity distribution
+   - Trait combinations validated for uniqueness and variety
+   - Combinations stored for avatar generation
+
+4. **Avatar Generation** (Replicate API)
+   - System generates avatars sequentially using Replicate's `google/nano-banana-pro` model
+   - Traits applied one-by-one using prompt-only approach (no masking)
+   - Each trait application uses previous result as new base image
+   - Generated avatars stored in `drop_generated_avatars` table
+
+5. **Token Assignment**
+   - Pre-generated avatars assigned to ownership tokens on purchase
+   - Each token receives unique avatar with traits and rarity score
+   - Ownership tracking includes complete metadata
+
+#### Key Services
+
+**Drop Trait Generation Service** (`dropTraitGenerationService.ts`)
+- Generates unique trait combinations with rarity distribution
+- Manages trait combination validation and collision prevention
+- Coordinates avatar generation process with checkpoint/resume capability
+
+**Drop Avatar Generation Service** (`dropAvatarGenerationService.ts`)
+- Generates avatars by applying traits sequentially
+- Uses centralized `TraitApplicationHandler` for trait application
+- Supports incremental storage and progress tracking
+
+**Avatar Generation Services** (`services/avatarGeneration/`)
+- Centralized components for avatar generation operations
+- `TraitApplicationHandler`: Unified trait application with circuit breaker and retry logic
+- `ProgressTracker`: Progress tracking and status updates
+- `DatabaseOperations`: Centralized database operations for avatar storage
+
+For detailed information on avatar generation architecture, see:
+- `server/src/domains/drops/services/avatarGeneration/README.md`
+- `docs/research/technical/AUTOMATED_DROP_TRAIT_GENERATION.md`
+
 ---
 
 ## Core Concepts
@@ -540,6 +594,40 @@ Automatic drop status updates.
 - `stop()` - Stop the scheduler
 
 Runs automatically every minute to update drop statuses.
+
+### DropTraitGenerationService
+
+Trait combination generation and avatar production management.
+
+**Key Methods:**
+- `generateDropTraits()` - Generate all trait combinations for a drop
+- `generateTraitCombinations()` - Generate unique trait combinations
+- `generateUniqueCombination()` - Generate single unique combination
+- `getBaseImageFromListing()` - Retrieve base image from listing config
+
+**Features:**
+- Checkpoint/resume capability for long-running generation jobs
+- Incremental storage of generated avatars
+- Batch storage for optimal database performance
+- Collision prevention for trait combinations
+- Progress tracking with granular stage updates
+
+### DropAvatarGenerationService
+
+Avatar generation using Replicate API with sequential trait application.
+
+**Key Methods:**
+- `generateAvatars()` - Generate avatars for all trait combinations
+- `generateAvatar()` - Generate single avatar with traits (private)
+- `applyTraitWithNanoBanana()` - Apply trait using Replicate API (private)
+
+**Features:**
+- Sequential avatar processing (one at a time)
+- Sequential trait application (traits applied one-by-one)
+- Prompt-only approach (no masking required)
+- Incremental storage support via callbacks
+- Error handling with partial success support
+- Progress tracking integration
 
 ---
 

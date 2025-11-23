@@ -17,83 +17,135 @@ Each drop collection generates a set of unique avatar variants with automaticall
 
 ### Complete Workflow
 
+The drop generation process follows these steps:
+
 ```
-1. Avatar Generation (Avatar System)
+1. Avatar Generation (Avatar Forge System - Gemini API)
    ↓
 2. User Reviews Styled Avatar Output
    ↓
-3. User Sees Drop Creation Upsell Option
+3. User Selects Avatar for Drop Creation
    ↓
-4. Drop Creation Upsell Page (Credit Cost Display)
+4. Drop Creation Configuration (Frontend)
    ↓
-5. User Purchases Drop Creation
+5. Drop Creation API Call with baseImageUrl
    ↓
-6. System Curates & Automates Trait Production
+6. Trait Generation (System Generates Combinations)
    ↓
-7. System Schedules the Drop
+7. Avatar Generation (Replicate API - Sequential Processing)
    ↓
-8. Drop Goes Live
+8. Storage & Assignment Preparation
    ↓
-9. Purchase → Assign Pre-Generated Token
+9. Drop Scheduling & Status Management
+   ↓
+10. Drop Goes Live
+   ↓
+11. Purchase → Assign Pre-Generated Token
 ```
 
 ### Detailed Workflow Steps
 
-#### Step 1: Avatar Generation
-- User uploads image to avatar system
-- System applies selected art style (cyberpunk, watercolor, etc.)
-- User receives styled avatar output
+#### Step 1: Avatar Generation (Avatar Forge System)
+- **System**: Avatar Forge using Gemini API
+- **Process**: 
+  - User uploads base image
+  - User selects art style (cyberpunk, watercolor, etc.)
+  - System applies style transformation using Gemini API
+  - Result stored in `AvatarForgeRequest.outputImageUrl`
+- **Output**: Styled avatar image with selected art style
 
 #### Step 2: User Review
-- User reviews the styled avatar
-- User decides they like the style
-- System detects user satisfaction
+- User reviews the styled avatar output
+- User can generate multiple style variations
+- User selects preferred styled avatar for drop creation
 
-#### Step 3: Drop Creation Upsell
-- System presents option to "Create a Drop Collection"
-- Shows preview of what drop collection would look like
-- Highlights benefits (unique traits, rarity system, etc.)
+#### Step 3: Drop Creation Initiation
+- User navigates to drop creation interface
+- User selects their generated avatar as the base image
+- Base image URL (`outputImageUrl`) is captured for drop configuration
 
-#### Step 4: Drop Creation Upsell Page
-- Displays credit cost breakdown:
-  - Base drop creation cost
-  - Per-token generation cost (based on stock limit)
-  - Total estimated cost
-- Shows example trait combinations
-- Displays rarity distribution preview
-- User can configure:
-  - Stock limit (1-10,000)
-  - Drop start time
-  - Collection name
-  - Optional: Custom rarity distribution
+#### Step 4: Drop Creation Configuration
+- User configures drop settings:
+  - **Base Image**: Selected avatar's `outputImageUrl` (stored as `baseImageUrl`)
+  - **Stock Limit**: Number of tokens in drop (1-10,000)
+  - **Drop Start Time**: Scheduled release time
+  - **Collection Name**: Name for the drop collection
+  - **Price**: Price per token in credits
+  - **Style ID**: Art style to use for trait application
+  - **Rarity Distribution**: Optional custom rarity distribution
+- System displays estimated costs and generation time
+- User reviews configuration and confirms
 
-#### Step 5: User Purchases Drop Creation
-- User confirms purchase
-- Credits are deducted
-- Drop creation is queued
+#### Step 5: Drop Creation API Call
+- Frontend sends drop creation request to backend
+- Request includes:
+  - Drop configuration (title, description, price, stock limit, etc.)
+  - `baseImageUrl`: User-selected avatar's `outputImageUrl`
+  - `styleId`: Art style ID for trait application
+  - `drop_trait_config`: Complete trait generation configuration
+- Backend creates drop listing in `marketplace_listings` table
+- `baseImageUrl` stored in `drop_trait_config.baseImageUrl`
+- Drop status set to `pending` (awaiting trait generation)
 
-#### Step 6: System Curates & Automates Production
-- System generates trait combinations
-- System generates avatars using Nano Banana Pro
-- System calculates rarity scores
-- System validates uniqueness
-- System performs quality checks
+#### Step 6: Trait Combination Generation
+- System generates unique trait combinations following rarity distribution
+- Process:
+  - Load style-specific trait factory (`StyleFactory.create(styleId)`)
+  - Calculate distribution counts based on rarity tiers
+  - Generate unique combinations ensuring no duplicates
+  - Validate trait variety and uniqueness
+- **Result**: Array of `TraitCombination` objects with rarity assignments
 
-#### Step 7: System Schedules Drop
-- Drop is scheduled for start time
-- Status set to "upcoming"
-- Drop appears in upcoming drops
+#### Step 7: Avatar Generation (Replicate API)
+- System processes avatars sequentially (one at a time)
+- For each trait combination:
+  1. Start with user-selected base image (`baseImageUrl`)
+  2. Apply traits sequentially in predefined order:
+     - Background → Eyes → Expression → Clothing → Accessories → Special Effects
+  3. Each trait application:
+     - Generates prompt from style factory
+     - Calls Replicate API (`google/nano-banana-pro`) with prompt-only approach
+     - Uses previous result as new base image
+  4. Final result is fully-traited avatar
+- **Storage**: Avatars stored incrementally in batches for performance
+- **Progress**: Real-time progress tracking with checkpoint/resume capability
+- **Result**: Pre-generated avatars stored in `drop_generated_avatars` table
 
-#### Step 8: Drop Goes Live
+#### Step 8: Storage & Assignment Preparation
+- Generated avatars stored in database:
+  - `drop_generated_avatars` table
+  - Each avatar linked to listing ID, token number, traits, and rarity
+  - Avatar image URL stored for token assignment
+- System validates:
+  - All avatars generated successfully
+  - Uniqueness of all combinations
+  - Rarity distribution matches target
+- Generation status updated to `completed`
+
+#### Step 9: Drop Scheduling & Status Management
+- Drop scheduled for configured start time
+- Status transitions:
+  - `pending` → `generating` (during trait/avatar generation)
+  - `generating` → `completed` (when all avatars generated)
+  - `completed` → `upcoming` (scheduled but not yet live)
+  - `upcoming` → `live` (automatically at start time)
+  - `live` → `ended` (when sold out or past end time)
+
+#### Step 10: Drop Goes Live
 - Scheduled time arrives
-- Status automatically changes to "live"
-- Drop becomes purchasable
+- Status automatically changes to `live` (via `DropScheduler`)
+- Drop becomes available for purchase
+- Users can browse and purchase from the drop
 
-#### Step 9: Purchase & Token Assignment
-- User purchases from drop
-- System assigns pre-generated token
-- User receives unique avatar with traits
-```
+#### Step 11: Purchase & Token Assignment
+- User purchases token from live drop
+- System assigns pre-generated avatar:
+  - Selects next available avatar from `drop_generated_avatars`
+  - Creates ownership token in `drop_ownership` table
+  - Links avatar to ownership token
+  - Marks avatar as assigned
+- User receives unique avatar with traits and rarity score
+- Ownership token includes complete metadata (traits, rarity, provenance)
 
 ## Trait Generation System
 
@@ -285,79 +337,171 @@ export class DropTraitGenerationService {
 
 ## Avatar Generation Integration
 
-### Nano Banana Pro Integration
+### Replicate Nano Banana Pro Integration
+
+The avatar generation system uses Replicate's `google/nano-banana-pro` model to apply traits to the base avatar image. **Important: The actual implementation uses a prompt-only approach (no masking)**, which matches the Gemini service approach for avatar generation. This is different from masked image editing approaches.
+
+#### Key Implementation Details
+
+1. **Prompt-Only Application**: No masking is used. Traits are applied via text prompts describing the desired modification.
+
+2. **Sequential Processing**: Traits are applied one-by-one in a predefined order, with each application's output becoming the input for the next trait.
+
+3. **Base Image Source**: The base image comes from the user-selected avatar's `outputImageUrl`, stored in `drop_trait_config.baseImageUrl` when the drop is created.
+
+4. **Centralized Handler**: Trait application uses the centralized `TraitApplicationHandler` which provides circuit breaker, retry logic, timeout handling, and comprehensive logging.
+
+#### Implementation Overview
 
 ```typescript
 // server/src/domains/drops/services/dropAvatarGenerationService.ts
 
 export class DropAvatarGenerationService {
   /**
-   * Generate avatar for a trait combination
+   * Generate avatar with traits applied sequentially
+   * 
+   * Process:
+   * 1. Start with user-selected base avatar image
+   * 2. Apply traits one-by-one in predefined order
+   * 3. Each trait application uses the previous result as new base
+   * 4. Final result is the fully-traited avatar
    */
-  static async generateAvatar(
-    baseAvatarUrl: string,        // Styled avatar from avatar system
-    traits: DropTrait[],
+  private static async generateAvatar(
+    baseAvatarUrl: string,        // User-selected avatar's outputImageUrl
+    combination: TraitCombination, // Trait combination to apply
     styleId: string,
-    tokenNumber: number
-  ): Promise<string> {
+    tokenNumber: number,
+    listingId?: string
+  ): Promise<GeneratedAvatar> {
     const factory = StyleFactory.create(styleId);
     let currentImageUrl = baseAvatarUrl;
     
-    // Apply traits in order (background first, effects last)
-    const traitOrder = ['background', 'eyes', 'expression', 'clothing', 'accessories', 'specialEffects'];
+    // Apply traits in predefined order (using centralized constants)
+    const traitOrder = TRAIT_APPLICATION_ORDER as Array<keyof TraitCombination>;
     
+    const traits: Array<{ trait_type: string; value: string }> = [];
+    
+    // Process traits sequentially (one by one)
     for (const category of traitOrder) {
-      const trait = traits.find(t => t.trait_type === category);
+      const trait = combination[category];
       if (!trait) continue;
       
-      // Get trait prompt from factory
-      const prompt = factory.generateTraitPrompt(category, trait.value);
+      // Get trait prompt from style factory
+      const prompt = factory.generateTraitPrompt(category, trait.id);
       
-      // Generate mask for trait area
-      const mask = await this.generateMask(category, currentImageUrl);
-      
-      // Apply trait using Nano Banana Pro
+      // Apply trait using prompt-only approach (NO masking)
+      // Uses Replicate API with google/nano-banana-pro model
       currentImageUrl = await this.applyTraitWithNanoBanana(
         currentImageUrl,
         prompt,
-        mask
+        tokenNumber,
+        category,
+        listingId
       );
+      
+      // Track applied trait
+      traits.push({
+        trait_type: category,
+        value: trait.name,
+      });
     }
     
-    // Store generated avatar
-    const avatarUrl = await this.storeAvatar(currentImageUrl, tokenNumber);
+    // Determine rarity from trait combination
+    const rarity = RarityService.determineRarity({ combination });
     
-    return avatarUrl;
+    return {
+      tokenNumber,
+      traits,
+      rarity,
+      avatarImageUrl: currentImageUrl,
+    };
   }
   
   /**
-   * Apply trait using Nano Banana Pro
+   * Apply trait using Nano Banana Pro (prompt-only, no masking)
+   * 
+   * This uses the centralized TraitApplicationHandler which provides:
+   * - Circuit breaker pattern for resilience
+   * - Retry logic with exponential backoff
+   * - Timeout handling
+   * - Metrics and logging
    */
   private static async applyTraitWithNanoBanana(
     imageUrl: string,
     prompt: string,
-    maskUrl: string
+    tokenNumber?: number,
+    category?: string,
+    listingId?: string
   ): Promise<string> {
-    const replicate = new Replicate({
-      auth: process.env.REPLICATE_API_TOKEN,
+    // Uses centralized trait application handler
+    const { TraitApplicationHandler } = await import('./avatarGeneration/traitApplicationHandler');
+    
+    const result = await TraitApplicationHandler.applyTrait({
+      imageUrl,
+      prompt,
+      tokenNumber,
+      category,
+      listingId,
     });
     
-    const output = await replicate.run("google/nano-banana-pro", {
-      input: {
-        prompt: prompt,
-        image: imageUrl,
-        mask: maskUrl,
-        aspect_ratio: "1:1",
-        num_outputs: 1,
-        guidance_scale: 7.5,
-        num_inference_steps: 50,
-      }
-    });
-    
-    return output[0];
+    return result.imageUrl;
   }
 }
 ```
+
+#### Trait Application Handler
+
+```typescript
+// server/src/domains/drops/services/avatarGeneration/traitApplicationHandler.ts
+
+export class TraitApplicationHandler {
+  /**
+   * Apply trait using Replicate API (prompt-only approach)
+   * 
+   * Key implementation details:
+   * - No masking required
+   * - Prompt describes desired modification
+   * - Model interprets and applies modification naturally
+   * - Simpler pipeline, faster execution
+   */
+  private static async executeTraitApplication(
+    input: TraitApplicationInput
+  ): Promise<string> {
+    const replicate = this.getReplicate();
+    
+    // Nano Banana Pro API input - prompt-only (NO masking)
+    const apiInput = {
+      prompt: input.prompt,                    // Text description of modification
+      image_input: [input.imageUrl],          // Single base image URL
+      aspect_ratio: 'match_input_image',       // Preserve input dimensions
+      resolution: '2K',                        // High quality output
+      output_format: 'jpg',                    // Optimized file size
+      safety_filter_level: 'block_only_high',  // Most permissive
+    };
+    
+    // Apply timeout using centralized helper
+    const apiCall = () => replicate.run('google/nano-banana-pro', { input: apiInput });
+    const output = await AvatarGenerationOperationExecutor.withTimeout(
+      apiCall,
+      timeoutConfig.traitApplicationTimeout,
+      OPERATION_NAMES.TRAIT_APPLICATION
+    );
+    
+    // Parse output (returns URI string)
+    return this.parseApiOutput(output);
+  }
+}
+```
+
+**Important Differences from Masked Approach:**
+
+1. **No Mask Generation**: The system does not generate masks for trait regions. Instead, it relies on the model's ability to interpret prompts and apply modifications naturally.
+
+2. **Simpler Pipeline**: Without masking, the pipeline is simpler and faster, with fewer steps and dependencies.
+
+3. **Natural Application**: The prompt-only approach allows the model to apply modifications more naturally, potentially producing more cohesive results.
+
+4. **Matches Gemini Service**: This approach matches the avatar generation service (Gemini API) pattern, ensuring consistency across the platform.
 
 ## Drop Curation System
 
