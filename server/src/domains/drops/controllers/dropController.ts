@@ -508,10 +508,33 @@ export class DropController {
       [JSON.stringify(config), listingId]
     );
 
-    // Queue trait generation (async - don't wait for completion)
-    DropTraitGenerationService.generateDropTraits(listingId, config).catch(error => {
-      // Error already logged in service
-      console.error('Trait generation failed:', error);
+    // Queue trait generation with priority
+    const { QueueManager } = await import('../../../shared/utils/queue');
+    const { JobPriority } = await import('../../../shared/utils/queue');
+    
+    const queue = QueueManager.getQueue('trait-generation');
+    
+    // Use NORMAL priority by default, can be adjusted based on user tier or urgency
+    const jobId = await queue.add('trait-generation', {
+      listingId,
+      config,
+    }, {
+      maxAttempts: 3,
+      retryDelay: 10000, // 10 seconds
+      priority: JobPriority.NORMAL,
+      timeout: 600000, // 10 minutes timeout
+      tags: ['trait-generation', `style-${config.styleId}`, `stock-${config.stockLimit}`],
+      metadata: {
+        userId: req.user?.id,
+        stockLimit: config.stockLimit,
+        styleId: config.styleId,
+      },
+    });
+
+    logger.info(`Trait generation job queued`, {
+      jobId,
+      listingId,
+      priority: JobPriority.NORMAL,
     });
 
     ApiResponseHelper.success(

@@ -132,6 +132,59 @@ OrderService.initializeTable().catch((error) => {
   logger.warn('Failed to initialize order tables', { error: error?.message });
 });
 
+// Initialize queue manager with enhanced configuration
+const { QueueManager } = await import('./shared/utils/queue');
+const { TraitGenerationJobProcessor } = await import('./shared/utils/queue');
+const { JobPriority } = await import('./shared/utils/queue');
+const { loggingMiddleware, timingMiddleware, retryTrackingMiddleware } = await import('./shared/utils/queue');
+QueueManager.initialize();
+
+// Register trait generation job processor with production-ready settings
+const traitGenerationQueue = QueueManager.getQueue('trait-generation', {
+  concurrency: 3, // Process 3 jobs concurrently
+  maxAttempts: 3, // Retry up to 3 times
+  retryDelay: 10000, // 10 seconds between retries
+  retryBackoff: true, // Exponential backoff
+  defaultTimeout: 600000, // 10 minutes timeout for trait generation
+  rateLimit: {
+    max: 10, // Max 10 jobs per window
+    window: 60000, // 1 minute window
+  },
+  enableDeadLetterQueue: true, // Enable DLQ for failed jobs
+  enableMetrics: true, // Enable metrics collection
+  circuitBreaker: {
+    failureThreshold: 5, // Open circuit after 5 failures
+    resetTimeout: 60000, // Try to close after 1 minute
+  },
+  deduplication: {
+    enabled: true, // Enable job deduplication
+    ttl: 3600000, // 1 hour TTL for deduplication keys
+  },
+  maxQueueSize: 1000, // Backpressure: max 1000 pending jobs
+});
+
+// Register processor with middleware
+traitGenerationQueue.process(
+  'trait-generation',
+  new TraitGenerationJobProcessor(),
+  [
+    loggingMiddleware(),
+    timingMiddleware(),
+    retryTrackingMiddleware(),
+  ]
+);
+
+logger.info('Trait generation queue initialized with enhanced configuration', {
+  concurrency: 3,
+  maxAttempts: 3,
+  timeout: 600000,
+  rateLimit: { max: 10, window: 60000 },
+  circuitBreaker: { failureThreshold: 5, resetTimeout: 60000 },
+  deduplication: { enabled: true, ttl: 3600000 },
+  maxQueueSize: 1000,
+  middleware: ['logging', 'timing', 'retryTracking'],
+});
+
 // Start server
 const server = app.listen(config.port, () => {
   logger.info('Server started', {
@@ -157,6 +210,14 @@ const gracefulShutdown = (signal: string) => {
   // Stop accepting new connections
   server.close(async () => {
     logger.info('HTTP server closed');
+    
+    // Stop all queues
+    try {
+      await QueueManager.stopAll();
+      logger.info('All queues stopped');
+    } catch (error) {
+      logger.warn('Error stopping queues', { error });
+    }
     
     // Close database connections
     try {
