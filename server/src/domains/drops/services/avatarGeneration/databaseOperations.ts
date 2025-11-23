@@ -198,5 +198,77 @@ export class AvatarGenerationDatabaseOperations {
       return false;
     }
   }
+
+  /**
+   * Get existing trait combination keys from database
+   * Used to prevent collisions when generating new combinations (especially when resuming)
+   * 
+   * Generates keys directly from stored traits array format without needing factory reconstruction
+   */
+  static async getExistingCombinationKeys(
+    listingId: string,
+    client?: PoolClient
+  ): Promise<Set<string>> {
+    const query = client || getDatabasePool();
+    
+    const result = await query.query<{ traits: any }>(
+      `
+        SELECT ${DB_COLUMNS.TRAITS}
+        FROM ${DB_TABLES.DROP_GENERATED_AVATARS}
+        WHERE ${DB_COLUMNS.LISTING_ID} = $1
+      `,
+      [listingId]
+    );
+    
+    const keys = new Set<string>();
+    
+    for (const row of result.rows) {
+      // Traits are stored as array: [{ trait_type: string, value: string }]
+      // Generate key directly from this format (matches getCombinationKey logic)
+      if (Array.isArray(row.traits) && row.traits.length > 0) {
+        // Sort traits by category to ensure consistent key generation
+        const sortedTraits = [...row.traits].sort((a, b) => {
+          const categoryOrder = ['background', 'eyes', 'expression', 'clothing', 'accessories', 'specialEffects'];
+          const aIndex = categoryOrder.indexOf(a.trait_type?.toLowerCase() || '');
+          const bIndex = categoryOrder.indexOf(b.trait_type?.toLowerCase() || '');
+          return (aIndex === -1 ? 999 : aIndex) - (bIndex === -1 ? 999 : bIndex);
+        });
+        
+        // Generate key: "category:trait_id|category:trait_id"
+        // trait_id is constructed as: category_value (normalized)
+        const keyParts = sortedTraits
+          .filter(trait => trait && trait.trait_type && trait.value)
+          .map(trait => {
+            const category = trait.trait_type.toLowerCase();
+            const traitId = `${category}_${trait.value}`.toLowerCase().replace(/\s+/g, '_');
+            return `${category}:${traitId}`;
+          });
+        
+        if (keyParts.length > 0) {
+          keys.add(keyParts.join('|'));
+        }
+      }
+    }
+
+    logDebug('Fetched existing combination keys from database', {
+      listingId,
+      existingCount: keys.size,
+      totalRows: result.rows.length,
+    });
+
+    return keys;
+  }
+
+  /**
+   * Check if a trait combination already exists in the database
+   */
+  static async combinationExists(
+    listingId: string,
+    combinationKey: string,
+    client?: PoolClient
+  ): Promise<boolean> {
+    const existingKeys = await this.getExistingCombinationKeys(listingId, client);
+    return existingKeys.has(combinationKey);
+  }
 }
 
