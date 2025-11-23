@@ -3,7 +3,9 @@
  * Job processor for asynchronous cache operations (invalidation, warming, etc.)
  */
 
-import { Job, QueueProcessor } from '../types';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
+import { ServiceNames } from './services/ServiceLocator';
 import logger from '../../logger';
 
 export type CacheOperationType = 
@@ -35,56 +37,55 @@ export interface CacheOperationJobResult {
   message?: string;
 }
 
-export class CacheOperationJobProcessor implements QueueProcessor<CacheOperationJobData> {
-  async process(job: Job<CacheOperationJobData>): Promise<void> {
+export class CacheOperationJobProcessor extends BaseJobProcessor<CacheOperationJobData> {
+  protected getJobName(): string {
+    return 'cache operation';
+  }
+
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
+      operationType: job.data.operationType,
+      targetType: job.data.target.type,
+      targetId: job.data.target.id,
+    };
+  }
+
+  protected getResultMetadata(context: JobExecutionContext<CacheOperationJobData>): Record<string, any> {
+    const result = (context as any).result;
+    return {
+      operationType: context.job.data.operationType,
+      success: result?.success,
+      keysProcessed: result?.keysProcessed,
+      keysInvalidated: result?.keysInvalidated,
+      keysWarmed: result?.keysWarmed,
+    };
+  }
+
+  protected async executeJob(context: JobExecutionContext<CacheOperationJobData>): Promise<void> {
+    const { job } = context;
     const { operationType, target, options = {} } = job.data;
 
-    logger.info('Processing cache operation job', {
-      jobId: job.id,
-      operationType,
-      target,
-    });
+    let result: CacheOperationJobResult = { success: false };
 
-    try {
-      let result: CacheOperationJobResult = { success: false };
-
-      switch (operationType) {
-        case 'invalidate':
-          result = await this.invalidateCache(target, options);
-          break;
-        case 'warm':
-          result = await this.warmCache(target, options);
-          break;
-        case 'refresh':
-          result = await this.refreshCache(target, options);
-          break;
-        case 'preload':
-          result = await this.preloadCache(target, options);
-          break;
-        default:
-          throw new Error(`Unknown cache operation type: ${operationType}`);
-      }
-
-      logger.info('Cache operation job completed', {
-        jobId: job.id,
-        operationType,
-        result,
-        duration: job.startedAt
-          ? Date.now() - job.startedAt.getTime()
-          : undefined,
-      });
-    } catch (error) {
-      logger.error('Cache operation job failed', {
-        jobId: job.id,
-        operationType,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-
-      throw error; // Re-throw to trigger retry logic
+    switch (operationType) {
+      case 'invalidate':
+        result = await this.invalidateCache(target, options);
+        break;
+      case 'warm':
+        result = await this.warmCache(target, options);
+        break;
+      case 'refresh':
+        result = await this.refreshCache(target, options);
+        break;
+      case 'preload':
+        result = await this.preloadCache(target, options);
+        break;
+      default:
+        throw new Error(`Unknown cache operation type: ${operationType}`);
     }
+
+    // Store result in context for logging
+    (context as any).result = result;
   }
 
   /**
@@ -94,7 +95,7 @@ export class CacheOperationJobProcessor implements QueueProcessor<CacheOperation
     target: CacheOperationJobData['target'],
     options: any
   ): Promise<CacheOperationJobResult> {
-    const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
+    const advancedCache = this.getService<{ delete: (key: string) => Promise<void> }>(ServiceNames.ADVANCED_CACHE);
     
     let keysInvalidated = 0;
 
@@ -113,7 +114,7 @@ export class CacheOperationJobProcessor implements QueueProcessor<CacheOperation
       // Invalidate by ID based on type
       switch (target.type) {
         case 'listing':
-          const { ListingCacheManager } = await import('../../../../domains/marketplace/cache/listingCacheManager');
+          const ListingCacheManager = this.getService<{ invalidateListing: (id: string) => Promise<void> }>(ServiceNames.LISTING_CACHE_MANAGER);
           await ListingCacheManager.invalidateListing(target.id);
           keysInvalidated = 1;
           break;
@@ -147,26 +148,25 @@ export class CacheOperationJobProcessor implements QueueProcessor<CacheOperation
     target: CacheOperationJobData['target'],
     options: any
   ): Promise<CacheOperationJobResult> {
-    const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
     let keysWarmed = 0;
 
     switch (target.type) {
       case 'aggregate':
-        const { AggregateCacheService } = await import('../../../../domains/marketplace/cache/aggregateCacheService');
+        const AggregateCacheService = this.getService<{ warmAggregates: () => Promise<void> }>(ServiceNames.AGGREGATE_CACHE_SERVICE);
         await AggregateCacheService.warmAggregates();
         keysWarmed = 1;
         break;
       case 'listing':
-        const { ListingCacheManager } = await import('../../../../domains/marketplace/cache/listingCacheManager');
+        const ListingCacheManager = this.getService<{ warmCache: (options: any) => Promise<void> }>(ServiceNames.LISTING_CACHE_MANAGER);
         if (target.id) {
           // Warm specific listing
           // This would load the listing and cache it
           keysWarmed = 1;
         } else {
           // Warm popular listings
+          const ListingQueryService = this.getService<{ getListings: (options: any) => Promise<{ listings: any[] }> }>(ServiceNames.LISTING_QUERY_SERVICE);
           await ListingCacheManager.warmCache({
             getTrending: async () => {
-              const { ListingQueryService } = await import('../../../../domains/marketplace/services/listingQueryService');
               const result = await ListingQueryService.getListings({ limit: 20, status: 'active' });
               return result.listings;
             },
@@ -175,7 +175,8 @@ export class CacheOperationJobProcessor implements QueueProcessor<CacheOperation
         }
         break;
       default:
-        logger.warn('Cache warming not implemented for type', { type: target.type });
+        // Cache warming not implemented for this type
+        break;
     }
 
     return {
@@ -215,26 +216,5 @@ export class CacheOperationJobProcessor implements QueueProcessor<CacheOperation
     return await this.warmCache(target, options);
   }
 
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<CacheOperationJobData>): Promise<void> {
-    logger.error('Cache operation job timed out', {
-      jobId: job.id,
-      operationType: job.data.operationType,
-      timeout: job.timeout,
-    });
-  }
-
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<CacheOperationJobData>, progress: number): void {
-    logger.debug('Cache operation progress', {
-      jobId: job.id,
-      operationType: job.data.operationType,
-      progress,
-    });
-  }
 }
 

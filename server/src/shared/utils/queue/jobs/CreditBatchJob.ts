@@ -3,8 +3,10 @@
  * Job processor for asynchronous credit batch operations
  */
 
-import { Job, QueueProcessor } from '../types';
-import logger from '../../logger';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
+import { formatBatchResult } from './utils/JobProcessorHelpers';
+import { ServiceNames } from './services/ServiceLocator';
 
 export interface CreditBatchJobData {
   operations: Array<{
@@ -24,84 +26,51 @@ export interface CreditBatchJobResult {
   failureCount: number;
 }
 
-export class CreditBatchJobProcessor implements QueueProcessor<CreditBatchJobData> {
-  async process(job: Job<CreditBatchJobData>): Promise<void> {
-    const { operations, batchId, userId } = job.data;
-
-    logger.info('Processing credit batch job', {
-      jobId: job.id,
-      batchId,
-      userId,
-      operationCount: operations.length,
-    });
-
-    try {
-      // Import BatchOperations dynamically to avoid circular dependencies
-      const { BatchOperations } = await import('../../../../domains/credits/services/batchOperations');
-      
-      // Process the batch
-      const result = await BatchOperations.processBatch(operations);
-
-      logger.info('Credit batch job completed', {
-        jobId: job.id,
-        batchId,
-        userId,
-        total: result.total,
-        successCount: result.successCount,
-        failureCount: result.failureCount,
-        duration: job.startedAt
-          ? Date.now() - job.startedAt.getTime()
-          : undefined,
-      });
-
-      // Result is logged, no need to return it
-    } catch (error) {
-      logger.error('Credit batch job failed', {
-        jobId: job.id,
-        batchId,
-        userId,
-        operationCount: operations.length,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-
-      // For batch operations, log partial results if available
-      if (error instanceof Error && error.message.includes('Batch operation failed')) {
-        logger.warn('Credit batch job partial failure', {
-          jobId: job.id,
-          batchId,
-          totalOperations: operations.length,
-          error: error.message,
-        });
-      }
-
-      throw error; // Re-throw to trigger retry logic for unexpected errors
-    }
+export class CreditBatchJobProcessor extends BaseJobProcessor<CreditBatchJobData> {
+  protected getJobName(): string {
+    return 'credit batch';
   }
 
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<CreditBatchJobData>): Promise<void> {
-    logger.error('Credit batch job timed out', {
-      jobId: job.id,
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
       batchId: job.data.batchId,
+      userId: job.data.userId,
       operationCount: job.data.operations.length,
-      timeout: job.timeout,
-    });
+    };
   }
 
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<CreditBatchJobData>, progress: number): void {
-    logger.debug('Credit batch progress', {
-      jobId: job.id,
-      batchId: job.data.batchId,
-      progress,
-    });
+  protected getResultMetadata(context: JobExecutionContext<CreditBatchJobData>): Record<string, any> {
+    const result = (context as any).result;
+    if (result) {
+      const stats = formatBatchResult(result.successful || [], result.failed || []);
+      return {
+        batchId: context.job.data.batchId,
+        ...stats,
+      };
+    }
+    return {};
+  }
+
+  protected async logJobFailure(context: JobExecutionContext<CreditBatchJobData>, error: unknown): Promise<void> {
+    // Call parent implementation
+    super.logJobFailure(context, error);
+
+    // For batch operations, log partial results if available
+    // This is handled in the parent class logging, but we can add additional context here if needed
+  }
+
+  protected async executeJob(context: JobExecutionContext<CreditBatchJobData>): Promise<void> {
+    const { job } = context;
+    const { operations } = job.data;
+
+    // Get BatchOperations from service locator
+    const BatchOperations = this.getService<{ processBatch: (ops: any[]) => Promise<any> }>(ServiceNames.BATCH_OPERATIONS);
+    
+    // Process the batch
+    const result = await BatchOperations.processBatch(operations);
+
+    // Store result in context for logging
+    (context as any).result = result;
   }
 }
 

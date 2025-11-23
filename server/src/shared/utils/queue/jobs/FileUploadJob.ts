@@ -3,8 +3,10 @@
  * Job processor for asynchronous file uploads to Backblaze
  */
 
-import { Job, QueueProcessor } from '../types';
-import logger from '../../logger';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
+import { sendCallback, createCallbackPayload } from './utils/JobProcessorHelpers';
+import { ServiceNames } from './services/ServiceLocator';
 
 export interface FileUploadJobData {
   dataUrl: string;
@@ -24,105 +26,60 @@ export interface FileUploadJobResult {
   fileName: string;
 }
 
-export class FileUploadJobProcessor implements QueueProcessor<FileUploadJobData> {
-  async process(job: Job<FileUploadJobData>): Promise<void> {
+export class FileUploadJobProcessor extends BaseJobProcessor<FileUploadJobData> {
+  protected getJobName(): string {
+    return 'file upload';
+  }
+
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
+      hasOptions: Boolean(job.data.options),
+      hasCallback: Boolean(job.data.callbackUrl),
+    };
+  }
+
+  protected getResultMetadata(context: JobExecutionContext<FileUploadJobData>): Record<string, any> {
+    const result = (context as any).result;
+    return {
+      fileId: result?.fileId,
+      fileName: result?.fileName,
+      url: result?.url,
+    };
+  }
+
+  protected async executeJob(context: JobExecutionContext<FileUploadJobData>): Promise<void> {
+    const { job } = context;
     const { dataUrl, options, callbackUrl, metadata } = job.data;
 
-    logger.info('Processing file upload job', {
-      jobId: job.id,
-      hasOptions: Boolean(options),
-      hasCallback: Boolean(callbackUrl),
-    });
+    // Get BackblazeService from service locator
+    const BackblazeService = this.getService<{ uploadImageFromDataUrl: (dataUrl: string, options?: any) => Promise<FileUploadJobResult> }>(ServiceNames.BACKBLAZE_SERVICE);
+    
+    // Upload the file
+    const result = await BackblazeService.uploadImageFromDataUrl(dataUrl, options);
 
-    try {
-      // Import BackblazeService dynamically to avoid circular dependencies
-      const { BackblazeService } = await import('../../../../infrastructure/storage/backblazeService');
-      
-      // Upload the file
-      const result = await BackblazeService.uploadImageFromDataUrl(dataUrl, options);
+    // Store result in context for logging
+    (context as any).result = result;
 
-      logger.info('File upload job completed', {
-        jobId: job.id,
-        fileId: result.fileId,
-        fileName: result.fileName,
-        url: result.url,
-        duration: job.startedAt
-          ? Date.now() - job.startedAt.getTime()
-          : undefined,
-      });
-
-      // If callback URL is provided, notify the caller
-      if (callbackUrl) {
-        try {
-          await fetch(callbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jobId: job.id,
-              status: 'completed',
-              result,
-              metadata,
-            }),
-          });
-        } catch (callbackError) {
-          logger.warn('Failed to send upload callback', {
-            jobId: job.id,
-            callbackUrl,
-            error: callbackError instanceof Error ? callbackError.message : String(callbackError),
-          });
-        }
-      }
-
-      // Result is sent via callback if provided, no need to return it
-    } catch (error) {
-      logger.error('File upload job failed', {
-        jobId: job.id,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-
-      // Notify callback of failure
-      if (callbackUrl) {
-        try {
-          await fetch(callbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jobId: job.id,
-              status: 'failed',
-              error: error instanceof Error ? error.message : String(error),
-              metadata,
-            }),
-          });
-        } catch (callbackError) {
-          // Ignore callback errors
-        }
-      }
-
-      throw error; // Re-throw to trigger retry logic
+    // If callback URL is provided, notify the caller
+    if (callbackUrl) {
+      const payload = createCallbackPayload(job.id, 'completed', result, undefined);
+      await sendCallback(callbackUrl, { ...payload, metadata });
     }
   }
 
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<FileUploadJobData>): Promise<void> {
-    logger.error('File upload job timed out', {
-      jobId: job.id,
-      timeout: job.timeout,
-    });
-  }
+  protected async logJobFailure(context: JobExecutionContext<FileUploadJobData>, error: unknown): Promise<void> {
+    // Call parent implementation
+    super.logJobFailure(context, error);
 
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<FileUploadJobData>, progress: number): void {
-    logger.debug('File upload progress', {
-      jobId: job.id,
-      progress,
-    });
+    // Notify callback of failure
+    const { job } = context;
+    const { callbackUrl, metadata } = job.data;
+
+    if (callbackUrl) {
+      const errorInfo = this.extractErrorInfo(error);
+      const payload = createCallbackPayload(job.id, 'failed', undefined, errorInfo.message);
+      await sendCallback(callbackUrl, { ...payload, metadata });
+    }
   }
 }
 

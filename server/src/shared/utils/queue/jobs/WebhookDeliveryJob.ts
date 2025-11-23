@@ -3,8 +3,8 @@
  * Job processor for asynchronous webhook delivery
  */
 
-import { Job, QueueProcessor } from '../types';
-import logger from '../../logger';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
 
 export interface WebhookDeliveryJobData {
   webhookId: string;
@@ -21,86 +21,66 @@ export interface WebhookDeliveryJobResult {
   responseTime?: number;
 }
 
-export class WebhookDeliveryJobProcessor implements QueueProcessor<WebhookDeliveryJobData> {
-  async process(job: Job<WebhookDeliveryJobData>): Promise<void> {
+export class WebhookDeliveryJobProcessor extends BaseJobProcessor<WebhookDeliveryJobData> {
+  protected getJobName(): string {
+    return 'webhook delivery';
+  }
+
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
+      webhookId: job.data.webhookId,
+      event: job.data.event,
+      url: job.data.webhookUrl,
+    };
+  }
+
+  protected getResultMetadata(context: JobExecutionContext<WebhookDeliveryJobData>): Record<string, any> {
+    return {
+      webhookId: context.job.data.webhookId,
+      statusCode: (context as any).result?.statusCode,
+      responseTime: (context as any).result?.responseTime,
+    };
+  }
+
+  protected async executeJob(context: JobExecutionContext<WebhookDeliveryJobData>): Promise<void> {
+    const { job, startTime } = context;
     const { webhookUrl, event, payload, secret, headers = {} } = job.data;
 
-    logger.info('Processing webhook delivery job', {
-      jobId: job.id,
-      webhookId: job.data.webhookId,
-      event,
-      url: webhookUrl,
+    // Sign payload if secret is provided
+    const signature = secret ? this.signPayload(payload, secret) : undefined;
+
+    // Prepare headers
+    const requestHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Webhook-Event': event,
+      'X-Webhook-Id': job.data.webhookId,
+      ...(signature && { 'X-Webhook-Signature': signature }),
+      ...headers,
+    };
+
+    // Send webhook
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: requestHeaders,
+      body: JSON.stringify({
+        event,
+        payload,
+        timestamp: new Date().toISOString(),
+      }),
     });
 
-    const startTime = Date.now();
+    const responseTime = this.calculateDuration(startTime);
 
-    try {
-      // Sign payload if secret is provided
-      const signature = secret ? this.signPayload(payload, secret) : undefined;
-
-      // Prepare headers
-      const requestHeaders: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'X-Webhook-Event': event,
-        'X-Webhook-Id': job.data.webhookId,
-        ...(signature && { 'X-Webhook-Signature': signature }),
-        ...headers,
-      };
-
-      // Send webhook
-      const response = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: requestHeaders,
-        body: JSON.stringify({
-          event,
-          payload,
-          timestamp: new Date().toISOString(),
-        }),
-      });
-
-      const responseTime = Date.now() - startTime;
-
-      if (!response.ok) {
-        logger.warn('Webhook delivery failed', {
-          jobId: job.id,
-          webhookId: job.data.webhookId,
-          url: webhookUrl,
-          event,
-          status: response.status,
-          responseTime,
-        });
-
-        // Throw error to trigger retry logic for non-2xx responses
-        throw new Error(`Webhook delivery failed with status ${response.status}`);
-      }
-
-      logger.info('Webhook delivery completed', {
-        jobId: job.id,
-        webhookId: job.data.webhookId,
-        url: webhookUrl,
-        event,
-        status: response.status,
-        responseTime,
-      });
-
-      // Result is logged, no need to return it
-    } catch (error) {
-      const responseTime = Date.now() - startTime;
-
-      logger.error('Webhook delivery job failed', {
-        jobId: job.id,
-        webhookId: job.data.webhookId,
-        url: webhookUrl,
-        event,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        responseTime,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-
-      throw error; // Re-throw to trigger retry logic
+    if (!response.ok) {
+      throw new Error(`Webhook delivery failed with status ${response.status}`);
     }
+
+    // Store result in context for logging
+    (context as any).result = {
+      success: true,
+      statusCode: response.status,
+      responseTime,
+    };
   }
 
   /**
@@ -110,29 +90,6 @@ export class WebhookDeliveryJobProcessor implements QueueProcessor<WebhookDelive
     const crypto = require('crypto');
     const payloadString = JSON.stringify(payload);
     return crypto.createHmac('sha256', secret).update(payloadString).digest('hex');
-  }
-
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<WebhookDeliveryJobData>): Promise<void> {
-    logger.error('Webhook delivery job timed out', {
-      jobId: job.id,
-      webhookId: job.data.webhookId,
-      url: job.data.webhookUrl,
-      timeout: job.timeout,
-    });
-  }
-
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<WebhookDeliveryJobData>, progress: number): void {
-    logger.debug('Webhook delivery progress', {
-      jobId: job.id,
-      webhookId: job.data.webhookId,
-      progress,
-    });
   }
 }
 

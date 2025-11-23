@@ -3,8 +3,9 @@
  * Job processor for asynchronous analytics and reporting generation
  */
 
-import { Job, QueueProcessor } from '../types';
-import logger from '../../logger';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
+import { ServiceNames } from './services/ServiceLocator';
 
 export type AnalyticsType = 
   | 'order_analytics'
@@ -32,61 +33,56 @@ export interface AnalyticsJobResult {
   cached?: boolean;
 }
 
-export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
-  async process(job: Job<AnalyticsJobData>): Promise<void> {
+export class AnalyticsJobProcessor extends BaseJobProcessor<AnalyticsJobData> {
+  protected getJobName(): string {
+    return 'analytics';
+  }
+
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
+      analyticsType: job.data.analyticsType,
+      hasFilters: Object.keys(job.data.filters || {}).length > 0,
+      storeResult: job.data.storeResult,
+    };
+  }
+
+  protected getResultMetadata(context: JobExecutionContext<AnalyticsJobData>): Record<string, any> {
+    const result = (context as any).result;
+    return {
+      analyticsType: context.job.data.analyticsType,
+      success: result?.success,
+      cached: result?.cached,
+    };
+  }
+
+  protected async executeJob(context: JobExecutionContext<AnalyticsJobData>): Promise<void> {
+    const { job } = context;
     const { analyticsType, filters = {}, storeResult = false, cacheKey } = job.data;
 
-    logger.info('Processing analytics job', {
-      jobId: job.id,
-      analyticsType,
-      hasFilters: Object.keys(filters).length > 0,
-      storeResult,
-    });
+    let result: AnalyticsJobResult = { success: false };
 
-    try {
-      let result: AnalyticsJobResult = { success: false };
-
-      switch (analyticsType) {
-        case 'order_analytics':
-          result = await this.generateOrderAnalytics(filters, storeResult, cacheKey);
-          break;
-        case 'drop_analytics':
-          result = await this.generateDropAnalytics(filters, storeResult, cacheKey);
-          break;
-        case 'market_analytics':
-          result = await this.generateMarketAnalytics(filters, storeResult, cacheKey);
-          break;
-        case 'credit_analytics':
-          result = await this.generateCreditAnalytics(filters, storeResult, cacheKey);
-          break;
-        case 'user_analytics':
-          result = await this.generateUserAnalytics(filters, storeResult, cacheKey);
-          break;
-        default:
-          throw new Error(`Unknown analytics type: ${analyticsType}`);
-      }
-
-      logger.info('Analytics job completed', {
-        jobId: job.id,
-        analyticsType,
-        success: result.success,
-        cached: result.cached,
-        duration: job.startedAt
-          ? Date.now() - job.startedAt.getTime()
-          : undefined,
-      });
-    } catch (error) {
-      logger.error('Analytics job failed', {
-        jobId: job.id,
-        analyticsType,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-
-      throw error; // Re-throw to trigger retry logic
+    switch (analyticsType) {
+      case 'order_analytics':
+        result = await this.generateOrderAnalytics(filters, storeResult, cacheKey);
+        break;
+      case 'drop_analytics':
+        result = await this.generateDropAnalytics(filters, storeResult, cacheKey);
+        break;
+      case 'market_analytics':
+        result = await this.generateMarketAnalytics(filters, storeResult, cacheKey);
+        break;
+      case 'credit_analytics':
+        result = await this.generateCreditAnalytics(filters, storeResult, cacheKey);
+        break;
+      case 'user_analytics':
+        result = await this.generateUserAnalytics(filters, storeResult, cacheKey);
+        break;
+      default:
+        throw new Error(`Unknown analytics type: ${analyticsType}`);
     }
+
+    // Store result in context for logging
+    (context as any).result = result;
   }
 
   /**
@@ -97,7 +93,7 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
     storeResult: boolean,
     cacheKey?: string
   ): Promise<AnalyticsJobResult> {
-    const { OrderAnalyticsService } = await import('../../../../domains/orders/services/orderAnalyticsService');
+    const OrderAnalyticsService = this.getService<{ getAnalytics: (filters?: any) => Promise<any> }>(ServiceNames.ORDER_ANALYTICS_SERVICE);
     
     const analyticsFilters = {
       startDate: filters.startDate ? new Date(filters.startDate) : undefined,
@@ -111,14 +107,11 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
     // Store in cache if requested
     if (storeResult && cacheKey) {
       try {
-        const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
+        const advancedCache = this.getService<{ set: (key: string, value: any, ttl: number) => Promise<void> }>(ServiceNames.ADVANCED_CACHE);
         await advancedCache.set(cacheKey, data, 3600); // 1 hour TTL
         return { success: true, data, cached: true };
       } catch (cacheError) {
-        logger.warn('Failed to cache analytics result', {
-          cacheKey,
-          error: cacheError instanceof Error ? cacheError.message : String(cacheError),
-        });
+        // Cache failure is non-critical, continue without caching
       }
     }
 
@@ -133,7 +126,7 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
     storeResult: boolean,
     cacheKey?: string
   ): Promise<AnalyticsJobResult> {
-    const { DropAnalyticsService } = await import('../../../../domains/drops/services/dropAnalyticsService');
+    const DropAnalyticsService = this.getService<{ getCollectionAnalytics: (listingId: string) => Promise<any> }>(ServiceNames.DROP_ANALYTICS_SERVICE);
     
     if (!filters.listingId) {
       throw new Error('listingId is required for drop analytics');
@@ -143,14 +136,11 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
 
     if (storeResult && cacheKey && data) {
       try {
-        const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
+        const advancedCache = this.getService<{ set: (key: string, value: any, ttl: number) => Promise<void> }>(ServiceNames.ADVANCED_CACHE);
         await advancedCache.set(cacheKey, data, 1800); // 30 minutes TTL
         return { success: true, data, cached: true };
       } catch (cacheError) {
-        logger.warn('Failed to cache drop analytics result', {
-          cacheKey,
-          error: cacheError instanceof Error ? cacheError.message : String(cacheError),
-        });
+        // Cache failure is non-critical
       }
     }
 
@@ -165,20 +155,17 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
     storeResult: boolean,
     cacheKey?: string
   ): Promise<AnalyticsJobResult> {
-    const { AvatarMarketAnalytics } = await import('../../../../domains/gemini/services/avatarMarketAnalytics');
+    const AvatarMarketAnalytics = this.getService<{ getMarketStats: () => Promise<any> }>(ServiceNames.AVATAR_MARKET_ANALYTICS);
     
     const data = await AvatarMarketAnalytics.getMarketStats();
 
     if (storeResult && cacheKey) {
       try {
-        const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
+        const advancedCache = this.getService<{ set: (key: string, value: any, ttl: number) => Promise<void> }>(ServiceNames.ADVANCED_CACHE);
         await advancedCache.set(cacheKey, data, 900); // 15 minutes TTL
         return { success: true, data, cached: true };
       } catch (cacheError) {
-        logger.warn('Failed to cache market analytics result', {
-          cacheKey,
-          error: cacheError instanceof Error ? cacheError.message : String(cacheError),
-        });
+        // Cache failure is non-critical
       }
     }
 
@@ -193,7 +180,7 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
     storeResult: boolean,
     cacheKey?: string
   ): Promise<AnalyticsJobResult> {
-    const pool = (await import('../../../../infrastructure/database/neonDatabase')).neonDatabase.getPool();
+    const pool = this.getService<any>(ServiceNames.DATABASE_POOL);
     if (!pool) {
       throw new Error('Database pool not available');
     }
@@ -218,14 +205,11 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
 
     if (storeResult && cacheKey) {
       try {
-        const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
+        const advancedCache = this.getService<{ set: (key: string, value: any, ttl: number) => Promise<void> }>(ServiceNames.ADVANCED_CACHE);
         await advancedCache.set(cacheKey, data, 1800); // 30 minutes TTL
         return { success: true, data, cached: true };
       } catch (cacheError) {
-        logger.warn('Failed to cache credit analytics result', {
-          cacheKey,
-          error: cacheError instanceof Error ? cacheError.message : String(cacheError),
-        });
+        // Cache failure is non-critical
       }
     }
 
@@ -250,40 +234,15 @@ export class AnalyticsJobProcessor implements QueueProcessor<AnalyticsJobData> {
 
     if (storeResult && cacheKey) {
       try {
-        const { advancedCache } = await import('../../../../shared/cache/advanced-cache');
+        const advancedCache = this.getService<{ set: (key: string, value: any, ttl: number) => Promise<void> }>(ServiceNames.ADVANCED_CACHE);
         await advancedCache.set(cacheKey, data, 3600); // 1 hour TTL
         return { success: true, data, cached: true };
       } catch (cacheError) {
-        logger.warn('Failed to cache user analytics result', {
-          cacheKey,
-          error: cacheError instanceof Error ? cacheError.message : String(cacheError),
-        });
+        // Cache failure is non-critical
       }
     }
 
     return { success: true, data, cached: false };
-  }
-
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<AnalyticsJobData>): Promise<void> {
-    logger.error('Analytics job timed out', {
-      jobId: job.id,
-      analyticsType: job.data.analyticsType,
-      timeout: job.timeout,
-    });
-  }
-
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<AnalyticsJobData>, progress: number): void {
-    logger.debug('Analytics progress', {
-      jobId: job.id,
-      analyticsType: job.data.analyticsType,
-      progress,
-    });
   }
 }
 

@@ -18,33 +18,60 @@
 export { InMemoryQueue } from './InMemoryQueue';
 export { QueueManager } from './QueueManager';
 
-// Job processors
-export { TraitGenerationJobProcessor } from './jobs/TraitGenerationJob';
-export type { TraitGenerationJobData } from './jobs/TraitGenerationJob';
-export { CardDesignJobProcessor } from './jobs/CardDesignJob';
-export type { CardDesignJobData, CardDesignJobResult } from './jobs/CardDesignJob';
-export { AvatarGenerationJobProcessor } from './jobs/AvatarGenerationJob';
-export type { AvatarGenerationJobData, AvatarGenerationJobResult } from './jobs/AvatarGenerationJob';
-export { WebhookDeliveryJobProcessor } from './jobs/WebhookDeliveryJob';
-export type { WebhookDeliveryJobData, WebhookDeliveryJobResult } from './jobs/WebhookDeliveryJob';
-export { OrderNotificationJobProcessor } from './jobs/OrderNotificationJob';
-export type { OrderNotificationJobData, OrderNotificationJobResult } from './jobs/OrderNotificationJob';
-export { OrderPostCreationJobProcessor } from './jobs/OrderPostCreationJob';
-export type { OrderPostCreationJobData, OrderPostCreationJobResult } from './jobs/OrderPostCreationJob';
-export { EventHandlerJobProcessor } from './jobs/EventHandlerJob';
-export type { EventHandlerJobData } from './jobs/EventHandlerJob';
-export { FileUploadJobProcessor } from './jobs/FileUploadJob';
-export type { FileUploadJobData, FileUploadJobResult } from './jobs/FileUploadJob';
-export { DocumentGenerationJobProcessor } from './jobs/DocumentGenerationJob';
-export type { DocumentGenerationJobData, DocumentGenerationJobResult } from './jobs/DocumentGenerationJob';
-export { CreditBatchJobProcessor } from './jobs/CreditBatchJob';
-export type { CreditBatchJobData, CreditBatchJobResult } from './jobs/CreditBatchJob';
-export { MaintenanceJobProcessor } from './jobs/MaintenanceJob';
-export type { MaintenanceJobData, MaintenanceJobResult } from './jobs/MaintenanceJob';
-export { AnalyticsJobProcessor } from './jobs/AnalyticsJob';
-export type { AnalyticsJobData, AnalyticsJobResult } from './jobs/AnalyticsJob';
-export { CacheOperationJobProcessor } from './jobs/CacheOperationJob';
-export type { CacheOperationJobData, CacheOperationJobResult } from './jobs/CacheOperationJob';
+// Job processors - Centralized exports from jobs index
+export {
+  // Base class and utilities
+  BaseJobProcessor,
+  type JobExecutionContext,
+  type JobResultMetadata,
+  // Helper utilities
+  executeWithErrorHandling,
+  sendCallback,
+  createCallbackPayload,
+  extractJobMetadata,
+  formatDuration,
+  extractError,
+  formatBatchResult,
+  // Job processors
+  CardDesignJobProcessor,
+  AvatarGenerationJobProcessor,
+  TraitGenerationJobProcessor,
+  WebhookDeliveryJobProcessor,
+  OrderNotificationJobProcessor,
+  OrderPostCreationJobProcessor,
+  FileUploadJobProcessor,
+  DocumentGenerationJobProcessor,
+  CreditBatchJobProcessor,
+  MaintenanceJobProcessor,
+  AnalyticsJobProcessor,
+  CacheOperationJobProcessor,
+  EventHandlerJobProcessor,
+  // Job data types
+  type CardDesignJobData,
+  type CardDesignJobResult,
+  type AvatarGenerationJobData,
+  type AvatarGenerationJobResult,
+  type TraitGenerationJobData,
+  type WebhookDeliveryJobData,
+  type WebhookDeliveryJobResult,
+  type OrderNotificationJobData,
+  type OrderNotificationJobResult,
+  type OrderPostCreationJobData,
+  type OrderPostCreationJobResult,
+  type FileUploadJobData,
+  type FileUploadJobResult,
+  type DocumentGenerationJobData,
+  type DocumentGenerationJobResult,
+  type CreditBatchJobData,
+  type CreditBatchJobResult,
+  type MaintenanceJobData,
+  type MaintenanceJobResult,
+  type AnalyticsJobData,
+  type AnalyticsJobResult,
+  type CacheOperationJobData,
+  type CacheOperationJobResult,
+  type EventHandlerJobData,
+} from './jobs';
 
 // Circuit breaker
 export { CircuitBreaker } from './utils/CircuitBreaker';

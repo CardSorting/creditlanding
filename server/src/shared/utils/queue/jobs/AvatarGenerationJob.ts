@@ -3,9 +3,9 @@
  * Job processor for avatar generation
  */
 
-import { Job, QueueProcessor } from '../types';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
 import { AvatarService } from '../../../../domains/gemini/services/avatarService';
-import logger from '../../logger';
 
 export interface AvatarGenerationJobData {
   imageBase64: string;
@@ -18,72 +18,38 @@ export interface AvatarGenerationJobResult {
   avatarId?: string;
 }
 
-export class AvatarGenerationJobProcessor implements QueueProcessor<AvatarGenerationJobData> {
-  async process(job: Job<AvatarGenerationJobData>): Promise<void> {
+export class AvatarGenerationJobProcessor extends BaseJobProcessor<AvatarGenerationJobData> {
+  protected getJobName(): string {
+    return 'avatar generation';
+  }
+
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
+      userId: job.data.userId,
+      stylePromptLength: job.data.stylePrompt?.length || 0,
+    };
+  }
+
+  protected getResultMetadata(context: JobExecutionContext<AvatarGenerationJobData>): Record<string, any> {
+    return {
+      userId: context.job.data.userId,
+      imageUrl: (context as any).result?.imageUrl,
+    };
+  }
+
+  protected async executeJob(context: JobExecutionContext<AvatarGenerationJobData>): Promise<void> {
+    const { job } = context;
     const { imageBase64, stylePrompt, userId } = job.data;
 
-    logger.info('Processing avatar generation job', {
-      jobId: job.id,
-      userId,
-      stylePromptLength: stylePrompt?.length || 0,
-    });
+    // Generate the avatar using AvatarService
+    const imageUrl = await AvatarService.generateAvatar(
+      imageBase64,
+      stylePrompt,
+      userId
+    );
 
-    try {
-      // Generate the avatar using AvatarService
-      const imageUrl = await AvatarService.generateAvatar(
-        imageBase64,
-        stylePrompt,
-        userId
-      );
-
-      // Return result - the queue system will store it
-      const result: AvatarGenerationJobResult = {
-        imageUrl,
-      };
-
-      logger.info('Avatar generation job completed', {
-        jobId: job.id,
-        userId,
-        imageUrl: result.imageUrl,
-        duration: job.startedAt
-          ? Date.now() - job.startedAt.getTime()
-          : undefined,
-      });
-
-      // Result is stored in job.result by the queue system
-      // We don't need to return it
-    } catch (error) {
-      logger.error('Avatar generation job failed', {
-        jobId: job.id,
-        userId,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-      throw error; // Re-throw to trigger retry logic
-    }
-  }
-
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<AvatarGenerationJobData>): Promise<void> {
-    logger.error('Avatar generation job timed out', {
-      jobId: job.id,
-      userId: job.data.userId,
-      timeout: job.timeout,
-    });
-  }
-
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<AvatarGenerationJobData>, progress: number): void {
-    logger.debug('Avatar generation progress', {
-      jobId: job.id,
-      progress,
-    });
+    // Store result in context for logging
+    (context as any).result = { imageUrl };
   }
 }
 

@@ -3,8 +3,8 @@
  * Job processor for asynchronous order notifications
  */
 
-import { Job, QueueProcessor } from '../types';
-import logger from '../../logger';
+import { JobExecutionContext } from './BaseJobProcessor';
+import { BaseJobProcessor } from './BaseJobProcessor';
 
 export interface OrderNotificationJobData {
   type: 'order_confirmation' | 'order_shipped' | 'order_delivered' | 'order_cancelled' | 'order_refunded';
@@ -20,79 +20,48 @@ export interface OrderNotificationJobResult {
   notificationId?: string;
 }
 
-export class OrderNotificationJobProcessor implements QueueProcessor<OrderNotificationJobData> {
-  async process(job: Job<OrderNotificationJobData>): Promise<void> {
-    const { type, orderId, orderNumber, recipientEmail, data } = job.data;
-
-    logger.info('Processing order notification job', {
-      jobId: job.id,
-      type,
-      orderId,
-      orderNumber,
-      recipientEmail,
-    });
-
-    try {
-      // Import OrderNotificationService dynamically to avoid circular dependencies
-      const { OrderNotificationService } = await import('../../../../domains/orders/services/orderNotificationService');
-
-      // Send notification
-      await OrderNotificationService.sendNotification(type, {
-        order: {
-          id: orderId,
-          order_number: orderNumber,
-          shipping_email: recipientEmail,
-          ...data.order,
-        },
-        ...data,
-      });
-
-      logger.info('Order notification job completed', {
-        jobId: job.id,
-        type,
-        orderId,
-        duration: job.startedAt
-          ? Date.now() - job.startedAt.getTime()
-          : undefined,
-      });
-
-      // Notification sent successfully
-    } catch (error) {
-      logger.error('Order notification job failed', {
-        jobId: job.id,
-        type,
-        orderId,
-        attempt: job.attempts,
-        maxAttempts: job.maxAttempts,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-
-      // Don't throw for notification failures - they're non-critical
-      // But we still want to track them
-    }
+export class OrderNotificationJobProcessor extends BaseJobProcessor<OrderNotificationJobData> {
+  protected getJobName(): string {
+    return 'order notification';
   }
 
-  /**
-   * Handle job timeout
-   */
-  async onTimeout(job: Job<OrderNotificationJobData>): Promise<void> {
-    logger.error('Order notification job timed out', {
-      jobId: job.id,
+  protected getJobMetadata(job: any): Record<string, any> {
+    return {
       type: job.data.type,
       orderId: job.data.orderId,
-      timeout: job.timeout,
-    });
+      orderNumber: job.data.orderNumber,
+      recipientEmail: job.data.recipientEmail,
+    };
   }
 
-  /**
-   * Progress callback
-   */
-  onProgress?(job: Job<OrderNotificationJobData>, progress: number): void {
-    logger.debug('Order notification progress', {
-      jobId: job.id,
-      type: job.data.type,
-      progress,
+  protected getResultMetadata(context: JobExecutionContext<OrderNotificationJobData>): Record<string, any> {
+    return {
+      type: context.job.data.type,
+      orderId: context.job.data.orderId,
+    };
+  }
+
+  protected shouldRetryOnError(error: unknown, context: JobExecutionContext<OrderNotificationJobData>): boolean {
+    // Don't retry for notification failures - they're non-critical
+    return false;
+  }
+
+  protected async executeJob(context: JobExecutionContext<OrderNotificationJobData>): Promise<void> {
+    const { job } = context;
+    const { type, orderId, orderNumber, recipientEmail, data } = job.data;
+
+    // Import OrderNotificationService dynamically to avoid circular dependencies
+    const { OrderNotificationService } = await this.safeImport('../../../../domains/orders/services/orderNotificationService');
+
+    // Send notification
+    await OrderNotificationService.sendNotification(type, {
+      order: {
+        id: orderId,
+        order_number: orderNumber,
+        shipping_email: recipientEmail,
+        ...data.order,
+      },
+      ...data,
     });
   }
 }
