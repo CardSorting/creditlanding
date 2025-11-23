@@ -93,6 +93,8 @@ Each style directory contains:
 | [TOPIC_MAP.md](./TOPIC_MAP.md) | Visual map showing document relationships | Understanding connections | `navigation` `relationships` `map` |
 | [CROSS_REFERENCE_TABLE.md](./CROSS_REFERENCE_TABLE.md) | Document reference matrix showing connections | Understanding document relationships | `reference` `cross-reference` `relationships` |
 | [DOCUMENT_SUMMARIES.md](./DOCUMENT_SUMMARIES.md) | Quick abstracts for all documents | Quick document overview | `reference` `summaries` `abstracts` |
+| [DOCUMENT_MAP.md](./DOCUMENT_MAP.md) | Visual representation of all documents | Visual navigation | `navigation` `map` `visual` |
+| [DOCUMENT_TEMPLATE.md](./DOCUMENT_TEMPLATE.md) | Template for creating new documents | Document consistency | `template` `reference` |
 | [TASK_CHECKLISTS.md](./TASK_CHECKLISTS.md) | Step-by-step checklists for common tasks | Task implementation guides | `guide` `checklists` `tasks` |
 | [GETTING_STARTED.md](./GETTING_STARTED.md) | Beginner's guide to documentation | First-time users | `guide` `beginner` `getting-started` |
 
@@ -168,11 +170,12 @@ Each style directory contains:
 
 ## 📊 Document Statistics
 
-- **Total Documents**: 25+ core documents
+- **Total Documents**: 27+ core documents
 - **User Journey**: 2 documents
 - **Technical**: 5 documents
 - **Styles**: 4 core + 8 style directories (48 trait files)
-- **Reference**: 10 navigation/reference documents
+- **Reference**: 12 navigation/reference documents
+- **Document Features**: Metadata headers, table of contents, "See Also" sections, quick navigation
 
 ---
 

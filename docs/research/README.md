@@ -255,11 +255,13 @@ Token Purchase & Assignment
 |------|---------|
 | [**Getting Started**](./GETTING_STARTED.md) | Beginner's guide and reading paths |
 | [**Complete Index**](./INDEX.md) | All documents with metadata tags |
+| [**Document Map**](./DOCUMENT_MAP.md) | Visual representation of all documents |
 | [**Navigation Guide**](./NAVIGATION.md) | Visual maps and topic clusters |
 | [**Topic Map**](./TOPIC_MAP.md) | Document relationships and dependencies |
 | [**Cross-Reference Table**](./CROSS_REFERENCE_TABLE.md) | Document reference matrix |
 | [**Document Summaries**](./DOCUMENT_SUMMARIES.md) | Quick abstracts for all documents |
 | [**Task Checklists**](./TASK_CHECKLISTS.md) | Step-by-step task guides |
+| [**Document Template**](./DOCUMENT_TEMPLATE.md) | Template for new documents |
 | [**Quick Reference**](./QUICK_REFERENCE.md) | Common information lookup |
 | [**Glossary**](./GLOSSARY.md) | Terminology and key concepts |
 | [**User Journey**](./user-journey/README.md) | User-facing documentation |

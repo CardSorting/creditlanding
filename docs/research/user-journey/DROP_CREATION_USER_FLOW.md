@@ -1,5 +1,18 @@
 # Drop Creation User Flow
 
+## 📋 Document Metadata
+
+| Property | Value |
+|----------|-------|
+| **Type** | Guide / User Experience |
+| **Audience** | Product Managers, Designers, Frontend Developers |
+| **Reading Time** | ~20 minutes |
+| **Last Updated** | January 2025 |
+| **Status** | Complete |
+| **Related Docs** | [User Journey Summary](./USER_JOURNEY_SUMMARY.md), [Drop Trait Integration Guide](../technical/DROP_TRAIT_INTEGRATION_GUIDE.md) |
+
+---
+
 ## Overview
 
 This document details the complete user-facing flow for creating drops from avatar generation through drop launch, including the upsell process and credit cost calculation.
@@ -534,6 +547,17 @@ const examples = {
 - [Navigation Guide](../NAVIGATION.md) - Find documents by task
 - [Document Summaries](../DOCUMENT_SUMMARIES.md) - Quick abstracts
 - [Task Checklists](../TASK_CHECKLISTS.md) - Step-by-step task guides
+
+---
+
+## 🔗 Quick Navigation
+
+| Need | Document |
+|------|----------|
+| **Previous** | [User Journey Summary](./USER_JOURNEY_SUMMARY.md) - Overview |
+| **Next** | [Drop Trait Integration Guide](../technical/DROP_TRAIT_INTEGRATION_GUIDE.md) - Technical implementation |
+| **Up** | [User Journey Documentation](./README.md) |
+| **Index** | [Complete Index](../INDEX.md) |
 
 ---
 

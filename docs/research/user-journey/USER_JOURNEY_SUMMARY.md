@@ -4,6 +4,19 @@
 
 ---
 
+## 📋 Document Metadata
+
+| Property | Value |
+|----------|-------|
+| **Type** | Overview / Reference |
+| **Audience** | All Users |
+| **Reading Time** | ~5 minutes |
+| **Last Updated** | January 2025 |
+| **Status** | Complete |
+| **Related Docs** | [Drop Creation User Flow](./DROP_CREATION_USER_FLOW.md), [Quick Reference](../QUICK_REFERENCE.md) |
+
+---
+
 ## 🎯 Overview
 
 This document provides a high-level summary of the complete user journey from avatar generation through drop launch, serving as a quick reference guide with journey map, key documents by phase, and essential metrics.
@@ -164,6 +177,16 @@ This document provides a high-level summary of the complete user journey from av
 ### Navigation
 - [Complete Index](../INDEX.md) - All documents organized by category
 - [Main Research Index](../README.md) - Main documentation hub
+
+---
+
+## 🔗 Quick Navigation
+
+| Need | Document |
+|------|----------|
+| **Next** | [Drop Creation User Flow](./DROP_CREATION_USER_FLOW.md) - Detailed UX flow |
+| **Up** | [User Journey Documentation](../user-journey/README.md) |
+| **Index** | [Complete Index](../INDEX.md) |
 
 ---
 

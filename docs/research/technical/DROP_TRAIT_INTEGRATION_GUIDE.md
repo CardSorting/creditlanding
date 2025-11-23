@@ -1,5 +1,18 @@
 # Drop System Trait Integration Guide
 
+## 📋 Document Metadata
+
+| Property | Value |
+|----------|-------|
+| **Type** | Technical Guide / Integration |
+| **Audience** | Backend Developers, Full-Stack Developers |
+| **Reading Time** | ~30 minutes |
+| **Last Updated** | January 2025 |
+| **Status** | Complete |
+| **Related Docs** | [Automated Drop Trait Generation](./AUTOMATED_DROP_TRAIT_GENERATION.md), [Drop Creation User Flow](../user-journey/DROP_CREATION_USER_FLOW.md) |
+
+---
+
 ## Overview
 
 This guide explains how to integrate the automated trait generation system with the existing drop system, enabling automated curation and unique avatar generation for each drop token.
@@ -547,6 +560,17 @@ describe('DropTraitGenerationService', () => {
 - [Navigation Guide](../NAVIGATION.md) - Find documents by task
 - [Task Checklists](../TASK_CHECKLISTS.md) - Implementation checklists
 - [Document Summaries](../DOCUMENT_SUMMARIES.md) - Quick abstracts
+
+---
+
+## 🔗 Quick Navigation
+
+| Need | Document |
+|------|----------|
+| **Previous** | [Drop Creation User Flow](../user-journey/DROP_CREATION_USER_FLOW.md) - UX flow |
+| **Next** | [Automated Drop Trait Generation](./AUTOMATED_DROP_TRAIT_GENERATION.md) - Trait generation |
+| **Up** | [Technical Documentation](./README.md) |
+| **Index** | [Complete Index](../INDEX.md) |
 
 ---
 
