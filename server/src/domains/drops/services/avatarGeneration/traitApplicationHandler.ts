@@ -3,10 +3,17 @@
  * Unified handler for trait application operations
  * Single source of truth for trait application logic
  * 
+ * This service uses Replicate with google/nano-banana-pro model.
+ * It works exactly like the Gemini service but WITHOUT rate limiting:
+ * - Prompt-only application (no masking)
+ * - Base image + prompt = edited result
+ * - No rate limiting (for automated batch generation)
+ * 
  * Principles:
  * - Single Responsibility: Handles trait application only
  * - DRY: No duplication of trait application patterns
  * - Clear Interface: Easy to understand and use
+ * - Matches Gemini approach: Prompt-only, no masking
  */
 
 import Replicate from 'replicate';
@@ -79,24 +86,24 @@ export class TraitApplicationHandler {
     const replicate = this.getReplicate();
     const timeoutConfig = ConfigurationService.getTimeoutConfig();
 
+    // Nano Banana Pro API input - prompt-only application (no masking)
+    // Matches Gemini service approach: base image + prompt = edited result
+    // No rate limiting (for automated batch generation)
+    // Note: image should be a URL (not base64), as this is for batch operations
     const apiInput: any = {
       prompt: input.prompt,
-      image: input.imageUrl,
+      image: input.imageUrl, // URL format (user-selected avatar's outputImageUrl)
       aspect_ratio: '1:1',
       num_outputs: 1,
       guidance_scale: 7.5,
       num_inference_steps: 50,
     };
 
-    if (input.maskUrl) {
-      apiInput.mask = input.maskUrl;
-    }
-
-    logDebug('Calling Nano Banana Pro API', {
+    logDebug('Calling Nano Banana Pro API (prompt-only)', {
       tokenNumber: input.tokenNumber,
       category: input.category,
-      hasMask: !!input.maskUrl,
       promptLength: input.prompt.length,
+      hasImage: !!input.imageUrl,
     });
 
     // Apply timeout using centralized helper

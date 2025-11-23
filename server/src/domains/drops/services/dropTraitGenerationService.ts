@@ -56,6 +56,17 @@ export class DropTraitGenerationService {
    * Generate all trait combinations for a drop
    * Now with checkpoint/resume capability and incremental storage
    */
+  /**
+   * Generate all trait combinations for a drop
+   * 
+   * Flow:
+   * 1. User selects avatar from their avatars → gets avatar's outputImageUrl
+   * 2. User selects "make a drop" → baseImageUrl (avatar's outputImageUrl) stored in drop_trait_config.baseImageUrl
+   * 3. Automated drop production → traits produced one by one using replicate/google-nano-banana-pro
+   * 4. Each trait application uses the result from previous trait as new base image (sequential processing)
+   * 
+   * The replicate service works exactly like Gemini service but WITHOUT rate limiting (for batch generation)
+   */
   static async generateDropTraits(
     listingId: string,
     config: TraitGenerationConfig
@@ -125,12 +136,18 @@ export class DropTraitGenerationService {
             client,
           });
       
+        // Get base image from listing (user-selected avatar's outputImageUrl)
+        // This is stored in drop_trait_config.baseImageUrl when creating the drop
+        // Fallback to design set image for legacy drops
+        const baseImageUrl = await this.getBaseImageFromListing(listingId, client);
+        
         // Generate avatars with incremental storage
         logInfo('Generating avatars for drop', {
           listingId,
           totalCount: combinations.length,
           remainingCount: remainingCombinations.length,
           startFromToken: startFromIndex + 1,
+          hasBaseImage: !!baseImageUrl,
         });
       
         // Batch storage configuration (using centralized config)
@@ -150,6 +167,7 @@ export class DropTraitGenerationService {
           listingId,
           remainingCombinations,
           config,
+          baseImageUrl, // User-selected base image
           startFromIndex + 1, // Start token number offset
           async (avatar: GeneratedAvatar) => {
             // Buffer avatars for batch storage
@@ -400,10 +418,72 @@ export class DropTraitGenerationService {
   }
   
   /**
-   * @deprecated All database operations have been centralized
-   * Use AvatarGenerationDatabaseOperations for all database operations
-   * Use ProgressTracker for all progress tracking operations
-   * These methods have been moved to maintain single source of truth
+   * Get base image from listing
+   * The base image URL is stored in drop_trait_config.baseImageUrl when creating the drop
+   * This is the user-selected avatar's outputImageUrl (from AvatarForgeRequest table)
+   * 
+   * Flow:
+   * 1. User selects avatar from their avatars
+   * 2. User selects "make a drop"
+   * 3. Base image URL (avatar's outputImageUrl) is stored in drop_trait_config.baseImageUrl
+   * 4. This base image is used for all trait applications in the drop
    */
+  private static async getBaseImageFromListing(
+    listingId: string,
+    client?: PoolClient
+  ): Promise<string> {
+    const query = client || getDatabasePool();
+    
+    // First, try to get base image from drop_trait_config (user-selected avatar's outputImageUrl)
+    const listingResult = await query.query<{
+      drop_trait_config: any;
+      design_set_id: string;
+    }>(
+      `
+        SELECT drop_trait_config, design_set_id
+        FROM marketplace_listings
+        WHERE id = $1
+      `,
+      [listingId]
+    );
+    
+    if (listingResult.rows.length === 0) {
+      throw new Error(`Listing ${listingId} not found`);
+    }
+    
+    const listing = listingResult.rows[0];
+    
+    // Check if baseImageUrl is stored in drop_trait_config (preferred source)
+    if (listing.drop_trait_config && listing.drop_trait_config.baseImageUrl) {
+      logDebug('Using base image from drop_trait_config', {
+        listingId,
+        baseImageUrl: listing.drop_trait_config.baseImageUrl.substring(0, 50) + '...',
+      });
+      return listing.drop_trait_config.baseImageUrl;
+    }
+    
+    // Fallback: Get from design set (legacy support for drops not created from avatars)
+    logDebug('Base image not in drop_trait_config, falling back to design set', { listingId });
+    
+    const designResult = await query.query<{
+      image_data_url: string;
+    }>(
+      `
+        SELECT d.image_data_url
+        FROM user_designs d
+        WHERE d.design_set_id = $1
+        AND d.deleted_at IS NULL
+        ORDER BY d.created_at ASC
+        LIMIT 1
+      `,
+      [listing.design_set_id]
+    );
+    
+    if (designResult.rows.length === 0) {
+      throw new Error(`No base image found for listing ${listingId}. Please ensure baseImageUrl is stored in drop_trait_config when creating the drop.`);
+    }
+    
+    return designResult.rows[0].image_data_url;
+  }
 }
 

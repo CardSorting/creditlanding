@@ -25,11 +25,12 @@ export interface GeneratedAvatar {
 
 /**
  * Trait Application Input
+ * Base image is the user-selected image (from frontend)
+ * Traits are applied via prompt-only (no masking)
  */
 export interface TraitApplicationInput {
-  imageUrl: string;
-  prompt: string;
-  maskUrl: string | null;
+  imageUrl: string; // Base image (user-selected or previous trait result)
+  prompt: string; // Prompt describing the trait to apply
   tokenNumber?: number;
   category?: string;
   listingId?: string;
@@ -93,11 +94,12 @@ export interface RarityDeterminationInput {
 }
 
 /**
- * Mask Generation Options
+ * Base Image Source
+ * Defines where the base image comes from for avatar generation
  */
-export interface MaskGenerationOptions {
-  category: string;
-  imageUrl: string;
-  tokenNumber?: number;
+export interface BaseImageSource {
+  type: 'user-selected' | 'database';
+  imageUrl?: string; // Required if type is 'user-selected'
+  listingId?: string; // Required if type is 'database'
 }
 

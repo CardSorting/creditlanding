@@ -64,7 +64,7 @@ export type {
   BatchGenerationOptions,
   BaseAvatarResult,
   RarityDeterminationInput,
-  MaskGenerationOptions,
+  BaseImageSource,
 } from './types';
 
 // Constants (Single Source of Truth for Constants)

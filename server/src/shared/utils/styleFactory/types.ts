@@ -62,6 +62,7 @@ export interface TraitGenerationConfig {
   traitCategories?: TraitCategory[];
   ensureUniqueness?: boolean;
   minTraitVariety?: number;
+  baseImageUrl?: string; // User-selected avatar's outputImageUrl (stored when creating drop)
 }
 
 export interface GeneratedTrait {

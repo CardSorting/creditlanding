@@ -454,10 +454,14 @@ export class DropController {
     }
 
     const { listingId } = req.params;
-    const { styleId, stockLimit, rarityDistribution, traitCategories, ensureUniqueness } = req.body;
+    const { styleId, stockLimit, rarityDistribution, traitCategories, ensureUniqueness, baseImageUrl } = req.body;
 
     if (!styleId || !stockLimit) {
       throw new BadRequestError('styleId and stockLimit are required');
+    }
+
+    if (!baseImageUrl) {
+      throw new BadRequestError('baseImageUrl is required - this should be the user-selected avatar\'s outputImageUrl');
     }
 
     // Verify listing exists and user owns it
@@ -486,13 +490,14 @@ export class DropController {
       throw new BadRequestError('This listing is not a drop');
     }
 
-    // Store config in database
+    // Store config in database (includes baseImageUrl from user-selected avatar)
     const config: TraitGenerationConfig = {
       styleId,
       stockLimit: parseInt(stockLimit, 10),
       rarityDistribution,
       traitCategories,
       ensureUniqueness: ensureUniqueness !== false,
+      baseImageUrl, // User-selected avatar's outputImageUrl (stored as "base style")
     };
 
     await pool.query(

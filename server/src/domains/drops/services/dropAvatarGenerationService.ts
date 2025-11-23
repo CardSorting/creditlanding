@@ -24,9 +24,7 @@ import {
   type ErrorContext,
 } from './avatarGenerationHelpers';
 import {
-  BaseAvatarService,
   RarityService,
-  MaskGenerationService,
   ConfigurationService,
   ProgressTracker,
   PROGRESS_STAGES,
@@ -69,13 +67,13 @@ export class DropAvatarGenerationService {
     listingId: string,
     combinations: TraitCombination[],
     config: TraitGenerationConfig,
+    baseImageUrl: string, // User-selected base image (from frontend)
     startTokenNumber: number = 1,
     onAvatarGenerated?: (avatar: GeneratedAvatar) => Promise<void>,
     onError?: (error: Error, tokenNumber: number) => boolean // Return true to continue, false to stop
   ): Promise<GeneratedAvatar[]> {
-    // Get base avatar from design set (using centralized service)
-    const baseAvatarResult = await BaseAvatarService.getBaseAvatar(listingId);
-    const baseAvatarUrl = baseAvatarResult.imageUrl;
+    // Base image is provided by user selection (from frontend)
+    // No need to fetch from database - user selects their avatar image
     
     const avatars: GeneratedAvatar[] = [];
     const totalCombinations = combinations.length;
@@ -113,7 +111,7 @@ export class DropAvatarGenerationService {
         
         try {
           avatar = await this.generateAvatar(
-            baseAvatarUrl,
+            baseImageUrl, // User-selected base image
             combination,
             config.styleId, // This is TraitGenerationConfig, not AvatarGenerationConfig
             tokenNumber,
@@ -244,7 +242,7 @@ export class DropAvatarGenerationService {
       // Get trait prompt from factory
       const prompt = factory.generateTraitPrompt(category, trait.id);
         
-        logDebug(`Applying trait ${processedTraits}/${totalTraits}`, {
+        logDebug(`Applying trait ${processedTraits}/${totalTraits} (prompt-only)`, {
           listingId,
           tokenNumber,
           category,
@@ -253,19 +251,12 @@ export class DropAvatarGenerationService {
           progress: createProgressMessage(processedTraits, totalTraits, 'Trait'),
         });
       
-      // Generate mask for trait area (using centralized mask generation service)
-      const maskUrl = await MaskGenerationService.generateMask({
-        category,
-        imageUrl: currentImageUrl,
-        tokenNumber,
-      });
-      
-        // Apply trait using Nano Banana Pro (sequential processing)
-        // Uses centralized trait application handler (single source of truth)
+        // Apply trait using Nano Banana Pro (prompt-only, no masking)
+        // Traits are applied sequentially via prompt submission
+        // Each trait uses the result from the previous trait as the new base image
         currentImageUrl = await this.applyTraitWithNanoBanana(
           currentImageUrl,
           prompt,
-          maskUrl,
           tokenNumber,
           category,
           listingId
@@ -321,11 +312,11 @@ export class DropAvatarGenerationService {
   /**
    * Apply trait using Nano Banana Pro
    * Uses centralized trait application handler (single source of truth)
+   * No masking - traits applied via prompt-only approach
    */
   private static async applyTraitWithNanoBanana(
     imageUrl: string,
     prompt: string,
-    maskUrl: string | null,
     tokenNumber?: number,
     category?: string,
     listingId?: string
@@ -336,7 +327,6 @@ export class DropAvatarGenerationService {
     const result = await TraitApplicationHandler.applyTrait({
       imageUrl,
       prompt,
-      maskUrl,
       tokenNumber,
       category,
       listingId,
@@ -347,9 +337,11 @@ export class DropAvatarGenerationService {
   
   /**
    * Clear base avatar cache (delegated to BaseAvatarService)
+   * @deprecated Base avatar is now user-selected, not cached from database
    */
   static clearBaseAvatarCache(listingId?: string): void {
-    BaseAvatarService.clearCache(listingId);
+    // Base avatar is now user-selected from frontend, no cache to clear
+    logDebug('Base avatar cache clear called (no-op)', { listingId });
   }
 }
 

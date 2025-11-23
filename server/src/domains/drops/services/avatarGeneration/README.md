@@ -2,6 +2,23 @@
 
 This directory contains the **centralized, single source of truth** components for avatar generation operations. The architecture follows industry best practices with a focus on maintainability, clarity, and reduced boilerplate.
 
+## Drop Generation Flow
+
+### Complete User Flow
+
+1. **User selects avatar** → User picks an avatar from their avatars (from `AvatarForgeRequest` table)
+2. **User creates drop** → User selects "make a drop" → The `baseImageUrl` (avatar's `outputImageUrl`) is stored in `drop_trait_config.baseImageUrl` as the "base style"
+3. **Automated production** → When automated drop production is selected, traits are produced one by one using Replicate system with `google/nano-banana-pro`
+4. **Trait application** → Traits are applied sequentially via prompt-only approach (no masking), matching the Gemini service approach but without rate limiting
+
+### Key Architecture Points
+
+- **Base Image Source**: User-selected avatar's `outputImageUrl` stored in `drop_trait_config.baseImageUrl`
+- **Trait Application**: Prompt-only (no masking), same as Gemini service
+- **API Service**: Replicate with `google/nano-banana-pro` model
+- **Rate Limiting**: None (internal batch generation, not user-facing)
+- **Sequential Processing**: Each trait uses the result from previous trait as the new base image
+
 ## Architecture Principles
 
 - **Single Source of Truth**: Each concern has exactly one authoritative implementation
