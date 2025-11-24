@@ -29,6 +29,7 @@ export type DropsOperation =
   | 'load_floor_price'
   | 'load_metadata'
   | 'load_contract_metadata'
+  | 'load_active_listings'
   | 'create_drop'
   | 'purchase_drop'
   | 'list_token_for_sale'

@@ -17,6 +17,7 @@
  */
 
 import { DropsErrorFactory, DropsError } from './errors';
+import { getDropsConfig } from './config';
 import type { DropsOperation } from './types';
 
 // ============================================
@@ -204,10 +205,18 @@ export class DropsSaga {
   private async executeStepWithRetry<TInput, TOutput>(
     step: SagaStep<TInput, TOutput>
   ): Promise<TOutput> {
-    const retryConfig = step.retry || { maxAttempts: 1, backoffMs: 0 };
+    const config = getDropsConfig();
+    const operationRetryConfig = config.getRetryConfig(this.context.operation);
+    
+    // Use step-specific retry config if provided, otherwise use operation default
+    const stepRetryConfig = step.retry || { 
+      maxAttempts: operationRetryConfig.maxAttempts, 
+      backoffMs: operationRetryConfig.baseBackoffMs 
+    };
+    
     let lastError: Error | undefined;
 
-    for (let attempt = 1; attempt <= retryConfig.maxAttempts; attempt++) {
+    for (let attempt = 1; attempt <= stepRetryConfig.maxAttempts; attempt++) {
       try {
         const input = this.getStepInput(step);
         return await step.execute(input, this.context);
@@ -220,14 +229,14 @@ export class DropsSaga {
         }
 
         // Don't retry on last attempt
-        if (attempt >= retryConfig.maxAttempts) {
+        if (attempt >= stepRetryConfig.maxAttempts) {
           break;
         }
 
-        // Calculate exponential backoff with jitter
-        const baseBackoff = retryConfig.backoffMs * Math.pow(2, attempt - 1);
-        const jitter = Math.random() * 0.3 * baseBackoff; // Add up to 30% jitter
-        const backoffMs = baseBackoff + jitter;
+        // Calculate exponential backoff with jitter using config
+        const baseBackoff = stepRetryConfig.backoffMs * Math.pow(2, attempt - 1);
+        const jitter = Math.random() * operationRetryConfig.jitterFactor * baseBackoff;
+        const backoffMs = Math.min(baseBackoff + jitter, operationRetryConfig.maxBackoffMs);
 
         await this.sleep(backoffMs);
       }
@@ -236,11 +245,11 @@ export class DropsSaga {
     // Wrap non-DropsError in DropsError for consistency
     if (!(lastError instanceof DropsError)) {
       throw DropsErrorFactory.createUnknownError(
-        lastError || new Error(`Step ${step.name} failed after ${retryConfig.maxAttempts} attempts`),
+        lastError || new Error(`Step ${step.name} failed after ${stepRetryConfig.maxAttempts} attempts`),
         {
           step: step.name,
           operation: this.context.operation,
-          attempts: retryConfig.maxAttempts,
+          attempts: stepRetryConfig.maxAttempts,
         }
       );
     }

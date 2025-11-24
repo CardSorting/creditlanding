@@ -8,7 +8,15 @@
 import { apiGet, apiPost, apiDelete } from '../../utils/api';
 import { DropsSagaBuilder } from './saga';
 import { createFetchStep, createParallelStep } from './sagaSteps';
-import { DropsErrorFactory } from './errors';
+import {
+  buildDropsQuery,
+  buildCollectionQuery,
+  buildTransferHistoryQuery,
+  buildActivityQuery,
+  buildSecondaryListingsQuery,
+  buildUserSearchQuery,
+  buildMetadataQuery,
+} from './queryBuilder';
 import type {
   DropListing,
   DropOwnershipToken,
@@ -24,7 +32,6 @@ import type {
   DropERC721Metadata,
   UserLookupResult,
   CreateDropRequest,
-  DropsFilters,
   CollectionFilters,
   TransferHistoryFilters,
   ActivityFilters,
@@ -35,48 +42,26 @@ import type {
 // ============================================
 
 async function fetchUpcomingDrops(params?: { limit?: number; offset?: number }): Promise<DropListing[]> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  
-  const qs = query.toString();
-  return apiGet<DropListing[]>(`/api/v1/drops/upcoming${qs ? `?${qs}` : ''}`);
+  const query = buildDropsQuery(params);
+  return apiGet<DropListing[]>(`/api/v1/drops/upcoming${query}`);
 }
 
 async function fetchLiveDrops(params?: { limit?: number; offset?: number }): Promise<DropListing[]> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  
-  const qs = query.toString();
-  return apiGet<DropListing[]>(`/api/v1/drops/live${qs ? `?${qs}` : ''}`);
+  const query = buildDropsQuery(params);
+  return apiGet<DropListing[]>(`/api/v1/drops/live${query}`);
 }
 
 async function fetchSellerDrops(
   sellerId: string,
   params?: { limit?: number; offset?: number; status?: 'upcoming' | 'live' | 'ended' | 'all' }
 ): Promise<DropListing[]> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  if (params?.status && params.status !== 'all') {
-    query.append('status', params.status);
-  }
-  
-  const qs = query.toString();
-  return apiGet<DropListing[]>(`/api/v1/drops/seller/${sellerId}${qs ? `?${qs}` : ''}`);
+  const query = buildDropsQuery(params);
+  return apiGet<DropListing[]>(`/api/v1/drops/seller/${sellerId}${query}`);
 }
 
 async function fetchMyCollection(params?: CollectionFilters): Promise<CollectionResponse> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  if (params?.collectionName) query.append('collectionName', params.collectionName);
-  if (params?.rarity) query.append('rarity', params.rarity);
-  if (params?.listingId) query.append('listingId', params.listingId);
-  
-  const qs = query.toString();
-  return apiGet<CollectionResponse>(`/api/v1/drops/collection${qs ? `?${qs}` : ''}`);
+  const query = buildCollectionQuery(params);
+  return apiGet<CollectionResponse>(`/api/v1/drops/collection${query}`);
 }
 
 async function fetchCollectionStats(): Promise<CollectionStats> {
@@ -91,12 +76,8 @@ async function fetchDropTokens(
   listingId: string,
   params?: { limit?: number; offset?: number }
 ): Promise<CollectionResponse> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  
-  const qs = query.toString();
-  return apiGet<CollectionResponse>(`/api/v1/drops/${listingId}/tokens${qs ? `?${qs}` : ''}`);
+  const query = buildCollectionQuery(params);
+  return apiGet<CollectionResponse>(`/api/v1/drops/${listingId}/tokens${query}`);
 }
 
 async function fetchTransferHistory(tokenId: string): Promise<TransferRecord[]> {
@@ -104,35 +85,21 @@ async function fetchTransferHistory(tokenId: string): Promise<TransferRecord[]> 
 }
 
 async function fetchUserTransferHistory(params?: TransferHistoryFilters): Promise<{ transfers: TransferRecord[]; total: number }> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  if (params?.direction) query.append('direction', params.direction);
-  
-  const qs = query.toString();
-  return apiGet<{ transfers: TransferRecord[]; total: number }>(`/api/v1/drops/collection/transfers${qs ? `?${qs}` : ''}`);
+  const query = buildTransferHistoryQuery(params);
+  return apiGet<{ transfers: TransferRecord[]; total: number }>(`/api/v1/drops/collection/transfers${query}`);
 }
 
 async function fetchTokenActivity(
   tokenId: string,
   params?: { limit?: number; offset?: number }
 ): Promise<ActivityResponse> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  
-  const qs = query.toString();
-  return apiGet<ActivityResponse>(`/api/v1/drops/collection/${tokenId}/activity${qs ? `?${qs}` : ''}`);
+  const query = buildActivityQuery(params);
+  return apiGet<ActivityResponse>(`/api/v1/drops/collection/${tokenId}/activity${query}`);
 }
 
 async function fetchRecentActivity(params?: ActivityFilters): Promise<ActivityResponse> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  if (params?.activityType) query.append('activityType', params.activityType);
-  
-  const qs = query.toString();
-  return apiGet<ActivityResponse>(`/api/v1/drops/activity${qs ? `?${qs}` : ''}`);
+  const query = buildActivityQuery(params);
+  return apiGet<ActivityResponse>(`/api/v1/drops/activity${query}`);
 }
 
 async function fetchCollectionAnalytics(listingId: string): Promise<CollectionAnalytics> {
@@ -147,12 +114,8 @@ async function fetchRarityRankings(
   listingId: string,
   params?: { limit?: number; offset?: number }
 ): Promise<RarityRankingsResponse> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  
-  const qs = query.toString();
-  return apiGet<RarityRankingsResponse>(`/api/v1/drops/${listingId}/rarity-rankings${qs ? `?${qs}` : ''}`);
+  const query = buildCollectionQuery(params);
+  return apiGet<RarityRankingsResponse>(`/api/v1/drops/${listingId}/rarity-rankings${query}`);
 }
 
 async function fetchFloorPrice(listingId: string): Promise<{ floorPrice: number | null }> {
@@ -163,7 +126,8 @@ async function fetchDropTokenMetadata(
   tokenId: string,
   marketplace: 'opensea' | 'rarible' | 'foundation' | 'superrare' | 'knownorigin' | 'zora' = 'opensea'
 ): Promise<DropERC721Metadata> {
-  return apiGet<DropERC721Metadata>(`/api/v1/drops/metadata/${tokenId}?marketplace=${marketplace}`);
+  const query = buildMetadataQuery(marketplace);
+  return apiGet<DropERC721Metadata>(`/api/v1/drops/metadata/${tokenId}${query}`);
 }
 
 async function fetchDropContractMetadata(listingId: string): Promise<{
@@ -185,10 +149,8 @@ async function createDrop(payload: CreateDropRequest): Promise<DropListing> {
 }
 
 async function searchUsers(query: string, limit?: number): Promise<UserLookupResult[]> {
-  const searchParams = new URLSearchParams();
-  searchParams.append('q', query);
-  if (limit) searchParams.append('limit', limit.toString());
-  return apiGet<UserLookupResult[]>(`/api/v1/drops/users/search?${searchParams.toString()}`);
+  const queryString = buildUserSearchQuery(query, limit);
+  return apiGet<UserLookupResult[]>(`/api/v1/drops/users/search${queryString}`);
 }
 
 async function lookupUser(userId: string): Promise<UserLookupResult> {
@@ -207,16 +169,8 @@ async function fetchActiveListings(params?: {
   minPrice?: number;
   maxPrice?: number;
 }): Promise<SecondaryListingsResponse> {
-  const query = new URLSearchParams();
-  if (params?.limit) query.append('limit', params.limit.toString());
-  if (params?.offset) query.append('offset', params.offset.toString());
-  if (params?.listingId) query.append('listingId', params.listingId);
-  if (params?.sellerId) query.append('sellerId', params.sellerId);
-  if (params?.minPrice) query.append('minPrice', params.minPrice.toString());
-  if (params?.maxPrice) query.append('maxPrice', params.maxPrice.toString());
-  
-  const qs = query.toString();
-  return apiGet<SecondaryListingsResponse>(`/api/v1/drops/listings${qs ? `?${qs}` : ''}`);
+  const query = buildSecondaryListingsQuery(params);
+  return apiGet<SecondaryListingsResponse>(`/api/v1/drops/listings${query}`);
 }
 
 async function purchaseSecondaryListing(listingId: string): Promise<{ listing: SecondaryListing; purchase: any }> {

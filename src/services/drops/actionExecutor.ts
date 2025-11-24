@@ -15,6 +15,7 @@
 import { getDropsStoreActions } from './store';
 import { DropsErrorFactory, DropsError } from './errors';
 import { DropsSaga, SagaExecutionResult } from './saga';
+import { getDropsConfig } from './config';
 import type { DropsOperation } from './types';
 
 // ============================================
@@ -103,12 +104,19 @@ export async function executeDropsAction<T>(
   } = options;
 
   const actions = getDropsStoreActions();
-  const defaultRetry = { maxAttempts: 3, enabled: true };
+  const config = getDropsConfig();
+  const operationRetryConfig = config.getRetryConfig(operation);
+  
+  // Merge retry config: operation-specific > provided options > default
+  const defaultRetry = { 
+    maxAttempts: operationRetryConfig.maxAttempts, 
+    enabled: true 
+  };
   const retryConfig = { ...defaultRetry, ...retry };
   
   let lastError: DropsError | undefined;
   let attempts = 0;
-  const maxAttempts = retryConfig.enabled ? (retryConfig.maxAttempts ?? 3) : 1;
+  const maxAttempts = retryConfig.enabled ? (retryConfig.maxAttempts ?? operationRetryConfig.maxAttempts) : 1;
 
   // Set loading state
   if (updateStore) {
@@ -197,8 +205,10 @@ export async function executeDropsAction<T>(
         break;
       }
 
-      // Wait before retry (exponential backoff)
-      const backoffMs = Math.min(1000 * Math.pow(2, attempts - 1), 10000);
+      // Wait before retry (exponential backoff with jitter)
+      const baseBackoff = operationRetryConfig.baseBackoffMs * Math.pow(2, attempts - 1);
+      const jitter = Math.random() * operationRetryConfig.jitterFactor * baseBackoff;
+      const backoffMs = Math.min(baseBackoff + jitter, operationRetryConfig.maxBackoffMs);
       await new Promise(resolve => setTimeout(resolve, backoffMs));
     }
   }

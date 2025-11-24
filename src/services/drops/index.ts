@@ -175,3 +175,93 @@ export {
   createCancelListingSaga,
 } from './service';
 
+// Configuration
+export {
+  getDropsConfig,
+  initializeDropsConfig,
+  resetDropsConfig,
+  DEFAULT_DROPS_CONFIG,
+  DEFAULT_RETRY_CONFIG,
+  DEFAULT_TIMEOUT_CONFIG,
+  DEFAULT_CACHE_CONFIG,
+} from './config';
+export type {
+  DropsServiceConfig,
+  RetryConfig,
+  TimeoutConfig,
+  CacheConfig,
+  OperationConfig,
+  DropsOperationConfig,
+} from './config';
+
+// Query Builder
+export {
+  createQueryBuilder,
+  buildDropsQuery,
+  buildCollectionQuery,
+  buildTransferHistoryQuery,
+  buildActivityQuery,
+  buildSecondaryListingsQuery,
+  buildUserSearchQuery,
+  buildMetadataQuery,
+} from './queryBuilder';
+export type {
+  PaginationParams,
+  DropsQueryParams,
+  CollectionQueryParams,
+  TransferHistoryQueryParams,
+  ActivityQueryParams,
+  SecondaryListingsQueryParams,
+} from './queryBuilder';
+
+// Selectors
+export {
+  selectDrops,
+  selectDropsById,
+  selectDropById,
+  selectUpcomingDrops,
+  selectLiveDrops,
+  selectSellerDrops,
+  selectCollection,
+  selectCollectionById,
+  selectTokenById,
+  selectCollectionStats,
+  selectSecondaryListings,
+  selectSecondaryListingById,
+  selectFilters,
+  selectStatus,
+  selectError,
+  selectLoading,
+  selectLoadingDrops,
+  selectLoadingCollection,
+  selectLoadingAnalytics,
+  selectCreating,
+  selectPurchasing,
+  selectTransferring,
+  selectPurchaseTarget,
+  selectAllDrops,
+  selectDropsCount,
+  selectUpcomingDropsCount,
+  selectLiveDropsCount,
+  selectCollectionCount,
+  selectSecondaryListingsCount,
+  selectDropsByStatus,
+  selectDropsBySeller,
+  selectCollectionByListingId,
+  selectActiveSecondaryListings,
+  selectSecondaryListingsByTokenId,
+  selectAnalytics,
+  selectRarityRankings,
+  selectFloorPrice,
+  selectMetadata,
+  selectTransferHistory,
+  selectActivity,
+  selectIsPurchasingDrop,
+  selectHasData,
+  selectIsError,
+  selectIsLoading,
+  selectFilteredDrops,
+  selectLastUpdated,
+  selectLastOperation,
+} from './selectors';
+

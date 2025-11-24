@@ -14,6 +14,7 @@
 
 import { SagaStep } from './saga';
 import { DropsErrorFactory } from './errors';
+import { getDropsConfig } from './config';
 
 // ============================================
 // Step Builders
@@ -46,14 +47,18 @@ export function createValidationStep(
 
 /**
  * Create a fetch step with automatic retry
+ * Uses centralized configuration for retry policies
  */
 export function createFetchStep<TResult = any>(
   name: string,
   fetcher: (input: any, context: any) => Promise<TResult>,
-  retryConfig: { maxAttempts?: number; backoffMs?: number } = {}
+  retryConfig?: { maxAttempts?: number; backoffMs?: number }
 ): SagaStep {
-  const defaultRetry = { maxAttempts: 3, backoffMs: 1000 };
-  const retry = { ...defaultRetry, ...retryConfig };
+  const config = getDropsConfig();
+  const defaultRetry = config.getRetryConfig();
+  const retry = retryConfig 
+    ? { maxAttempts: retryConfig.maxAttempts ?? defaultRetry.maxAttempts, backoffMs: retryConfig.backoffMs ?? defaultRetry.baseBackoffMs }
+    : { maxAttempts: defaultRetry.maxAttempts, backoffMs: defaultRetry.baseBackoffMs };
 
   return {
     name,
@@ -134,6 +139,7 @@ export function createCombineStep<TResult = any>(
 
 /**
  * Create a parallel step executor (executes multiple operations in parallel)
+ * Uses centralized configuration for retry policies
  */
 export function createParallelStep<TResults = any>(
   name: string,
@@ -141,10 +147,13 @@ export function createParallelStep<TResults = any>(
     name: string;
     execute: (input: any, context: any) => Promise<any>;
   }>,
-  retryConfig: { maxAttempts?: number; backoffMs?: number } = {}
+  retryConfig?: { maxAttempts?: number; backoffMs?: number }
 ): SagaStep {
-  const defaultRetry = { maxAttempts: 3, backoffMs: 1000 };
-  const retry = { ...defaultRetry, ...retryConfig };
+  const config = getDropsConfig();
+  const defaultRetry = config.getRetryConfig();
+  const retry = retryConfig
+    ? { maxAttempts: retryConfig.maxAttempts ?? defaultRetry.maxAttempts, backoffMs: retryConfig.backoffMs ?? defaultRetry.baseBackoffMs }
+    : { maxAttempts: defaultRetry.maxAttempts, backoffMs: defaultRetry.baseBackoffMs };
 
   return {
     name,
