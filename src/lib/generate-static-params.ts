@@ -18,6 +18,11 @@ import { apiGet } from '../utils/api';
  * Limits to prevent excessive build times.
  */
 export async function generateDropTokenParams(): Promise<Array<{ tokenId: string } & Record<string, string | string[]>>> {
+  // Skip static generation during build if flag is set (faster builds)
+  if (process.env.SKIP_STATIC_GENERATION === 'true') {
+    return [];
+  }
+
   try {
     // Fetch live drops (public endpoint, no auth required)
     const liveDrops = await fetchLiveDrops({ limit: 10, offset: 0 });
@@ -73,6 +78,11 @@ export async function generateDropTokenParams(): Promise<Array<{ tokenId: string
  * - Pre-rendering only a small set of featured avatars
  */
 export async function generateAvatarParams(): Promise<Array<{ id: string } & Record<string, string | string[]>>> {
+  // Skip static generation during build if flag is set (faster builds)
+  if (process.env.SKIP_STATIC_GENERATION === 'true') {
+    return [];
+  }
+
   try {
     // Try to fetch featured/popular avatars from marketplace if available
     try {
@@ -109,6 +119,11 @@ export async function generateAvatarParams(): Promise<Array<{ id: string } & Rec
  * Only includes sellers who have active drops.
  */
 export async function generateSellerParams(): Promise<Array<{ sellerId: string } & Record<string, string | string[]>>> {
+  // Skip static generation during build if flag is set (faster builds)
+  if (process.env.SKIP_STATIC_GENERATION === 'true') {
+    return [];
+  }
+
   try {
     // Fetch live drops to get active sellers
     const liveDrops = await fetchLiveDrops({ limit: 50, offset: 0 });
@@ -145,6 +160,11 @@ export async function generateSellerParams(): Promise<Array<{ sellerId: string }
  * Articles are ideal for static generation as they don't change frequently.
  */
 export async function generateArticleParams(): Promise<Array<{ id: string } & Record<string, string | string[]>>> {
+  // Skip static generation during build if flag is set (faster builds)
+  if (process.env.SKIP_STATIC_GENERATION === 'true') {
+    return [];
+  }
+
   try {
     // Fetch all published articles using the actual service
     const articles = await getArticles(undefined, undefined);

@@ -7,6 +7,12 @@
  */
 
 export async function register() {
+  // Skip initialization during build phase to improve build speed
+  // Only initialize when actually running the server
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return; // Skip during build
+  }
+
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     // Only run on Node.js runtime (not edge)
     const { initializeServer } = await import('./src/lib/server-init');
