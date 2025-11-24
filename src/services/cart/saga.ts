@@ -51,12 +51,19 @@ export interface SagaStep<TInput = any, TOutput = any> {
   };
 }
 
+export interface CompensationFailure {
+  step: string;
+  error: Error;
+  timestamp: Date;
+}
+
 export interface SagaContext {
   operation: CartOperation;
   status: SagaStatus;
   currentStep?: string;
   executedSteps: Array<{ step: string; result: any; timestamp: Date }>;
   metadata?: Record<string, unknown>;
+  compensationFailures?: CompensationFailure[];
 }
 
 export interface SagaExecutionResult<T = any> {
@@ -64,6 +71,7 @@ export interface SagaExecutionResult<T = any> {
   result?: T;
   error?: CartError;
   executedSteps: Array<{ step: string; result: any; timestamp: Date }>;
+  compensationFailures?: CompensationFailure[];
 }
 
 // ============================================
@@ -152,13 +160,32 @@ export class CartSaga {
       this.context.status = SagaStatus.FAILED;
       
       // Compensate (rollback) executed steps in reverse order
+      this.context.compensationFailures = [];
       for (let i = executedWithCompensation.length - 1; i >= 0; i--) {
         const { step, result } = executedWithCompensation[i];
         if (step.compensate) {
           try {
             await step.compensate(this.getStepInput(step), result, this.context);
           } catch (compensationError) {
-            console.error(`Compensation failed for step ${step.name}:`, compensationError);
+            const error = compensationError instanceof Error 
+              ? compensationError 
+              : new Error(String(compensationError));
+            
+            // Track compensation failures for monitoring and retry
+            this.context.compensationFailures.push({
+              step: step.name,
+              error,
+              timestamp: new Date(),
+            });
+            
+            // Log with context for debugging
+            console.error(`Compensation failed for step ${step.name}:`, {
+              error: error.message,
+              step: step.name,
+              operation: this.context.operation,
+              executedSteps: this.context.executedSteps.length,
+            });
+            
             // Continue compensating other steps even if one fails
           }
         }
@@ -172,6 +199,7 @@ export class CartSaga {
         status: SagaStatus.FAILED,
         error: cartError,
         executedSteps: this.context.executedSteps,
+        compensationFailures: this.context.compensationFailures,
       };
     }
   }

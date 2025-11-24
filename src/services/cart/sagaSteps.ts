@@ -12,7 +12,7 @@
  * - Easy to test and maintain
  */
 
-import { SagaStep } from './saga';
+import { SagaStep, SagaContext } from './saga';
 import { CartErrorFactory } from './errors';
 import type { CartItem, AddToCartRequest } from './types';
 
@@ -21,17 +21,17 @@ import type { CartItem, AddToCartRequest } from './types';
 // ============================================
 
 /**
- * Create a validation step
+ * Create a validation step with type safety
  */
-export function createValidationStep(
+export function createValidationStep<TInput = unknown>(
   name: string,
-  validator: (input: any) => Promise<boolean> | boolean,
+  validator: (input: TInput) => Promise<boolean> | boolean,
   errorMessage: string,
   context?: Record<string, unknown>
-): SagaStep {
+): SagaStep<TInput, boolean> {
   return {
     name,
-    execute: async (input: any) => {
+    execute: async (input: TInput, sagaContext: SagaContext) => {
       const isValid = await validator(input);
       if (!isValid) {
         throw CartErrorFactory.unknownError(
@@ -46,20 +46,20 @@ export function createValidationStep(
 }
 
 /**
- * Create a fetch step with automatic retry
+ * Create a fetch step with automatic retry and type safety
  */
-export function createFetchStep<TResult = any>(
+export function createFetchStep<TInput = unknown, TResult = unknown>(
   name: string,
-  fetcher: (input: any, context: any) => Promise<TResult>,
+  fetcher: (input: TInput, context: SagaContext) => Promise<TResult>,
   retryConfig?: { maxAttempts?: number; backoffMs?: number }
-): SagaStep {
+): SagaStep<TInput, TResult> {
   const retry = retryConfig 
     ? { maxAttempts: retryConfig.maxAttempts ?? 3, backoffMs: retryConfig.backoffMs ?? 1000 }
     : { maxAttempts: 3, backoffMs: 1000 };
 
   return {
     name,
-    execute: async (input: any, context: any) => {
+    execute: async (input: TInput, context: SagaContext) => {
       return await fetcher(input, context);
     },
     retry,
@@ -67,15 +67,15 @@ export function createFetchStep<TResult = any>(
 }
 
 /**
- * Create a store update step
+ * Create a store update step with type safety
  */
-export function createStoreUpdateStep(
+export function createStoreUpdateStep<TInput = unknown>(
   name: string,
-  updater: (input: any, context: any) => Promise<void> | void
-): SagaStep {
+  updater: (input: TInput, context: SagaContext) => Promise<void> | void
+): SagaStep<TInput, TInput> {
   return {
     name,
-    execute: async (input: any, context: any) => {
+    execute: async (input: TInput, context: SagaContext) => {
       await updater(input, context);
       return input;
     },

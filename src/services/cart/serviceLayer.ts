@@ -47,37 +47,67 @@ const DEFAULT_CONFIG: ServiceConfig = {
 // Backend Availability Detection
 // ============================================
 
-let backendAvailable: boolean | null = null;
-let lastBackendCheck: number = 0;
-const BACKEND_CHECK_INTERVAL = 60000; // 1 minute
+interface BackendAvailabilityCache {
+  available: boolean | null;
+  lastCheck: number;
+  consecutiveFailures: number;
+}
+
+let backendCache: BackendAvailabilityCache = {
+  available: null,
+  lastCheck: 0,
+  consecutiveFailures: 0,
+};
+
+const BACKEND_CHECK_INTERVAL = 60000; // Base interval: 1 minute
+const MAX_CHECK_INTERVAL = 300000; // Maximum interval: 5 minutes
 
 /**
- * Check if backend is available
+ * Check if backend is available with exponential backoff
  */
 async function checkBackendAvailability(): Promise<boolean> {
   const now = Date.now();
   
-  // Use cached result if recent
-  if (backendAvailable !== null && (now - lastBackendCheck) < BACKEND_CHECK_INTERVAL) {
-    return backendAvailable;
+  // Calculate check interval with exponential backoff
+  const checkInterval = Math.min(
+    BACKEND_CHECK_INTERVAL * Math.pow(2, Math.min(backendCache.consecutiveFailures, 3)),
+    MAX_CHECK_INTERVAL
+  );
+  
+  // Use cached result if recent enough
+  if (backendCache.available !== null && (now - backendCache.lastCheck) < checkInterval) {
+    return backendCache.available;
   }
 
   try {
-    // Try a lightweight health check or cart endpoint
+    // Try a lightweight health check first
     await apiGet('/api/v1/health', { timeoutMs: 3000, skipAuth: true });
-    backendAvailable = true;
+    backendCache = {
+      available: true,
+      lastCheck: now,
+      consecutiveFailures: 0,
+    };
+    return true;
   } catch (error) {
-    // If health check fails, try cart endpoint
+    // If health check fails, try cart endpoint as fallback
     try {
       await apiGet('/api/v1/cart', { timeoutMs: 3000 });
-      backendAvailable = true;
+      backendCache = {
+        available: true,
+        lastCheck: now,
+        consecutiveFailures: 0,
+      };
+      return true;
     } catch {
-      backendAvailable = false;
+      // Both checks failed
+      backendCache = {
+        available: false,
+        lastCheck: now,
+        consecutiveFailures: backendCache.consecutiveFailures + 1,
+      };
+      return false;
     }
   }
-
-  lastBackendCheck = now;
-  return backendAvailable;
 }
 
 /**

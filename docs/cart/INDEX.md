@@ -156,6 +156,11 @@ if (result.success) {
 }
 ```
 
+## Analysis & Improvements
+
+- **[Improvements Analysis](./IMPROVEMENTS_ANALYSIS.md)** - Deep analysis with 25+ improvement recommendations
+- **[Improvements Summary](./IMPROVEMENTS_SUMMARY.md)** - Quick summary of improvements and roadmap
+
 ## Related Documentation
 
 - [Marketplace Documentation](../marketplace/README.md) - Marketplace integration

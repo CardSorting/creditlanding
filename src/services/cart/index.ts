@@ -49,6 +49,13 @@ export type {
   CartCheckoutResponse,
 } from './types';
 
+export {
+  isCardCartItem,
+  isAvatarCartItem,
+  isDropCartItem,
+  isDesignSetCartItem,
+} from './types';
+
 // ============================================
 // Actions Exports
 // ============================================

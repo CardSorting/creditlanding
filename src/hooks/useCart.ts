@@ -5,7 +5,7 @@
  * Provides convenient access to cart state and actions.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   cartStore,
   subscribeToCartStore,
@@ -92,22 +92,38 @@ export function useCart() {
     return await syncCartAction(options);
   }, []);
 
+  // Memoize selector results to prevent unnecessary recalculations
+  const items = useMemo(() => selectCartItems(state), [state.items]);
+  const itemCount = useMemo(() => selectCartItemCount(state), [state.items.length]);
+  const totalQuantity = useMemo(() => selectCartTotalQuantity(state), [state.items]);
+  const totalCredits = useMemo(() => selectCartTotalCredits(state), [state.items]);
+  const summary = useMemo(() => selectCartSummary(state), [state.items]);
+  const hasItems = useMemo(() => selectCartHasItems(state), [state.items.length]);
+  const isEmpty = useMemo(() => selectCartIsEmpty(state), [state.items.length]);
+  const isLoading = useMemo(() => selectCartIsLoading(state), [state.status]);
+  const isAdding = useMemo(() => selectCartIsAdding(state), [state.status]);
+  const isRemoving = useMemo(() => selectCartIsRemoving(state), [state.status]);
+  const isUpdating = useMemo(() => selectCartIsUpdating(state), [state.status]);
+  const isSyncing = useMemo(() => selectCartIsSyncing(state), [state.syncing, state.status]);
+  const isCheckingOut = useMemo(() => selectCartIsCheckingOut(state), [state.status]);
+  const error = useMemo(() => selectCartErrorMessage(state), [state.error]);
+
   return {
-    // State
-    items: selectCartItems(state),
-    itemCount: selectCartItemCount(state),
-    totalQuantity: selectCartTotalQuantity(state),
-    totalCredits: selectCartTotalCredits(state),
-    summary: selectCartSummary(state),
-    hasItems: selectCartHasItems(state),
-    isEmpty: selectCartIsEmpty(state),
-    isLoading: selectCartIsLoading(state),
-    isAdding: selectCartIsAdding(state),
-    isRemoving: selectCartIsRemoving(state),
-    isUpdating: selectCartIsUpdating(state),
-    isSyncing: selectCartIsSyncing(state),
-    isCheckingOut: selectCartIsCheckingOut(state),
-    error: selectCartErrorMessage(state),
+    // State (memoized)
+    items,
+    itemCount,
+    totalQuantity,
+    totalCredits,
+    summary,
+    hasItems,
+    isEmpty,
+    isLoading,
+    isAdding,
+    isRemoving,
+    isUpdating,
+    isSyncing,
+    isCheckingOut,
+    error,
     status: state.status,
     
     // Actions

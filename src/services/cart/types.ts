@@ -100,6 +100,38 @@ export type CartItem =
   | DesignSetCartItem;
 
 // ============================================
+// Type Guards
+// ============================================
+
+/**
+ * Type guard to check if item is a card listing
+ */
+export function isCardCartItem(item: CartItem): item is CardCartItem {
+  return item.type === 'card_listing';
+}
+
+/**
+ * Type guard to check if item is an avatar listing
+ */
+export function isAvatarCartItem(item: CartItem): item is AvatarCartItem {
+  return item.type === 'avatar_listing';
+}
+
+/**
+ * Type guard to check if item is a drop listing
+ */
+export function isDropCartItem(item: CartItem): item is DropCartItem {
+  return item.type === 'drop_listing';
+}
+
+/**
+ * Type guard to check if item is a design set
+ */
+export function isDesignSetCartItem(item: CartItem): item is DesignSetCartItem {
+  return item.type === 'design_set';
+}
+
+// ============================================
 // Cart Operation Types
 // ============================================
 

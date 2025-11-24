@@ -12,6 +12,7 @@
  * - Saga pattern integration
  */
 
+import { v4 as uuidv4 } from 'uuid';
 import { cartStore, getCartStoreActions } from './store';
 import { CartSagaBuilder } from './saga';
 import { createCartItemValidationStep } from './sagaSteps';
@@ -26,6 +27,10 @@ import {
 } from './serviceLayer';
 import type {
   CartItem,
+  CardCartItem,
+  AvatarCartItem,
+  DropCartItem,
+  DesignSetCartItem,
   AddToCartRequest,
   UpdateCartItemRequest,
   CartOperation,
@@ -154,6 +159,71 @@ export function createCartAction<TInput, TOutput>(
 }
 
 // ============================================
+// Helper Functions
+// ============================================
+
+/**
+ * Create cart item from add to cart request
+ * Centralized item creation logic to reduce duplication
+ */
+function createCartItemFromRequest(request: AddToCartRequest): CartItem {
+  const now = new Date();
+  const id = uuidv4();
+  const quantity = request.quantity || 1;
+  
+  const baseItem = {
+    id,
+    quantity,
+    addedAt: now,
+    updatedAt: now,
+  };
+  
+  switch (request.type) {
+    case 'card_listing':
+      return {
+        ...baseItem,
+        type: 'card_listing' as const,
+        itemId: request.listingId,
+        metadata: request.metadata,
+      } as CardCartItem;
+      
+    case 'avatar_listing':
+      return {
+        ...baseItem,
+        type: 'avatar_listing' as const,
+        itemId: request.listingId,
+        metadata: request.metadata,
+      } as AvatarCartItem;
+      
+    case 'drop_listing':
+      return {
+        ...baseItem,
+        type: 'drop_listing' as const,
+        itemId: request.listingId,
+        metadata: request.metadata,
+      } as DropCartItem;
+      
+    case 'design_set':
+      return {
+        ...baseItem,
+        type: 'design_set' as const,
+        itemId: request.designSetId,
+        metadata: {
+          name: request.metadata.name,
+          variantType: request.variantType,
+          imageUrl: request.metadata.imageUrl,
+        },
+      } as DesignSetCartItem;
+      
+    default:
+      throw CartErrorFactory.invalidItem(
+        `Unknown item type: ${(request as any).type}`,
+        { request }
+      );
+  }
+}
+
+// ============================================
 // Pre-configured Action Builders
 // ============================================
 
@@ -170,57 +240,7 @@ export function createAddToCartAction() {
       return true;
     },
     transform: async (request) => {
-      // Create cart item from request
-      const now = new Date();
-      const { v4: uuidv4 } = await import('uuid');
-      const id = uuidv4();
-      
-      if (request.type === 'card_listing') {
-        return {
-          id,
-          type: 'card_listing',
-          itemId: request.listingId,
-          quantity: request.quantity || 1,
-          addedAt: now,
-          updatedAt: now,
-          metadata: request.metadata,
-        } as CartItem;
-      } else if (request.type === 'avatar_listing') {
-        return {
-          id,
-          type: 'avatar_listing',
-          itemId: request.listingId,
-          quantity: request.quantity || 1,
-          addedAt: now,
-          updatedAt: now,
-          metadata: request.metadata,
-        } as CartItem;
-      } else if (request.type === 'drop_listing') {
-        return {
-          id,
-          type: 'drop_listing',
-          itemId: request.listingId,
-          quantity: request.quantity || 1,
-          addedAt: now,
-          updatedAt: now,
-          metadata: request.metadata,
-        } as CartItem;
-      } else {
-        // design_set
-        return {
-          id,
-          type: 'design_set',
-          itemId: request.designSetId,
-          quantity: request.quantity || 1,
-          addedAt: now,
-          updatedAt: now,
-          metadata: {
-            name: request.metadata.name,
-            variantType: request.variantType,
-            imageUrl: request.metadata.imageUrl,
-          },
-        } as CartItem;
-      }
+      return createCartItemFromRequest(request);
     },
     execute: async (item: CartItem) => {
       // Validate using saga

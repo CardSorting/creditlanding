@@ -5,7 +5,7 @@
  * Provides centralized cart state management with reactive updates.
  */
 
-import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import {
   cartStore,
   subscribeToCartStore,
@@ -17,6 +17,7 @@ import {
   clearCartAction,
   loadCartAction,
   syncCartAction,
+  getCartSyncState,
   selectCartItems,
   selectCartItemCount,
   selectCartTotalQuantity,
@@ -106,16 +107,47 @@ export function CartProvider({ children, autoLoad = true, autoSync = false }: Ca
     return unsubscribe;
   }, [autoLoad]);
 
+  // Improved debounced sync with sync state checking
+  const debouncedSync = useMemo(() => {
+    let timeoutId: NodeJS.Timeout | null = null;
+    
+    const sync = async () => {
+      const syncState = getCartSyncState();
+      if (syncState.pendingSync && state.items.length > 0) {
+        try {
+          await syncCartAction({ throwOnError: false });
+        } catch (error) {
+          console.warn('Auto-sync failed:', error);
+        }
+      }
+    };
+    
+    const debounced = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(sync, 2000); // Increased debounce to 2 seconds
+    };
+    
+    debounced.cancel = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+    
+    return debounced;
+  }, [state.items]);
+
   // Auto-sync to backend if enabled
   useEffect(() => {
     if (autoSync && state.items.length > 0) {
-      const timeoutId = setTimeout(() => {
-        syncCartAction({ throwOnError: false }).catch(console.error);
-      }, 1000); // Debounce sync by 1 second
-
-      return () => clearTimeout(timeoutId);
+      debouncedSync();
+      return () => {
+        debouncedSync.cancel();
+      };
     }
-  }, [autoSync, state.items.length]);
+  }, [autoSync, state.items, debouncedSync]);
 
   // Actions
   const addToCart = useCallback(async (
