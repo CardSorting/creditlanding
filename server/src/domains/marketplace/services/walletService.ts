@@ -1,8 +1,30 @@
+/**
+ * Wallet Service (Marketplace Domain)
+ * 
+ * This is a thin facade over the centralized Credits domain services.
+ * All credit operations are delegated to the centralized Credits domain
+ * for single source of truth.
+ * 
+ * Responsibilities:
+ * - Marketplace-specific wallet summaries (includes listings)
+ * - Seller listings queries
+ * 
+ * Credit operations are delegated to the centralized Credits domain:
+ * - Wallet management → Credits.WalletService
+ * - Credit operations → Credits.CreditService
+ * - Transactions → Credits.TransactionService
+ */
+
 import { PoolClient } from 'pg';
 import { InternalServerError } from '../../../shared/errors';
-import logger from '../../../shared/utils/logger';
+import { 
+  CreditService, 
+  WalletService as CentralizedWalletService, 
+  TransactionService,
+  withTransaction 
+} from '../../credits';
+import { TRANSACTION } from '../../credits/constants';
 import { ListingQueryService } from './listingQueryService';
-import { CreditService, WalletService as CentralizedWalletService, TransactionService } from '../../credits';
 import { PAGINATION } from '../constants';
 import type {
   CreditWallet,
@@ -11,7 +33,6 @@ import type {
   WalletSummary,
   MarketplaceListingWithDesigns,
 } from '../types';
-import { withTransaction } from '../utils/database';
 
 // Re-export types for backward compatibility
 export type {
@@ -22,20 +43,10 @@ export type {
 };
 
 /**
- * Wallet Service (Marketplace Domain)
+ * Wallet Service - Facade for Centralized Credits Domain
  * 
- * This is a thin wrapper around the centralized Credits domain services.
- * It provides marketplace-specific functionality while delegating credit operations
- * to the centralized Credits domain for single source of truth.
- * 
- * Responsibilities:
- * - Marketplace-specific wallet summaries (includes listings)
- * - Seller listings queries
- * 
- * Credit operations are delegated to the centralized Credits domain:
- * - Wallet management → CentralizedWalletService
- * - Credit operations → CreditService
- * - Transactions → TransactionService
+ * All credit operations delegate to the centralized Credits domain
+ * which serves as the single source of truth.
  */
 export class WalletService {
   /**
@@ -49,24 +60,6 @@ export class WalletService {
     return CentralizedWalletService.ensureWallet(userId, client);
   }
 
-  /**
-   * Adjust wallet balance and record transaction atomically
-   * Delegates to centralized CreditService
-   */
-  static async adjustWalletAndRecordTx(
-    client: PoolClient,
-    userId: string,
-    delta: number,
-    tx: {
-      type: CreditTransaction['type'];
-      description: string;
-      relatedListingId?: string | null;
-      counterpartyId?: string | null;
-    }
-  ): Promise<CreditWallet> {
-    await this.ensureWallet(userId, client);
-    return CreditService.adjustBalanceWithTransaction(client, userId, delta, tx);
-  }
 
   /**
    * Get wallet summary including balance, transactions, purchases, and listings
@@ -76,7 +69,11 @@ export class WalletService {
     return await withTransaction(async (client) => {
       const wallet = await this.ensureWallet(userId, client);
 
-      const txResult = await TransactionService.getTransactions(userId, PAGINATION.TRANSACTION_LIMIT, client);
+      const txResult = await TransactionService.getTransactions(
+        userId,
+        PAGINATION.TRANSACTION_LIMIT,
+        client
+      );
 
       const purchaseResult = await client.query<MarketplacePurchase>(
         `
@@ -141,28 +138,11 @@ export class WalletService {
    * Delegates to centralized CreditService
    */
   static async claimDailyCredits(userId: string): Promise<CreditWallet> {
-    const { neonDatabase } = await import('../../../infrastructure/database/neonDatabase');
-    const pool = neonDatabase.getPool();
-    if (!pool) {
-      throw new InternalServerError('Database connection not available');
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE");
-      
+    return await withTransaction(async (client) => {
+      await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${TRANSACTION.ISOLATION_LEVEL}`);
       await this.ensureWallet(userId, client);
-      const wallet = await CreditService.claimDailyCredits(client, userId);
-
-      await client.query('COMMIT');
-      return wallet;
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+      return await CreditService.claimDailyCredits(client, userId);
+    });
   }
 
   /**

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { ListingService } from '../services/listingService';
 import { ListingQueryService } from '../services/listingQueryService';
-import { PurchaseService } from '../services/purchaseService';
+import { MarketplaceTransactionCoordinator } from '../services/transactionCoordinator';
 import { DropService } from '../services/dropService';
 import { ApiResponseHelper } from '../../../shared/utils/response';
 import { asyncHandler } from '../../../shared/middleware/errorHandler';
@@ -129,8 +129,8 @@ export class ListingController {
     const { listingId } = req.params;
     const { idempotencyKey } = req.body;
     
-    // Use PurchaseService directly for better separation of concerns
-    const result = await PurchaseService.executePurchase(
+    // Use centralized transaction coordinator
+    const result = await MarketplaceTransactionCoordinator.executePurchase(
       listingId,
       req.user.id,
       idempotencyKey

@@ -2,7 +2,7 @@ import { PoolClient } from 'pg';
 import { BadRequestError } from '../../../shared/errors';
 import { ListingQueryService } from './listingQueryService';
 import { ResellValidationService } from './resellValidationService';
-import { PurchaseService } from './purchaseService';
+import { MarketplaceTransactionCoordinator } from './transactionCoordinator';
 import { TagService } from './tagService';
 import { ERROR_MESSAGES, LISTING_STATUS } from '../constants';
 import type { MarketplaceListing, MarketplaceListingWithDesigns, ListingStatus } from '../types';
@@ -23,7 +23,7 @@ export type { ListingStatus, MarketplaceListing, MarketplaceListingWithDesigns }
  * 
  * Does NOT:
  * - Handle queries (delegates to ListingQueryService)
- * - Handle purchases (delegates to PurchaseService)
+ * - Handle purchases (delegates to MarketplaceTransactionCoordinator)
  * - Handle stock management (delegates to StockService)
  */
 export class ListingService {
@@ -215,14 +215,18 @@ export class ListingService {
 
   /**
    * Purchase a listing using credits
-   * Delegates to PurchaseService
+   * Uses centralized MarketplaceTransactionCoordinator
    */
   static async purchaseListing(
     listingId: string,
     buyerId: string,
     idempotencyKey?: string
   ) {
-    return PurchaseService.executePurchase(listingId, buyerId, idempotencyKey);
+    return MarketplaceTransactionCoordinator.executePurchase(
+      listingId,
+      buyerId,
+      idempotencyKey
+    );
   }
 
 }
