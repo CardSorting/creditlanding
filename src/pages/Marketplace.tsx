@@ -11,6 +11,7 @@ import { CreateListingForm } from '../components/marketplace/CreateListingForm';
 import { MarketplaceFilters } from '../components/marketplace/MarketplaceFilters';
 import { MarketplaceListings } from '../components/marketplace/MarketplaceListings';
 import { MarketplaceSidebar } from '../components/marketplace/MarketplaceSidebar';
+import { RecommendationsSection } from '../components/marketplace/RecommendationsSection';
 import { StatusMessage } from '../components/common/StatusMessage';
 import { ListingSkeleton } from '../components/common/ListingSkeleton';
 
@@ -262,6 +263,32 @@ const Marketplace = () => {
           onClearFilters={filters.clearFilters}
           onFilterChange={filters.updateFilters}
         />
+
+        {/* Recommendations Section - Show before listings if user is logged in */}
+        {user?.id && !filters.hasActiveFilters && (
+          <RecommendationsSection
+            userId={user.id}
+            walletBalance={marketplaceData.wallet?.balance || 0}
+            onPurchase={handlePurchase}
+            purchaseTarget={purchaseListing.purchaseTarget}
+            onTagClick={filters.toggleTagFilter}
+            limit={6}
+            type="hybrid"
+          />
+        )}
+
+        {/* Trending Section - Show for all users when no filters */}
+        {!filters.hasActiveFilters && (
+          <RecommendationsSection
+            userId={user?.id}
+            walletBalance={marketplaceData.wallet?.balance || 0}
+            onPurchase={handlePurchase}
+            purchaseTarget={purchaseListing.purchaseTarget}
+            onTagClick={filters.toggleTagFilter}
+            limit={6}
+            type="trending"
+          />
+        )}
 
         <MarketplaceListings
           listings={marketplaceData.listings}

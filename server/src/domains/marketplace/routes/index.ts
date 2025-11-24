@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ListingController } from '../controllers/listingController';
 import { SellerController } from '../controllers/sellerController';
 import { TagController } from '../controllers/tagController';
+import { RecommendationController } from '../controllers/recommendationController';
 import { validate } from '../../../shared/middleware/validator';
 import {
   marketplaceListingCreateSchema,
@@ -465,5 +466,93 @@ router.get('/tags/popular', TagController.getPopularTags);
  */
 router.get('/tags/:identifier', TagController.getTag);
 router.patch('/tags/:tagId', TagController.updateTag);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/recommendations:
+ *   get:
+ *     summary: Get personalized recommendations
+ *     description: Get personalized listing recommendations for the authenticated user
+ *     tags: [Marketplace]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: listingId
+ *         schema:
+ *           type: string
+ *         description: Optional listing ID for content-based recommendations
+ *       - in: query
+ *         name: type
+ *         schema:
+ *           type: string
+ *           enum: [hybrid, collaborative, content, trending, personalized]
+ *           default: hybrid
+ *         description: Recommendation type
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Maximum number of recommendations
+ *     responses:
+ *       200:
+ *         description: Recommendations retrieved successfully
+ *       401:
+ *         description: Unauthorized - authentication required
+ */
+router.get('/recommendations', RecommendationController.getRecommendations);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/recommendations/for-listing/{listingId}:
+ *   get:
+ *     summary: Get recommendations for a specific listing
+ *     description: Get content-based or hybrid recommendations for a specific listing
+ *     tags: [Marketplace]
+ *     parameters:
+ *       - in: path
+ *         name: listingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Listing ID
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Maximum number of recommendations
+ *     responses:
+ *       200:
+ *         description: Recommendations retrieved successfully
+ */
+router.get('/recommendations/for-listing/:listingId', RecommendationController.getListingRecommendations);
+
+/**
+ * @swagger
+ * /api/v1/marketplace/recommendations/trending:
+ *   get:
+ *     summary: Get trending listings
+ *     description: Get trending listings based on recent sales
+ *     tags: [Marketplace]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 20
+ *         description: Maximum number of recommendations
+ *     responses:
+ *       200:
+ *         description: Trending listings retrieved successfully
+ */
+router.get('/recommendations/trending', RecommendationController.getTrending);
 
 export default router;

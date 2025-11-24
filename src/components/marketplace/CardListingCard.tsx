@@ -6,6 +6,7 @@ import { SearchHighlight } from './SearchHighlight';
 import { trackCardMarketplaceSearchClick } from '../utils/cardMarketplaceSearchAnalytics';
 import { DropCountdown } from './DropCountdown';
 import { AddToCartButton } from '../cart/AddToCartButton';
+import { RecommendationBadge } from './RecommendationBadge';
 
 interface CardListingCardProps {
   listing: CardMarketplaceListing;
@@ -18,6 +19,9 @@ interface CardListingCardProps {
   purchaseTarget: string | null;
   onTagClick?: (tagName: string) => void;
   searchQuery?: string;
+  recommendationType?: 'collaborative' | 'content' | 'hybrid' | 'trending';
+  recommendationReason?: string;
+  recommendationScore?: number;
 }
 
 export function CardListingCard({
@@ -31,7 +35,10 @@ export function CardListingCard({
   purchaseTarget,
   onTagClick,
   searchQuery = '',
-}: ListingCardProps) {
+  recommendationType,
+  recommendationReason,
+  recommendationScore,
+}: CardListingCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showQuickView, setShowQuickView] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -149,13 +156,24 @@ export function CardListingCard({
             </div>
           )}
 
+          {/* Recommendation Badge */}
+          {recommendationType && recommendationReason && (
+            <div className="absolute top-2 right-2 z-10">
+              <RecommendationBadge
+                type={recommendationType}
+                reason={recommendationReason}
+                score={recommendationScore}
+              />
+            </div>
+          )}
+
           {/* Quick View Button */}
           <button
             onClick={(e) => {
               e.stopPropagation();
               setShowQuickView(true);
             }}
-            className="absolute top-2 right-2 rounded-full bg-black/70 p-2 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/90 group-hover:opacity-100"
+            className={`absolute ${recommendationType ? 'top-12' : 'top-2'} right-2 rounded-full bg-black/70 p-2 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/90 group-hover:opacity-100`}
             aria-label="Quick view"
           >
             <Eye className="h-4 w-4" />

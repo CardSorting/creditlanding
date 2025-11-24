@@ -92,6 +92,66 @@ export interface CardMarketplaceWalletSummary extends WalletSummary {
   myListings: CardMarketplaceListing[];
 }
 
+export interface ListingRecommendation {
+  listing: CardMarketplaceListing;
+  score: number;
+  reason: string;
+  type: 'collaborative' | 'content' | 'hybrid' | 'trending';
+}
+
+export interface RecommendationsResponse {
+  recommendations: ListingRecommendation[];
+  type: string;
+  count: number;
+}
+
+export const fetchRecommendations = async (params?: {
+  listingId?: string;
+  type?: 'hybrid' | 'collaborative' | 'content' | 'trending' | 'personalized';
+  limit?: number;
+  tags?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  sellers?: string[];
+}): Promise<RecommendationsResponse> => {
+  const queryParams = new URLSearchParams();
+  if (params?.listingId) queryParams.append('listingId', params.listingId);
+  if (params?.type) queryParams.append('type', params.type);
+  if (params?.limit) queryParams.append('limit', params.limit.toString());
+  if (params?.tags) params.tags.forEach(tag => queryParams.append('tags', tag));
+  if (params?.minPrice) queryParams.append('minPrice', params.minPrice.toString());
+  if (params?.maxPrice) queryParams.append('maxPrice', params.maxPrice.toString());
+  if (params?.sellers) params.sellers.forEach(seller => queryParams.append('sellers', seller));
+
+  const response = await apiGet<{ success: boolean; data: RecommendationsResponse }>(
+    `/api/v1/marketplace/recommendations?${queryParams.toString()}`
+  );
+  return response.data;
+};
+
+export const fetchListingRecommendations = async (
+  listingId: string,
+  limit?: number
+): Promise<RecommendationsResponse> => {
+  const queryParams = new URLSearchParams();
+  if (limit) queryParams.append('limit', limit.toString());
+
+  const response = await apiGet<{ success: boolean; data: RecommendationsResponse }>(
+    `/api/v1/marketplace/recommendations/for-listing/${listingId}?${queryParams.toString()}`
+  );
+  return response.data;
+};
+
+export const fetchTrendingListings = async (limit?: number): Promise<RecommendationsResponse> => {
+  const queryParams = new URLSearchParams();
+  if (limit) queryParams.append('limit', limit.toString());
+
+  const response = await apiGet<{ success: boolean; data: RecommendationsResponse }>(
+    `/api/v1/marketplace/recommendations/trending?${queryParams.toString()}`
+  );
+  return response.data;
+};
+
 export const fetchMarketplaceListings = async (params?: {
   status?: string;
   sellerId?: string;
