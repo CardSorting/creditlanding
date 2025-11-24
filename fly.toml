@@ -20,7 +20,7 @@ primary_region = "iad"
   # Set them using: fly secrets set VITE_API_URL=... VITE_STACK_PROJECT_ID=... etc.
 
 [http_service]
-  internal_port = 80
+  internal_port = 3000
   force_https = true
   auto_stop_machines = true
   auto_start_machines = true
@@ -48,7 +48,7 @@ primary_region = "iad"
     tls_skip_verify = false
 
 [processes]
-  app = "nginx -g 'daemon off;'"
+  app = "node server.js"
 
 [[vm]]
   cpu_kind = "shared"

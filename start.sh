@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Startup script for the landing page project
-# Starts both frontend (Vite) and backend (Express) servers
+# Starts both frontend (Next.js) and backend (Express) servers
 
 set -e
 
@@ -23,8 +23,8 @@ FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 BACKEND_PID_FILE="$PID_DIR/backend.pid"
 
 # Ports (can be overridden by environment variables)
-FRONTEND_PORT=${VITE_PORT:-5173}
-BACKEND_PORT=${PORT:-3000}
+FRONTEND_PORT=${PORT:-3001}
+BACKEND_PORT=${SERVER_PORT:-3000}
 
 # Create PID directory
 mkdir -p "$PID_DIR"
@@ -284,9 +284,9 @@ else
     fi
 fi
 
-# Start frontend server
-echo -e "${GREEN}Starting frontend server on port $FRONTEND_PORT...${NC}"
-VITE_PORT=$FRONTEND_PORT npm run dev > "$PID_DIR/frontend.log" 2>&1 &
+# Start frontend server (Next.js)
+echo -e "${GREEN}Starting frontend server (Next.js) on port $FRONTEND_PORT...${NC}"
+PORT=$FRONTEND_PORT npm run dev > "$PID_DIR/frontend.log" 2>&1 &
 FRONTEND_PID=$!
 echo $FRONTEND_PID > "$FRONTEND_PID_FILE"
 

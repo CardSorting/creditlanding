@@ -1,4 +1,4 @@
-# Frontend Dockerfile for fly.io
+# Frontend Dockerfile for fly.io - Next.js App Router
 # Multi-stage build optimized for caching and minimal image size
 # Enable Docker BuildKit for build secrets support
 # syntax = docker/dockerfile:1.4
@@ -28,73 +28,69 @@ COPY --from=deps /app/node_modules ./node_modules
 
 # Copy source files
 COPY package*.json ./
-COPY vite.config.ts ./
+COPY next.config.js ./
 COPY tsconfig.json ./
 COPY tsconfig.node.json ./
 COPY tailwind.config.js ./
 COPY postcss.config.js ./
-COPY index.html ./
 COPY src ./src
+COPY public ./public
 
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Accept build arguments for Vite environment variables
+# Accept build arguments for Next.js environment variables
 # These will be passed from Fly.io secrets via --build-arg during deploy
+ARG NEXT_PUBLIC_API_URL
 ARG VITE_API_URL
-ARG VITE_APP_VERSION
-ARG VITE_APP_NAME
+ARG NEXT_PUBLIC_STACK_PROJECT_ID
 ARG VITE_STACK_PROJECT_ID
+ARG NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY
 ARG VITE_STACK_PUBLISHABLE_CLIENT_KEY
 
-# Set environment variables for build (Vite will pick these up)
-ENV VITE_API_URL=${VITE_API_URL}
-ENV VITE_APP_VERSION=${VITE_APP_VERSION}
-ENV VITE_APP_NAME=${VITE_APP_NAME}
-ENV VITE_STACK_PROJECT_ID=${VITE_STACK_PROJECT_ID}
-ENV VITE_STACK_PUBLISHABLE_CLIENT_KEY=${VITE_STACK_PUBLISHABLE_CLIENT_KEY}
+# Set environment variables for build (Next.js will pick these up)
+# Support both NEXT_PUBLIC_ and VITE_ prefixes for compatibility
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-${VITE_API_URL}}
+ENV NEXT_PUBLIC_STACK_PROJECT_ID=${NEXT_PUBLIC_STACK_PROJECT_ID:-${VITE_STACK_PROJECT_ID}}
+ENV NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY=${NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY:-${VITE_STACK_PUBLISHABLE_CLIENT_KEY}}
 
 # Build the frontend with production optimizations
-# Vite will read the VITE_* environment variables and embed them in the bundle
-RUN echo "Building with environment variables:" && \
-    echo "VITE_API_URL=${VITE_API_URL:-not set}" && \
-    echo "VITE_APP_VERSION=${VITE_APP_VERSION:-not set}" && \
-    echo "VITE_APP_NAME=${VITE_APP_NAME:-not set}" && \
-    npm run build && \
-    rm -rf node_modules
+# Next.js will read the NEXT_PUBLIC_* environment variables and embed them in the bundle
+RUN echo "Building Next.js with environment variables:" && \
+    echo "NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-not set}" && \
+    echo "NEXT_PUBLIC_STACK_PROJECT_ID=${NEXT_PUBLIC_STACK_PROJECT_ID:-not set}" && \
+    npm run build
 
-# Production image with nginx (alpine for minimal size)
-FROM nginx:alpine AS runner
+# Production image with Node.js (Next.js standalone mode)
+FROM base AS runner
+WORKDIR /app
 
-# Install security updates
-RUN apk upgrade --no-cache && \
-    rm -rf /var/cache/apk/*
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-# Copy built files
-COPY --from=builder --chown=nginx:nginx /app/dist /usr/share/nginx/html
+# Create non-root user for security
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
 
-# Copy nginx configuration
-COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
+# Copy standalone build output from builder
+# Next.js standalone creates a minimal server in .next/standalone
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Create nginx cache directories with proper permissions
-RUN mkdir -p /var/cache/nginx/client_temp && \
-    mkdir -p /var/cache/nginx/proxy_temp && \
-    mkdir -p /var/cache/nginx/fastcgi_temp && \
-    mkdir -p /var/cache/nginx/uwsgi_temp && \
-    mkdir -p /var/cache/nginx/scgi_temp && \
-    chown -R nginx:nginx /var/cache/nginx && \
-    chown -R nginx:nginx /var/log/nginx && \
-    chown -R nginx:nginx /etc/nginx/conf.d
+USER nextjs
 
-# Note: Running as root is required for Fly.io to bind to port 80
-# Nginx will automatically drop privileges to the nginx user after binding
-# This is the default behavior when nginx runs as root
+EXPOSE 3000
 
-EXPOSE 80
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-# Health check (using curl which is available in nginx:alpine)
+# Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost/health || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
 
-# Use exec form for proper signal handling
-CMD ["nginx", "-g", "daemon off;"]
+# Start Next.js server (server.js is in the standalone directory)
+CMD ["node", "server.js"]
 
