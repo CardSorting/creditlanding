@@ -815,12 +815,12 @@ export class SecurityService {
 }
 
 // ============================================
-// Exports
+// Type Exports
 // ============================================
 
-export {
-  SecurityService,
-  type OperationSecurityContext,
-  type SecurityValidationResult,
-  type SecurityStatus,
+// SecurityService is already exported as a class above
+export type {
+  OperationSecurityContext,
+  SecurityValidationResult,
+  SecurityStatus,
 };

@@ -738,7 +738,7 @@ export {
   sessionManager,
   anomalyDetector,
   eventCorrelator,
-  PermissionChecker,
+  // PermissionChecker is already exported as a class above
   IP_RATE_LIMIT_CONFIG,
   SESSION_TIMEOUT_MS,
   ANOMALY_THRESHOLDS,

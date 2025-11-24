@@ -1130,12 +1130,11 @@ export function sanitizeErrorMessage(error: Error | WalletError): string {
 // Exports
 // ============================================
 
+// SecurityMiddleware and InputValidator are already exported as classes above
 export {
   rateLimiter,
   operationLockManager,
   auditLogger,
-  SecurityMiddleware,
-  InputValidator,
   DEFAULT_RATE_LIMITS,
   REQUEST_EXPIRATION_MS,
   OPERATION_LOCK_TIMEOUT_MS,
