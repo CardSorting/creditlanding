@@ -202,6 +202,13 @@ export class ListingService {
 
       const listing = result.rows[0];
       
+      // Publish event
+      const { MarketplaceEventPublisher } = await import('../events/marketplaceEventPublisher');
+      MarketplaceEventPublisher.publishListingCreated(
+        await this.getListings({ listingId: listing.id }).then(l => l[0]),
+        sellerId
+      );
+      
       // Invalidate cache for the new listing and related queries
       await ListingQueryService.invalidateListingCache(listing.id);
       

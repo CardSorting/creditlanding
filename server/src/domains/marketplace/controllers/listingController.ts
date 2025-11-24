@@ -120,6 +120,7 @@ export class ListingController {
   /**
    * POST /api/marketplace/listings/:id/purchase
    * Purchase a marketplace listing
+   * Enhanced with rate limiting, fraud detection, tracing, and audit logging
    */
   static purchaseListing = asyncHandler(async (req: Request, res: Response) => {
     if (!req.user) {
@@ -129,11 +130,19 @@ export class ListingController {
     const { listingId } = req.params;
     const { idempotencyKey } = req.body;
     
-    // Use centralized transaction coordinator
+    // Extract request metadata for fraud detection and rate limiting
+    const ipAddress = req.ip || req.socket.remoteAddress || undefined;
+    const userAgent = req.get('user-agent') || undefined;
+    
+    // Use centralized transaction coordinator with enhanced features
     const result = await MarketplaceTransactionCoordinator.executePurchase(
       listingId,
       req.user.id,
-      idempotencyKey
+      idempotencyKey,
+      {
+        ipAddress,
+        deviceFingerprint: userAgent, // Simplified - could use actual fingerprinting
+      }
     );
     
     ApiResponseHelper.success(res, result, 'Purchase completed');

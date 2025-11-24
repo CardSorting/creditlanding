@@ -22,3 +22,25 @@ export { handleIdempotency } from './services/idempotencyHandler';
 export { TransactionStateManager, TransactionStateBuilder } from './services/transactionState';
 export type { TransactionState } from './services/transactionState';
 
+// Export world-class services
+export {
+  AdvancedRateLimiter,
+  FraudDetectionService,
+  CircuitBreakerManager,
+  TracingService,
+  SearchAutocompleteService,
+  RecommendationEngine,
+  MarketplaceMessageQueue,
+  AnalyticsService,
+  ABTestingService,
+  HealthCheckService,
+  AuditLogger,
+} from './services';
+
+// Export events
+export { MarketplaceEventPublisher } from './events/marketplaceEventPublisher';
+export { initializeMarketplaceEventConsumers } from './events/marketplaceEventConsumers';
+
+// Export initialization
+export { initializeMarketplace } from './initialize';
+

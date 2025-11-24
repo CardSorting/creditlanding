@@ -307,44 +307,157 @@ export class MarketplaceTransactionCoordinator {
    * - Comprehensive validation
    * - Proper error handling
    * - Rollback on failure
+   * - Rate limiting
+   * - Fraud detection
+   * - Circuit breaker protection
+   * - Distributed tracing
+   * - Audit logging
+   * - Event publishing
    */
   static async executePurchase(
     listingId: string,
     buyerId: string,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    options?: {
+      ipAddress?: string;
+      deviceFingerprint?: string;
+    }
   ): Promise<PurchaseTransactionResult> {
-    return withTransaction(async (client) => {
-      // Set isolation level for critical operations
-      await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${TRANSACTION.ISOLATION_LEVEL}`);
+    const startTime = Date.now();
+    
+    // Start tracing
+    const { TracingService } = await import('./tracing');
+    const traceContext = TracingService.startTrace('marketplace.purchase', {
+      listingId,
+      buyerId,
+    });
 
-      // Check idempotency first (before validation to avoid unnecessary work)
-      if (idempotencyKey) {
-        const existingResult = await this.checkIdempotency(client, listingId, buyerId, idempotencyKey);
-        if (existingResult) {
-          return existingResult;
-        }
-      }
-
-      // Validate purchase eligibility
-      const validation = await this.validatePurchase(client, listingId, buyerId);
-      
-      if (!validation.isValid) {
-        throw TransactionErrorFactory.createValidationError(validation.errors);
-      }
-
-      // Create transaction context (simplified with derived values)
-      const context = {
-        client,
-        listing: validation.listing,
+    try {
+      // Rate limiting check
+      const { AdvancedRateLimiter } = await import('./rateLimiter');
+      const rateLimitResult = AdvancedRateLimiter.checkUserRateLimit(
         buyerId,
-        sellerId: validation.listing.seller_id,
-        amount: validation.listing.price_credits,
-        idempotencyKey,
-      };
+        'purchase',
+        { maxRequests: 50, windowMs: 60000 } // 50 purchases per minute
+      );
 
-      // Process the transaction
-      return await this.processPurchaseTransaction(context);
+      if (!rateLimitResult.allowed) {
+        const { AuditLogger } = await import('./auditLogger');
+        AuditLogger.logRateLimitHit(buyerId, 'purchase', options?.ipAddress);
+        throw new BadRequestError(`Rate limit exceeded. Try again in ${Math.ceil((rateLimitResult.resetTime.getTime() - Date.now()) / 1000)} seconds.`);
+      }
+
+      // Circuit breaker protection
+      const { CircuitBreakerManager } = await import('./circuitBreaker');
+      const purchaseBreaker = CircuitBreakerManager.getBreaker('purchase', {
+        failureThreshold: 5,
+        resetTimeout: 30000,
+      });
+
+      return await purchaseBreaker.execute(async () => {
+        return withTransaction(async (client) => {
+          // Set isolation level for critical operations
+          await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${TRANSACTION.ISOLATION_LEVEL}`);
+
+          // Check idempotency first (before validation to avoid unnecessary work)
+          if (idempotencyKey) {
+            const existingResult = await this.checkIdempotency(client, listingId, buyerId, idempotencyKey);
+            if (existingResult) {
+              TracingService.endSpan(traceContext, 'ok');
+              return existingResult;
+            }
+          }
+
+          // Validate purchase eligibility
+          const validation = await this.validatePurchase(client, listingId, buyerId);
+          
+          if (!validation.isValid) {
+            TracingService.endSpan(traceContext, 'error');
+            throw TransactionErrorFactory.createValidationError(validation.errors);
+          }
+
+          // Fraud detection
+          const { FraudDetectionService } = await import('./fraudDetectionService');
+          const fraudScore = await FraudDetectionService.analyzePurchase(
+            { purchase: { id: 'temp', credits_spent: validation.listing.price_credits } } as any,
+            buyerId,
+            {
+              ipAddress: options?.ipAddress,
+              deviceFingerprint: options?.deviceFingerprint,
+            }
+          );
+
+          const { AuditLogger } = await import('./auditLogger');
+          AuditLogger.logFraudDetection(
+            buyerId,
+            listingId,
+            fraudScore.score,
+            fraudScore.risk,
+            FraudDetectionService.shouldBlockTransaction(fraudScore)
+          );
+
+          if (FraudDetectionService.shouldBlockTransaction(fraudScore)) {
+            TracingService.endSpan(traceContext, 'error');
+            throw new BadRequestError('Transaction blocked due to fraud risk. Please contact support.');
+          }
+
+          // Create transaction context (simplified with derived values)
+          const context = {
+            client,
+            listing: validation.listing,
+            buyerId,
+            sellerId: validation.listing.seller_id,
+            amount: validation.listing.price_credits,
+            idempotencyKey,
+          };
+
+          // Process the transaction
+          const result = await this.processPurchaseTransaction(context);
+
+          // Publish event
+          const { MarketplaceEventPublisher } = await import('../events/marketplaceEventPublisher');
+          MarketplaceEventPublisher.publishPurchaseCompleted(result, buyerId);
+
+          // Track analytics
+          const { AnalyticsService } = await import('./analyticsService');
+          await AnalyticsService.trackPurchase(
+            result.purchase.id,
+            listingId,
+            buyerId,
+            result.sellerWallet.user_id,
+            result.purchase.credits_spent
+          );
+
+          // Audit log
+          const duration = Date.now() - startTime;
+          AuditLogger.logPurchase(
+            result.purchase.id,
+            buyerId,
+            result.sellerWallet.user_id,
+            listingId,
+            result.purchase.credits_spent,
+            true,
+            { duration, fraudScore: fraudScore.score }
+          );
+
+          TracingService.endSpan(traceContext, 'ok');
+          return result;
+        });
+      });
     }).catch((error: any) => {
+      TracingService.endSpan(traceContext, 'error', error);
+      
+      // Audit log failure
+      const { AuditLogger } = await import('./auditLogger');
+      AuditLogger.logPurchase(
+        'failed',
+        buyerId,
+        '',
+        listingId,
+        0,
+        false,
+        { error: error.message }
+      );
       // Handle constraint violations using helper
       handleConstraintViolation(error, {
         ux_design_purchases_unique: ERROR_MESSAGES.ALREADY_PURCHASED,

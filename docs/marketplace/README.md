@@ -15,6 +15,8 @@ This directory contains comprehensive documentation for the modern Card Marketpl
 | [**API Reference**](./API_REFERENCE.md) | Complete API documentation for actions, hooks, and selectors |
 | [**Best Practices**](./BEST_PRACTICES.md) | Development guidelines and patterns |
 | [**Migration Guide**](./MIGRATION_COMPLETE.md) | Migration from legacy to modern patterns |
+| [**World-Class Analysis**](./MARKETPLACE_WORLD_CLASS_ANALYSIS.md) | ⭐ **NEW** Comprehensive analysis with industry best practices and improvement recommendations |
+| [**Improvements Summary**](./MARKETPLACE_IMPROVEMENTS_SUMMARY.md) | ⭐ **NEW** Quick reference guide for marketplace improvements |
 
 ## 📜 Historical Documentation
 
