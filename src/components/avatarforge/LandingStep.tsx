@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, memo, Suspense, lazy } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import React, { useState, useRef, memo, Suspense, lazy } from 'react';
 import { Button } from './Button';
 import { Sparkles, Zap, Palette, Users, Shield, Repeat2, ArrowRightLeft, User } from 'lucide-react';
 import { NavigationHeader } from './NavigationHeader';
@@ -21,98 +20,13 @@ interface LandingStepProps {
   onStart: () => void;
 }
 
-// Ambient Background Component - Optimized
+// Ambient Background Component - Static
 const AmbientBackground = memo(() => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const { scrollYProgress } = useScroll();
-  
-  const y1 = useTransform(scrollYProgress, [0, 1], [0, -200]);
-  const y2 = useTransform(scrollYProgress, [0, 1], [0, -400]);
-  const rotate = useTransform(scrollYProgress, [0, 1], [0, 45]);
-  const rotateReverse = useTransform(scrollYProgress, [0, 1], [0, -45]);
-
-  // Pre-calculate particle positions - reduced from 15 to 5
-  const particles = useMemo(() => 
-    Array.from({ length: 5 }).map(() => ({
-      x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1920),
-      y: Math.random() * (typeof window !== 'undefined' ? window.innerHeight : 1080),
-      delay: Math.random() * 2,
-      duration: 4 + Math.random() * 4,
-    })), []
-  );
-
-  useEffect(() => {
-    let rafId: number | null = null;
-    let lastUpdate = 0;
-    const throttleMs = 32; // Reduced from 16ms to 32ms for better performance
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const now = Date.now();
-      if (now - lastUpdate < throttleMs) return;
-      lastUpdate = now;
-
-      if (rafId) cancelAnimationFrame(rafId);
-      
-      rafId = requestAnimationFrame(() => {
-        setMousePosition({ x: e.clientX, y: e.clientY });
-      });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, []);
-
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden bg-black -z-10">
       <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/20 via-black to-black" />
-
-      <motion.div
-        animate={{
-          x: mousePosition.x * 0.05,
-          y: mousePosition.y * 0.05,
-        }}
-        style={{ y: y1, rotate, willChange: "transform" }}
-        transition={{ type: "spring", damping: 50, stiffness: 50, mass: 2 }}
-        className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[60px] mix-blend-screen"
-      />
-      
-      <motion.div
-        animate={{
-          x: mousePosition.x * -0.08,
-          y: mousePosition.y * -0.08,
-        }}
-        style={{ y: y2, rotate: rotateReverse, willChange: "transform" }}
-        transition={{ type: "spring", damping: 40, stiffness: 40, mass: 1.5 }}
-        className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[70px] mix-blend-screen"
-      />
-
-      {particles.map((particle, i) => (
-        <motion.div
-          key={i}
-          initial={{
-            opacity: 0,
-            scale: 0,
-            x: particle.x,
-            y: particle.y,
-          }}
-          animate={{
-            opacity: [0, 0.6, 0],
-            scale: [0, 1.2, 0],
-          }}
-          transition={{
-            duration: particle.duration,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay: particle.delay,
-          }}
-          style={{ willChange: "transform, opacity" }}
-          className="absolute w-1 h-1 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-        />
-      ))}
-
+      <div className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[60px] mix-blend-screen" />
+      <div className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[70px] mix-blend-screen" />
       <div 
         className="absolute inset-0 opacity-[0.03]"
         style={{
@@ -127,39 +41,25 @@ const AmbientBackground = memo(() => {
 
 AmbientBackground.displayName = 'AmbientBackground';
 
-// Section Divider Component
+// Section Divider Component - Static
 function SectionDivider({ direction = "down" }: { direction?: "up" | "down" }) {
   const isDown = direction === "down";
 
-              return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true }}
-      className="relative h-32 bg-gradient-to-b from-black via-black to-black overflow-hidden"
-    >
-      <motion.div
-        animate={{ opacity: [0.3, 0.6, 0.3] }}
-        transition={{ duration: 1.5, repeat: Infinity }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-px bg-gradient-to-r from-transparent via-purple-500 to-transparent blur-lg"
-      />
-
+  return (
+    <div className="relative h-32 bg-gradient-to-b from-black via-black to-black overflow-hidden">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-px bg-gradient-to-r from-transparent via-purple-500 to-transparent blur-lg opacity-50" />
       <svg
         viewBox="0 0 1200 100"
         className="w-full h-full"
         preserveAspectRatio="none"
       >
-        <motion.path
+        <path
           d={
             isDown
               ? "M0,0 Q300,50 600,50 T1200,50 L1200,100 L0,100 Z"
               : "M0,50 Q300,0 600,0 T1200,0 L1200,100 L0,100 Z"
           }
           fill="url(#dividerGradient)"
-          initial={{ pathLength: 0, opacity: 0 }}
-          whileInView={{ pathLength: 1, opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
         />
         <defs>
           <linearGradient id="dividerGradient" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -169,15 +69,8 @@ function SectionDivider({ direction = "down" }: { direction?: "up" | "down" }) {
           </linearGradient>
         </defs>
       </svg>
-
-      <motion.div
-        initial={{ scaleX: 0, opacity: 0 }}
-        whileInView={{ scaleX: 1, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ delay: 0.15, duration: 0.5, ease: "easeOut" }}
-        className="absolute top-1/2 -translate-y-1/2 w-80 h-0.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-transparent via-purple-500 to-transparent"
-      />
-    </motion.div>
+      <div className="absolute top-1/2 -translate-y-1/2 w-80 h-0.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-transparent via-purple-500 to-transparent" />
+    </div>
   );
 }
 
@@ -351,30 +244,17 @@ const artStyles = [
 const ArtStyleGallery = memo(() => {
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"]
-  });
-
-  const y = useTransform(scrollYProgress, [0, 1], [100, -100]);
-  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
 
   return (
-    <section id="styles" ref={containerRef} className="py-24 lg:py-40 bg-black relative overflow-hidden perspective-[2000px]">
+    <section id="styles" ref={containerRef} className="py-24 lg:py-40 bg-black relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-         <motion.div 
-            style={{ y: useTransform(scrollYProgress, [0, 1], [0, -200]) }}
-            className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[60px]"
-         />
-         <motion.div 
-            style={{ y: useTransform(scrollYProgress, [0, 1], [0, 200]) }}
-            className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[60px]"
-         />
+         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[60px]" />
+         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[60px]" />
       </div>
       
       <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto relative z-10">
         <div className="text-center max-w-4xl mx-auto mb-20 lg:mb-32">
-          <motion.div style={{ opacity, y }}>
+          <div>
             <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-white to-white/40 mb-8 tracking-tight">
               Find Your Style
           </h2>
@@ -382,73 +262,50 @@ const ArtStyleGallery = memo(() => {
               A curated library of distinctive art directions— <br className="hidden sm:block" />
               <span className="text-white font-medium">each crafted to help you express your vibe, your identity, your aesthetic.</span>
             </p>
-          </motion.div>
+          </div>
               </div>
               
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6 lg:gap-8 perspective-[1000px]">
-          {artStyles.map((style, index) => (
-            <motion.div
-                      key={style.id}
-              initial={{ opacity: 0, y: 100, rotateX: 10 }}
-              whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ 
-                delay: index * 0.05, 
-                duration: 0.8,
-                type: "spring",
-                bounce: 0.3
-              }}
-              onHoverStart={() => setHoveredId(style.id)}
-              onHoverEnd={() => setHoveredId(null)}
-              whileHover={{ 
-                y: -20,
-                scale: 1.05,
-                zIndex: 50,
-                transition: { duration: 0.4, ease: "easeOut" }
-              }}
-              className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer bg-gray-900 shadow-2xl transform-gpu"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6 lg:gap-8">
+          {artStyles.map((style) => (
+            <div
+              key={style.id}
+              onMouseEnter={() => setHoveredId(style.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer bg-gray-900 shadow-2xl"
             >
-              {/* Image - Lazy loaded with hover effect */}
+              {/* Image - Lazy loaded */}
               <div className="w-full h-full overflow-hidden">
                 <LazyArtImage
                   src={style.image}
                   alt={style.name}
-                  className={`w-full h-full object-cover transition-transform duration-700 ${
-                    hoveredId === style.id ? 'scale-115' : 'scale-100'
-                  }`}
+                  className="w-full h-full object-cover"
                   rootMargin="50px"
                 />
               </div>
               
               {/* Cinematic Gradient Overlay */}
-              <div className={`absolute inset-0 bg-gradient-to-t ${style.accentColor.replace('from-', 'from-').replace('to-', 'to-')} opacity-0 group-hover:opacity-40 mix-blend-overlay transition-opacity duration-500`} />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-500" />
+              <div className={`absolute inset-0 bg-gradient-to-t ${style.accentColor.replace('from-', 'from-').replace('to-', 'to-')} opacity-0 group-hover:opacity-40 mix-blend-overlay`} />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-60 group-hover:opacity-90" />
               
               {/* Glass Reflection Effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent opacity-0 group-hover:opacity-100 pointer-events-none" />
 
-              <div className="absolute bottom-0 left-0 w-full p-6 flex flex-col justify-end h-full transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 ease-out">
-                <motion.div
-                   initial={{ opacity: 0.8, y: 0 }}
-                   animate={{ 
-                      opacity: hoveredId === style.id ? 1 : 0.8,
-                      y: hoveredId === style.id ? 0 : 10
-                   }}
-                >
+              <div className="absolute bottom-0 left-0 w-full p-6 flex flex-col justify-end h-full">
+                <div>
                    <span className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/90 bg-white/10 backdrop-blur-md rounded-full mb-3 border border-white/10 shadow-lg">
                      {style.category}
                    </span>
                    <h3 className="text-2xl font-bold text-white mb-2 leading-tight">
                         {style.name}
                       </h3>
-                   <div className="h-0 overflow-hidden group-hover:h-auto transition-all duration-500">
+                   <div className={`overflow-hidden ${hoveredId === style.id ? 'h-auto' : 'h-0'}`}>
                       <p className="text-sm text-gray-300 pt-2 border-t border-white/10 mt-2 leading-relaxed font-light">
                     {style.description}
                   </p>
                 </div>
-                </motion.div>
+                </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
         </div>
@@ -479,7 +336,6 @@ const showcaseFeatures = [
 
 const Showcase = memo(() => {
   const [sliderPosition, setSliderPosition] = useState(50);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
     <section className="py-24 lg:py-40 bg-black relative overflow-hidden bg-gradient-to-b from-indigo-950/5 via-black to-black">
@@ -488,12 +344,7 @@ const Showcase = memo(() => {
       <div className="px-4 md:px-6 lg:px-8 relative z-10">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-24 2xl:gap-32 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-            >
+            <div>
               <h2 className="text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-8 lg:mb-10 leading-tight">
                 See the <br />
                 Difference
@@ -506,51 +357,36 @@ const Showcase = memo(() => {
                 {showcaseFeatures.map((feature, i) => {
                   const Icon = feature.icon;
               return (
-                    <motion.div
+                    <div
                       key={i}
-                      initial={{ opacity: 0, x: -20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.08, duration: 0.3, ease: "easeOut" }}
-                      onHoverStart={() => setHoveredIndex(i)}
-                      onHoverEnd={() => setHoveredIndex(null)}
-                      className="group flex gap-5 lg:gap-6 p-5 lg:p-6 rounded-2xl border border-white/5 hover:border-white/20 bg-gradient-to-r from-white/[0.01] to-white/[0.02] hover:from-white/[0.05] hover:to-white/[0.02] transition-all duration-300 cursor-pointer"
+                      className="group flex gap-5 lg:gap-6 p-5 lg:p-6 rounded-2xl border border-white/5 hover:border-white/20 bg-gradient-to-r from-white/[0.01] to-white/[0.02] hover:from-white/[0.05] hover:to-white/[0.02] cursor-pointer"
                     >
-                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-gradient-to-br from-indigo-500/30 to-cyan-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0 font-mono text-base lg:text-lg font-bold text-indigo-300 group-hover:from-indigo-500/50 group-hover:to-cyan-500/30 transition-all duration-300">
+                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-gradient-to-br from-indigo-500/30 to-cyan-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0 font-mono text-base lg:text-lg font-bold text-indigo-300 group-hover:from-indigo-500/50 group-hover:to-cyan-500/30">
                         {String(i + 1).padStart(2, '0')}
                       </div>
                       
                       <div className="flex-1">
                         <div className="flex items-center gap-2 lg:gap-3 mb-2">
-                          <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-indigo-400 group-hover:text-indigo-300 transition-colors shrink-0" />
-                          <h4 className="text-white font-bold text-lg lg:text-xl group-hover:text-indigo-100 transition-colors">{feature.title}</h4>
+                          <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-indigo-400 group-hover:text-indigo-300 shrink-0" />
+                          <h4 className="text-white font-bold text-lg lg:text-xl group-hover:text-indigo-100">{feature.title}</h4>
                       </div>
-                        <p className="text-gray-500 text-base lg:text-lg leading-relaxed group-hover:text-gray-400 transition-colors">{feature.desc}</p>
+                        <p className="text-gray-500 text-base lg:text-lg leading-relaxed group-hover:text-gray-400">{feature.desc}</p>
               </div>
               
-                      <motion.div
-                        animate={{ opacity: hoveredIndex === i ? 1 : 0, x: hoveredIndex === i ? 0 : -10 }}
-                        className="flex items-center justify-center shrink-0"
-                      >
+                      <div className="flex items-center justify-center shrink-0">
                         <ArrowRightLeft className="w-5 h-5 text-indigo-400" />
-                      </motion.div>
-                    </motion.div>
+                      </div>
+                    </div>
               );
             })}
           </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, x: 40, scale: 0.95 }}
-              whileInView={{ opacity: 1, x: 0, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="relative"
-            >
-              <div className="relative h-[500px] md:h-[650px] lg:h-[700px] 2xl:h-[800px] rounded-3xl lg:rounded-4xl overflow-hidden border border-white/10 select-none group shadow-[0_20px_60px_rgba(0,0,0,0.5)] hover:shadow-[0_30px_80px_rgba(99,102,241,0.1)] transition-all duration-500">
+            <div className="relative">
+              <div className="relative h-[500px] md:h-[650px] lg:h-[700px] 2xl:h-[800px] rounded-3xl lg:rounded-4xl overflow-hidden border border-white/10 select-none group shadow-[0_20px_60px_rgba(0,0,0,0.5)] hover:shadow-[0_30px_80px_rgba(99,102,241,0.1)]">
                 {/* Background Image (Original) - Grayscale - Using local placeholder */}
                 <div
-                  className="absolute inset-0 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 grayscale hover:grayscale-0 transition-all duration-700"
+                  className="absolute inset-0 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 grayscale hover:grayscale-0"
                 />
                 
                 {/* Foreground Image (Processed) - Clip Path - Lazy loaded */}
@@ -565,29 +401,18 @@ const Showcase = memo(() => {
                   />
                 </div>
 
-                <motion.div
+                <div
                   className="absolute top-0 bottom-0 w-0.5 bg-gradient-to-b from-cyan-400 via-indigo-400 to-purple-400 cursor-ew-resize z-20 shadow-[0_0_30px_rgba(99,102,241,0.5)]"
                   style={{ left: `${sliderPosition}%` }}
-                  animate={{ boxShadow: [`0_0_30px_rgba(99,102,241,0.3)`, `0_0_40px_rgba(99,102,241,0.6)`, `0_0_30px_rgba(99,102,241,0.3)`] }}
-                  transition={{ duration: 1, repeat: Infinity }}
                 />
 
                 <div 
                   className="absolute top-0 bottom-0 cursor-ew-resize z-20"
                   style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
                 >
-                  <motion.div
-                    animate={{
-                      scale: [1, 1.15, 1],
-                      boxShadow: ['0_0_20px_rgba(0,0,0,0.3)', '0_0_40px_rgba(99,102,241,0.5)', '0_0_20px_rgba(0,0,0,0.3)']
-                    }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                    className="absolute top-1/2 -translate-y-1/2 w-14 h-14 bg-white rounded-full shadow-[0_0_30px_rgba(0,0,0,0.5)] flex items-center justify-center backdrop-blur-sm"
-                  >
-                    <motion.div animate={{ x: [0, 2, 0] }} transition={{ duration: 0.8, repeat: Infinity }}>
-                      <ArrowRightLeft className="w-5 h-5 text-black" />
-                    </motion.div>
-                  </motion.div>
+                  <div className="absolute top-1/2 -translate-y-1/2 w-14 h-14 bg-white rounded-full shadow-[0_0_30px_rgba(0,0,0,0.5)] flex items-center justify-center backdrop-blur-sm">
+                    <ArrowRightLeft className="w-5 h-5 text-black" />
+                  </div>
                 </div>
 
                 <input
@@ -599,33 +424,18 @@ const Showcase = memo(() => {
                   className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30"
                 />
                 
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2, duration: 0.3 }}
-                  className="absolute top-6 left-6 px-4 py-2 bg-black/70 backdrop-blur-md border border-white/20 text-xs text-white font-semibold uppercase tracking-widest rounded-full"
-                >
+                <div className="absolute top-6 left-6 px-4 py-2 bg-black/70 backdrop-blur-md border border-white/20 text-xs text-white font-semibold uppercase tracking-widest rounded-full">
                   Original
-                </motion.div>
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25, duration: 0.3 }}
-                  className="absolute top-6 right-6 px-4 py-2 bg-gradient-to-r from-indigo-600/80 to-cyan-600/60 backdrop-blur-md border border-indigo-400/30 text-xs text-white font-semibold uppercase tracking-widest rounded-full shadow-[0_0_20px_rgba(99,102,241,0.3)]"
-                >
+                </div>
+                <div className="absolute top-6 right-6 px-4 py-2 bg-gradient-to-r from-indigo-600/80 to-cyan-600/60 backdrop-blur-md border border-indigo-400/30 text-xs text-white font-semibold uppercase tracking-widest rounded-full shadow-[0_0_20px_rgba(99,102,241,0.3)]">
                   Cyberpunk
-                </motion.div>
+                </div>
 
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
-                  transition={{ delay: 0.3, duration: 0.3 }}
-                  className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 bg-white/5 backdrop-blur-sm border border-white/10 text-xs text-gray-300 rounded-full"
-                >
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 bg-white/5 backdrop-blur-sm border border-white/10 text-xs text-gray-300 rounded-full">
                   Drag to compare
-                </motion.div>
+                </div>
               </div>
-          </motion.div>
+          </div>
             </div>
         </div>
       </div>
@@ -673,86 +483,38 @@ const Features = memo(({ onStart }: { onStart: () => void }) => {
   return (
     <section id="features" className="py-32 lg:py-48 bg-black relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div 
-          animate={{ 
-            opacity: [0.1, 0.25, 0.1],
-            x: [0, 30, 0]
-          }}
-          transition={{ duration: 4, repeat: Infinity }}
-          className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-b from-purple-500/20 to-transparent rounded-full blur-[50px]"
-        />
-        <motion.div 
-          animate={{ 
-            opacity: [0.1, 0.2, 0.1],
-            x: [0, -30, 0]
-          }}
-          transition={{ duration: 5, repeat: Infinity }}
-          className="absolute bottom-1/4 right-0 w-[500px] h-[500px] bg-gradient-to-t from-cyan-600/15 to-transparent rounded-full blur-[50px]"
-        />
+        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-b from-purple-500/20 to-transparent rounded-full blur-[50px]" />
+        <div className="absolute bottom-1/4 right-0 w-[500px] h-[500px] bg-gradient-to-t from-cyan-600/15 to-transparent rounded-full blur-[50px]" />
         </div>
       
       <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/5 via-transparent to-transparent pointer-events-none" />
       
       <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto relative z-10">
         <div className="text-center max-w-3xl mx-auto mb-20 lg:mb-32">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-          >
+          <div>
             <h2 className="text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-6 lg:mb-8">
               Crafted for Expression
           </h2>
             <p className="text-xl lg:text-2xl text-gray-400 leading-relaxed font-light">
               Designed to elevate your digital presence—beautifully and effortlessly.
           </p>
-          </motion.div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10">
           {features.map((feature, index) => {
           const Icon = feature.icon;
           return (
-              <motion.div
+              <div
                 key={index}
-                initial={{ opacity: 0, y: 50, rotateX: 20, scale: 0.9 }}
-                whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ 
-                  delay: index * 0.05, 
-                  duration: 0.4,
-                  type: "spring",
-                  bounce: 0.3
-                }}
-                whileHover={{ 
-                  y: -16,
-                  scale: 1.05,
-                  boxShadow: "0 30px 80px rgba(121, 40, 202, 0.2)",
-                  transition: { duration: 0.2 }
-                }}
-                whileTap={{ scale: 0.95 }}
-                className="group relative p-8 lg:p-12 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-white/[0.01] hover:border-purple-500/50 transition-all duration-300 backdrop-blur-md overflow-hidden shadow-xl"
+                className="group relative p-8 lg:p-12 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-white/[0.01] hover:border-purple-500/50 backdrop-blur-md overflow-hidden shadow-xl"
               >
-                <motion.div 
-                  className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" 
-                  animate={{ backgroundPosition: ["0% 0%", "100% 100%"] }}
-                  transition={{ duration: 5, repeat: Infinity }}
-                />
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-cyan-500/5 opacity-0 group-hover:opacity-100" />
               
               <div className="relative z-10">
-                  <motion.div 
-                    className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl bg-gradient-to-br from-purple-500/20 to-purple-500/5 border border-purple-500/30 flex items-center justify-center mb-6 lg:mb-8 group-hover:from-purple-500/40 group-hover:to-purple-500/10 transition-all duration-300 shadow-lg"
-                    animate={{ scale: [1, 1.1, 1] }}
-                    transition={{ duration: 1.5, repeat: Infinity, delay: index * 0.1 }}
-                  >
-                    <motion.div
-                      whileHover={{ scale: 1.2, rotate: 10 }}
-                      transition={{ type: "spring", stiffness: 300 }}
-                    >
-                      <Icon className="w-6 h-6 lg:w-8 lg:h-8 text-purple-400 group-hover:text-purple-300 transition-colors" />
-                    </motion.div>
-                  </motion.div>
+                  <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl bg-gradient-to-br from-purple-500/20 to-purple-500/5 border border-purple-500/30 flex items-center justify-center mb-6 lg:mb-8 group-hover:from-purple-500/40 group-hover:to-purple-500/10 shadow-lg">
+                    <Icon className="w-6 h-6 lg:w-8 lg:h-8 text-purple-400 group-hover:text-purple-300" />
+                  </div>
                   
                   <h3 className="text-lg lg:text-2xl font-bold text-white mb-3 lg:mb-4 font-sans">
                   {feature.title}
@@ -761,42 +523,26 @@ const Features = memo(({ onStart }: { onStart: () => void }) => {
                   {feature.description}
                 </p>
               </div>
-              
-                <motion.div 
-                  className="absolute inset-0 opacity-0 group-hover:opacity-40 transition-opacity bg-gradient-to-r from-transparent via-white/40 to-transparent -skew-x-12"
-                  animate={{ x: [-100, 500] }}
-                  transition={{ duration: 1, repeat: Infinity, repeatDelay: 2 }}
-                />
-              </motion.div>
+              </div>
           );
         })}
         </div>
 
         {/* CTA after features */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-          className="text-center mt-20"
-        >
+        <div className="text-center mt-20">
           <p className="text-gray-400 text-lg mb-6 font-light">Ready to experience these features yourself?</p>
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.98 }}
-            className="inline-block"
-          >
+          <div className="inline-block">
             <Button
               variant="magical"
               size="lg"
               onClick={onStart}
               icon={<Sparkles className="w-5 h-5" />}
-              className="h-14 px-10 text-base bg-gradient-to-r from-purple-500 to-cyan-500 text-white rounded-full font-bold shadow-[0_10px_40px_rgba(168,85,247,0.4)] hover:shadow-[0_15px_60px_rgba(168,85,247,0.6)] transition-all duration-300"
+              className="h-14 px-10 text-base bg-gradient-to-r from-purple-500 to-cyan-500 text-white rounded-full font-bold shadow-[0_10px_40px_rgba(168,85,247,0.4)] hover:shadow-[0_15px_60px_rgba(168,85,247,0.6)]"
             >
               Get Started Free
             </Button>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
         </div>
       </section>
   );
@@ -821,21 +567,12 @@ const SocialWall = memo(() => {
   return (
     <section id="examples" className="py-32 lg:py-48 bg-gradient-to-b from-black via-black to-indigo-950/10 relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div 
-          animate={{ opacity: [0.1, 0.3, 0.1] }}
-          transition={{ duration: 2.5, repeat: Infinity }}
-          className="absolute top-0 right-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[50px]"
-        />
+        <div className="absolute top-0 right-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[50px]" />
       </div>
       
       <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto relative z-10">
         <div className="text-center max-w-3xl mx-auto mb-20 lg:mb-32">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-          >
+          <div>
             <h2 className="text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-6 lg:mb-8">
               Created By People Like You
             </h2>
@@ -843,29 +580,13 @@ const SocialWall = memo(() => {
               Thousands have already reinvented their digital identity. <br />
               Here are a few of the latest transformations:
             </p>
-          </motion.div>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 lg:gap-6">
           {avatars.map((avatar, index) => (
-            <motion.div
+            <div
               key={`${avatar.id}-${index}`}
-              initial={{ opacity: 0, scale: 0.5, rotateX: 45, y: 40 }}
-              whileInView={{ opacity: 1, scale: 1, rotateX: 0, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ 
-                delay: (index % 6) * 0.03, 
-                duration: 0.4,
-                type: "spring",
-                bounce: 0.3
-              }}
-              whileHover={{ 
-                y: -16, 
-                scale: 1.12,
-                rotateZ: 2,
-                boxShadow: "0 20px 60px rgba(121, 40, 202, 0.3)",
-                transition: { duration: 0.2 } 
-              }}
               className="group relative aspect-square rounded-3xl overflow-hidden cursor-pointer shadow-lg"
             >
               {/* Avatar Image - Lazy loaded */}
@@ -876,27 +597,17 @@ const SocialWall = memo(() => {
                 rootMargin="50px"
               />
 
-              <motion.div 
-                className="absolute inset-0 border-2 border-white/0 rounded-3xl group-hover:border-purple-500/50 transition-all duration-500 shadow-[inset_0_0_20px_rgba(121,40,202,0)]"
-                animate={{ boxShadow: "inset 0 0 20px rgba(121,40,202,0)" }}
-                whileHover={{ boxShadow: "inset 0 0 30px rgba(121,40,202,0.3)" }}
-              />
+              <div className="absolute inset-0 border-2 border-white/0 rounded-3xl group-hover:border-purple-500/50 shadow-[inset_0_0_20px_rgba(121,40,202,0)]" />
               
-              <motion.div 
-                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-end justify-end p-4 rounded-3xl"
-                animate={{ backdropFilter: "blur(0px)" }}
-                whileHover={{ backdropFilter: "blur(4px)" }}
-              >
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 flex flex-col items-end justify-end p-4 rounded-3xl">
                 <div className="text-right">
-                  <motion.p className="text-sm font-bold text-white mb-1">{avatar.name}</motion.p>
-                  <motion.p className="text-xs text-gray-300 font-light">{avatar.style}</motion.p>
+                  <p className="text-sm font-bold text-white mb-1">{avatar.name}</p>
+                  <p className="text-xs text-gray-300 font-light">{avatar.style}</p>
               </div>
-              </motion.div>
+              </div>
 
-              <motion.div 
-                className="absolute inset-0 opacity-0 group-hover:opacity-40 transition-opacity bg-gradient-to-br from-white/30 via-transparent to-transparent pointer-events-none" 
-              />
-            </motion.div>
+              <div className="absolute inset-0 opacity-0 group-hover:opacity-40 bg-gradient-to-br from-white/30 via-transparent to-transparent pointer-events-none" />
+            </div>
           ))}
         </div>
           </div>
@@ -912,41 +623,16 @@ const FinalCTA = memo(({ onStart }: { onStart: () => void }) => {
     <section className="py-32 lg:py-48 bg-black relative overflow-hidden flex items-center justify-center">
       <div className="absolute inset-0 bg-gradient-to-t from-purple-500/20 via-black to-black" />
       
-      <motion.div
-        animate={{
-          scale: [1, 1.3, 1],
-          opacity: [0.2, 0.5, 0.2],
-          y: [0, 50, 0]
-        }}
-        transition={{ duration: 4, repeat: Infinity }}
-        className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-gradient-to-r from-purple-500/30 to-purple-600/20 rounded-full blur-[60px] pointer-events-none"
-      />
-      <motion.div
-        animate={{
-          scale: [1.3, 1, 1.3],
-          opacity: [0.2, 0.4, 0.2],
-          y: [50, 0, 50]
-        }}
-        transition={{ duration: 5, repeat: Infinity }}
-        className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-gradient-to-l from-cyan-600/20 to-blue-900/30 rounded-full blur-[70px] pointer-events-none"
-      />
+      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-gradient-to-r from-purple-500/30 to-purple-600/20 rounded-full blur-[60px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-gradient-to-l from-cyan-600/20 to-blue-900/30 rounded-full blur-[70px] pointer-events-none" />
 
       <div className="container px-4 md:px-6 relative z-10 text-center max-w-4xl">
-        <motion.div
-          initial={{ opacity: 0, y: 60, scale: 0.9 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, type: "spring", bounce: 0.3 }}
-        >
-          <motion.div 
-            className="mb-8 inline-block"
-            animate={{ y: [0, -5, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-          >
+        <div>
+          <div className="mb-8 inline-block">
             <span className="inline-block px-4 py-2 rounded-full bg-purple-500/10 border border-purple-500/30 text-sm font-bold text-purple-400 uppercase tracking-widest">
               Final Step
               </span>
-          </motion.div>
+          </div>
           
           <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white mb-8 tracking-tighter leading-[1.05]">
             Transform Your Photo Into <br />
@@ -957,25 +643,9 @@ const FinalCTA = memo(({ onStart }: { onStart: () => void }) => {
           </p>
           
           <div className="flex flex-col items-center gap-6">
-            {/* Enhanced button with glow and pulse */}
-            <motion.div
-              className="relative"
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-            >
-              {/* Animated glow ring */}
-              <motion.div
-                animate={{
-                  scale: [1, 1.3, 1],
-                  opacity: [0.4, 0, 0.4],
-                }}
-                transition={{ duration: 2.5, repeat: Infinity }}
-                className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-400 to-cyan-400 blur-2xl"
-              />
-              
-              <motion.div
-                whileHover={{ scale: 1.08, boxShadow: "0 25px 80px rgba(255, 255, 255, 0.5)" }}
-                whileTap={{ scale: 0.96 }}
+            {/* Enhanced button */}
+            <div className="relative">
+              <div
                 className="relative"
               >
                 <Button 
@@ -983,57 +653,31 @@ const FinalCTA = memo(({ onStart }: { onStart: () => void }) => {
                   size="lg"
                   onClick={onStart}
                   icon={<Sparkles className="w-7 h-7 text-white" />}
-                  className="h-20 px-16 text-2xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-cyan-500 text-white hover:from-purple-600 hover:via-fuchsia-600 hover:to-cyan-600 rounded-full font-black shadow-[0_15px_50px_rgba(168,85,247,0.5)] hover:shadow-[0_20px_70px_rgba(168,85,247,0.8)] transition-all duration-300 border-4 border-white/30 hover:border-white/50 relative overflow-hidden group"
+                  className="h-20 px-16 text-2xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-cyan-500 text-white hover:from-purple-600 hover:via-fuchsia-600 hover:to-cyan-600 rounded-full font-black shadow-[0_15px_50px_rgba(168,85,247,0.5)] hover:shadow-[0_20px_70px_rgba(168,85,247,0.8)] border-4 border-white/30 hover:border-white/50 relative overflow-hidden group"
                 >
                   <span className="relative z-10 flex items-center gap-3 text-white">
                     Create Your Avatar Now
                   </span>
-                  <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-white/30 via-white/20 to-white/30"
-                    animate={{ x: [-400, 400] }}
-                    transition={{ duration: 2, repeat: Infinity, repeatDelay: 0.3 }}
-                  />
                 </Button>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
             
             <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8 text-sm md:text-base text-white/80 font-semibold">
-              <motion.div 
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10"
-                whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
-              >
-                <motion.div 
-                  className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]"
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                />
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                <div className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
                 <span>100% Free</span>
-              </motion.div>
-              <motion.div 
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10"
-                whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
-              >
-                <motion.div 
-                  className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]"
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, delay: 0.3 }}
-                />
+              </div>
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                <div className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
                 <span>Takes 60 Seconds</span>
-              </motion.div>
-              <motion.div 
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10"
-                whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
-              >
-                <motion.div 
-                  className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]"
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, delay: 0.6 }}
-                />
+              </div>
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                <div className="w-3 h-3 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
                 <span>No Signup Needed</span>
-              </motion.div>
+              </div>
             </div>
           </div>
-        </motion.div>
+        </div>
               </div>
     </section>
   );
@@ -1067,7 +711,6 @@ const LazyFinalCTA = lazy(() => Promise.resolve({ default: FinalCTA }));
 
 // Main LandingStep Component - Optimized with code splitting
 export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
-
   return (
     <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
       <AmbientBackground />
@@ -1079,55 +722,35 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
         <div className="relative z-20 bg-black/50 backdrop-blur-3xl">
           <SectionDivider direction="down" />
           
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="py-20"
-          >
+          <div className="py-20">
             <Suspense fallback={<SectionSkeleton />}>
               <LazyArtStyleGallery />
             </Suspense>
-          </motion.div>
+          </div>
 
           <SectionDivider direction="up" />
           
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="py-20"
-          >
+          <div className="py-20">
             <Suspense fallback={<SectionSkeleton />}>
               <LazyShowcase />
             </Suspense>
-          </motion.div>
+          </div>
 
           <SectionDivider direction="down" />
           
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="py-20"
-          >
+          <div className="py-20">
             <Suspense fallback={<SectionSkeleton />}>
               <LazyFeatures onStart={onStart} />
             </Suspense>
-          </motion.div>
+          </div>
 
           <SectionDivider direction="up" />
           
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="py-20"
-          >
+          <div className="py-20">
             <Suspense fallback={<SectionSkeleton />}>
               <LazySocialWall />
             </Suspense>
-          </motion.div>
+          </div>
 
           <SectionDivider direction="down" />
           
