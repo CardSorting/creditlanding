@@ -102,7 +102,11 @@ export function setupCors() {
   const corsConfiguration = initializeCorsConfig();
 
   return cors({
-    origin: createCorsOriginValidator(corsConfiguration.origin),
+    origin: createCorsOriginValidator(
+      corsConfiguration.origin,
+      config.nodeEnv,
+      corsConfiguration.credentials
+    ),
     credentials: corsConfiguration.credentials,
     methods: corsConfiguration.methods as string[],
     allowedHeaders: corsConfiguration.allowedHeaders as string[],

@@ -14,9 +14,9 @@ import type {
   CorsOriginValidator,
   CorsOriginCallback,
 } from '../types/cors';
-import { config } from '../../infrastructure/config';
 // Note: Using console instead of logger to avoid circular dependency
 // (logger imports config, config imports parseCorsOrigins, parseCorsOrigins would import logger)
+// Note: Removed config import to break circular dependency - nodeEnv is passed as parameter instead
 
 /**
  * CORS metrics for monitoring
@@ -73,7 +73,10 @@ export function normalizeOrigin(origin: string): string {
 /**
  * Validates if an origin URL is properly formatted
  */
-export function validateOriginFormat(origin: string): CorsValidationResult {
+export function validateOriginFormat(
+  origin: string,
+  nodeEnv: 'development' | 'production' | 'test' = 'development'
+): CorsValidationResult {
   try {
     const url = new URL(origin);
     
@@ -95,7 +98,7 @@ export function validateOriginFormat(origin: string): CorsValidationResult {
 
     // Production security: enforce HTTPS (except localhost)
     if (
-      config.nodeEnv === 'production' &&
+      nodeEnv === 'production' &&
       url.protocol !== 'https:' &&
       !CORS_PATTERNS.LOCALHOST.test(origin)
     ) {
@@ -211,7 +214,7 @@ export function parseCorsOrigins(
     .map((origin) => origin.trim())
     .filter(Boolean)
     .map((origin) => {
-      const validation = validateOriginFormat(origin);
+      const validation = validateOriginFormat(origin, nodeEnv);
       if (!validation.valid) {
         throw new Error(
           `${CORS_ERROR_CODES.INVALID_ORIGIN_FORMAT}: ${validation.error}`
@@ -270,13 +273,15 @@ export function validateCorsConfiguration(
  * Creates a CORS origin validator function with logging and metrics
  */
 export function createCorsOriginValidator(
-  allowedOrigins: CorsOrigin
+  allowedOrigins: CorsOrigin,
+  nodeEnv: 'development' | 'production' | 'test' = 'development',
+  credentials: boolean = false
 ): CorsOriginValidator {
   return (origin: string | undefined, callback: CorsOriginCallback) => {
     // Handle requests with no origin (like mobile apps or curl requests)
     if (!origin) {
       // In production with credentials, be strict
-      if (config.nodeEnv === 'production' && config.cors.credentials) {
+      if (nodeEnv === 'production' && credentials) {
         corsMetrics.recordRequest(false);
         callback(null, false);
         return;
@@ -294,7 +299,7 @@ export function createCorsOriginValidator(
 
     // Log rejected origins for security monitoring (production)
     // Using console.warn to avoid circular dependency with logger
-    if (!isAllowed && config.nodeEnv === 'production') {
+    if (!isAllowed && nodeEnv === 'production') {
       console.warn('CORS request rejected', {
         origin: normalizedOrigin,
         allowedOrigins:
@@ -307,7 +312,7 @@ export function createCorsOriginValidator(
     }
 
     // Log allowed origins in development for debugging
-    if (isAllowed && config.nodeEnv === 'development') {
+    if (isAllowed && nodeEnv === 'development') {
       console.debug('CORS request allowed', {
         origin: normalizedOrigin,
       });

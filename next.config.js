@@ -276,11 +276,11 @@ const nextConfig = {
   // Modern experimental features with industry best practices (Next.js 15.1.0 compatible)
   experimental: {
     // Modern: Optimize package imports (tree-shaking optimization)
+    // Note: @prisma/client is excluded here because it's in serverExternalPackages
     optimizePackageImports: [
       'lucide-react',
       '@stackframe/react',
       'framer-motion',
-      '@prisma/client',
       '@stackframe/stack',
       // Add more packages that benefit from tree-shaking
       'zod',

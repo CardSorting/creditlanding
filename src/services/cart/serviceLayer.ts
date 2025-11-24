@@ -166,6 +166,15 @@ interface SyncState {
 }
 
 function getSyncState(): SyncState {
+  // Check if we're in a browser environment before accessing localStorage
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return {
+      lastSyncedAt: null,
+      backendAvailable: false,
+      pendingSync: false,
+    };
+  }
+
   try {
     const stored = localStorage.getItem(CART_SYNC_KEY);
     return stored ? JSON.parse(stored) : {
@@ -183,6 +192,11 @@ function getSyncState(): SyncState {
 }
 
 function setSyncState(state: Partial<SyncState>): void {
+  // Check if we're in a browser environment before accessing localStorage
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+
   try {
     const current = getSyncState();
     const updated = { ...current, ...state };
@@ -214,6 +228,11 @@ function validateCartItemFromStorage(item: any): item is Omit<CartItem, 'addedAt
 }
 
 function loadCartFromStorage(): CartItem[] {
+  // Check if we're in a browser environment before accessing localStorage
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return [];
+  }
+
   try {
     const stored = localStorage.getItem(CART_STORAGE_KEY);
     if (!stored) return [];
@@ -223,13 +242,21 @@ function loadCartFromStorage(): CartItem[] {
       parsed = JSON.parse(stored);
     } catch (parseError) {
       console.error('Failed to parse cart from localStorage, clearing corrupted data:', parseError);
-      localStorage.removeItem(CART_STORAGE_KEY);
+      try {
+        localStorage.removeItem(CART_STORAGE_KEY);
+      } catch {
+        // Ignore errors when clearing in SSR
+      }
       return [];
     }
     
     if (!Array.isArray(parsed)) {
       console.error('Cart data is not an array, clearing:', parsed);
-      localStorage.removeItem(CART_STORAGE_KEY);
+      try {
+        localStorage.removeItem(CART_STORAGE_KEY);
+      } catch {
+        // Ignore errors when clearing in SSR
+      }
       return [];
     }
     
@@ -284,11 +311,13 @@ function loadCartFromStorage(): CartItem[] {
     return items;
   } catch (error) {
     console.error('Failed to load cart from localStorage:', error);
-    // Attempt to clear corrupted data
-    try {
-      localStorage.removeItem(CART_STORAGE_KEY);
-    } catch (clearError) {
-      console.error('Failed to clear corrupted cart data:', clearError);
+    // Attempt to clear corrupted data (only in browser)
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        localStorage.removeItem(CART_STORAGE_KEY);
+      } catch (clearError) {
+        console.error('Failed to clear corrupted cart data:', clearError);
+      }
     }
     return [];
   }
@@ -313,6 +342,11 @@ function checkLocalStorageSizeForService(data: string): { canSave: boolean; size
 }
 
 function saveCartToStorage(items: CartItem[]): void {
+  // Check if we're in a browser environment before accessing localStorage
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+
   try {
     const serializable = items.map(item => ({
       ...item,
