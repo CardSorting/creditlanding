@@ -44,6 +44,10 @@
         background-color: #030510;
         margin: 0;
         padding: 0;
+        opacity: 1 !important;
+      }
+      body.loaded {
+        opacity: 1 !important;
       }
       /* Optimize font rendering */
       * {
@@ -81,6 +85,12 @@
         font-family: "Space Grotesk", "Manrope", system-ui, -apple-system, sans-serif;
       }
     </style>
+    <script>
+      // Prevent flicker by marking body as loaded immediately
+      document.addEventListener('DOMContentLoaded', function() {
+        document.body.classList.add('loaded');
+      });
+    </script>
   </head>
   <body>
     <div id="root"></div>

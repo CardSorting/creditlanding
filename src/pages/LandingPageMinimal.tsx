@@ -19,18 +19,12 @@ export function LandingPageMinimal() {
   const { isAuth, user, signOut: handleSignOut } = useAuth();
 
   useEffect(() => {
-    // Optimize initial load - remove unnecessary delay for landing page
-    // Set loading to false immediately after first paint
-    const init = () => {
-      setIsLoading(false);
+    // Set loading to false immediately - no delay needed
+    setIsLoading(false);
+    // Ensure body is marked as loaded (for any CSS that depends on it)
+    if (document.body && !document.body.classList.contains('loaded')) {
       document.body.classList.add('loaded');
-    };
-    
-    // Use requestAnimationFrame to ensure DOM is ready, then execute immediately
-    requestAnimationFrame(() => {
-      // For landing page, we want immediate visual feedback
-      init();
-    });
+    }
   }, []);
 
   // Scroll detection for navbar - Optimized with RAF throttling
@@ -109,13 +103,13 @@ export function LandingPageMinimal() {
       <div className="fixed inset-0 bg-aurora opacity-30 -z-10"></div>
       <div className="bg-grain"></div>
       {/* Enhanced Navbar */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-[background-color,border-color,box-shadow] duration-500 ${
+      <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b ${
         scrolled 
           ? 'bg-[#030510]/98 border-[rgba(255,255,255,0.18)] shadow-[0_8px_32px_rgba(0,0,0,0.4)]' 
           : 'bg-[#030510]/85 border-[rgba(255,255,255,0.12)]'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className={`flex items-center justify-between transition-[height] duration-300 ${
+          <div className={`flex items-center justify-between ${
             scrolled ? 'h-16' : 'h-18'
           }`}>
             {/* Logo */}
@@ -124,14 +118,14 @@ export function LandingPageMinimal() {
               className="flex items-center gap-2.5 group relative flex-shrink-0"
             >
               <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-xl blur-md opacity-0 group-hover:opacity-50 transition-opacity duration-500" style={{ willChange: "opacity" }}></div>
-                <div className={`relative rounded-xl bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 transition-transform duration-300 shadow-lg ${
+                <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-xl blur-md opacity-0 group-hover:opacity-50" style={{ willChange: "opacity" }}></div>
+                <div className={`relative rounded-xl bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 shadow-lg ${
                   scrolled ? 'w-8 h-8 text-sm' : 'w-9 h-9 text-base'
                 }`}>
                   G
                 </div>
               </div>
-              <span className={`font-bold text-[#f2f5ff] group-hover:text-[#7ce7c6] transition-colors duration-300 tracking-tight ${
+              <span className={`font-bold text-[#f2f5ff] group-hover:text-[#7ce7c6] tracking-tight ${
                 scrolled ? 'text-lg' : 'text-xl'
               }`}>
                 GALX
@@ -142,25 +136,25 @@ export function LandingPageMinimal() {
             <div className="hidden md:flex items-center gap-1.5 absolute left-1/2 transform -translate-x-1/2">
               <Link 
                 to="/marketplace" 
-                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-colors duration-300 rounded-lg group whitespace-nowrap"
+                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] rounded-lg group whitespace-nowrap"
               >
                 <span className="relative z-10">Marketplace</span>
-                <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100"></div>
               </Link>
               <Link 
                 to="/designer" 
-                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-colors duration-300 rounded-lg group whitespace-nowrap"
+                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] rounded-lg group whitespace-nowrap"
               >
                 <span className="relative z-10">Designer</span>
-                <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100"></div>
               </Link>
               {isAuth && (
                 <Link 
                   to="/gallery" 
-                  className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-colors duration-300 rounded-lg group whitespace-nowrap"
+                  className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] rounded-lg group whitespace-nowrap"
                 >
                   <span className="relative z-10">Gallery</span>
-                  <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100"></div>
                 </Link>
               )}
             </div>
@@ -173,19 +167,19 @@ export function LandingPageMinimal() {
                 <div className="user-menu-container relative">
                   <button
                     onClick={() => setShowUserMenu(!showUserMenu)}
-                    className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[#7ce7c6]/40 transition-[background-color,border-color,box-shadow] duration-300 group shadow-sm hover:shadow-[0_0_20px_rgba(124,231,198,0.15)]"
+                    className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[#7ce7c6]/40 group shadow-sm hover:shadow-[0_0_20px_rgba(124,231,198,0.15)]"
                     aria-label="User menu"
                     aria-expanded={showUserMenu}
                   >
                     <div className="relative flex-shrink-0">
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-full blur-sm opacity-0 group-hover:opacity-50 transition-opacity duration-300" style={{ willChange: "opacity" }}></div>
-                      <div className={`relative rounded-full bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 transition-transform duration-300 shadow-md ${
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-full blur-sm opacity-0 group-hover:opacity-50" style={{ willChange: "opacity" }}></div>
+                      <div className={`relative rounded-full bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 shadow-md ${
                         scrolled ? 'w-7 h-7 text-xs' : 'w-8 h-8 text-sm'
                       }`}>
                         {user.username?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
                       </div>
                     </div>
-                    <span className="hidden sm:block text-sm font-medium text-[#9fb3c9] group-hover:text-[#7ce7c6] transition-colors duration-300 max-w-[100px] truncate" style={{ willChange: "color" }}>
+                    <span className="hidden sm:block text-sm font-medium text-[#9fb3c9] group-hover:text-[#7ce7c6] max-w-[100px] truncate" style={{ willChange: "color" }}>
                       {user.username || user.email.split('@')[0]}
                     </span>
                     <svg 
@@ -193,7 +187,7 @@ export function LandingPageMinimal() {
                       height="14" 
                       viewBox="0 0 16 16" 
                       fill="none"
-                      className={`text-[#9fb3c9] transition-[transform,color] duration-300 flex-shrink-0 ${showUserMenu ? 'rotate-180 text-[#7ce7c6]' : ''}`}
+                      className={`text-[#9fb3c9] flex-shrink-0 ${showUserMenu ? 'rotate-180 text-[#7ce7c6]' : ''}`}
                     >
                       <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                     </svg>
@@ -201,7 +195,7 @@ export function LandingPageMinimal() {
 
                   {/* Dropdown Menu */}
                   {showUserMenu && (
-                    <div className="absolute right-0 mt-3 w-64 bg-[rgba(3,5,16,0.98)] backdrop-blur-2xl border border-[rgba(255,255,255,0.15)] rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.5)] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="absolute right-0 mt-3 w-64 bg-[rgba(3,5,16,0.98)] backdrop-blur-2xl border border-[rgba(255,255,255,0.15)] rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.5)] overflow-hidden">
                       {/* User Info Header */}
                       <div className="p-5 border-b border-[rgba(255,255,255,0.12)] bg-gradient-to-br from-[rgba(124,231,198,0.05)] to-transparent">
                         <div className="flex items-center gap-3">
@@ -225,9 +219,9 @@ export function LandingPageMinimal() {
                         <Link
                           to="/gallery"
                           onClick={() => setShowUserMenu(false)}
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] transition-all duration-200 group"
+                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] group"
                         >
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#7ce7c6] transition-colors">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#7ce7c6]">
                             <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
                             <path d="M6 6H10M6 10H10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                           </svg>
@@ -236,9 +230,9 @@ export function LandingPageMinimal() {
                         <Link
                           to="/designer"
                           onClick={() => setShowUserMenu(false)}
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] transition-all duration-200 group"
+                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] group"
                         >
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#7ce7c6] transition-colors">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#7ce7c6]">
                             <path d="M8 2L10 6L14 7L10 8L8 12L6 8L2 7L6 6L8 2Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
                           </svg>
                           Designer
@@ -247,9 +241,9 @@ export function LandingPageMinimal() {
                           <Link
                             to="/admin"
                             onClick={() => setShowUserMenu(false)}
-                            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] transition-all duration-200 group"
+                            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] group"
                           >
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#7ce7c6] transition-colors">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#7ce7c6]">
                               <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
                               <path d="M6 6H10M6 8H10M6 10H8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                             </svg>
@@ -259,9 +253,9 @@ export function LandingPageMinimal() {
                         <div className="h-px bg-[rgba(255,255,255,0.12)] my-2 mx-2"></div>
                         <button
                           onClick={handleSignOutClick}
-                          className="w-full flex items-center gap-3 text-left px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#f43f5e] hover:bg-[rgba(244,63,94,0.1)] transition-all duration-200 group"
+                          className="w-full flex items-center gap-3 text-left px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#f43f5e] hover:bg-[rgba(244,63,94,0.1)] group"
                         >
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#f43f5e] transition-colors">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#9fb3c9] group-hover:text-[#f43f5e]">
                             <path d="M6 14H3C2.44772 14 2 13.5523 2 13V3C2 2.44772 2.44772 2 3 2H6M11 11L14 8M14 8L11 5M14 8H6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                           </svg>
                           Sign Out
@@ -275,18 +269,18 @@ export function LandingPageMinimal() {
               <>
                 <Link 
                   to="/signin" 
-                  className="hidden sm:flex items-center px-3.5 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 rounded-lg hover:bg-[rgba(124,231,198,0.08)] whitespace-nowrap"
+                  className="hidden sm:flex items-center px-3.5 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] rounded-lg hover:bg-[rgba(124,231,198,0.08)] whitespace-nowrap"
                 >
                   Sign In
                 </Link>
                 <button
                   onClick={handleGetStarted}
-                  className={`relative bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-semibold rounded-xl hover:opacity-90 transition-all duration-300 shadow-lg hover:shadow-[0_0_24px_rgba(124,231,198,0.4)] hover:scale-105 overflow-hidden group whitespace-nowrap ${
+                  className={`relative bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-semibold rounded-xl hover:opacity-90 shadow-lg hover:shadow-[0_0_24px_rgba(124,231,198,0.4)] hover:scale-105 overflow-hidden group whitespace-nowrap ${
                     scrolled ? 'px-4 py-2 text-sm' : 'px-5 py-2.5 text-sm'
                   }`}
                 >
                   <span className="relative z-10">Get Started</span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100"></div>
                 </button>
               </>
             )}
@@ -298,9 +292,9 @@ export function LandingPageMinimal() {
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
             >
-              <span className={`block w-full h-0.5 bg-[#9fb3c9] transition-all duration-300 ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></span>
-              <span className={`block w-full h-0.5 bg-[#9fb3c9] transition-all duration-300 ${mobileMenuOpen ? 'opacity-0' : ''}`}></span>
-              <span className={`block w-full h-0.5 bg-[#9fb3c9] transition-all duration-300 ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`}></span>
+              <span className={`block w-full h-0.5 bg-[#9fb3c9] ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></span>
+              <span className={`block w-full h-0.5 bg-[#9fb3c9] ${mobileMenuOpen ? 'opacity-0' : ''}`}></span>
+              <span className={`block w-full h-0.5 bg-[#9fb3c9] ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`}></span>
             </button>
           </div>
         </div>
@@ -308,20 +302,20 @@ export function LandingPageMinimal() {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[rgba(255,255,255,0.12)] animate-in slide-in-from-top-2 duration-300">
+          <div className="md:hidden border-t border-[rgba(255,255,255,0.12)]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="flex flex-col gap-1 py-4">
                 <Link
                   to="/marketplace"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] transition-all duration-200 rounded-lg"
+                  className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                 >
                   Marketplace
                 </Link>
                 <Link
                   to="/designer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] transition-all duration-200 rounded-lg"
+                  className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                 >
                   Designer
                 </Link>
@@ -329,7 +323,7 @@ export function LandingPageMinimal() {
                   <Link
                     to="/gallery"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] transition-all duration-200 rounded-lg"
+                    className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                   >
                     My Gallery
                   </Link>
@@ -340,7 +334,7 @@ export function LandingPageMinimal() {
                     <Link
                       to="/signin"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] transition-all duration-200 rounded-lg"
+                      className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                     >
                       Sign In
                     </Link>
@@ -349,7 +343,7 @@ export function LandingPageMinimal() {
                         handleGetStarted();
                         setMobileMenuOpen(false);
                       }}
-                      className="mt-2 px-4 py-3 text-sm font-semibold bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] rounded-lg hover:opacity-90 transition-opacity shadow-lg"
+                      className="mt-2 px-4 py-3 text-sm font-semibold bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] rounded-lg hover:opacity-90 shadow-lg"
                     >
                       Get Started
                     </button>
@@ -361,7 +355,7 @@ export function LandingPageMinimal() {
         )}
       </nav>
 
-      {/* Hero Section - Immersive Experience */}
+      {/* Hero Section */}
       <HeroSection onGetStarted={handleGetStarted} />
 
       {/* Interactive Designer Demo - Lazy loaded with Intersection Observer */}
@@ -391,7 +385,7 @@ export function LandingPageMinimal() {
             {/* Left Content */}
             <div className="order-2 lg:order-1 space-y-10">
               <div className="space-y-6">
-                <div className="group inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-gradient-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md shadow-xl shadow-[#7ce7c6]/20 hover:shadow-2xl hover:shadow-[#7ce7c6]/30 transition-all duration-300">
+                <div className="group inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-gradient-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md shadow-xl shadow-[#7ce7c6]/20 hover:shadow-2xl hover:shadow-[#7ce7c6]/30">
                   <div className="relative">
                     <div className="absolute inset-0 bg-[#7ce7c6] rounded-full blur-md opacity-50"></div>
                     <div className="relative w-2.5 h-2.5 rounded-full bg-[#7ce7c6] animate-pulse"></div>
@@ -446,16 +440,16 @@ export function LandingPageMinimal() {
                     key={i} 
                     className="group relative"
                   >
-                    <div className={`absolute -inset-0.5 bg-gradient-to-r ${feature.gradient} rounded-2xl blur-lg opacity-0 group-hover:opacity-100 transition-all duration-500`}></div>
-                    <div className="relative flex items-start gap-5 p-5 rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(124,231,198,0.4)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl hover:shadow-[#7ce7c6]/10">
-                      <div className="shrink-0 w-14 h-14 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.25)] flex items-center justify-center text-[#7ce7c6] group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg">
+                    <div className={`absolute -inset-0.5 bg-gradient-to-r ${feature.gradient} rounded-2xl blur-lg opacity-0 group-hover:opacity-100`}></div>
+                    <div className="relative flex items-start gap-5 p-5 rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(124,231,198,0.4)] backdrop-blur-sm shadow-lg hover:shadow-xl hover:shadow-[#7ce7c6]/10">
+                      <div className="shrink-0 w-14 h-14 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.25)] flex items-center justify-center text-[#7ce7c6] group-hover:scale-110 group-hover:rotate-6 shadow-lg">
                         {feature.icon}
                       </div>
                       <div className="space-y-1.5 flex-1">
                         <div className="text-[#f2f5ff] font-bold text-lg leading-tight">{feature.title}</div>
                         <div className="text-sm text-[#9fb3c9] leading-relaxed">{feature.desc}</div>
                       </div>
-                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="shrink-0 text-[#7ce7c6]/30 group-hover:text-[#7ce7c6] group-hover:translate-x-1 transition-all duration-300">
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="shrink-0 text-[#7ce7c6]/30 group-hover:text-[#7ce7c6] group-hover:translate-x-1">
                         <path d="M7 4L13 10L7 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                     </div>
@@ -466,17 +460,17 @@ export function LandingPageMinimal() {
               <div className="flex flex-wrap gap-4 pt-4">
                 <Link
                   to="/designer"
-                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-[1.02] shadow-2xl overflow-hidden"
+                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] hover:scale-[1.02] shadow-2xl overflow-hidden"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100"></div>
                   <span className="relative">Launch Designer</span>
-                  <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative group-hover:translate-x-2 transition-transform duration-300">
+                  <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative group-hover:translate-x-2">
                     <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </Link>
                 <Link
                   to="/marketplace"
-                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl"
+                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] backdrop-blur-sm shadow-lg hover:shadow-xl"
                 >
                   View Examples
                 </Link>
@@ -521,11 +515,11 @@ export function LandingPageMinimal() {
                       <div className="relative flex flex-col items-center gap-8">
                         <div className="relative group">
                           {/* Glow Effects */}
-                          <div className="absolute inset-0 bg-[#7ce7c6]/40 blur-3xl rounded-full scale-150 group-hover:scale-[1.8] transition-transform duration-700"></div>
+                          <div className="absolute inset-0 bg-[#7ce7c6]/40 blur-3xl rounded-full scale-150 group-hover:scale-[1.8]"></div>
                           <div className="absolute inset-0 bg-[#5ad1f5]/30 blur-2xl rounded-full scale-125 animate-pulse"></div>
                           
                           {/* Main Icon Container */}
-                          <div className="relative w-36 h-36 rounded-[2rem] bg-gradient-to-br from-[rgba(124,231,198,0.3)] to-[rgba(90,209,245,0.3)] border-[3px] border-[rgba(124,231,198,0.5)] flex items-center justify-center backdrop-blur-xl shadow-2xl group-hover:scale-110 transition-transform duration-500">
+                          <div className="relative w-36 h-36 rounded-[2rem] bg-gradient-to-br from-[rgba(124,231,198,0.3)] to-[rgba(90,209,245,0.3)] border-[3px] border-[rgba(124,231,198,0.5)] flex items-center justify-center backdrop-blur-xl shadow-2xl group-hover:scale-110">
                             <svg width="72" height="72" viewBox="0 0 24 24" fill="none" className="relative z-10">
                               <path d="M12 2L14 8L20 10L14 12L12 18L10 12L4 10L10 8L12 2Z" stroke="#7ce7c6" strokeWidth="1.5" fill="none"/>
                               <circle cx="12" cy="12" r="10" stroke="#5ad1f5" strokeWidth="0.5" opacity="0.7"/>
@@ -632,8 +626,8 @@ export function LandingPageMinimal() {
                           className="group relative"
                           style={{ animationDelay: `${i * 0.1}s` }}
                         >
-                          <div className={`absolute -inset-1 bg-gradient-to-br ${item.gradient} rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-                          <div className={`relative aspect-square rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.06)] to-[rgba(255,255,255,0.02)] border ${item.border} flex flex-col items-center justify-center gap-3 hover:scale-105 hover:border-[#7ce7c6]/60 transition-all duration-300 backdrop-blur-sm`}>
+                          <div className={`absolute -inset-1 bg-gradient-to-br ${item.gradient} rounded-2xl blur-xl opacity-0 group-hover:opacity-100`}></div>
+                          <div className={`relative aspect-square rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.06)] to-[rgba(255,255,255,0.02)] border ${item.border} flex flex-col items-center justify-center gap-3 hover:scale-105 hover:border-[#7ce7c6]/60 backdrop-blur-sm`}>
                             <div className="text-[#7ce7c6]">
                               {item.icon}
                             </div>
@@ -660,7 +654,7 @@ export function LandingPageMinimal() {
             {/* Right Content */}
             <div className="space-y-10">
               <div className="space-y-6">
-                <div className="group inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-gradient-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md shadow-xl shadow-[#7ce7c6]/20 hover:shadow-2xl hover:shadow-[#7ce7c6]/30 transition-all duration-300">
+                <div className="group inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-gradient-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md shadow-xl shadow-[#7ce7c6]/20 hover:shadow-2xl hover:shadow-[#7ce7c6]/30">
                   <div className="relative">
                     <div className="absolute inset-0 bg-[#7ce7c6] rounded-full blur-md opacity-50"></div>
                     <div className="relative w-2.5 h-2.5 rounded-full bg-[#7ce7c6] animate-pulse"></div>
@@ -729,10 +723,10 @@ export function LandingPageMinimal() {
                     key={i} 
                     className="group relative"
                   >
-                    <div className={`absolute -inset-0.5 bg-gradient-to-br ${stat.gradient} rounded-2xl blur-lg opacity-0 group-hover:opacity-100 transition-all duration-500`}></div>
-                    <div className="relative p-6 rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(124,231,198,0.4)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl">
+                    <div className={`absolute -inset-0.5 bg-gradient-to-br ${stat.gradient} rounded-2xl blur-lg opacity-0 group-hover:opacity-100`}></div>
+                    <div className="relative p-6 rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(124,231,198,0.4)] backdrop-blur-sm shadow-lg hover:shadow-xl">
                       <div className="flex flex-col items-center text-center space-y-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.25)] flex items-center justify-center text-[#7ce7c6] group-hover:scale-110 transition-transform duration-300">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.25)] flex items-center justify-center text-[#7ce7c6] group-hover:scale-110">
                           {stat.icon}
                         </div>
                         <div>
@@ -765,8 +759,8 @@ export function LandingPageMinimal() {
                   { text: "We handle production & fulfillment", icon: "📦" },
                   { text: "Get paid when customers order", icon: "✨" }
                 ].map((benefit, i) => (
-                  <div key={i} className="group flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-[rgba(255,255,255,0.04)] to-transparent border border-[rgba(255,255,255,0.06)] hover:border-[rgba(124,231,198,0.3)] transition-all duration-300">
-                    <div className="shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.2)] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                  <div key={i} className="group flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-[rgba(255,255,255,0.04)] to-transparent border border-[rgba(255,255,255,0.06)] hover:border-[rgba(124,231,198,0.3)]">
+                    <div className="shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.2)] flex items-center justify-center text-2xl group-hover:scale-110 shadow-lg">
                       {benefit.icon}
                     </div>
                     <span className="text-base font-semibold text-[#f2f5ff]">{benefit.text}</span>
@@ -777,17 +771,17 @@ export function LandingPageMinimal() {
               <div className="flex flex-wrap gap-4 pt-4">
                 <button
                   onClick={handleGetStarted}
-                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-[1.02] shadow-2xl overflow-hidden"
+                  className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] hover:scale-[1.02] shadow-2xl overflow-hidden"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100"></div>
                   <span className="relative">Start Earning</span>
-                  <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative group-hover:translate-x-2 transition-transform duration-300">
+                  <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative group-hover:translate-x-2">
                     <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </button>
                 <Link
                   to="/marketplace"
-                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] transition-all duration-300 backdrop-blur-sm shadow-lg hover:shadow-xl"
+                  className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] backdrop-blur-sm shadow-lg hover:shadow-xl"
                 >
                   Success Stories
                 </Link>
@@ -836,12 +830,12 @@ export function LandingPageMinimal() {
             ].map((faq, i) => (
               <details 
                 key={i} 
-                className="group bg-gradient-to-br from-[rgba(255,255,255,0.04)] to-[rgba(255,255,255,0.01)] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden hover:border-[#7ce7c6]/40 transition-all duration-300 backdrop-blur-sm"
+                className="group bg-gradient-to-br from-[rgba(255,255,255,0.04)] to-[rgba(255,255,255,0.01)] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden hover:border-[#7ce7c6]/40 backdrop-blur-sm"
               >
-                <summary className="px-6 py-4 cursor-pointer list-none flex items-center justify-between text-[#f2f5ff] font-semibold group-hover:text-[#7ce7c6] transition-colors">
+                <summary className="px-6 py-4 cursor-pointer list-none flex items-center justify-between text-[#f2f5ff] font-semibold group-hover:text-[#7ce7c6]">
                   <span className="text-base">{faq.question}</span>
-                  <div className="w-8 h-8 rounded-lg bg-[rgba(255,255,255,0.05)] flex items-center justify-center shrink-0 group-hover:bg-[rgba(124,231,198,0.1)] transition-colors">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 group-open:rotate-180 transition-transform duration-300 text-[#7ce7c6]">
+                  <div className="w-8 h-8 rounded-lg bg-[rgba(255,255,255,0.05)] flex items-center justify-center shrink-0 group-hover:bg-[rgba(124,231,198,0.1)]">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 group-open:rotate-180 text-[#7ce7c6]">
                       <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                     </svg>
                   </div>
@@ -860,7 +854,7 @@ export function LandingPageMinimal() {
               <p className="text-[#9fb3c9]">Our support team is here to help you get started</p>
               <Link
                 to="/support"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] text-[#f2f5ff] font-semibold rounded-lg hover:border-[#7ce7c6]/50 hover:bg-[rgba(124,231,198,0.08)] transition-all duration-300"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] text-[#f2f5ff] font-semibold rounded-lg hover:border-[#7ce7c6]/50 hover:bg-[rgba(124,231,198,0.08)]"
               >
                 Contact Support
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -924,9 +918,9 @@ export function LandingPageMinimal() {
                 key={i}
                 className="group relative"
               >
-                <div className={`absolute -inset-1 bg-gradient-to-br ${stat.gradient} rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-                <div className="relative p-8 rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.06)] to-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(124,231,198,0.3)] transition-all duration-300 backdrop-blur-sm text-center space-y-4">
-                  <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.2)] text-[#7ce7c6] group-hover:scale-110 transition-transform duration-300">
+                <div className={`absolute -inset-1 bg-gradient-to-br ${stat.gradient} rounded-2xl blur-xl opacity-0 group-hover:opacity-100`}></div>
+                <div className="relative p-8 rounded-2xl bg-gradient-to-br from-[rgba(255,255,255,0.06)] to-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(124,231,198,0.3)] backdrop-blur-sm text-center space-y-4">
+                  <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.2)] text-[#7ce7c6] group-hover:scale-110">
                     {stat.icon}
                   </div>
                   <div>
@@ -1009,18 +1003,18 @@ export function LandingPageMinimal() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
               <button
                 onClick={handleGetStarted}
-                className="group inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-bold text-lg rounded-full hover:shadow-[0_0_50px_rgba(124,231,198,0.5)] transition-all duration-300 hover:scale-105 shadow-2xl overflow-hidden"
+                className="group inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-bold text-lg rounded-full hover:shadow-[0_0_50px_rgba(124,231,198,0.5)] hover:scale-105 shadow-2xl overflow-hidden"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100"></div>
                 <span className="relative z-10">{isAuth ? 'Go to Designer' : 'Get Started Free'}</span>
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative z-10 group-hover:translate-x-1 transition-transform duration-300">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className="relative z-10 group-hover:translate-x-1">
                   <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </button>
               
               <Link
                 to="/marketplace"
-                className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/60 hover:bg-[rgba(124,231,198,0.08)] transition-all duration-300 backdrop-blur-sm"
+                className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/60 hover:bg-[rgba(124,231,198,0.08)] backdrop-blur-sm"
               >
                 Explore Marketplace
               </Link>

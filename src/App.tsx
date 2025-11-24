@@ -55,9 +55,9 @@ function HandlerRoutes() {
 }
 
 function App() {
-  // Ensure body is always visible (fixes black overlay during transitions)
+  // Ensure body is always visible - set loaded class synchronously to prevent flicker
   useEffect(() => {
-    if (document.body && !document.body.classList.contains('loaded')) {
+    if (document.body) {
       document.body.classList.add('loaded');
     }
   }, []);
