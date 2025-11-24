@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 
 const API_VERSION = 'v1';
 
@@ -26,7 +27,14 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
       drops: '/api/v1/drops',
       credits: '/api/v1/credits',
       orders: '/api/v1/orders',
+      checkout: '/api/v1/checkout',
+      addresses: '/api/v1/addresses',
+      discounts: '/api/v1/discounts',
+      carts: '/api/v1/carts',
     },
   });
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

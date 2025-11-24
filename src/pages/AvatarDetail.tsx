@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getMyAvatars, AvatarRequest } from '../services/avatarforge/avatarApiService';
 import { formatDate } from '../utils/dateUtils';
 import { getAvatarStyleMetadata } from '../utils/avatarStyleMatcher';
-import { LazyImage } from '../components/gallery/LazyImage';
+import { OptimizedImage } from '../lib/image';
 import { AvatarProvenance } from '../components/gallery/AvatarProvenance';
 import { Zap as ZapIcon, Palette, Grid, Sparkles, Brush, Box, PenTool, Star } from 'lucide-react';
 
@@ -272,12 +272,13 @@ export default function AvatarDetail({ id: idProp }: AvatarDetailProps = {}) {
             <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-slate-900 aspect-square w-full shadow-2xl">
               {hasOutput && avatar.outputImageUrl ? (
                 <>
-                  <LazyImage
+                  <OptimizedImage
                     src={avatar.outputImageUrl}
                     alt={styleMetadata?.hasMetadata && styleMetadata.style 
                       ? `${styleMetadata.displayName} avatar` 
                       : 'Generated avatar'}
-                    className="w-full h-full"
+                    fill={true}
+                    className="object-cover"
                     onLoad={() => setImageLoaded(true)}
                   />
                   {imageLoaded && (

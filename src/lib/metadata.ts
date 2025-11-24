@@ -143,5 +143,59 @@ export const pageMetadata = {
     title: 'Support',
     description: 'Get help and support for GALX. Browse our knowledge base, FAQs, and contact our support team.',
   }),
+
+  drops: generateMetadata({
+    title: 'Drops',
+    description: 'Browse exclusive NFT drops and collections. Discover limited edition digital collectibles.',
+    keywords: ['drops', 'NFT', 'collections', 'digital collectibles'],
+  }),
+
+  dropsCreate: generateMetadata({
+    title: 'Create Drop',
+    description: 'Create and launch your own NFT drop collection on GALX.',
+    noindex: true,
+  }),
+
+  dropsMarketplace: generateMetadata({
+    title: 'Drops Marketplace',
+    description: 'Browse and trade NFT drops in the secondary marketplace.',
+    keywords: ['drops marketplace', 'NFT marketplace', 'secondary market'],
+  }),
+
+  seller: generateMetadata({
+    title: 'Seller Dashboard',
+    description: 'Manage your listings, sales, and earnings on GALX marketplace.',
+    noindex: true,
+  }),
+
+  avatarMarketplace: generateMetadata({
+    title: 'Avatar Marketplace',
+    description: 'Browse and purchase AI-generated avatars from talented creators.',
+    keywords: ['avatar marketplace', 'AI avatars', 'avatar gallery'],
+  }),
+
+  cart: generateMetadata({
+    title: 'Shopping Cart',
+    description: 'Review your selected items before checkout.',
+    noindex: true,
+  }),
+
+  checkout: generateMetadata({
+    title: 'Checkout',
+    description: 'Complete your purchase and get your designs delivered.',
+    noindex: true,
+  }),
+
+  credits: generateMetadata({
+    title: 'Credits',
+    description: 'Manage your GALX credits and view your transaction history.',
+    noindex: true,
+  }),
+
+  orders: generateMetadata({
+    title: 'My Orders',
+    description: 'View and track your orders and purchases.',
+    noindex: true,
+  }),
 };
 

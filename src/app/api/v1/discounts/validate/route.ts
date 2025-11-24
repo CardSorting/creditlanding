@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
 import { OrderDiscountService } from '../../../../../../../../../../server/src/domains/orders/services/orderDiscountService';
 
@@ -24,4 +25,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   
   return ApiResponseHelper.success(result, 'Discount validated successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { CheckoutSessionService } from '../../../../../../../../../../../../server/src/domains/orders/services/checkoutSessionService';
 import { UpdateCheckoutSessionDTO } from '../../../../../../../../../../../../server/src/domains/orders/dto/checkout.dto';
 
@@ -66,4 +67,7 @@ export const DELETE = withErrorHandler(async (
   await CheckoutSessionService.deleteSession(id, user.id);
   return ApiResponseHelper.success({ success: true }, 'Checkout session deleted successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

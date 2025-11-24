@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { SavedAddressService } from '../../../../../../../../../server/src/domains/orders/services/savedAddressService';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
@@ -80,4 +81,7 @@ export const DELETE = withErrorHandler(async (
   await SavedAddressService.deleteAddress(id, user.id);
   return ApiResponseHelper.success({ success: true }, 'Saved address deleted successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { HealthService } from '@/services/health';
 
 /**
@@ -12,4 +13,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const statusCode = health.status === 'healthy' ? 200 : health.status === 'degraded' ? 200 : 503;
   return ApiResponseHelper.success(health, 'Readiness check completed', statusCode);
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

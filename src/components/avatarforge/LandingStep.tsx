@@ -2,7 +2,7 @@ import React, { useState, useRef, memo, Suspense, lazy } from 'react';
 import { Button } from './Button';
 import { Sparkles, Zap, Palette, Users, Shield, Repeat2, ArrowRightLeft, User } from 'lucide-react';
 import { NavigationHeader } from './NavigationHeader';
-import { LazyArtImage } from './LazyArtImage';
+import { OptimizedImage } from '../../lib/image';
 
 // Import images
 import cyberpunkImg from '../../generated_images/cyberpunk_style_avatar_portrait.png';
@@ -273,13 +273,13 @@ const ArtStyleGallery = memo(() => {
               onMouseLeave={() => setHoveredId(null)}
               className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer bg-gray-900 shadow-2xl"
             >
-              {/* Image - Lazy loaded */}
-              <div className="w-full h-full overflow-hidden">
-                <LazyArtImage
-                  src={style.image}
+              {/* Image - Optimized with Next.js Image */}
+              <div className="w-full h-full overflow-hidden relative">
+                <OptimizedImage
+                  src={typeof style.image === 'string' ? style.image : style.image.src}
                   alt={style.name}
-                  className="w-full h-full object-cover"
-                  rootMargin="50px"
+                  fill={true}
+                  className="object-cover"
                 />
               </div>
               
@@ -389,15 +389,16 @@ const Showcase = memo(() => {
                   className="absolute inset-0 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 grayscale hover:grayscale-0"
                 />
                 
-                {/* Foreground Image (Processed) - Clip Path - Lazy loaded */}
+                {/* Foreground Image (Processed) - Clip Path - Optimized */}
                 <div 
-                  className="absolute inset-0 w-full h-full overflow-hidden"
+                  className="absolute inset-0 w-full h-full overflow-hidden relative"
                   style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
                 >
-                  <LazyArtImage
-                    src={cyberpunkImg}
+                  <OptimizedImage
+                    src={typeof cyberpunkImg === 'string' ? cyberpunkImg : cyberpunkImg.src}
                     alt="Processed"
-                    className="absolute inset-0 w-full h-full object-cover"
+                    fill={true}
+                    className="object-cover"
                   />
                 </div>
 
@@ -589,12 +590,12 @@ const SocialWall = memo(() => {
               key={`${avatar.id}-${index}`}
               className="group relative aspect-square rounded-3xl overflow-hidden cursor-pointer shadow-lg"
             >
-              {/* Avatar Image - Lazy loaded */}
-              <LazyArtImage
-                src={avatar.src}
+              {/* Avatar Image - Optimized with Next.js Image */}
+              <OptimizedImage
+                src={typeof avatar.src === 'string' ? avatar.src : avatar.src.src}
                 alt={avatar.name}
-                className="w-full h-full object-cover"
-                rootMargin="50px"
+                fill={true}
+                className="object-cover"
               />
 
               <div className="absolute inset-0 border-2 border-white/0 rounded-3xl group-hover:border-purple-500/50 shadow-[inset_0_0_20px_rgba(121,40,202,0)]" />

@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderAnalyticsService, OrderAnalyticsFilters } from '../../../../../../../../../../server/src/domains/orders/services/orderAnalyticsService';
 
 /**
@@ -34,4 +35,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const analytics = await OrderAnalyticsService.getAnalytics(filters);
   return ApiResponseHelper.success(analytics, 'Order analytics retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

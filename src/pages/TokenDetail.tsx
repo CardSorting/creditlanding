@@ -14,7 +14,8 @@ import {
   TransferRecord,
   RarityScore,
 } from '../services/drops';
-import { getPrimaryDropImage, getSortedDropDesigns } from '../utils/dropImageUtils';
+import { getSortedDropDesigns } from '../utils/dropImageUtils';
+import { OptimizedImage } from '../lib/image';
 import {
   ArrowLeft,
   Share2,
@@ -271,10 +272,11 @@ export default function TokenDetail({ tokenId: tokenIdProp }: TokenDetailProps =
                 </div>
               ) : (
                 <>
-                  <img
+                  <OptimizedImage
                     src={currentImage.image_data_url}
                     alt={currentImage.name}
-                    className="h-full w-full object-cover"
+                    fill={true}
+                    className="object-cover"
                     onError={() => setImageError(true)}
                   />
                   {/* Holographic effect */}
@@ -314,16 +316,17 @@ export default function TokenDetail({ tokenId: tokenIdProp }: TokenDetailProps =
                       setCurrentImageIndex(index);
                       setImageError(false);
                     }}
-                    className={`aspect-square overflow-hidden rounded-xl ring-2 transition-all ${
+                    className={`aspect-square overflow-hidden rounded-xl ring-2 transition-all relative ${
                       index === currentImageIndex
                         ? 'ring-amber-400'
                         : 'ring-transparent hover:ring-white/20'
                     }`}
                   >
-                    <img
+                    <OptimizedImage
                       src={design.image_data_url}
                       alt={design.name}
-                      className="h-full w-full object-cover"
+                      fill={true}
+                      className="object-cover"
                     />
                   </button>
                 ))}

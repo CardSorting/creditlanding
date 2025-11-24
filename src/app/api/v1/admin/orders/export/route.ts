@@ -4,6 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderExportService, ExportFormat } from '../../../../../../../../../../server/src/domains/orders/services/orderExportService';
 import { OrderQueryDTO } from '../../../../../../../../../../server/src/domains/orders/dto';
 
@@ -44,4 +45,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
   return new NextResponse(exportData, { headers });
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { SavedAddressService } from '../../../../../../../../server/src/domains/orders/services/savedAddressService';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
@@ -42,4 +43,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const address = await SavedAddressService.createAddress(user.id, validated);
   return ApiResponseHelper.created(address, 'Saved address created successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

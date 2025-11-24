@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Download, CheckCircle, Clock, XCircle, Loader, ExternalLink, Copy, Zap, Palette, Grid, Sparkles, Brush, Box, PenTool, Star } from 'lucide-react';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';
 import { formatDate } from '../../utils/dateUtils';
-import { LazyImage } from './LazyImage';
+import { OptimizedImage } from '../../lib/image';
 import { getAvatarStyleMetadata } from '../../utils/avatarStyleMatcher';
 
 interface AvatarCardProps {
@@ -218,12 +218,13 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
           }`}></div>
           
           {hasOutput && avatar.outputImageUrl ? (
-            <LazyImage
+            <OptimizedImage
               src={avatar.outputImageUrl}
               alt={styleMetadata.hasMetadata && styleMetadata.style 
                 ? `${styleMetadata.displayName} avatar` 
                 : 'Generated avatar'}
-              className="relative z-10"
+              fill={true}
+              className="object-cover relative z-10"
               onLoad={() => setIsImageLoaded(true)}
             />
           ) : (

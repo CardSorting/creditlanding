@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { UserDesignService } from '../../../../../../../../../../../../server/src/domains/designs/services/userDesignService';
 
 /**
@@ -31,4 +32,7 @@ export const DELETE = withErrorHandler(async (
   await UserDesignService.delete(id, user.id);
   return ApiResponseHelper.success({ success: true }, 'Design deleted successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

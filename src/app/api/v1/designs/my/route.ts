@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams, validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { UserDesignService } from '../../../../../../../../../../server/src/domains/designs/services/userDesignService';
 import { z } from 'zod';
 
@@ -65,4 +66,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
   return ApiResponseHelper.success(result, 'User designs retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 
