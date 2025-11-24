@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, memo, Suspense, lazy } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Button } from './Button';
 import { Sparkles, Zap, Palette, Users, Shield, Repeat2, ArrowRightLeft, User } from 'lucide-react';
 import { NavigationHeader } from './NavigationHeader';
+import { LazyArtImage } from './LazyArtImage';
 
 // Import images
 import heroBg from '../../generated_images/abstract_digital_art_transformation_background.png';
@@ -21,19 +22,30 @@ interface LandingStepProps {
   onStart: () => void;
 }
 
-// Ambient Background Component
-function AmbientBackground() {
+// Ambient Background Component - Optimized
+const AmbientBackground = memo(() => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const { scrollYProgress } = useScroll();
   
   const y1 = useTransform(scrollYProgress, [0, 1], [0, -200]);
   const y2 = useTransform(scrollYProgress, [0, 1], [0, -400]);
   const rotate = useTransform(scrollYProgress, [0, 1], [0, 45]);
+  const rotateReverse = useTransform(scrollYProgress, [0, 1], [0, -45]);
+
+  // Pre-calculate particle positions - reduced from 15 to 5
+  const particles = useMemo(() => 
+    Array.from({ length: 5 }).map(() => ({
+      x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1920),
+      y: Math.random() * (typeof window !== 'undefined' ? window.innerHeight : 1080),
+      delay: Math.random() * 2,
+      duration: 4 + Math.random() * 4,
+    })), []
+  );
 
   useEffect(() => {
     let rafId: number | null = null;
     let lastUpdate = 0;
-    const throttleMs = 16; // ~60fps
+    const throttleMs = 32; // Reduced from 16ms to 32ms for better performance
 
     const handleMouseMove = (e: MouseEvent) => {
       const now = Date.now();
@@ -65,7 +77,7 @@ function AmbientBackground() {
         }}
         style={{ y: y1, rotate, willChange: "transform" }}
         transition={{ type: "spring", damping: 50, stiffness: 50, mass: 2 }}
-        className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[120px] mix-blend-screen"
+        className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[60px] mix-blend-screen"
       />
       
       <motion.div
@@ -73,31 +85,29 @@ function AmbientBackground() {
           x: mousePosition.x * -0.08,
           y: mousePosition.y * -0.08,
         }}
-        style={{ y: y2, rotate: useTransform(scrollYProgress, [0, 1], [0, -45]), willChange: "transform" }}
+        style={{ y: y2, rotate: rotateReverse, willChange: "transform" }}
         transition={{ type: "spring", damping: 40, stiffness: 40, mass: 1.5 }}
-        className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[140px] mix-blend-screen"
+        className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[70px] mix-blend-screen"
       />
 
-      {Array.from({ length: 15 }).map((_, i) => (
+      {particles.map((particle, i) => (
         <motion.div
           key={i}
           initial={{
             opacity: 0,
             scale: 0,
-            x: Math.random() * window.innerWidth,
-            y: Math.random() * window.innerHeight,
+            x: particle.x,
+            y: particle.y,
           }}
           animate={{
             opacity: [0, 0.6, 0],
             scale: [0, 1.2, 0],
-            x: Math.random() * window.innerWidth,
-            y: Math.random() * window.innerHeight,
           }}
           transition={{
-            duration: 4 + Math.random() * 4,
+            duration: particle.duration,
             repeat: Infinity,
             ease: "easeInOut",
-            delay: Math.random() * 2,
+            delay: particle.delay,
           }}
           style={{ willChange: "transform, opacity" }}
           className="absolute w-1 h-1 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.8)]"
@@ -106,7 +116,7 @@ function AmbientBackground() {
 
       <div 
         className="absolute inset-0 opacity-[0.03]"
-          style={{
+        style={{
           backgroundImage: `linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)`,
           backgroundSize: '60px 60px',
           maskImage: 'radial-gradient(circle at center, black, transparent 80%)'
@@ -114,7 +124,9 @@ function AmbientBackground() {
       />
     </div>
   );
-}
+});
+
+AmbientBackground.displayName = 'AmbientBackground';
 
 // Section Divider Component
 function SectionDivider({ direction = "down" }: { direction?: "up" | "down" }) {
@@ -170,12 +182,12 @@ function SectionDivider({ direction = "down" }: { direction?: "up" | "down" }) {
   );
 }
 
-// Hero Section
-function HeroSection({ onStart }: { onStart: () => void }) {
+// Hero Section - Optimized with shared scroll values
+function HeroSection({ onStart, scrollValues }: { onStart: () => void; scrollValues?: { y: any; opacity: any; scale: any } }) {
   const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 1000], [0, 400]);
-  const opacity = useTransform(scrollY, [0, 500], [1, 0]);
-  const scale = useTransform(scrollY, [0, 1000], [1, 1.2]);
+  const y = scrollValues?.y || useTransform(scrollY, [0, 1000], [0, 400]);
+  const opacity = scrollValues?.opacity || useTransform(scrollY, [0, 500], [1, 0]);
+  const scale = scrollValues?.scale || useTransform(scrollY, [0, 1000], [1, 1.2]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -204,12 +216,9 @@ function HeroSection({ onStart }: { onStart: () => void }) {
   return (
     <section className="relative min-h-screen w-full overflow-hidden flex items-center justify-center bg-black/0 perspective-[1000px] pt-16 md:pt-20">
       <motion.div style={{ y, scale }} className="absolute inset-0 z-0">
-        <motion.img
+        <LazyArtImage
           src={heroBg}
           alt="Digital Transformation Background"
-          initial={{ scale: 1.2, opacity: 0 }}
-          animate={{ scale: 1, opacity: 0.6 }}
-          transition={{ duration: 1, ease: "easeOut" }}
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/50 to-black" />
@@ -238,7 +247,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
           </motion.div>
 
           <motion.div variants={itemVariants} className="mb-8 lg:mb-12 relative">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 blur-[70px] -z-10 rounded-full" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }} />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 blur-[35px] -z-10 rounded-full" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }} />
             
             <h1 className="text-6xl md:text-8xl lg:text-[7rem] xl:text-[8rem] font-bold tracking-tighter text-white leading-[0.95] md:leading-[0.9]">
               <span className="block text-white/40 font-serif italic text-4xl md:text-6xl lg:text-7xl mb-2 font-light tracking-normal">Redefine yourself</span>
@@ -277,7 +286,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
                 opacity: [0.5, 0.8, 0.5],
               }}
               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute left-1/2 -translate-x-1/2 w-80 h-80 bg-gradient-to-r from-purple-500/30 via-fuchsia-500/30 to-cyan-500/30 rounded-full blur-[100px] pointer-events-none -z-10"
+              className="absolute left-1/2 -translate-x-1/2 w-80 h-80 bg-gradient-to-r from-purple-500/30 via-fuchsia-500/30 to-cyan-500/30 rounded-full blur-[50px] pointer-events-none -z-10"
             />
             
             <motion.div
@@ -449,7 +458,7 @@ const artStyles = [
   }
 ];
 
-function ArtStyleGallery() {
+const ArtStyleGallery = memo(() => {
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -465,11 +474,11 @@ function ArtStyleGallery() {
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
          <motion.div 
             style={{ y: useTransform(scrollYProgress, [0, 1], [0, -200]) }}
-            className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[120px]"
+            className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[60px]"
          />
          <motion.div 
             style={{ y: useTransform(scrollYProgress, [0, 1], [0, 200]) }}
-            className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[120px]"
+            className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[60px]"
          />
       </div>
       
@@ -509,16 +518,17 @@ function ArtStyleGallery() {
               }}
               className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer bg-gray-900 shadow-2xl transform-gpu"
             >
-              {/* Image */}
-              <motion.img
-                src={style.image}
-                alt={style.name}
-                className="w-full h-full object-cover"
-                animate={{ 
-                   scale: hoveredId === style.id ? 1.15 : 1 
-                }}
-                transition={{ duration: 0.7 }}
-              />
+              {/* Image - Lazy loaded with hover effect */}
+              <div className="w-full h-full overflow-hidden">
+                <LazyArtImage
+                  src={style.image}
+                  alt={style.name}
+                  className={`w-full h-full object-cover transition-transform duration-700 ${
+                    hoveredId === style.id ? 'scale-115' : 'scale-100'
+                  }`}
+                  rootMargin="50px"
+                />
+              </div>
               
               {/* Cinematic Gradient Overlay */}
               <div className={`absolute inset-0 bg-gradient-to-t ${style.accentColor.replace('from-', 'from-').replace('to-', 'to-')} opacity-0 group-hover:opacity-40 mix-blend-overlay transition-opacity duration-500`} />
@@ -554,7 +564,9 @@ function ArtStyleGallery() {
         </div>
       </section>
   );
-}
+});
+
+ArtStyleGallery.displayName = 'ArtStyleGallery';
 
 // Showcase Section
 const showcaseFeatures = [
@@ -575,7 +587,7 @@ const showcaseFeatures = [
   }
 ];
 
-function Showcase() {
+const Showcase = memo(() => {
   const [sliderPosition, setSliderPosition] = useState(50);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
@@ -646,19 +658,17 @@ function Showcase() {
               className="relative"
             >
               <div className="relative h-[500px] md:h-[650px] lg:h-[700px] 2xl:h-[800px] rounded-3xl lg:rounded-4xl overflow-hidden border border-white/10 select-none group shadow-[0_20px_60px_rgba(0,0,0,0.5)] hover:shadow-[0_30px_80px_rgba(99,102,241,0.1)] transition-all duration-500">
-                {/* Background Image (Original) - Grayscale */}
-                <img
-                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=60"
-                  alt="Original"
-                  className="absolute inset-0 w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700"
+                {/* Background Image (Original) - Grayscale - Using local placeholder */}
+                <div
+                  className="absolute inset-0 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 grayscale hover:grayscale-0 transition-all duration-700"
                 />
                 
-                {/* Foreground Image (Processed) - Clip Path */}
+                {/* Foreground Image (Processed) - Clip Path - Lazy loaded */}
                 <div 
                   className="absolute inset-0 w-full h-full overflow-hidden"
                   style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
                 >
-                  <img
+                  <LazyArtImage
                     src={cyberpunkImg}
                     alt="Processed"
                     className="absolute inset-0 w-full h-full object-cover"
@@ -731,7 +741,9 @@ function Showcase() {
       </div>
     </section>
   );
-}
+});
+
+Showcase.displayName = 'Showcase';
 
 // Features Section
 const features = [
@@ -767,7 +779,7 @@ const features = [
   }
 ];
 
-function Features({ onStart }: { onStart: () => void }) {
+const Features = memo(({ onStart }: { onStart: () => void }) => {
   return (
     <section id="features" className="py-32 lg:py-48 bg-black relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -777,7 +789,7 @@ function Features({ onStart }: { onStart: () => void }) {
             x: [0, 30, 0]
           }}
           transition={{ duration: 4, repeat: Infinity }}
-          className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-b from-purple-500/20 to-transparent rounded-full blur-[100px]"
+          className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-b from-purple-500/20 to-transparent rounded-full blur-[50px]"
         />
         <motion.div 
           animate={{ 
@@ -785,7 +797,7 @@ function Features({ onStart }: { onStart: () => void }) {
             x: [0, -30, 0]
           }}
           transition={{ duration: 5, repeat: Infinity }}
-          className="absolute bottom-1/4 right-0 w-[500px] h-[500px] bg-gradient-to-t from-cyan-600/15 to-transparent rounded-full blur-[100px]"
+          className="absolute bottom-1/4 right-0 w-[500px] h-[500px] bg-gradient-to-t from-cyan-600/15 to-transparent rounded-full blur-[50px]"
         />
         </div>
       
@@ -898,7 +910,9 @@ function Features({ onStart }: { onStart: () => void }) {
         </div>
       </section>
   );
-}
+});
+
+Features.displayName = 'Features';
 
 // Social Wall
 const avatars = [
@@ -913,14 +927,14 @@ const avatars = [
   { id: 9, src: animeImg, name: "Parker", style: "Anime" },
 ];
 
-function SocialWall() {
+const SocialWall = memo(() => {
   return (
     <section id="examples" className="py-32 lg:py-48 bg-gradient-to-b from-black via-black to-indigo-950/10 relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <motion.div 
           animate={{ opacity: [0.1, 0.3, 0.1] }}
           transition={{ duration: 2.5, repeat: Infinity }}
-          className="absolute top-0 right-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[100px]"
+          className="absolute top-0 right-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[50px]"
         />
       </div>
       
@@ -964,14 +978,12 @@ function SocialWall() {
               }}
               className="group relative aspect-square rounded-3xl overflow-hidden cursor-pointer shadow-lg"
             >
-              {/* Avatar Image */}
-              <motion.img
+              {/* Avatar Image - Lazy loaded */}
+              <LazyArtImage
                 src={avatar.src}
                 alt={avatar.name}
                 className="w-full h-full object-cover"
-                animate={{ scale: 1 }}
-                whileHover={{ scale: 1.2 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
+                rootMargin="50px"
               />
 
               <motion.div 
@@ -1000,10 +1012,12 @@ function SocialWall() {
           </div>
       </section>
   );
-}
+});
+
+SocialWall.displayName = 'SocialWall';
 
 // Final CTA
-function FinalCTA({ onStart }: { onStart: () => void }) {
+const FinalCTA = memo(({ onStart }: { onStart: () => void }) => {
   return (
     <section className="py-32 lg:py-48 bg-black relative overflow-hidden flex items-center justify-center">
       <div className="absolute inset-0 bg-gradient-to-t from-purple-500/20 via-black to-black" />
@@ -1015,7 +1029,7 @@ function FinalCTA({ onStart }: { onStart: () => void }) {
           y: [0, 50, 0]
         }}
         transition={{ duration: 4, repeat: Infinity }}
-        className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-gradient-to-r from-purple-500/30 to-purple-600/20 rounded-full blur-[120px] pointer-events-none"
+        className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-gradient-to-r from-purple-500/30 to-purple-600/20 rounded-full blur-[60px] pointer-events-none"
       />
       <motion.div
         animate={{
@@ -1024,7 +1038,7 @@ function FinalCTA({ onStart }: { onStart: () => void }) {
           y: [50, 0, 50]
         }}
         transition={{ duration: 5, repeat: Infinity }}
-        className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-gradient-to-l from-cyan-600/20 to-blue-900/30 rounded-full blur-[140px] pointer-events-none"
+        className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-gradient-to-l from-cyan-600/20 to-blue-900/30 rounded-full blur-[70px] pointer-events-none"
       />
 
       <div className="container px-4 md:px-6 relative z-10 text-center max-w-4xl">
@@ -1133,18 +1147,53 @@ function FinalCTA({ onStart }: { onStart: () => void }) {
               </div>
     </section>
   );
-}
+});
 
+FinalCTA.displayName = 'FinalCTA';
 
-// Main LandingStep Component
+// Section Skeleton for lazy loading
+const SectionSkeleton = () => (
+  <div className="py-24 lg:py-40 bg-black">
+    <div className="container px-4 md:px-6 lg:px-8 max-w-[1600px] mx-auto">
+      <div className="animate-pulse">
+        <div className="h-8 bg-gray-800 rounded w-3/4 mx-auto mb-4"></div>
+        <div className="h-4 bg-gray-800 rounded w-1/2 mx-auto mb-12"></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="aspect-[3/4] bg-gray-800 rounded-3xl"></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// Lazy load sections for code splitting
+const LazyArtStyleGallery = lazy(() => Promise.resolve({ default: ArtStyleGallery }));
+const LazyShowcase = lazy(() => Promise.resolve({ default: Showcase }));
+const LazyFeatures = lazy(() => Promise.resolve({ default: Features }));
+const LazySocialWall = lazy(() => Promise.resolve({ default: SocialWall }));
+const LazyFinalCTA = lazy(() => Promise.resolve({ default: FinalCTA }));
+
+// Main LandingStep Component - Optimized with code splitting and shared scroll
 export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
+  // Consolidate scroll listeners - single useScroll at top level
+  const { scrollY, scrollYProgress } = useScroll();
+  
+  // Shared scroll transforms
+  const scrollValues = useMemo(() => ({
+    y: useTransform(scrollY, [0, 1000], [0, 400]),
+    opacity: useTransform(scrollY, [0, 500], [1, 0]),
+    scale: useTransform(scrollY, [0, 1000], [1, 1.2]),
+  }), [scrollY]);
+
   return (
     <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
       <AmbientBackground />
       <NavigationHeader onStart={onStart} />
       
       <main className="relative z-20">
-        <HeroSection onStart={onStart} />
+        <HeroSection onStart={onStart} scrollValues={scrollValues} />
         
         <div className="relative z-20 bg-black/50 backdrop-blur-3xl">
           <SectionDivider direction="down" />
@@ -1155,7 +1204,9 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
             viewport={{ once: true, margin: "-100px" }}
             className="py-20"
           >
-            <ArtStyleGallery />
+            <Suspense fallback={<SectionSkeleton />}>
+              <LazyArtStyleGallery />
+            </Suspense>
           </motion.div>
 
           <SectionDivider direction="up" />
@@ -1166,7 +1217,9 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
             viewport={{ once: true, margin: "-100px" }}
             className="py-20"
           >
-            <Showcase />
+            <Suspense fallback={<SectionSkeleton />}>
+              <LazyShowcase />
+            </Suspense>
           </motion.div>
 
           <SectionDivider direction="down" />
@@ -1177,7 +1230,9 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
             viewport={{ once: true, margin: "-100px" }}
             className="py-20"
           >
-            <Features onStart={onStart} />
+            <Suspense fallback={<SectionSkeleton />}>
+              <LazyFeatures onStart={onStart} />
+            </Suspense>
           </motion.div>
 
           <SectionDivider direction="up" />
@@ -1188,12 +1243,16 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
             viewport={{ once: true, margin: "-100px" }}
             className="py-20"
           >
-            <SocialWall />
+            <Suspense fallback={<SectionSkeleton />}>
+              <LazySocialWall />
+            </Suspense>
           </motion.div>
 
           <SectionDivider direction="down" />
           
-          <FinalCTA onStart={onStart} />
+          <Suspense fallback={<SectionSkeleton />}>
+            <LazyFinalCTA onStart={onStart} />
+          </Suspense>
         </div>
       </main>
     </div>
