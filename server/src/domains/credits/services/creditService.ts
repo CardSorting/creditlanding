@@ -6,6 +6,14 @@
  * - Daily credit claims
  * - Credit claim validation (cooldown, weekly cap)
  * 
+ * Enhanced with world-class patterns:
+ * - Aggregate Root (DDD)
+ * - Domain Events
+ * - Circuit Breaker (resilience)
+ * - Retry Policy (transient failures)
+ * - Audit Logging (compliance)
+ * - Distributed Tracing (observability)
+ * 
  * Single Source of Truth for all credit balance operations
  */
 
@@ -23,224 +31,544 @@ import { TransactionService } from './transactionService';
 import { WalletService } from './walletService';
 import { creditLogger } from '../utils/logger';
 
+// Import world-class patterns
+import { CreditWalletAggregate } from '../aggregates/creditWalletAggregate';
+import { CreditEventPublisher } from '../events/eventPublisher';
+import { BalanceAdjustedEvent, DailyClaimProcessedEvent, InsufficientCreditsErrorEvent, WeeklyCapReachedEvent } from '../events/domainEvents';
+import { circuitBreakerManager } from '../resilience/circuitBreaker';
+import { RetryPolicies } from '../resilience/retryPolicy';
+import { AuditLogger } from '../audit/auditLogger';
+import { TracingService } from '../observability/tracing';
+
 export class CreditService {
   /**
-   * Adjust credit balance (atomic operation)
+   * Adjust credit balance (atomic operation) - Enhanced with World-Class Patterns
    * This is the ONLY way to modify credit balances
    * 
-   * FIXED: Added balance constraint in WHERE clause to prevent negative balances
-   * FIXED: Added row locking to prevent race conditions
+   * Uses:
+   * - Aggregate Root pattern (DDD) for invariant enforcement
+   * - Domain Events for event sourcing
+   * - Circuit Breaker for resilience
+   * - Retry Policy for transient failures
+   * - Audit Logging for compliance
+   * - Distributed Tracing for observability
    */
   static async adjustBalance(
     client: PoolClient,
     userId: string,
-    delta: number
+    delta: number,
+    operationType: string = 'adjustment',
+    metadata?: {
+      transactionId?: string;
+      traceId?: string;
+      spanId?: string;
+      ipAddress?: string;
+      userAgent?: string;
+    }
   ): Promise<CreditWallet> {
-    validateUserId(userId);
-    validateCreditAmount(delta);
+    return TracingService.trace(
+      'credit.adjustBalance',
+      async (span) => {
+        span.setAttribute('user.id', userId);
+        span.setAttribute('credit.delta', delta);
+        span.setAttribute('operation.type', operationType);
 
-    // Ensure wallet exists (this locks the row)
-    await WalletService.ensureWallet(userId, client);
+        validateUserId(userId);
+        validateCreditAmount(delta);
 
-    // Update balance with constraint: prevent negative balance in WHERE clause
-    // This ensures atomicity - balance cannot go negative
-    const updated = await client.query<CreditWallet>(
-      `
-        UPDATE credit_wallets
-        SET balance = balance + $1, updated_at = CURRENT_TIMESTAMP
-        WHERE user_id = $2
-          AND (balance + $1) >= 0
-        RETURNING *
-      `,
-      [delta, userId]
-    );
+        // Get circuit breaker for database operations
+        const dbBreaker = circuitBreakerManager.getBreaker('database-operations', {
+          failureThreshold: 5,
+          timeout: 60000,
+        });
 
-    const wallet = updated.rows[0];
-    if (!wallet) {
-      // Check if wallet exists (might be deleted) or if constraint prevented update
-      const checkWallet = await client.query<CreditWallet>(
-        `SELECT * FROM credit_wallets WHERE user_id = $1`,
-        [userId]
-      );
-      
-      if (!checkWallet.rows[0]) {
-        throw new InternalServerError(ERROR_MESSAGES.FAILED_WALLET_UPDATE);
+        // Ensure wallet exists with retry and circuit breaker
+        await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            () => WalletService.ensureWallet(userId, client),
+            'ensureWallet'
+          ),
+          'ensureWallet'
+        );
+
+        // Load wallet and create aggregate
+        const walletResult = await client.query<CreditWallet>(
+          `SELECT * FROM credit_wallets WHERE user_id = $1 FOR UPDATE`,
+          [userId]
+        );
+
+        let wallet: CreditWallet;
+        let aggregate: CreditWalletAggregate;
+
+        if (walletResult.rows.length === 0) {
+          // Create new wallet aggregate
+          aggregate = CreditWalletAggregate.create(userId, CREDIT_CLAIM.DEFAULT_STARTING_BALANCE, {
+            userId,
+            traceId: metadata?.traceId,
+            spanId: metadata?.spanId,
+          });
+
+          // Publish wallet created event
+          const events = aggregate.getUncommittedEvents();
+          for (const event of events) {
+            await CreditEventPublisher.publish(event as any, client);
+          }
+          aggregate.markEventsAsCommitted();
+
+          wallet = aggregate.getWallet();
+
+          // Insert wallet into database
+          await client.query(
+            `INSERT INTO credit_wallets (user_id, balance, created_at, updated_at)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (user_id) DO NOTHING`,
+            [wallet.user_id, wallet.balance, wallet.created_at, wallet.updated_at]
+          );
+        } else {
+          wallet = walletResult.rows[0];
+          aggregate = new CreditWalletAggregate(wallet, 0);
+        }
+
+        const previousBalance = aggregate.getBalance();
+
+        // Check if sufficient credits (for debits) - aggregate enforces invariant
+        if (delta < 0 && !aggregate.hasSufficientCredits(Math.abs(delta))) {
+          const shortfall = aggregate.getCreditShortfall(Math.abs(delta));
+          
+          // Publish insufficient credits event
+          const errorEvent = new InsufficientCreditsErrorEvent(
+            userId,
+            userId,
+            previousBalance,
+            Math.abs(delta),
+            operationType,
+            {
+              userId,
+              traceId: metadata?.traceId,
+              spanId: metadata?.spanId,
+            }
+          );
+          await CreditEventPublisher.publish(errorEvent, client);
+
+          // Audit log failure
+          await AuditLogger.logFailure(
+            userId,
+            'balance_adjustment',
+            'credit_wallet',
+            userId,
+            `Insufficient credits. Balance: ${previousBalance}, Required: ${Math.abs(delta)}`,
+            {
+              ipAddress: metadata?.ipAddress,
+              userAgent: metadata?.userAgent,
+              client,
+            }
+          );
+
+          throw new BadRequestError(
+            `${ERROR_MESSAGES.INSUFFICIENT_CREDITS_FOR_OPERATION}. Current balance: ${previousBalance}, Required: ${Math.abs(delta)}`
+          );
+        }
+
+        // Adjust balance using aggregate (enforces invariants and generates events)
+        aggregate.adjustBalance(delta, operationType, metadata?.transactionId, {
+          userId,
+          traceId: metadata?.traceId,
+          spanId: metadata?.spanId,
+        });
+
+        // Get uncommitted events
+        const events = aggregate.getUncommittedEvents();
+
+        // Update database with retry and circuit breaker
+        const updated = await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            async () => {
+              const result = await client.query<CreditWallet>(
+                `
+                  UPDATE credit_wallets
+                  SET balance = $1, updated_at = CURRENT_TIMESTAMP
+                  WHERE user_id = $2
+                    AND (balance + $3) >= 0
+                  RETURNING *
+                `,
+                [aggregate.getBalance(), userId, delta]
+              );
+
+              if (!result.rows[0]) {
+                throw new BadRequestError(
+                  `Insufficient credits. Current balance: ${previousBalance}, Required: ${Math.abs(delta)}`
+                );
+              }
+
+              return result.rows[0];
+            },
+            'updateBalance'
+          ),
+          'updateBalance'
+        );
+
+        // Publish domain events
+        for (const event of events) {
+          await CreditEventPublisher.publish(event as any, client);
+        }
+        aggregate.markEventsAsCommitted();
+
+        // Audit log success
+        await AuditLogger.logBalanceAdjustment(
+          userId,
+          delta,
+          previousBalance,
+          updated.balance,
+          operationType,
+          metadata?.transactionId,
+          {
+            ipAddress: metadata?.ipAddress,
+            userAgent: metadata?.userAgent,
+            client,
+          }
+        );
+
+        span.setAttribute('wallet.balance', updated.balance);
+        span.setAttribute('wallet.user_id', updated.user_id);
+
+        creditLogger.balanceAdjustment(userId, delta, updated.balance, {
+          transactionId: metadata?.transactionId,
+        });
+
+        return updated;
+      },
+      {
+        'user.id': userId,
+        'operation.type': operationType,
       }
-      
-      // Wallet exists but constraint prevented update (insufficient balance)
-      const currentBalance = checkWallet.rows[0].balance;
-      throw new BadRequestError(
-        `${ERROR_MESSAGES.INSUFFICIENT_CREDITS_FOR_OPERATION}. Current balance: ${currentBalance}, Required: ${Math.abs(delta)}`
-      );
-    }
-
-    // Double-check balance is valid (should never be negative due to WHERE clause)
-    if (wallet.balance < 0) {
-      creditLogger.error('Balance constraint violation detected', undefined, {
-        userId,
-        delta,
-        balance: wallet.balance,
-      });
-      throw new InternalServerError('Balance constraint violation detected');
-    }
-
-    creditLogger.balanceAdjustment(userId, delta, wallet.balance, {
-      transactionId: undefined, // Will be set after transaction recording
-    });
-
-    return wallet;
+    );
   }
 
   /**
-   * Adjust balance and record transaction atomically
+   * Adjust balance and record transaction atomically - Enhanced Version
    * This is the preferred method for all credit operations
    * Returns wallet and transaction ID
    * 
-   * NOTE: Transaction is recorded after balance adjustment.
-   * This is acceptable because:
-   * 1. Both operations are within the same database transaction
-   * 2. If transaction recording fails, the entire transaction rolls back
-   * 3. Balance adjustment and transaction recording are atomic together
-   * 
-   * Alternative: Use database trigger to auto-record transactions,
-   * but current approach provides more control and explicit transaction IDs.
+   * Uses all world-class patterns: Aggregate, Events, Circuit Breaker, Retry, Audit, Tracing
    */
   static async adjustBalanceWithTransaction(
     client: PoolClient,
     userId: string,
     delta: number,
-    options: AdjustBalanceOptions
+    options: AdjustBalanceOptions & {
+      operationType?: string;
+      metadata?: {
+        traceId?: string;
+        spanId?: string;
+        ipAddress?: string;
+        userAgent?: string;
+      };
+    }
   ): Promise<{ wallet: CreditWallet; transactionId: string }> {
-    // Adjust balance first (this is the critical operation)
-    const wallet = await this.adjustBalance(client, userId, delta);
-    
-    // Record transaction (if this fails, entire transaction rolls back)
-    // Both operations are atomic within the database transaction
-    const transactionId = await TransactionService.recordTransaction(
-      client,
-      userId,
-      delta,
-      options.type,
+    return TracingService.trace(
+      'credit.adjustBalanceWithTransaction',
+      async (span) => {
+        span.setAttribute('user.id', userId);
+        span.setAttribute('credit.delta', delta);
+        span.setAttribute('transaction.type', options.type);
+
+        // Adjust balance using enhanced method
+        const wallet = await this.adjustBalance(
+          client,
+          userId,
+          delta,
+          options.operationType || options.type,
+          {
+            traceId: options.metadata?.traceId,
+            spanId: options.metadata?.spanId,
+            ipAddress: options.metadata?.ipAddress,
+            userAgent: options.metadata?.userAgent,
+          }
+        );
+
+        // Record transaction with retry and circuit breaker
+        const dbBreaker = circuitBreakerManager.getBreaker('database-operations');
+        const transactionId = await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            () => TransactionService.recordTransaction(
+              client,
+              userId,
+              delta,
+              options.type,
+              {
+                description: options.description,
+                relatedListingId: options.relatedListingId,
+                counterpartyId: options.counterpartyId,
+              }
+            ),
+            'recordTransaction'
+          ),
+          'recordTransaction'
+        );
+
+        span.setAttribute('transaction.id', transactionId);
+
+        return { wallet, transactionId };
+      },
       {
-        description: options.description,
-        relatedListingId: options.relatedListingId,
-        counterpartyId: options.counterpartyId,
+        'user.id': userId,
+        'transaction.type': options.type,
       }
     );
-
-    return { wallet, transactionId };
   }
 
   /**
-   * Validate daily credit claim eligibility
+   * Validate daily credit claim eligibility - Enhanced Version
    * 
-   * FIXED: Uses parameterized query to prevent SQL injection
-   * FIXED: Locks wallet row to prevent concurrent claims
-   * FIXED: Validates cooldown and weekly cap atomically
+   * Uses Circuit Breaker, Retry Policy, and Distributed Tracing
    */
   static async validateDailyClaimEligibility(
     client: PoolClient,
-    userId: string
+    userId: string,
+    metadata?: {
+      traceId?: string;
+      spanId?: string;
+    }
   ): Promise<void> {
-    validateUserId(userId);
+    return TracingService.trace(
+      'credit.validateDailyClaimEligibility',
+      async (span) => {
+        span.setAttribute('user.id', userId);
 
-    // Lock wallet row to prevent concurrent claims
-    // This ensures only one claim can be validated at a time
-    await WalletService.ensureWallet(userId, client); // This locks the row with FOR UPDATE
+        validateUserId(userId);
 
-    // Check cooldown: 1 claim per 24h
-    // Use parameterized query to prevent SQL injection
-    const recentClaim = await client.query<{ count: string }>(
-      `
-        SELECT COUNT(*) as count
-        FROM credit_transactions
-        WHERE user_id = $1
-          AND type = $2
-          AND description = 'daily_claim'
-          AND created_at > (CURRENT_TIMESTAMP - INTERVAL '1 HOUR' * $3)
-      `,
-      [userId, TRANSACTION_TYPE.CREDIT_GRANT, CREDIT_CLAIM.DAILY_CLAIM_COOLDOWN_HOURS]
+        const dbBreaker = circuitBreakerManager.getBreaker('database-operations');
+
+        // Lock wallet row with retry and circuit breaker
+        await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            () => WalletService.ensureWallet(userId, client),
+            'ensureWallet'
+          ),
+          'ensureWallet'
+        );
+
+        // Check cooldown with retry
+        const recentClaim = await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            async () => {
+              return await client.query<{ count: string }>(
+                `
+                  SELECT COUNT(*) as count
+                  FROM credit_transactions
+                  WHERE user_id = $1
+                    AND type = $2
+                    AND description = 'daily_claim'
+                    AND created_at > (CURRENT_TIMESTAMP - INTERVAL '1 HOUR' * $3)
+                `,
+                [userId, TRANSACTION_TYPE.CREDIT_GRANT, CREDIT_CLAIM.DAILY_CLAIM_COOLDOWN_HOURS]
+              );
+            },
+            'checkCooldown'
+          ),
+          'checkCooldown'
+        );
+
+        if (parseCount(recentClaim.rows) > 0) {
+          throw new BadRequestError(ERROR_MESSAGES.DAILY_CLAIM_COOLDOWN);
+        }
+
+        // Check weekly cap with retry
+        const weeklyTotal = await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            async () => {
+              return await client.query<{ total: string }>(
+                `
+                  SELECT COALESCE(SUM(amount), 0) as total
+                  FROM credit_transactions
+                  WHERE user_id = $1
+                    AND type = $2
+                    AND description = 'daily_claim'
+                    AND created_at > (CURRENT_TIMESTAMP - INTERVAL '1 DAY' * $3)
+                `,
+                [userId, TRANSACTION_TYPE.CREDIT_GRANT, 7]
+              );
+            },
+            'checkWeeklyCap'
+          ),
+          'checkWeeklyCap'
+        );
+
+        const claimedThisWeek = safeParseInt(weeklyTotal.rows[0]?.total);
+        if (claimedThisWeek + CREDIT_CLAIM.DAILY_CLAIM_AMOUNT > CREDIT_CLAIM.WEEKLY_CLAIM_CAP) {
+          // Publish weekly cap reached event
+          const capEvent = new WeeklyCapReachedEvent(
+            userId,
+            userId,
+            claimedThisWeek,
+            CREDIT_CLAIM.WEEKLY_CLAIM_CAP,
+            {
+              userId,
+              traceId: metadata?.traceId,
+              spanId: metadata?.spanId,
+            }
+          );
+          await CreditEventPublisher.publish(capEvent, client);
+
+          throw new BadRequestError(
+            `${ERROR_MESSAGES.WEEKLY_CLAIM_CAP_REACHED}. Claimed this week: ${claimedThisWeek}, Cap: ${CREDIT_CLAIM.WEEKLY_CLAIM_CAP}`
+          );
+        }
+      },
+      {
+        'user.id': userId,
+      }
     );
-
-    if (parseCount(recentClaim.rows) > 0) {
-      throw new BadRequestError(ERROR_MESSAGES.DAILY_CLAIM_COOLDOWN);
-    }
-
-    // Check weekly cap
-    // Use parameterized query for days interval
-    const weeklyTotal = await client.query<{ total: string }>(
-      `
-        SELECT COALESCE(SUM(amount), 0) as total
-        FROM credit_transactions
-        WHERE user_id = $1
-          AND type = $2
-          AND description = 'daily_claim'
-          AND created_at > (CURRENT_TIMESTAMP - INTERVAL '1 DAY' * $3)
-      `,
-      [userId, TRANSACTION_TYPE.CREDIT_GRANT, 7]
-    );
-
-    const claimedThisWeek = safeParseInt(weeklyTotal.rows[0]?.total);
-    if (claimedThisWeek + CREDIT_CLAIM.DAILY_CLAIM_AMOUNT > CREDIT_CLAIM.WEEKLY_CLAIM_CAP) {
-      throw new BadRequestError(
-        `${ERROR_MESSAGES.WEEKLY_CLAIM_CAP_REACHED}. Claimed this week: ${claimedThisWeek}, Cap: ${CREDIT_CLAIM.WEEKLY_CLAIM_CAP}`
-      );
-    }
   }
 
   /**
-   * Process daily credit claim
+   * Process daily credit claim - Enhanced Version
    * This is the ONLY way to claim daily credits
    * 
-   * IMPROVED: Validation happens after wallet lock is acquired,
-   * preventing race conditions where multiple claims pass validation
+   * Uses all world-class patterns: Aggregate, Events, Circuit Breaker, Retry, Audit, Tracing
    */
   static async claimDailyCredits(
     client: PoolClient,
-    userId: string
+    userId: string,
+    metadata?: {
+      traceId?: string;
+      spanId?: string;
+      ipAddress?: string;
+      userAgent?: string;
+    }
   ): Promise<CreditWallet> {
-    // Lock wallet row first (via ensureWallet) to prevent concurrent claims
-    // This ensures only one claim can be validated and processed at a time
-    await WalletService.ensureWallet(userId, client);
-    
-    // Validate eligibility (wallet row is locked, preventing race conditions)
-    await this.validateDailyClaimEligibility(client, userId);
+    return TracingService.trace(
+      'credit.claimDailyCredits',
+      async (span) => {
+        span.setAttribute('user.id', userId);
 
-    // Process claim (validation already checked, but double-check in adjustBalance)
-    const { wallet } = await this.adjustBalanceWithTransaction(
-      client,
-      userId,
-      CREDIT_CLAIM.DAILY_CLAIM_AMOUNT,
+        // Lock wallet row first
+        const dbBreaker = circuitBreakerManager.getBreaker('database-operations');
+        await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            () => WalletService.ensureWallet(userId, client),
+            'ensureWallet'
+          ),
+          'ensureWallet'
+        );
+
+        // Validate eligibility
+        await this.validateDailyClaimEligibility(client, userId, metadata);
+
+        // Process claim
+        const { wallet, transactionId } = await this.adjustBalanceWithTransaction(
+          client,
+          userId,
+          CREDIT_CLAIM.DAILY_CLAIM_AMOUNT,
+          {
+            type: TRANSACTION_TYPE.CREDIT_GRANT,
+            description: 'daily_claim',
+            operationType: 'daily_claim',
+            metadata,
+          }
+        );
+
+        // Calculate weekly total for event
+        const weeklyTotalResult = await client.query<{ total: string }>(
+          `
+            SELECT COALESCE(SUM(amount), 0) as total
+            FROM credit_transactions
+            WHERE user_id = $1
+              AND type = $2
+              AND description = 'daily_claim'
+              AND created_at > (CURRENT_TIMESTAMP - INTERVAL '1 DAY' * $3)
+          `,
+          [userId, TRANSACTION_TYPE.CREDIT_GRANT, 7]
+        );
+        const weeklyTotal = safeParseInt(weeklyTotalResult.rows[0]?.total);
+
+        // Publish daily claim processed event
+        const claimEvent = new DailyClaimProcessedEvent(
+          userId,
+          userId,
+          CREDIT_CLAIM.DAILY_CLAIM_AMOUNT,
+          wallet.balance,
+          weeklyTotal,
+          transactionId,
+          {
+            userId,
+            transactionId,
+            traceId: metadata?.traceId,
+            spanId: metadata?.spanId,
+          }
+        );
+        await CreditEventPublisher.publish(claimEvent, client);
+
+        // Audit log daily claim
+        await AuditLogger.logDailyClaim(
+          userId,
+          CREDIT_CLAIM.DAILY_CLAIM_AMOUNT,
+          wallet.balance,
+          weeklyTotal,
+          transactionId,
+          {
+            ipAddress: metadata?.ipAddress,
+            userAgent: metadata?.userAgent,
+            client,
+          }
+        );
+
+        span.setAttribute('wallet.balance', wallet.balance);
+        span.setAttribute('weekly.total', weeklyTotal);
+
+        return wallet;
+      },
       {
-        type: TRANSACTION_TYPE.CREDIT_GRANT,
-        description: 'daily_claim',
+        'user.id': userId,
       }
     );
-    return wallet;
   }
 
   /**
-   * Get current wallet balance
+   * Get current wallet balance - Enhanced Version
    * 
-   * FIXED: Added validation to ensure balance is a valid number
+   * Uses Circuit Breaker, Retry Policy, and Distributed Tracing
    */
   static async getBalance(
     userId: string,
-    clientOrPool?: PoolClient
+    clientOrPool?: PoolClient,
+    metadata?: {
+      traceId?: string;
+      spanId?: string;
+    }
   ): Promise<number> {
-    const wallet = await WalletService.getWallet(userId, clientOrPool);
-    
-    if (!wallet) {
-      return 0;
-    }
-    
-    // Validate balance is a valid number
-    const balance = wallet.balance;
-    if (typeof balance !== 'number' || isNaN(balance) || !isFinite(balance)) {
-      throw new InternalServerError(`Invalid wallet balance for user ${userId}: ${balance}`);
-    }
-    
-    return balance;
+    return TracingService.trace(
+      'credit.getBalance',
+      async (span) => {
+        span.setAttribute('user.id', userId);
+
+        const dbBreaker = circuitBreakerManager.getBreaker('database-operations');
+        const wallet = await dbBreaker.execute(
+          () => RetryPolicies.database.execute(
+            () => WalletService.getWallet(userId, clientOrPool),
+            'getWallet'
+          ),
+          'getWallet'
+        );
+
+        if (!wallet) {
+          span.setAttribute('balance', 0);
+          return 0;
+        }
+
+        // Validate balance is a valid number
+        const balance = wallet.balance;
+        if (typeof balance !== 'number' || isNaN(balance) || !isFinite(balance)) {
+          throw new InternalServerError(`Invalid wallet balance for user ${userId}: ${balance}`);
+        }
+
+        span.setAttribute('balance', balance);
+        return balance;
+      },
+      {
+        'user.id': userId,
+      }
+    );
   }
 }
 
