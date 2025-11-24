@@ -227,10 +227,17 @@ class TransactionValidationEngine {
     const state = walletStore.getState();
     
     // Build validation context
+    // Note: Balance from store might be stale, but we validate again in saga step
+    // This is a pre-check, final validation happens in transaction saga
+    const storeBalance = state.wallet?.balance;
+    const balance = typeof storeBalance === 'number' && !isNaN(storeBalance) ? storeBalance : 0;
+    
     const validationContext: ValidationContext = {
-      balance: state.wallet?.balance || 0,
+      balance,
       recentTransactions: state.wallet?.transactions.filter(tx => {
+        if (!tx.created_at) return false;
         const txDate = new Date(tx.created_at);
+        if (isNaN(txDate.getTime())) return false;
         const hoursSince = (Date.now() - txDate.getTime()) / (1000 * 60 * 60);
         return hoursSince < 1;
       }).length || 0,

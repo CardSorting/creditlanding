@@ -12,9 +12,9 @@
  */
 
 import { apiGet, apiPost } from '../../utils/api';
-import { WalletErrorFactory, WalletError } from './errors';
-import { WalletSaga, WalletSagaBuilder, SagaStatus } from './walletSaga';
-import type { WalletSummary, WalletOperation, ClaimEligibility, WalletStats } from './types';
+import { WalletErrorFactory } from './errors';
+import { WalletSaga, WalletSagaBuilder } from './walletSaga';
+import type { WalletSummary, ClaimEligibility, WalletStats } from './types';
 import { SecurityService } from './securityService';
 
 /**
@@ -67,13 +67,26 @@ export const calculateClaimEligibility = (wallet: WalletSummary | null): ClaimEl
     };
   }
 
+  // Use UTC dates to avoid timezone issues
   const claimDate = new Date(lastClaim.created_at);
   const now = new Date();
+  
+  // Ensure dates are valid
+  if (isNaN(claimDate.getTime()) || isNaN(now.getTime())) {
+    return {
+      canClaim: true,
+      lastClaimTime: null,
+      hoursUntilNextClaim: null,
+      nextClaimTime: null,
+    };
+  }
+  
+  // Calculate hours since claim using UTC timestamps
   const hoursSinceClaim = (now.getTime() - claimDate.getTime()) / (1000 * 60 * 60);
   const hoursUntilNext = Math.max(0, 24 - hoursSinceClaim);
   
-  const nextClaimTime = new Date(claimDate);
-  nextClaimTime.setHours(nextClaimTime.getHours() + 24);
+  // Create next claim time in UTC
+  const nextClaimTime = new Date(claimDate.getTime() + (24 * 60 * 60 * 1000));
 
   return {
     canClaim: hoursUntilNext <= 0,
@@ -89,28 +102,50 @@ export const calculateClaimEligibility = (wallet: WalletSummary | null): ClaimEl
 export const calculateWalletStats = (wallet: WalletSummary | null): WalletStats | null => {
   if (!wallet) return null;
 
+  // Use safe number operations to prevent precision errors
   const totalEarned = wallet.transactions
-    .filter(tx => tx.amount > 0)
-    .reduce((sum, tx) => sum + tx.amount, 0);
+    .filter(tx => typeof tx.amount === 'number' && tx.amount > 0 && !isNaN(tx.amount))
+    .reduce((sum, tx) => {
+      const amount = typeof tx.amount === 'number' ? tx.amount : 0;
+      // Round to 2 decimal places to prevent floating point errors
+      return Math.round((sum + amount) * 100) / 100;
+    }, 0);
   
   const totalSpent = Math.abs(wallet.transactions
-    .filter(tx => tx.amount < 0)
-    .reduce((sum, tx) => sum + tx.amount, 0));
+    .filter(tx => typeof tx.amount === 'number' && tx.amount < 0 && !isNaN(tx.amount))
+    .reduce((sum, tx) => {
+      const amount = typeof tx.amount === 'number' ? Math.abs(tx.amount) : 0;
+      // Round to 2 decimal places to prevent floating point errors
+      return Math.round((sum + amount) * 100) / 100;
+    }, 0));
   
   const salesCount = wallet.transactions.filter(tx => tx.type === 'sale_credit').length;
   const purchaseCount = wallet.transactions.filter(tx => tx.type === 'purchase_debit').length;
   const grantCount = wallet.transactions.filter(tx => tx.type === 'credit_grant').length;
   
   const salesTotal = wallet.transactions
-    .filter(tx => tx.type === 'sale_credit')
-    .reduce((sum, tx) => sum + tx.amount, 0);
+    .filter(tx => tx.type === 'sale_credit' && typeof tx.amount === 'number' && !isNaN(tx.amount))
+    .reduce((sum, tx) => {
+      const amount = typeof tx.amount === 'number' ? tx.amount : 0;
+      return Math.round((sum + amount) * 100) / 100;
+    }, 0);
   
   const purchasesTotal = Math.abs(wallet.transactions
-    .filter(tx => tx.type === 'purchase_debit')
-    .reduce((sum, tx) => sum + tx.amount, 0));
+    .filter(tx => tx.type === 'purchase_debit' && typeof tx.amount === 'number' && !isNaN(tx.amount))
+    .reduce((sum, tx) => {
+      const amount = typeof tx.amount === 'number' ? Math.abs(tx.amount) : 0;
+      return Math.round((sum + amount) * 100) / 100;
+    }, 0));
 
-  const avgTransaction = wallet.transactions.length > 0
-    ? wallet.transactions.reduce((sum, tx) => sum + Math.abs(tx.amount), 0) / wallet.transactions.length
+  // Calculate average with safe division
+  const validTransactions = wallet.transactions.filter(
+    tx => typeof tx.amount === 'number' && !isNaN(tx.amount)
+  );
+  const avgTransaction = validTransactions.length > 0
+    ? Math.round((validTransactions.reduce((sum, tx) => {
+        const amount = typeof tx.amount === 'number' ? Math.abs(tx.amount) : 0;
+        return sum + amount;
+      }, 0) / validTransactions.length) * 100) / 100
     : 0;
 
   return {

@@ -184,6 +184,8 @@ class WalletStoreImpl {
   private state: WalletStoreState;
   private subscribers: Set<WalletStoreSubscriber> = new Set();
   private middlewareManager: WalletStoreMiddlewareManager;
+  private updateQueue: Promise<void> = Promise.resolve();
+  private isUpdating: boolean = false;
 
   constructor() {
     this.state = this.createInitialState();
@@ -224,140 +226,149 @@ class WalletStoreImpl {
   }
 
   /**
+   * Helper to update state and notify subscribers
+   * Uses operation queue to prevent race conditions
+   */
+  private async updateState(
+    action: string,
+    updater: (state: WalletStoreState) => WalletStoreState
+  ): Promise<void> {
+    // Queue operations to prevent race conditions
+    this.updateQueue = this.updateQueue.then(async () => {
+      if (this.isUpdating) {
+        // Wait for current update to complete
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      
+      this.isUpdating = true;
+      try {
+        const previousState = this.getState();
+        this.state = updater(this.state);
+        await this.middlewareManager.execute(action, previousState, this.getState());
+        this.notifySubscribers();
+      } finally {
+        this.isUpdating = false;
+      }
+    });
+    
+    return this.updateQueue;
+  }
+
+  /**
    * Set wallet and update computed values
    */
   async setWallet(wallet: WalletSummary | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
-      wallet,
-    };
-    this.updateComputedValues(wallet);
-    await this.middlewareManager.execute('setWallet', previousState, this.getState());
-    this.notifySubscribers();
+    await this.updateState('setWallet', (state: WalletStoreState): WalletStoreState => {
+      const newState = {
+        ...state,
+        wallet,
+      };
+      // Update computed values inline
+      newState.claimEligibility = calculateClaimEligibility(wallet);
+      newState.stats = calculateWalletStats(wallet);
+      return newState;
+    });
   }
 
   /**
    * Set status
    */
   async setStatus(status: WalletStatus): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setStatus', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       status,
-    };
-    await this.middlewareManager.execute('setStatus', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Set error
    */
   async setError(error: WalletError | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setError', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       error,
-    };
-    await this.middlewareManager.execute('setError', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Set last operation
    */
   async setLastOperation(operation: WalletOperation | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setLastOperation', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       lastOperation: operation,
-    };
-    await this.middlewareManager.execute('setLastOperation', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Set last updated timestamp
    */
   async setLastUpdated(date: Date | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setLastUpdated', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       lastUpdated: date,
-    };
-    await this.middlewareManager.execute('setLastUpdated', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Update computed values from wallet
    */
   async updateComputedValues(wallet: WalletSummary | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('updateComputedValues', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       claimEligibility: calculateClaimEligibility(wallet),
       stats: calculateWalletStats(wallet),
-    };
-    await this.middlewareManager.execute('updateComputedValues', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Reset store to initial state
    */
   async reset(): Promise<void> {
-    const previousState = this.getState();
-    this.state = this.createInitialState();
-    await this.middlewareManager.execute('reset', previousState, this.getState());
-    this.notifySubscribers();
+    await this.updateState('reset', (): WalletStoreState => this.createInitialState());
   }
 
   /**
    * Set loading state for an operation
    */
   async setLoading(operation: WalletOperation): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setLoading', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       status: this.mapOperationToStatus(operation),
       error: null,
       lastOperation: operation,
-    };
-    await this.middlewareManager.execute('setLoading', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Set success state with wallet data
    */
   async setSuccess(wallet: WalletSummary | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
-      wallet,
-      status: 'success',
-      error: null,
-      lastUpdated: new Date(),
-    };
-    await this.updateComputedValues(wallet);
-    await this.middlewareManager.execute('setSuccess', previousState, this.getState());
-    this.notifySubscribers();
+    await this.updateState('setSuccess', (state: WalletStoreState): WalletStoreState => {
+      const newState = {
+        ...state,
+        wallet,
+        status: 'success' as WalletStatus,
+        error: null,
+        lastUpdated: new Date(),
+      };
+      // Update computed values inline
+      newState.claimEligibility = calculateClaimEligibility(wallet);
+      newState.stats = calculateWalletStats(wallet);
+      return newState;
+    });
   }
 
   /**
    * Set failure state with error
    */
   async setFailure(error: WalletError, operation: WalletOperation | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setFailure', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       status: 'error',
       error,
       lastOperation: operation,
-    };
-    await this.middlewareManager.execute('setFailure', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
@@ -409,51 +420,42 @@ class WalletStoreImpl {
    * Set transaction processing state
    */
   async setTransactionProcessing(isProcessing: boolean): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setTransactionProcessing', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       transactionState: {
-        ...this.state.transactionState,
+        ...state.transactionState,
         isProcessing,
       },
-    };
-    await this.middlewareManager.execute('setTransactionProcessing', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Set current transaction
    */
   async setCurrentTransaction(transaction: CreditTransaction | null): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('setCurrentTransaction', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       transactionState: {
-        ...this.state.transactionState,
+        ...state.transactionState,
         currentTransaction: transaction,
       },
-    };
-    await this.middlewareManager.execute('setCurrentTransaction', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Add transaction to history
    */
   async addTransactionToHistory(transaction: CreditTransaction): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('addTransactionToHistory', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       transactionState: {
-        ...this.state.transactionState,
+        ...state.transactionState,
         transactionHistory: [
           transaction,
-          ...this.state.transactionState.transactionHistory.slice(0, 99), // Keep last 100
+          ...state.transactionState.transactionHistory.slice(0, 99), // Keep last 100
         ],
       },
-    };
-    await this.middlewareManager.execute('addTransactionToHistory', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
@@ -465,52 +467,43 @@ class WalletStoreImpl {
     amount: number;
     timestamp: Date;
   }): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('addPendingTransaction', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       transactionState: {
-        ...this.state.transactionState,
-        pendingTransactions: [...this.state.transactionState.pendingTransactions, transaction],
+        ...state.transactionState,
+        pendingTransactions: [...state.transactionState.pendingTransactions, transaction],
       },
-    };
-    await this.middlewareManager.execute('addPendingTransaction', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Remove pending transaction
    */
   async removePendingTransaction(id: string): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('removePendingTransaction', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       transactionState: {
-        ...this.state.transactionState,
-        pendingTransactions: this.state.transactionState.pendingTransactions.filter(
+        ...state.transactionState,
+        pendingTransactions: state.transactionState.pendingTransactions.filter(
           t => t.id !== id
         ),
       },
-    };
-    await this.middlewareManager.execute('removePendingTransaction', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**
    * Clear transaction state
    */
   async clearTransactionState(): Promise<void> {
-    const previousState = this.getState();
-    this.state = {
-      ...this.state,
+    await this.updateState('clearTransactionState', (state: WalletStoreState): WalletStoreState => ({
+      ...state,
       transactionState: {
         isProcessing: false,
         currentTransaction: null,
         transactionHistory: [],
         pendingTransactions: [],
       },
-    };
-    await this.middlewareManager.execute('clearTransactionState', previousState, this.getState());
-    this.notifySubscribers();
+    }));
   }
 
   /**

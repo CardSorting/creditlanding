@@ -215,8 +215,26 @@ export function createTransactionSaga(
         }
 
         // Check wallet balance for operations that require it
+        // Re-fetch balance right before execution to prevent race conditions
         if (requiresBalanceCheck(transactionRequest.operation)) {
           const currentWallet = await fetchWalletSummary();
+          
+          // Validate balance is a valid number
+          if (typeof currentWallet.balance !== 'number' || isNaN(currentWallet.balance)) {
+            throw WalletErrorFactory.createTransactionValidationError(
+              'Invalid wallet balance',
+              { operation: transactionRequest.operation, balance: currentWallet.balance }
+            );
+          }
+          
+          // Validate amount is a valid number
+          if (typeof transactionRequest.amount !== 'number' || isNaN(transactionRequest.amount) || transactionRequest.amount <= 0) {
+            throw WalletErrorFactory.createInvalidAmountError(
+              transactionRequest.amount,
+              { operation: transactionRequest.operation }
+            );
+          }
+          
           if (currentWallet.balance < transactionRequest.amount) {
             throw WalletErrorFactory.createInsufficientBalanceError(
               transactionRequest.amount,
@@ -248,6 +266,18 @@ export function createTransactionSaga(
           );
         }
 
+        // Re-validate balance right before execution to prevent race conditions
+        if (requiresBalanceCheck(transactionRequest.operation)) {
+          const currentWallet = await fetchWalletSummary();
+          if (currentWallet.balance < transactionRequest.amount) {
+            throw WalletErrorFactory.createInsufficientBalanceError(
+              transactionRequest.amount,
+              currentWallet.balance,
+              { operation: transactionRequest.operation }
+            );
+          }
+        }
+
         // Get security headers
         const headers = SecurityService.getSecurityHeaders(securityContext);
 
@@ -264,6 +294,14 @@ export function createTransactionSaga(
           { headers }
         );
 
+        // Validate wallet response
+        if (!wallet || typeof wallet.balance !== 'number') {
+          throw WalletErrorFactory.createTransactionFailedError(
+            new Error('Invalid wallet response from server'),
+            { request: transactionRequest }
+          );
+        }
+
         // Find the new transaction in the wallet (most recent)
         const newTransaction = wallet.transactions[0];
 
@@ -271,6 +309,14 @@ export function createTransactionSaga(
           throw WalletErrorFactory.createTransactionFailedError(
             new Error('Transaction completed but no transaction record found'),
             { request: transactionRequest }
+          );
+        }
+
+        // Validate transaction has required fields
+        if (!newTransaction.id || typeof newTransaction.amount !== 'number') {
+          throw WalletErrorFactory.createTransactionFailedError(
+            new Error('Invalid transaction record returned from server'),
+            { request: transactionRequest, transaction: newTransaction }
           );
         }
 

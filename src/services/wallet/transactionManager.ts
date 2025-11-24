@@ -15,7 +15,7 @@
  * @internal
  */
 
-import { walletStore, getWalletStoreActions } from './store';
+import { getWalletStoreActions, getWalletStoreState } from './store';
 import { WalletErrorFactory } from './errors';
 import { executeWalletAction, type ActionExecutorOptions } from './actionExecutor';
 import {
@@ -30,8 +30,6 @@ import {
 import {
   getTransactionConfig,
   validateTransactionConfig,
-  buildTransactionPayload,
-  requiresBalanceCheck,
 } from './transactionConfig';
 import type { WalletActionResult } from './actions';
 
@@ -114,7 +112,8 @@ export class TransactionManager {
     const transactionId = this.generateTransactionId();
     const optimistic = options.optimistic ?? false;
 
-    // Handle optimistic updates
+    // Handle optimistic updates with timeout cleanup
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     if (optimistic) {
       actions.addPendingTransaction({
         id: transactionId,
@@ -123,6 +122,25 @@ export class TransactionManager {
         timestamp: new Date(),
       });
       actions.setTransactionProcessing(true);
+      
+      // Set timeout to clean up pending transaction if it hangs
+      timeoutId = setTimeout(() => {
+        const actions = getWalletStoreActions();
+        const currentState = getWalletStoreState();
+        const pendingTx = currentState.transactionState.pendingTransactions.find(
+          tx => tx.id === transactionId
+        );
+        if (pendingTx) {
+          console.warn(`Pending transaction ${transactionId} timed out, cleaning up`, {
+            transactionId,
+            operation: request.operation,
+            amount: request.amount,
+            timeout: 30000, // 30 seconds
+          });
+          actions.removePendingTransaction(transactionId);
+          actions.setTransactionProcessing(false);
+        }
+      }, 30000); // 30 second timeout
     }
 
     try {
@@ -152,15 +170,15 @@ export class TransactionManager {
 
       // Handle success
       if (result.success && result.data) {
-        this.handleTransactionSuccess(result.data, transactionId, optimistic);
+        this.handleTransactionSuccess(result.data, transactionId, optimistic, timeoutId);
         return result;
       }
 
       // Handle failure
-      this.handleTransactionFailure(transactionId, optimistic, result.error);
+      this.handleTransactionFailure(transactionId, optimistic, result.error, timeoutId);
       return result;
     } catch (error: unknown) {
-      this.handleTransactionFailure(transactionId, optimistic, error);
+      this.handleTransactionFailure(transactionId, optimistic, error, timeoutId);
       
       const walletError = error instanceof Error
         ? WalletErrorFactory.fromApiError(error, { request })
@@ -265,12 +283,17 @@ export class TransactionManager {
   private handleTransactionSuccess(
     result: TransactionResult,
     transactionId: string,
-    optimistic: boolean
+    optimistic: boolean,
+    timeoutId?: ReturnType<typeof setTimeout>
   ): void {
     const actions = getWalletStoreActions();
 
     if (optimistic) {
       actions.removePendingTransaction(transactionId);
+      // Clear timeout if it exists
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     }
 
     actions.setWallet(result.wallet);
@@ -286,12 +309,17 @@ export class TransactionManager {
   private handleTransactionFailure(
     transactionId: string,
     optimistic: boolean,
-    error?: unknown
+    error?: unknown,
+    timeoutId?: ReturnType<typeof setTimeout>
   ): void {
     const actions = getWalletStoreActions();
 
     if (optimistic) {
       actions.removePendingTransaction(transactionId);
+      // Clear timeout if it exists
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     }
 
     actions.setTransactionProcessing(false);
@@ -308,10 +336,17 @@ export class TransactionManager {
   }
 
   /**
-   * Generate unique transaction ID
+   * Generate unique transaction ID using UUID
    */
   private generateTransactionId(): string {
-    return `tx_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // Use crypto.randomUUID if available, otherwise fallback to timestamp + random
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return `tx_${crypto.randomUUID()}`;
+    }
+    // Fallback: timestamp + high-precision random
+    const timestamp = Date.now();
+    const random = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    return `tx_${timestamp}_${random}`;
   }
 }
 
