@@ -219,6 +219,60 @@ export {
 } from './transactionConfig';
 
 // ============================================
+// Transaction Analytics
+// ============================================
+
+export {
+  calculateTransactionAnalytics,
+  detectTransactionPatterns,
+  getTransactionHealth,
+  type TransactionAnalytics,
+  type TransactionPattern,
+} from './transactionAnalytics';
+
+// ============================================
+// Transaction Queue
+// ============================================
+
+export {
+  transactionQueue,
+  queueTransaction,
+  getQueuedTransaction,
+  cancelQueuedTransaction,
+  getQueueStats,
+  clearCompletedTransactions,
+  type QueuedTransaction,
+  type QueueStats,
+} from './transactionQueue';
+
+// ============================================
+// Transaction Batch
+// ============================================
+
+export {
+  executeBatch,
+  executeBatchWithRetry,
+  type BatchTransactionRequest,
+  type BatchResult,
+} from './transactionBatch';
+
+// ============================================
+// Transaction Validation Engine
+// ============================================
+
+export {
+  validationEngine,
+  validateTransaction,
+  registerValidationRule,
+  unregisterValidationRule,
+  getValidationRules,
+  BUILT_IN_RULES,
+  type ValidationRule,
+  type ValidationContext,
+  type ValidationResult,
+} from './transactionValidation';
+
+// ============================================
 // Saga
 // ============================================
 
