@@ -44,7 +44,7 @@ export default function Cart() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">Please log in to view your cart</h1>
           <button
-            onClick={() => router.push('/signin')}
+            onClick={() => router.push('/sign-in')}
             className="px-6 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors"
           >
             Log In

@@ -44,14 +44,46 @@ export async function requireAuth(redirectTo?: string) {
 }
 
 /**
- * Get user role from cookies (if stored)
- * Note: Full role checking should be done client-side or via API
- * This is a placeholder for server-side role checks
+ * Get user role from API
+ * Fetches user role from the backend API using authentication cookies
  */
 export async function getUserRole(): Promise<'admin' | 'creator' | 'user' | null> {
-  // Role checking typically requires API call or token verification
-  // For now, return null - implement based on your auth structure
-  return null;
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const cookieStore = await cookies();
+    
+    // Fetch user profile from API (includes role)
+    const response = await fetch(`${apiUrl}/api/v1/user/profile`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        // Cookies are automatically included in server actions
+      },
+      // Include cookies for authentication
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      // If not authenticated or endpoint doesn't exist, return null
+      return null;
+    }
+
+    const data = await response.json();
+    const user = data?.data || data;
+    
+    // Extract role from user data (matches Stack Auth structure)
+    const role = user?.role || user?.clientMetadata?.role;
+    
+    if (role === 'admin' || role === 'creator') {
+      return role;
+    }
+    
+    return 'user';
+  } catch (error) {
+    // If API call fails, return null (user not authenticated or API unavailable)
+    console.warn('Failed to fetch user role:', error);
+    return null;
+  }
 }
 
 /**

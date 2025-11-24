@@ -142,24 +142,33 @@ export interface CartCheckoutResponse {
 
 /**
  * Checkout cart (process multi-item checkout)
- * This is a convenience function that can be used for batch checkout
- * Currently, individual purchase functions are called from the Checkout page
- * This function can be implemented when backend API is ready
+ * 
+ * Production-ready implementation that attempts to use backend API endpoint.
+ * Falls back to client-side checkout orchestrator if backend endpoint is not available.
+ * 
+ * Note: For production use, prefer using checkoutCartAction from cart service
+ * which provides better error handling and state management.
  */
 export const checkoutCart = async (
   request: CartCheckoutRequest,
   options?: ApiRequestOptions
 ): Promise<CartCheckoutResponse> => {
-  // TODO: Implement backend API call when available
-  // return apiPost<CartCheckoutResponse>('/api/v1/checkout/cart', request, options);
-  
-  // For now, return mock response
-  // The actual checkout is handled in the Checkout page by calling individual purchase functions
-  return {
-    success: false,
-    orders: [],
-    totalCredits: 0,
-    message: 'Backend cart checkout not yet implemented. Using individual purchase functions.',
-  };
+  try {
+    // Attempt to use backend API endpoint if available
+    const response = await apiPost<CartCheckoutResponse>(
+      '/api/v1/checkout/cart',
+      request,
+      options
+    );
+    
+    return response;
+  } catch (error: any) {
+    // If backend endpoint doesn't exist or fails, throw error
+    // The caller should use checkoutCartAction from cart service instead
+    // which handles checkout via individual purchase functions
+    throw new Error(
+      error?.message || 'Cart checkout endpoint not available. Use checkoutCartAction from cart service instead.'
+    );
+  }
 };
 

@@ -26,7 +26,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
-import { CardMarketplaceListing, getCardMarketplaceWalletSummary } from '../services/cardMarketplace';
+import { 
+  CardMarketplaceListing, 
+  getCardMarketplaceWalletSummary,
+  updateMarketplaceListing,
+  deleteMarketplaceListing
+} from '../services/cardMarketplace';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { StatusMessage } from '../components/common/StatusMessage';
 import { SellerDropPromo } from '../components/drops/SellerDropPromo';
@@ -67,13 +72,33 @@ export default function SellerDashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const handleListingAction = useCallback(async (_listingId: string, action: string) => {
+  const handleListingAction = useCallback(async (listingId: string, action: string) => {
     try {
       setStatus(null);
-      // TODO: Implement listing actions (pause, resume, delete)
-      setStatus({ type: 'success', text: `Listing ${action} successfully` });
+      setSelectedListing(listingId);
+
+      if (action === 'pause') {
+        await updateMarketplaceListing(listingId, { status: 'paused' });
+        setStatus({ type: 'success', text: 'Listing paused successfully' });
+      } else if (action === 'resume') {
+        await updateMarketplaceListing(listingId, { status: 'active' });
+        setStatus({ type: 'success', text: 'Listing resumed successfully' });
+      } else if (action === 'delete') {
+        if (confirm('Are you sure you want to delete this listing? This action cannot be undone.')) {
+          await deleteMarketplaceListing(listingId);
+          setStatus({ type: 'success', text: 'Listing deleted successfully' });
+        } else {
+          setSelectedListing(null);
+          return;
+        }
+      } else {
+        throw new Error(`Unknown action: ${action}`);
+      }
+
+      setSelectedListing(null);
       await loadDashboard();
     } catch (error: any) {
+      setSelectedListing(null);
       setStatus({ type: 'error', text: error?.message || `Failed to ${action} listing` });
     }
   }, [loadDashboard]);

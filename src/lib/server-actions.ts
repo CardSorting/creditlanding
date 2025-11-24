@@ -10,7 +10,6 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
 /**
@@ -35,7 +34,7 @@ export async function requireAuthForAction() {
 
 /**
  * Contact form submission server action
- * Example of how to implement Server Actions for forms
+ * Handles contact form submissions with validation and error handling
  */
 export async function submitContactForm(formData: FormData) {
   const name = formData.get('name') as string;
@@ -97,7 +96,8 @@ export async function submitContactForm(formData: FormData) {
 }
 
 /**
- * Example: Update user profile server action
+ * Update user profile server action
+ * Updates user profile information with authentication requirement
  */
 export async function updateUserProfile(formData: FormData) {
   // Require authentication
@@ -117,13 +117,13 @@ export async function updateUserProfile(formData: FormData) {
   try {
     // Call your API endpoint
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
-    const cookieStore = await cookies();
     const response = await fetch(`${apiUrl}/api/v1/user/profile`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         // Cookies are automatically included in server actions
       },
+      credentials: 'include', // Include cookies for authentication
       body: JSON.stringify({
         username,
         fullName,

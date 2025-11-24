@@ -20,7 +20,7 @@ export default function DropsCreate() {
   const marketplaceData = useCardMarketplaceData({ search: '', selectedTags: [], minPrice: null, maxPrice: null, sortBy: 'relevance', sortOrder: 'desc' });
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [dropFormData, setDropFormData] = useState<DropFormData | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [dropSession, setDropSession] = useState<DropCreationSessionData | null>(null);
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export default function DropsCreate() {
     async (dropData: DropFormData) => {
       try {
         setStatus(null);
-        setCreating(true);
+        setIsCreating(true);
 
         // Create drop using drops service
         await createDrop({
@@ -114,7 +114,7 @@ export default function DropsCreate() {
           text: error?.message || 'Could not create drop',
         });
       } finally {
-        setCreating(false);
+        setIsCreating(false);
       }
     },
     [user, router]
@@ -243,14 +243,16 @@ export default function DropsCreate() {
 
         {/* Drop Creation Wizard */}
         {dropFormData && (
-          <DropCreationWizard
-            designSets={designSets}
-            selectedSet={designSets.find(s => s.setId === dropFormData.designSetId)}
-            formData={dropFormData}
-            onFormDataChange={(updates) => setDropFormData({ ...dropFormData, ...updates })}
-            onComplete={handleDropComplete}
-            onCancel={handleDropCancel}
-          />
+          <div className={isCreating ? 'opacity-50 pointer-events-none' : ''}>
+            <DropCreationWizard
+              designSets={designSets}
+              selectedSet={designSets.find(s => s.setId === dropFormData.designSetId)}
+              formData={dropFormData}
+              onFormDataChange={(updates) => setDropFormData({ ...dropFormData, ...updates })}
+              onComplete={handleDropComplete}
+              onCancel={handleDropCancel}
+            />
+          </div>
         )}
       </div>
     </div>

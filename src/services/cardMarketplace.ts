@@ -5,7 +5,7 @@
  * This is separate from the avatar marketplace.
  */
 
-import { apiGet, apiPost } from '../utils/api';
+import { apiGet, apiPost, apiPatch, apiDelete } from '../utils/api';
 import type { WalletSummary, CreditTransaction } from './wallet/types';
 
 export interface ListingDesignPreview {
@@ -233,6 +233,44 @@ export const purchaseMarketplaceListing = async (listingId: string, idempotencyK
  */
 export const getCardMarketplaceWalletSummary = async (): Promise<CardMarketplaceWalletSummary> => {
   return apiGet<CardMarketplaceWalletSummary>('/api/v1/marketplace/seller/wallet');
+};
+
+/**
+ * Update a marketplace listing
+ * Updates listing details such as title, description, price, status, or stock limit
+ */
+export const updateMarketplaceListing = async (
+  listingId: string,
+  updates: {
+    title?: string;
+    description?: string;
+    priceCredits?: number;
+    status?: 'active' | 'paused' | 'sold_out';
+    stockLimit?: number | null;
+    tags?: string[];
+  }
+): Promise<CardMarketplaceListing> => {
+  return apiPatch<CardMarketplaceListing>(`/api/v1/creators/listings/${listingId}`, updates);
+};
+
+/**
+ * Delete a marketplace listing (soft delete)
+ */
+export const deleteMarketplaceListing = async (listingId: string): Promise<void> => {
+  return apiDelete(`/api/v1/creators/listings/${listingId}`);
+};
+
+/**
+ * Bulk update listing statuses (pause/resume multiple listings)
+ */
+export const bulkUpdateListingStatus = async (
+  listingIds: string[],
+  status: 'active' | 'paused'
+): Promise<{ updated: number; failed: number }> => {
+  return apiPost<{ updated: number; failed: number }>(
+    '/api/v1/creators/listings/bulk-update-status',
+    { listingIds, status }
+  );
 };
 
 // Re-export shared wallet types (use modern wallet module)
