@@ -208,20 +208,6 @@ const nextConfig = {
     return `build-${timestamp}-${commitHash}`;
   },
   
-  // Modern: Build performance optimization
-  // Disable production source maps for faster builds
-  productionBrowserSourceMaps: false,
-  
-  // Modern: Optimize bundle analyzer output
-  // Enable with ANALYZE=true npm run build
-  ...(process.env.ANALYZE === 'true' && {
-    webpack: (config) => {
-      if (!config.plugins) config.plugins = [];
-      // Add bundle analyzer plugin
-      return config;
-    },
-  }),
-
   // Modern: Advanced compiler optimizations
   compiler: {
     // Modern: Remove console logs in production (industry standard)
@@ -235,12 +221,11 @@ const nextConfig = {
     // Modern: Relay optimization (if using)
     // relay: {},
   },
-
-  // Modern: SWC minification (10x faster than Terser)
-  swcMinify: true,
   
   // Modern: Production source maps optimization
-  productionBrowserSourceMaps: false, // Disable for faster builds
+  // Note: SWC minification is default in Next.js 15+, no need to set swcMinify
+  // Disable for faster builds
+  productionBrowserSourceMaps: false,
 
   // Headers for security and performance
   async headers() {
@@ -269,7 +254,7 @@ const nextConfig = {
     ];
   },
 
-  // Server components external packages (for server-only packages)
+  // Modern: Server components external packages (Next.js 15.1.0 compatible)
   // These packages won't be bundled, reducing build time
   serverExternalPackages: [
     'replicate',
@@ -284,9 +269,11 @@ const nextConfig = {
     'cors',
     'swagger-jsdoc',
     'swagger-ui-express',
+    '@prisma/client',
+    'prisma',
   ],
 
-  // Modern experimental features with industry best practices
+  // Modern experimental features with industry best practices (Next.js 15.1.0 compatible)
   experimental: {
     // Modern: Optimize package imports (tree-shaking optimization)
     optimizePackageImports: [
@@ -309,32 +296,14 @@ const nextConfig = {
     optimizeCss: true,
     // Modern: Server component minification
     serverMinification: true,
-    // Modern: Optimize server components bundling
-    serverComponentsExternalPackages: [
-      'replicate',
-      'pg',
-      'winston',
-      'puppeteer',
-      '@google/genai',
-      'sharp',
-      'express',
-      'helmet',
-      'compression',
-      'cors',
-      'swagger-jsdoc',
-      'swagger-ui-express',
-      '@prisma/client',
-      'prisma',
-    ],
-    // Modern: Partial prerendering (Next.js 15 feature)
-    ppr: 'incremental',
-    // Modern: Optimized package exports
-    optimizePackageImportsOptimized: true,
-    // Modern: Server component bundling optimization
-    serverComponentsHmrCache: true,
-    // Modern: Parallel route compilation
-    parallelRoutes: true,
+    // Modern: Server component bundling optimization (HMR cache)
+    // Note: serverComponentsExternalPackages moved to root level (Next.js 15.1.0)
+    // Note: ppr only available in canary, removed for stable 15.1.0
+    // Note: parallelRoutes and optimizePackageImportsOptimized not available in 15.1.0
   },
+  
+  // Modern: Server components external packages (root level in Next.js 15.1.0)
+  // Note: Moved from experimental to root level per Next.js 15.1.0 API
 
   // Modern: Turbopack configuration (industry standard for Next.js 15+)
   // Turbopack is 10x faster than webpack for large applications
