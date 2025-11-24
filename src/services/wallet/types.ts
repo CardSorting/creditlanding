@@ -50,9 +50,15 @@ export enum WalletStatusEnum {
 }
 
 /**
- * Wallet operation type
+ * Wallet operation type - string literal type for better type safety
  */
-export enum WalletOperation {
+export type WalletOperation = 'load' | 'refresh' | 'claim' | 'transaction';
+
+/**
+ * Wallet operation enum (deprecated - use type instead)
+ * @deprecated Use WalletOperation type instead
+ */
+export enum WalletOperationEnum {
   LOAD = 'load',
   REFRESH = 'refresh',
   CLAIM = 'claim',

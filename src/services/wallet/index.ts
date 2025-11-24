@@ -32,6 +32,8 @@ export {
   type WalletStoreActions,
   type WalletStore,
   type WalletStoreSubscriber,
+  type StoreMiddleware,
+  type StoreMiddlewareContext,
 } from './store';
 
 // ============================================
@@ -47,6 +49,48 @@ export {
   type WalletActionResult,
   type WalletActionOptions,
 } from './actions';
+
+// ============================================
+// Action Executor
+// ============================================
+
+export {
+  executeWalletAction,
+  createWalletAction,
+  type ActionExecutorOptions,
+} from './actionExecutor';
+
+// ============================================
+// Selectors
+// ============================================
+
+export {
+  selectWallet,
+  selectBalance,
+  selectStatus,
+  selectError,
+  selectClaimEligibility,
+  selectStats,
+  selectTransactions,
+  selectIsLoading,
+  selectIsRefreshing,
+  selectIsClaiming,
+  selectHasError,
+  selectIsIdle,
+  selectIsSuccess,
+  selectCanClaim,
+  selectHoursUntilNextClaim,
+  selectNextClaimTime,
+  selectRecentTransactions,
+  selectTransactionsByType,
+  selectTotalEarned,
+  selectTotalSpent,
+  selectNetBalance,
+  selectTransactionCount,
+  selectHasSufficientBalance,
+  useWalletSelector,
+  clearSelectorCache,
+} from './selectors';
 
 // ============================================
 // Types

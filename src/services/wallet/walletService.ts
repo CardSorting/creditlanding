@@ -15,6 +15,7 @@ import { apiGet, apiPost } from '../../utils/api';
 import { WalletErrorFactory, WalletError } from './errors';
 import { WalletSaga, WalletSagaBuilder, SagaStatus } from './walletSaga';
 import type { WalletSummary, WalletOperation, ClaimEligibility, WalletStats } from './types';
+import { WalletOperationEnum } from './types';
 
 /**
  * Get wallet summary (shared between card and avatar marketplaces)
@@ -131,7 +132,7 @@ export const calculateWalletStats = (wallet: WalletSummary | null): WalletStats 
  */
 export const createLoadWalletSaga = (): WalletSaga => {
   return WalletSagaBuilder
-    .create(WalletOperation.LOAD)
+    .create(WalletOperationEnum.LOAD)
     .addStep({
       name: 'fetchWallet',
       execute: async () => {
@@ -150,7 +151,7 @@ export const createLoadWalletSaga = (): WalletSaga => {
  */
 export const createClaimCreditsSaga = (): WalletSaga => {
   return WalletSagaBuilder
-    .create(WalletOperation.CLAIM)
+    .create(WalletOperationEnum.CLAIM)
     .addStep({
       name: 'claimCredits',
       execute: async () => {

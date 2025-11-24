@@ -133,7 +133,7 @@ export default function Credits() {
     
     let filtered = wallet.transactions;
     
-    // Apply type filter
+    // Apply type filter using modern patterns
     if (transactionFilter !== 'all') {
       switch (transactionFilter) {
         case 'earned':

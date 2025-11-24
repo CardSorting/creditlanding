@@ -79,15 +79,88 @@ export type WalletStore = WalletStoreState & WalletStoreActions;
 export type WalletStoreSubscriber = (state: WalletStoreState) => void;
 
 // ============================================
+// Store Middleware
+// ============================================
+
+export interface StoreMiddlewareContext {
+  action: string;
+  previousState: WalletStoreState;
+  nextState: WalletStoreState;
+  timestamp: Date;
+}
+
+export type StoreMiddleware = (
+  context: StoreMiddlewareContext
+) => void | Promise<void>;
+
+/**
+ * Middleware for store state changes
+ * Can be used for logging, analytics, persistence, etc.
+ */
+class WalletStoreMiddlewareManager {
+  private middlewares: StoreMiddleware[] = [];
+
+  /**
+   * Add middleware to the store
+   */
+  use(middleware: StoreMiddleware): () => void {
+    this.middlewares.push(middleware);
+    
+    // Return unsubscribe function
+    return () => {
+      const index = this.middlewares.indexOf(middleware);
+      if (index > -1) {
+        this.middlewares.splice(index, 1);
+      }
+    };
+  }
+
+  /**
+   * Execute all middlewares
+   */
+  async execute(
+    action: string,
+    previousState: WalletStoreState,
+    nextState: WalletStoreState
+  ): Promise<void> {
+    const context: StoreMiddlewareContext = {
+      action,
+      previousState,
+      nextState,
+      timestamp: new Date(),
+    };
+
+    // Execute middlewares sequentially
+    for (const middleware of this.middlewares) {
+      try {
+        await middleware(context);
+      } catch (error) {
+        console.error('Wallet store middleware error:', error);
+        // Continue executing other middlewares even if one fails
+      }
+    }
+  }
+
+  /**
+   * Clear all middlewares
+   */
+  clear(): void {
+    this.middlewares = [];
+  }
+}
+
+// ============================================
 // Wallet Store Implementation
 // ============================================
 
 class WalletStoreImpl {
   private state: WalletStoreState;
   private subscribers: Set<WalletStoreSubscriber> = new Set();
+  private middlewareManager: WalletStoreMiddlewareManager;
 
   constructor() {
     this.state = this.createInitialState();
+    this.middlewareManager = new WalletStoreMiddlewareManager();
   }
 
   /**
@@ -120,96 +193,113 @@ class WalletStoreImpl {
   /**
    * Set wallet and update computed values
    */
-  setWallet(wallet: WalletSummary | null): void {
+  async setWallet(wallet: WalletSummary | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       wallet,
     };
     this.updateComputedValues(wallet);
+    await this.middlewareManager.execute('setWallet', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set status
    */
-  setStatus(status: WalletStatus): void {
+  async setStatus(status: WalletStatus): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       status,
     };
+    await this.middlewareManager.execute('setStatus', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set error
    */
-  setError(error: WalletError | null): void {
+  async setError(error: WalletError | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       error,
     };
+    await this.middlewareManager.execute('setError', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set last operation
    */
-  setLastOperation(operation: WalletOperation | null): void {
+  async setLastOperation(operation: WalletOperation | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       lastOperation: operation,
     };
+    await this.middlewareManager.execute('setLastOperation', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set last updated timestamp
    */
-  setLastUpdated(date: Date | null): void {
+  async setLastUpdated(date: Date | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       lastUpdated: date,
     };
+    await this.middlewareManager.execute('setLastUpdated', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Update computed values from wallet
    */
-  updateComputedValues(wallet: WalletSummary | null): void {
+  async updateComputedValues(wallet: WalletSummary | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       claimEligibility: calculateClaimEligibility(wallet),
       stats: calculateWalletStats(wallet),
     };
+    await this.middlewareManager.execute('updateComputedValues', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Reset store to initial state
    */
-  reset(): void {
+  async reset(): Promise<void> {
+    const previousState = this.getState();
     this.state = this.createInitialState();
+    await this.middlewareManager.execute('reset', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set loading state for an operation
    */
-  setLoading(operation: WalletOperation): void {
+  async setLoading(operation: WalletOperation): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       status: this.mapOperationToStatus(operation),
       error: null,
       lastOperation: operation,
     };
+    await this.middlewareManager.execute('setLoading', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set success state with wallet data
    */
-  setSuccess(wallet: WalletSummary | null): void {
+  async setSuccess(wallet: WalletSummary | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       wallet,
@@ -217,20 +307,23 @@ class WalletStoreImpl {
       error: null,
       lastUpdated: new Date(),
     };
-    this.updateComputedValues(wallet);
+    await this.updateComputedValues(wallet);
+    await this.middlewareManager.execute('setSuccess', previousState, this.getState());
     this.notifySubscribers();
   }
 
   /**
    * Set failure state with error
    */
-  setFailure(error: WalletError, operation: WalletOperation | null): void {
+  async setFailure(error: WalletError, operation: WalletOperation | null): Promise<void> {
+    const previousState = this.getState();
     this.state = {
       ...this.state,
       status: 'error',
       error,
       lastOperation: operation,
     };
+    await this.middlewareManager.execute('setFailure', previousState, this.getState());
     this.notifySubscribers();
   }
 
@@ -281,20 +374,56 @@ class WalletStoreImpl {
 
   /**
    * Get actions interface
+   * Note: Actions are now async due to middleware support
    */
   getActions(): WalletStoreActions {
+    // Wrap async actions to maintain synchronous interface for backwards compatibility
     return {
-      setWallet: this.setWallet.bind(this),
-      setStatus: this.setStatus.bind(this),
-      setError: this.setError.bind(this),
-      setLastOperation: this.setLastOperation.bind(this),
-      setLastUpdated: this.setLastUpdated.bind(this),
-      updateComputedValues: this.updateComputedValues.bind(this),
-      reset: this.reset.bind(this),
-      setLoading: this.setLoading.bind(this),
-      setSuccess: this.setSuccess.bind(this),
-      setFailure: this.setFailure.bind(this),
+      setWallet: (wallet: WalletSummary | null) => {
+        this.setWallet(wallet).catch(err => console.error('setWallet error:', err));
+      },
+      setStatus: (status: WalletStatus) => {
+        this.setStatus(status).catch(err => console.error('setStatus error:', err));
+      },
+      setError: (error: WalletError | null) => {
+        this.setError(error).catch(err => console.error('setError error:', err));
+      },
+      setLastOperation: (operation: WalletOperation | null) => {
+        this.setLastOperation(operation).catch(err => console.error('setLastOperation error:', err));
+      },
+      setLastUpdated: (date: Date | null) => {
+        this.setLastUpdated(date).catch(err => console.error('setLastUpdated error:', err));
+      },
+      updateComputedValues: (wallet: WalletSummary | null) => {
+        this.updateComputedValues(wallet).catch(err => console.error('updateComputedValues error:', err));
+      },
+      reset: () => {
+        this.reset().catch(err => console.error('reset error:', err));
+      },
+      setLoading: (operation: WalletOperation) => {
+        this.setLoading(operation).catch(err => console.error('setLoading error:', err));
+      },
+      setSuccess: (wallet: WalletSummary | null) => {
+        this.setSuccess(wallet).catch(err => console.error('setSuccess error:', err));
+      },
+      setFailure: (error: WalletError, operation: WalletOperation | null) => {
+        this.setFailure(error, operation).catch(err => console.error('setFailure error:', err));
+      },
     };
+  }
+
+  /**
+   * Add middleware to the store
+   */
+  useMiddleware(middleware: StoreMiddleware): () => void {
+    return this.middlewareManager.use(middleware);
+  }
+
+  /**
+   * Clear all middlewares
+   */
+  clearMiddlewares(): void {
+    this.middlewareManager.clear();
   }
 
   /**

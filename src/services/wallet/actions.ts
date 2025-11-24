@@ -11,6 +11,7 @@
  * - Type-safe action creators
  * - Saga pattern integration
  * - Optimistic updates support
+ * - Centralized action executor
  */
 
 import { walletStore, getWalletStoreActions } from './store';
@@ -18,97 +19,19 @@ import {
   createLoadWalletSaga, 
   createClaimCreditsSaga 
 } from './walletService';
-import { WalletErrorFactory, WalletError } from './errors';
-import type { WalletOperation } from './types';
+import { WalletErrorFactory } from './errors';
+import { executeWalletAction, createWalletAction } from './actionExecutor';
+import type { WalletSummary } from './types';
+import type { WalletActionResult, ActionExecutorOptions } from './actionExecutor';
 
 // ============================================
-// Action Result Types
+// Re-export Types from Action Executor
 // ============================================
 
-export interface WalletActionResult<T = any> {
-  success: boolean;
-  data?: T;
-  error?: WalletError;
-}
+export type { WalletActionResult } from './actionExecutor';
 
-// ============================================
-// Action Options
-// ============================================
-
-export interface WalletActionOptions {
-  /**
-   * Whether to use optimistic updates
-   */
-  optimistic?: boolean;
-  
-  /**
-   * Whether to throw errors instead of returning them
-   */
-  throwOnError?: boolean;
-  
-  /**
-   * Operation metadata
-   */
-  metadata?: Record<string, unknown>;
-}
-
-// ============================================
-// Unified Action Executor
-// ============================================
-
-/**
- * Execute a wallet operation with unified error handling and state management
- */
-async function executeWalletOperation<T>(
-  operation: WalletOperation,
-  sagaExecutor: () => Promise<T>,
-  options: WalletActionOptions = {}
-): Promise<WalletActionResult<T>> {
-  const actions = getWalletStoreActions();
-  
-  try {
-    // Set loading state
-    actions.setLoading(operation);
-    
-    // Execute saga
-    const result = await sagaExecutor();
-    
-    // Set success state
-    if (result && typeof result === 'object' && 'balance' in result) {
-      // Assume it's a WalletSummary
-      actions.setSuccess(result as any);
-    } else {
-      actions.setStatus('success');
-    }
-    
-    actions.setLastUpdated(new Date());
-    
-    return {
-      success: true,
-      data: result,
-    };
-  } catch (error: unknown) {
-    const walletError = error instanceof WalletError
-      ? error
-      : WalletErrorFactory.fromApiError(error as Error, {
-          operation,
-          ...options.metadata,
-        });
-    
-    // Set failure state
-    actions.setFailure(walletError, operation);
-    
-    // Throw if requested
-    if (options.throwOnError) {
-      throw walletError;
-    }
-    
-    return {
-      success: false,
-      error: walletError,
-    };
-  }
-}
+// Type alias for backwards compatibility and cleaner API
+export type WalletActionOptions = ActionExecutorOptions;
 
 // ============================================
 // Action Creators
@@ -116,6 +39,8 @@ async function executeWalletOperation<T>(
 
 /**
  * Load wallet action
+ * 
+ * Uses centralized action executor with automatic retry and error handling.
  * 
  * @example
  * const result = await loadWalletAction();
@@ -125,66 +50,38 @@ async function executeWalletOperation<T>(
  *   console.error('Failed:', result.error);
  * }
  */
-export async function loadWalletAction(
-  options: WalletActionOptions = {}
-): Promise<WalletActionResult> {
-  const saga = createLoadWalletSaga();
-  
-  return executeWalletOperation(
-    'load',
-    async () => {
-      const sagaResult = await saga.execute();
-      
-      if (sagaResult.status === 'completed' && sagaResult.result) {
-        return sagaResult.result;
-      }
-      
-      if (sagaResult.error) {
-        throw sagaResult.error;
-      }
-      
-      throw WalletErrorFactory.createUnknownError(
-        new Error('Load operation completed without result'),
-        { operation: 'load' }
-      );
-    },
-    options
-  );
-}
+export const loadWalletAction = createWalletAction<WalletSummary>(
+  'load',
+  () => createLoadWalletSaga(),
+  {
+    retry: { maxAttempts: 3, enabled: true },
+    updateStore: true,
+  }
+);
 
 /**
  * Refresh wallet action
  * Same as load but with refresh operation type
+ * 
+ * @example
+ * const result = await refreshWalletAction();
+ * if (result.success) {
+ *   console.log('Wallet refreshed:', result.data);
+ * }
  */
-export async function refreshWalletAction(
-  options: WalletActionOptions = {}
-): Promise<WalletActionResult> {
-  const saga = createLoadWalletSaga();
-  
-  return executeWalletOperation(
-    'refresh',
-    async () => {
-      const sagaResult = await saga.execute();
-      
-      if (sagaResult.status === 'completed' && sagaResult.result) {
-        return sagaResult.result;
-      }
-      
-      if (sagaResult.error) {
-        throw sagaResult.error;
-      }
-      
-      throw WalletErrorFactory.createUnknownError(
-        new Error('Refresh operation completed without result'),
-        { operation: 'refresh' }
-      );
-    },
-    options
-  );
-}
+export const refreshWalletAction = createWalletAction<WalletSummary>(
+  'refresh',
+  () => createLoadWalletSaga(),
+  {
+    retry: { maxAttempts: 3, enabled: true },
+    updateStore: true,
+  }
+);
 
 /**
  * Claim credits action
+ * 
+ * Checks eligibility before claiming and uses centralized executor.
  * 
  * @example
  * const result = await claimCreditsAction();
@@ -196,59 +93,48 @@ export async function refreshWalletAction(
  */
 export async function claimCreditsAction(
   options: WalletActionOptions = {}
-): Promise<WalletActionResult> {
-  const actions = getWalletStoreActions();
+): Promise<WalletActionResult<WalletSummary>> {
   const state = walletStore.getState();
   
   // Check eligibility before claiming
   if (!state.claimEligibility.canClaim) {
     const error = WalletErrorFactory.createClaimCooldownError(
       state.claimEligibility.hoursUntilNextClaim ?? 24,
-      { operation: 'claim' }
+      { operation: 'claim', ...options.metadata }
     );
     
     if (options.throwOnError) {
       throw error;
     }
     
-    actions.setFailure(error, 'claim');
+    getWalletStoreActions().setFailure(error, 'claim');
     
     return {
       success: false,
       error,
+      metadata: options.metadata,
     };
   }
   
-  const saga = createClaimCreditsSaga();
-  
-  return executeWalletOperation(
+  return executeWalletAction<WalletSummary>(
     'claim',
-    async () => {
-      const sagaResult = await saga.execute();
-      
-      if (sagaResult.status === 'completed' && sagaResult.result) {
-        return sagaResult.result;
-      }
-      
-      if (sagaResult.error) {
-        throw sagaResult.error;
-      }
-      
-      throw WalletErrorFactory.createClaimFailedError(
-        new Error('Claim operation completed without result'),
-        { operation: 'claim' }
-      );
-    },
-    options
+    () => Promise.resolve(createClaimCreditsSaga()),
+    {
+      retry: { maxAttempts: 3, enabled: true },
+      updateStore: true,
+      ...options,
+    }
   );
 }
 
 /**
  * Reset wallet state action
+ * 
+ * @example
+ * resetWalletAction(); // Clears all wallet state
  */
 export function resetWalletAction(): void {
-  const actions = getWalletStoreActions();
-  actions.reset();
+  getWalletStoreActions().reset();
 }
 
 // ============================================
@@ -257,6 +143,12 @@ export function resetWalletAction(): void {
 
 /**
  * Execute multiple wallet operations in sequence
+ * 
+ * @example
+ * const results = await executeWalletActions([
+ *   () => loadWalletAction(),
+ *   () => claimCreditsAction(),
+ * ]);
  */
 export async function executeWalletActions<T extends WalletActionResult[]>(
   actions: Array<() => Promise<WalletActionResult>>,

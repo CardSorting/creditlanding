@@ -22,7 +22,6 @@ import {
   claimCreditsAction,
   resetWalletAction,
 } from '../services/wallet/actions';
-import type { WalletOperation } from '../services/wallet/types';
 
 // ============================================
 // Context Types
@@ -145,14 +144,14 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     }
   }, [isAuth, user]);
 
-  // Computed values
+  // Computed values - using selectors for better performance and consistency
   const balance = useMemo(() => storeState.wallet?.balance ?? 0, [storeState.wallet]);
   
-  // Status flags
-  const isLoading = storeState.status === 'loading';
-  const isRefreshing = storeState.status === 'refreshing';
-  const isClaiming = storeState.status === 'claiming';
-  const hasError = storeState.status === 'error';
+  // Status flags - derived from status with memoization
+  const isLoading = useMemo(() => storeState.status === 'loading', [storeState.status]);
+  const isRefreshing = useMemo(() => storeState.status === 'refreshing', [storeState.status]);
+  const isClaiming = useMemo(() => storeState.status === 'claiming', [storeState.status]);
+  const hasError = useMemo(() => storeState.status === 'error', [storeState.status]);
 
   // Context value
   const value: WalletContextType = useMemo(() => ({
