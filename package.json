@@ -15,6 +15,7 @@
     "cleanup": "./scripts/cleanup.sh",
     "cleanup:all": "./scripts/cleanup.sh --ports=all --build",
     "cleanup:ports": "./scripts/cleanup.sh --ports=all",
+    "git:check-artifacts": "./scripts/check-build-artifacts.sh",
     "port:check": "./scripts/port-manager.sh check",
     "port:scan": "./scripts/port-manager.sh scan",
     "port:find": "./scripts/port-manager.sh find",
