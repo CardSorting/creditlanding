@@ -311,6 +311,21 @@ export class CartErrorFactory {
   }
 
   /**
+   * Create checkout validation failed error
+   */
+  static checkoutValidationFailed(reason: string, context?: Record<string, unknown>): CartError {
+    return new CartError({
+      code: CartErrorCode.CHECKOUT_VALIDATION_FAILED,
+      message: `Checkout validation failed: ${reason}`,
+      retryable: false,
+      context: {
+        reason,
+        ...context,
+      },
+    });
+  }
+
+  /**
    * Create insufficient balance error
    */
   static insufficientBalance(required: number, available: number, context?: Record<string, unknown>): CartError {

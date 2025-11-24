@@ -34,6 +34,8 @@ import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListing
 import { AdvancedFilters, type AdvancedFilterOptions } from '../components/avatarmarketplace/AdvancedFilters';
 import { MarketInsights as MarketInsightsComponent } from '../components/avatarmarketplace/MarketInsights';
 import { ListingSkeleton } from '../components/common/ListingSkeleton';
+import { CartIcon } from '../components/cart/CartIcon';
+import { CartSidebar } from '../components/cart/CartSidebar';
 
 export default function AvatarMarketplace() {
   const { user } = useAuth();
@@ -98,6 +100,7 @@ export default function AvatarMarketplace() {
   const [purchaseTarget, setPurchaseTarget] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Filters
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -266,13 +269,14 @@ export default function AvatarMarketplace() {
           </div>
 
           {/* Stats */}
-          <div className="flex items-center gap-6 mt-8">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-purple-400" />
-              <span className="text-sm text-slate-300">
-                <span className="font-bold text-white">{total}</span> listings
-              </span>
-            </div>
+          <div className="flex items-center justify-between mt-8">
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-purple-400" />
+                <span className="text-sm text-slate-300">
+                  <span className="font-bold text-white">{total}</span> listings
+                </span>
+              </div>
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-blue-400" />
               <span className="text-sm text-slate-300">
@@ -297,9 +301,16 @@ export default function AvatarMarketplace() {
                 )}
               </>
             )}
+            </div>
+            <div>
+              <CartIcon onClick={() => setIsCartOpen(true)} />
+            </div>
           </div>
         </div>
       </div>
+      
+      {/* Cart Sidebar */}
+      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
 
       <div className="mx-auto max-w-7xl px-6 py-8">
         {/* Messages */}

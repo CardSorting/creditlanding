@@ -101,3 +101,65 @@ export const deleteCheckoutSession = async (
   return apiDelete(`/api/v1/checkout/sessions/${sessionId}`, options);
 };
 
+// ============================================
+// Multi-Item Cart Checkout
+// ============================================
+
+export interface CartCheckoutItem {
+  type: 'card_listing' | 'avatar_listing' | 'drop_listing' | 'design_set';
+  itemId: string;
+  quantity: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CartCheckoutRequest {
+  items: CartCheckoutItem[];
+  shippingInfo?: {
+    name: string;
+    email: string;
+    addressLine1: string;
+    addressLine2?: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    country: string;
+    phone?: string;
+    notes?: string;
+  };
+  idempotencyKey?: string;
+}
+
+export interface CartCheckoutResponse {
+  success: boolean;
+  orders: Array<{
+    orderId: string;
+    itemType: string;
+    items: CartCheckoutItem[];
+  }>;
+  totalCredits: number;
+  message?: string;
+}
+
+/**
+ * Checkout cart (process multi-item checkout)
+ * This is a convenience function that can be used for batch checkout
+ * Currently, individual purchase functions are called from the Checkout page
+ * This function can be implemented when backend API is ready
+ */
+export const checkoutCart = async (
+  request: CartCheckoutRequest,
+  options?: ApiRequestOptions
+): Promise<CartCheckoutResponse> => {
+  // TODO: Implement backend API call when available
+  // return apiPost<CartCheckoutResponse>('/api/v1/checkout/cart', request, options);
+  
+  // For now, return mock response
+  // The actual checkout is handled in the Checkout page by calling individual purchase functions
+  return {
+    success: false,
+    orders: [],
+    totalCredits: 0,
+    message: 'Backend cart checkout not yet implemented. Using individual purchase functions.',
+  };
+};
+

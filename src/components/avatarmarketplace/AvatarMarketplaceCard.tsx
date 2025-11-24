@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { type AvatarListing } from '../../services/avatarMarketplace/index';
 import { formatDate } from '../../utils/dateUtils';
+import { AddToCartButton } from '../cart/AddToCartButton';
 
 interface AvatarMarketplaceCardProps {
   listing: AvatarListing;
@@ -151,47 +152,73 @@ export function AvatarMarketplaceCard({
         )}
 
         {/* Price and Purchase */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-700/50">
-          <div>
-            <div className="text-xs text-slate-400 mb-1">Price</div>
-            <div className="flex items-baseline gap-1">
-              <Sparkles className="w-4 h-4 text-purple-400" />
-              <span className="text-xl font-bold text-white">
-                {listing.price_credits.toLocaleString()}
-              </span>
-              <span className="text-sm text-slate-400">credits</span>
+        <div className="pt-2 border-t border-slate-700/50 space-y-2">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xs text-slate-400 mb-1">Price</div>
+              <div className="flex items-baseline gap-1">
+                <Sparkles className="w-4 h-4 text-purple-400" />
+                <span className="text-xl font-bold text-white">
+                  {listing.price_credits.toLocaleString()}
+                </span>
+                <span className="text-sm text-slate-400">credits</span>
+              </div>
             </div>
+
+            {canPurchase && (
+              <button
+                onClick={handlePurchase}
+                disabled={isPurchasing}
+                className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 rounded-lg text-sm font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg shadow-purple-500/20"
+              >
+                {isPurchasing ? (
+                  <>
+                    <Loader className="w-4 h-4 animate-spin" />
+                    <span>Purchasing...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>Buy Now</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {!canPurchase && listing.status === 'active' && currentUserId === listing.seller_id && (
+              <div className="px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/50 text-xs text-slate-400">
+                Your listing
+              </div>
+            )}
+
+            {!canPurchase && listing.status === 'active' && walletBalance < listing.price_credits && currentUserId && currentUserId !== listing.seller_id && (
+              <div className="px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-500/30 text-xs text-red-300">
+                Insufficient credits
+              </div>
+            )}
           </div>
 
+          {/* Add to Cart Button */}
           {canPurchase && (
-            <button
-              onClick={handlePurchase}
-              disabled={isPurchasing}
-              className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 rounded-lg text-sm font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg shadow-purple-500/20"
-            >
-              {isPurchasing ? (
-                <>
-                  <Loader className="w-4 h-4 animate-spin" />
-                  <span>Purchasing...</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="w-4 h-4" />
-                  <span>Buy Now</span>
-                </>
-              )}
-            </button>
-          )}
-
-          {!canPurchase && listing.status === 'active' && currentUserId === listing.seller_id && (
-            <div className="px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/50 text-xs text-slate-400">
-              Your listing
-            </div>
-          )}
-
-          {!canPurchase && listing.status === 'active' && walletBalance < listing.price_credits && currentUserId && currentUserId !== listing.seller_id && (
-            <div className="px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-500/30 text-xs text-red-300">
-              Insufficient credits
+            <div onClick={(e) => e.stopPropagation()}>
+              <AddToCartButton
+                request={{
+                  type: 'avatar_listing',
+                  listingId: listing.id,
+                  quantity: 1,
+                  metadata: {
+                    title: listing.title,
+                    priceCredits: listing.price_credits,
+                    imageUrl: listing.avatar.outputImageUrl || undefined,
+                    sellerHandle: listing.seller_handle,
+                    avatarId: listing.avatar_id,
+                  },
+                }}
+                variant="outline"
+                size="sm"
+                className="w-full"
+                disabled={isPurchasing}
+              />
             </div>
           )}
         </div>

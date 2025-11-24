@@ -155,3 +155,25 @@ export {
   createCartItemValidationStep,
 } from './sagaSteps';
 
+// ============================================
+// Checkout Exports
+// ============================================
+
+export {
+  checkoutCartAction,
+} from './checkoutAction';
+
+export type {
+  CheckoutActionOptions,
+} from './checkoutAction';
+
+export {
+  executeCheckout,
+  CheckoutStatus,
+} from './checkoutOrchestrator';
+
+export type {
+  CheckoutState,
+  CheckoutContext,
+} from './checkoutOrchestrator';
+

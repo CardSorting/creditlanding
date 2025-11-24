@@ -5,6 +5,7 @@ import { CreditDisplayInline } from './CreditDisplay';
 import { SearchHighlight } from './SearchHighlight';
 import { trackCardMarketplaceSearchClick } from '../utils/cardMarketplaceSearchAnalytics';
 import { DropCountdown } from './DropCountdown';
+import { AddToCartButton } from '../cart/AddToCartButton';
 
 interface CardListingCardProps {
   listing: CardMarketplaceListing;
@@ -269,47 +270,72 @@ export function CardListingCard({
             )}
           </div>
 
-          {/* Purchase Button */}
-          <button
-            disabled={disabled || purchaseTarget === listing.id}
-            onClick={() => {
-              if (searchQuery) {
-                // Track search result click
-                const position = 0; // Would need to be passed as prop for accurate tracking
-                trackCardMarketplaceSearchClick(searchQuery, listing.id, listing.title, position);
-              }
-              onPurchase(listing.id);
-            }}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 transition-all hover:from-indigo-600 hover:to-fuchsia-600 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:from-indigo-500 disabled:hover:to-fuchsia-500 disabled:hover:translate-y-0"
-          >
-            {purchaseTarget === listing.id ? (
-              <>
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                Processing...
-              </>
-            ) : (
-              <>
-                <Coins className="h-4 w-4" />
-                {isOwner
-                  ? 'Listed by you'
-                  : alreadyBought
-                  ? 'Already purchased'
-                  : isOutOfStock
-                  ? 'Out of stock'
-                  : walletBalance < listing.price_credits
-                  ? 'Insufficient credits'
-                  : listing.is_drop && listing.dropInfo && !listing.dropInfo.canPurchase
-                  ? listing.dropInfo.dropStatus === 'upcoming'
-                    ? 'Drop not started'
-                    : 'Drop ended'
-                  : (
-                      <>
-                        Buy for <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
-                      </>
-                    )}
-              </>
+          {/* Action Buttons */}
+          <div className="mt-4 space-y-2">
+            {/* Buy Now Button */}
+            <button
+              disabled={disabled || purchaseTarget === listing.id || isOwner || alreadyBought || isOutOfStock || (walletBalance < listing.price_credits) || (listing.is_drop && listing.dropInfo && !listing.dropInfo.canPurchase)}
+              onClick={() => {
+                if (searchQuery) {
+                  // Track search result click
+                  const position = 0; // Would need to be passed as prop for accurate tracking
+                  trackCardMarketplaceSearchClick(searchQuery, listing.id, listing.title, position);
+                }
+                onPurchase(listing.id);
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 transition-all hover:from-indigo-600 hover:to-fuchsia-600 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:from-indigo-500 disabled:hover:to-fuchsia-500 disabled:hover:translate-y-0"
+            >
+              {purchaseTarget === listing.id ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <Coins className="h-4 w-4" />
+                  {isOwner
+                    ? 'Listed by you'
+                    : alreadyBought
+                    ? 'Already purchased'
+                    : isOutOfStock
+                    ? 'Out of stock'
+                    : walletBalance < listing.price_credits
+                    ? 'Insufficient credits'
+                    : listing.is_drop && listing.dropInfo && !listing.dropInfo.canPurchase
+                    ? listing.dropInfo.dropStatus === 'upcoming'
+                      ? 'Drop not started'
+                      : 'Drop ended'
+                    : (
+                        <>
+                          Buy for <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
+                        </>
+                      )}
+                </>
+              )}
+            </button>
+            
+            {/* Add to Cart Button */}
+            {!isOwner && !alreadyBought && !isOutOfStock && walletBalance >= listing.price_credits && (!listing.is_drop || (listing.dropInfo && listing.dropInfo.canPurchase)) && (
+              <AddToCartButton
+                request={{
+                  type: 'card_listing',
+                  listingId: listing.id,
+                  quantity: 1,
+                  metadata: {
+                    title: listing.title,
+                    priceCredits: listing.price_credits,
+                    imageUrl: currentImage?.image_data_url,
+                    sellerHandle: listing.seller_handle,
+                    designSetId: listing.design_set_id,
+                  },
+                }}
+                variant="outline"
+                size="sm"
+                className="w-full"
+                disabled={disabled || purchaseTarget === listing.id}
+              />
             )}
-          </button>
+          </div>
         </div>
       </div>
 

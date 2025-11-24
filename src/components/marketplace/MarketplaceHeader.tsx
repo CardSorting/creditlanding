@@ -2,6 +2,9 @@ import { useNavigate } from 'react-router-dom';
 import { Sparkles, ShieldCheck, Coins, History, Zap } from 'lucide-react';
 import { CreditBalance } from '../CreditBalance';
 import { CardMarketplaceWalletSummary } from '../../services/cardMarketplace';
+import { CartIcon } from '../cart/CartIcon';
+import { CartSidebar } from '../cart/CartSidebar';
+import { useState } from 'react';
 
 interface MarketplaceHeaderProps {
   wallet: CardMarketplaceWalletSummary | null;
@@ -10,9 +13,11 @@ interface MarketplaceHeaderProps {
 
 export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderProps) {
   const navigate = useNavigate();
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   return (
-    <div className="relative overflow-hidden">
+    <>
+      <div className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-950 to-slate-950" />
       <div className="absolute -left-32 top-10 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
       <div className="absolute right-10 top-40 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
@@ -60,15 +65,20 @@ export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderP
           </div>
           <div className="w-full max-w-sm lg:sticky lg:top-6">
             <div className="rounded-2xl bg-slate-900/80 backdrop-blur-xl p-6 ring-1 ring-white/10 space-y-4">
-              <div className="mb-2">
-                <CreditBalance
-                  balance={wallet?.balance ?? 0}
-                  showClaimButton={true}
-                  onClaim={onClaimCredits}
-                  isClaiming={false}
-                  size="lg"
-                  showLabel={true}
-                />
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex-1">
+                  <CreditBalance
+                    balance={wallet?.balance ?? 0}
+                    showClaimButton={true}
+                    onClaim={onClaimCredits}
+                    isClaiming={false}
+                    size="lg"
+                    showLabel={true}
+                  />
+                </div>
+                <div className="ml-4">
+                  <CartIcon onClick={() => setIsCartOpen(true)} />
+                </div>
               </div>
               <button
                 onClick={() => navigate('/credits')}
@@ -92,6 +102,8 @@ export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderP
         </div>
       </div>
     </div>
+      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+    </>
   );
 }
 

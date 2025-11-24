@@ -43,6 +43,9 @@ import { stackClientApp } from "./lib/auth";
 import { AuthProvider } from "./contexts/AuthContext";
 import { WalletProvider } from "./contexts/WalletContext";
 import { MarketplaceProvider } from "./contexts/MarketplaceContext";
+import { CartProvider } from "./contexts/CartContext";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
 
 function HandlerRoutes() {
   const location = useLocation();
@@ -73,6 +76,7 @@ function App() {
               <AuthProvider>
                 <WalletProvider>
                   <MarketplaceProvider>
+                    <CartProvider>
               <Routes>
                 <Route path="/handler/*" element={<HandlerRoutes />} />
                 <Route path="/" element={<AvatarForgeLanding />} />
@@ -238,7 +242,24 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/cart"
+            element={
+              <ProtectedRoute>
+                <Cart />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <Checkout />
+              </ProtectedRoute>
+            }
+          />
               </Routes>
+                    </CartProvider>
                   </MarketplaceProvider>
                 </WalletProvider>
               </AuthProvider>
