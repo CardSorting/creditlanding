@@ -57,6 +57,21 @@ export {
 } from './types';
 
 // ============================================
+// Utils Exports
+// ============================================
+
+export {
+  sanitizeString,
+  sanitizeCartItemMetadata,
+  validateAndSanitizeCartItem,
+  getItemPrice,
+  calculateItemTotal,
+  validateDate,
+  isValidDate,
+  checkCartSizeLimits,
+} from './utils';
+
+// ============================================
 // Actions Exports
 // ============================================
 

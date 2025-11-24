@@ -22,6 +22,7 @@ import { CartSagaBuilder, SagaStep } from './saga';
 import { CartErrorFactory, CartError } from './errors';
 import { cartStore, getCartStoreActions } from './store';
 import type { CartItem, CartCheckoutRequest, CartCheckoutResponse } from './types';
+import { isDesignSetCartItem } from './types';
 import { purchaseListingAction } from '../../services/marketplace';
 import { purchaseListingAction as purchaseAvatarListingAction } from '../../services/avatarMarketplace';
 import { purchaseSecondaryListing } from '../../services/drops';
@@ -86,23 +87,23 @@ class CardListingHandler implements ItemHandler {
     return item.type === 'card_listing';
   }
 
-  async validate(item: CartItem, context: CheckoutContext): Promise<boolean> {
+  async validate(item: CartItem, _context: CheckoutContext): Promise<boolean> {
     if (!item.itemId) {
       throw CartErrorFactory.invalidItem('Missing listing ID', { item });
     }
     return true;
   }
 
-  async process(item: CartItem, context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
+  async process(item: CartItem, _context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
     try {
       const result = await purchaseListingAction({
         listingId: item.itemId,
       });
       
       // Extract order ID from result
-      const orderId = result.data?.purchase?.id 
-        || result.data?.purchaseId 
-        || result.data?.id 
+      const orderId = result.data?.purchaseId 
+        || (result.data as any)?.purchase?.id 
+        || (result.data as any)?.id 
         || `card_${item.itemId}`;
       
       return {
@@ -129,14 +130,14 @@ class AvatarListingHandler implements ItemHandler {
     return item.type === 'avatar_listing';
   }
 
-  async validate(item: CartItem, context: CheckoutContext): Promise<boolean> {
+  async validate(item: CartItem, _context: CheckoutContext): Promise<boolean> {
     if (!item.itemId) {
       throw CartErrorFactory.invalidItem('Missing listing ID', { item });
     }
     return true;
   }
 
-  async process(item: CartItem, context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
+  async process(item: CartItem, _context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
     try {
       const result = await purchaseAvatarListingAction({
         listingId: item.itemId,
@@ -145,8 +146,8 @@ class AvatarListingHandler implements ItemHandler {
       
       // Extract order ID from result
       const orderId = result.data?.purchaseId 
-        || result.data?.purchase?.id 
-        || result.data?.id 
+        || (result.data as any)?.purchase?.id 
+        || (result.data as any)?.id 
         || `avatar_${item.itemId}`;
       
       return {
@@ -173,14 +174,14 @@ class DropListingHandler implements ItemHandler {
     return item.type === 'drop_listing';
   }
 
-  async validate(item: CartItem, context: CheckoutContext): Promise<boolean> {
+  async validate(item: CartItem, _context: CheckoutContext): Promise<boolean> {
     if (!item.itemId) {
       throw CartErrorFactory.invalidItem('Missing listing ID', { item });
     }
     return true;
   }
 
-  async process(item: CartItem, context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
+  async process(item: CartItem, _context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
     try {
       const result = await purchaseSecondaryListing(item.itemId);
       
@@ -217,6 +218,9 @@ class DesignSetHandler implements ItemHandler {
     if (!item.itemId) {
       throw CartErrorFactory.invalidItem('Missing design set ID', { item });
     }
+    if (!isDesignSetCartItem(item)) {
+      throw CartErrorFactory.invalidItem('Item is not a design set', { item });
+    }
     if (!context.request.shippingInfo) {
       throw CartErrorFactory.checkoutValidationFailed('Shipping information required for design sets', {
         item,
@@ -227,6 +231,10 @@ class DesignSetHandler implements ItemHandler {
   }
 
   async process(item: CartItem, context: CheckoutContext): Promise<{ orderId: string; success: boolean }> {
+    if (!isDesignSetCartItem(item)) {
+      throw CartErrorFactory.invalidItem('Item is not a design set', { item });
+    }
+    
     if (!context.request.shippingInfo) {
       throw CartErrorFactory.checkoutValidationFailed('Shipping information required', { item });
     }
@@ -502,10 +510,46 @@ function createCompleteCheckoutStep(context: CheckoutContext): SagaStep {
 // Checkout Orchestrator
 // ============================================
 
+// Checkout lock to prevent concurrent checkout operations
+let checkoutLock: Promise<CartCheckoutResponse> | null = null;
+let checkoutLockUserId: string | null = null;
+
 /**
  * Execute checkout with saga pattern
+ * Prevents concurrent checkout operations for the same user
  */
 export async function executeCheckout(
+  request: CartCheckoutRequest,
+  walletBalance: number,
+  userId: string
+): Promise<CartCheckoutResponse> {
+  // Check if checkout is already in progress for this user
+  if (checkoutLock && checkoutLockUserId === userId) {
+    throw CartErrorFactory.checkoutFailed(
+      'Checkout already in progress. Please wait for the current checkout to complete.',
+      { operation: 'checkout_cart', userId }
+    );
+  }
+  
+  // Set checkout lock
+  checkoutLockUserId = userId;
+  checkoutLock = (async () => {
+    try {
+      return await executeCheckoutInternal(request, walletBalance, userId);
+    } finally {
+      // Release lock
+      checkoutLock = null;
+      checkoutLockUserId = null;
+    }
+  })();
+  
+  return checkoutLock;
+}
+
+/**
+ * Internal checkout execution (without lock check)
+ */
+async function executeCheckoutInternal(
   request: CartCheckoutRequest,
   walletBalance: number,
   userId: string

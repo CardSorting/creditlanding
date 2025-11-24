@@ -12,6 +12,7 @@
  */
 
 import type { CartStoreState, CartItem, CartItemType, CartSummary } from './types';
+import { getItemPrice, calculateItemTotal } from './utils';
 
 // ============================================
 // Item Selectors
@@ -97,30 +98,18 @@ export const selectCartItemsByIds = (
 /**
  * Select cart total price in credits (for digital items only)
  * Design sets don't have a price in credits
+ * Uses utility function for safe price calculation
  */
 export const selectCartTotalCredits = (state: CartStoreState): number => {
   return state.items.reduce((total, item) => {
-    if (item.type === 'design_set') {
-      // Design sets don't have price in credits
-      return total;
-    }
-    
-    // Calculate price based on item type
-    let price = 0;
-    if (item.type === 'card_listing') {
-      price = item.metadata.priceCredits;
-    } else if (item.type === 'avatar_listing') {
-      price = item.metadata.priceCredits;
-    } else if (item.type === 'drop_listing') {
-      price = item.metadata.priceCredits;
-    }
-    
-    return total + (price * item.quantity);
+    const itemTotal = calculateItemTotal(item);
+    return total + itemTotal;
   }, 0);
 };
 
 /**
  * Select cart total price for a specific item type
+ * Uses utility function for safe price calculation
  */
 export const selectCartTotalCreditsByType = (
   state: CartStoreState,
@@ -129,20 +118,8 @@ export const selectCartTotalCreditsByType = (
   return state.items
     .filter(item => item.type === type)
     .reduce((total, item) => {
-      if (item.type === 'design_set') {
-        return total;
-      }
-      
-      let price = 0;
-      if (item.type === 'card_listing') {
-        price = item.metadata.priceCredits;
-      } else if (item.type === 'avatar_listing') {
-        price = item.metadata.priceCredits;
-      } else if (item.type === 'drop_listing') {
-        price = item.metadata.priceCredits;
-      }
-      
-      return total + (price * item.quantity);
+      const itemTotal = calculateItemTotal(item);
+      return total + itemTotal;
     }, 0);
 };
 

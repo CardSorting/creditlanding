@@ -147,6 +147,24 @@ class CartStoreMiddlewareManager {
 const CART_STORAGE_KEY = 'cart_items';
 
 /**
+ * Check localStorage size before saving
+ */
+function checkLocalStorageSize(data: string): { canSave: boolean; size: number; error?: string } {
+  const size = new Blob([data]).size;
+  const maxSize = 5 * 1024 * 1024; // 5MB limit (conservative)
+  
+  if (size > maxSize) {
+    return {
+      canSave: false,
+      size,
+      error: `Cart data too large: ${(size / 1024 / 1024).toFixed(2)}MB exceeds ${(maxSize / 1024 / 1024).toFixed(2)}MB limit`,
+    };
+  }
+  
+  return { canSave: true, size };
+}
+
+/**
  * LocalStorage persistence middleware
  * Saves cart items to localStorage on every state change
  */
@@ -167,16 +185,52 @@ const localStorageMiddleware: CartStoreMiddleware = async (context) => {
         updatedAt: item.updatedAt.toISOString(),
       }));
       
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serializableItems));
+      const serialized = JSON.stringify(serializableItems);
+      
+      // Check size before saving
+      const sizeCheck = checkLocalStorageSize(serialized);
+      if (!sizeCheck.canSave) {
+        console.error('Cart too large to save:', sizeCheck.error);
+        // Try to save a truncated version or clear old items
+        throw new Error(sizeCheck.error);
+      }
+      
+      localStorage.setItem(CART_STORAGE_KEY, serialized);
     } catch (error) {
       // Handle localStorage errors gracefully (quota exceeded, etc.)
-      console.warn('Failed to save cart to localStorage:', error);
+      if (error instanceof Error && error.name === 'QuotaExceededError') {
+        console.error('localStorage quota exceeded, cart may not be saved:', error);
+        // Could implement cart compression or item limit here
+      } else {
+        console.warn('Failed to save cart to localStorage:', error);
+      }
     }
   }
 };
 
 /**
- * Load cart from localStorage
+ * Validate cart item structure
+ */
+function validateCartItem(item: any): item is Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string } {
+  if (!item || typeof item !== 'object') return false;
+  if (!item.id || typeof item.id !== 'string') return false;
+  if (!item.type || !['card_listing', 'avatar_listing', 'drop_listing', 'design_set'].includes(item.type)) return false;
+  if (!item.itemId || typeof item.itemId !== 'string') return false;
+  if (typeof item.quantity !== 'number' || item.quantity < 1) return false;
+  if (!item.metadata || typeof item.metadata !== 'object') return false;
+  if (!item.addedAt || typeof item.addedAt !== 'string') return false;
+  if (!item.updatedAt || typeof item.updatedAt !== 'string') return false;
+  
+  // Validate date strings
+  const addedDate = new Date(item.addedAt);
+  const updatedDate = new Date(item.updatedAt);
+  if (isNaN(addedDate.getTime()) || isNaN(updatedDate.getTime())) return false;
+  
+  return true;
+}
+
+/**
+ * Load cart from localStorage with validation and recovery
  */
 function loadCartFromStorage(): CartItem[] {
   try {
@@ -185,16 +239,78 @@ function loadCartFromStorage(): CartItem[] {
       return [];
     }
     
-    const items = JSON.parse(stored) as Array<Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string }>;
+    let parsed: any;
+    try {
+      parsed = JSON.parse(stored);
+    } catch (parseError) {
+      console.error('Failed to parse cart from localStorage, clearing corrupted data:', parseError);
+      localStorage.removeItem(CART_STORAGE_KEY);
+      return [];
+    }
     
-    // Convert ISO strings back to Date objects
-    return items.map(item => ({
-      ...item,
-      addedAt: new Date(item.addedAt),
-      updatedAt: new Date(item.updatedAt),
-    })) as CartItem[];
+    if (!Array.isArray(parsed)) {
+      console.error('Cart data is not an array, clearing:', parsed);
+      localStorage.removeItem(CART_STORAGE_KEY);
+      return [];
+    }
+    
+    // Validate and filter valid items
+    const validItems: Array<Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string }> = [];
+    const invalidItems: any[] = [];
+    
+    for (const item of parsed) {
+      if (validateCartItem(item)) {
+        validItems.push(item);
+      } else {
+        invalidItems.push(item);
+      }
+    }
+    
+    if (invalidItems.length > 0) {
+      console.warn(`Filtered out ${invalidItems.length} invalid cart items:`, invalidItems);
+    }
+    
+    // Convert ISO strings back to Date objects with validation
+    const items: CartItem[] = [];
+    for (const item of validItems) {
+      try {
+        const addedAt = new Date(item.addedAt);
+        const updatedAt = new Date(item.updatedAt);
+        
+        if (isNaN(addedAt.getTime()) || isNaN(updatedAt.getTime())) {
+          console.warn('Invalid date in cart item, using current date:', item.id);
+          items.push({
+            ...item,
+            addedAt: new Date(),
+            updatedAt: new Date(),
+          } as CartItem);
+        } else {
+          items.push({
+            ...item,
+            addedAt,
+            updatedAt,
+          } as CartItem);
+        }
+      } catch (dateError) {
+        console.warn('Error parsing dates for cart item:', item.id, dateError);
+        // Use current date as fallback
+        items.push({
+          ...item,
+          addedAt: new Date(),
+          updatedAt: new Date(),
+        } as CartItem);
+      }
+    }
+    
+    return items;
   } catch (error) {
-    console.warn('Failed to load cart from localStorage:', error);
+    console.error('Failed to load cart from localStorage:', error);
+    // Attempt to clear corrupted data
+    try {
+      localStorage.removeItem(CART_STORAGE_KEY);
+    } catch (clearError) {
+      console.error('Failed to clear corrupted cart data:', clearError);
+    }
     return [];
   }
 }
@@ -207,6 +323,8 @@ class CartStoreImpl {
   private state: CartStoreState;
   private subscribers: Set<CartStoreSubscriber> = new Set();
   private middlewareManager: CartStoreMiddlewareManager;
+  private updateQueue: Promise<void> = Promise.resolve();
+  private isUpdating: boolean = false;
 
   constructor() {
     this.state = this.createInitialState();
@@ -270,22 +388,38 @@ class CartStoreImpl {
 
   /**
    * Helper to update state and notify subscribers
+   * Uses operation queue to prevent race conditions
    */
   private async updateState(
     action: string,
     updater: (state: CartStoreState) => CartStoreState
   ): Promise<void> {
-    const previousState = this.getState();
-    this.state = updater(this.state);
-    await this.middlewareManager.execute(action, previousState, this.getState());
-    this.notifySubscribers();
+    // Queue operations to prevent race conditions
+    this.updateQueue = this.updateQueue.then(async () => {
+      if (this.isUpdating) {
+        // Wait for current update to complete
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      
+      this.isUpdating = true;
+      try {
+        const previousState = this.getState();
+        this.state = updater(this.state);
+        await this.middlewareManager.execute(action, previousState, this.getState());
+        this.notifySubscribers();
+      } finally {
+        this.isUpdating = false;
+      }
+    });
+    
+    return this.updateQueue;
   }
 
   /**
    * Set items (replaces all items)
    */
   async setItems(items: CartItem[]): Promise<void> {
-    await this.updateState('setItems', (state) => ({
+    await this.updateState('setItems', (state: CartStoreState): CartStoreState => ({
       ...state,
       items,
       itemsById: this.normalizeItems(items),
@@ -297,7 +431,7 @@ class CartStoreImpl {
    * Add a single item (adds to existing items)
    */
   async addItem(item: CartItem): Promise<void> {
-    await this.updateState('addItem', (state) => {
+    await this.updateState('addItem', (state: CartStoreState): CartStoreState => {
       // Check if item with same type and itemId already exists
       const existingIndex = state.items.findIndex(
         i => i.type === item.type && i.itemId === item.itemId
@@ -337,17 +471,17 @@ class CartStoreImpl {
    * Update an existing item
    */
   async updateItem(itemId: string, updates: Partial<CartItem>): Promise<void> {
-    await this.updateState('updateItem', (state) => {
+    await this.updateState('updateItem', (state: CartStoreState): CartStoreState => {
       const existing = state.itemsById[itemId];
       if (!existing) {
         return state; // No-op if item doesn't exist
       }
       
-      const updated = { 
+      const updated: CartItem = { 
         ...existing, 
         ...updates,
         updatedAt: new Date(),
-      };
+      } as CartItem;
       const updatedItems = state.items.map(i => i.id === itemId ? updated : i);
       const updatedRecord = { ...state.itemsById, [itemId]: updated };
       
@@ -364,7 +498,7 @@ class CartStoreImpl {
    * Remove an item
    */
   async removeItem(itemId: string): Promise<void> {
-    await this.updateState('removeItem', (state) => {
+    await this.updateState('removeItem', (state: CartStoreState): CartStoreState => {
       const updatedItems = state.items.filter(i => i.id !== itemId);
       const { [itemId]: _removed, ...updatedRecord } = state.itemsById;
       
@@ -381,7 +515,7 @@ class CartStoreImpl {
    * Clear all items
    */
   async clearCart(): Promise<void> {
-    await this.updateState('clearCart', (state) => ({
+    await this.updateState('clearCart', (state: CartStoreState): CartStoreState => ({
       ...state,
       items: [],
       itemsById: {},
@@ -393,7 +527,7 @@ class CartStoreImpl {
    * Set status
    */
   async setStatus(status: CartStatus): Promise<void> {
-    await this.updateState('setStatus', (state) => ({
+    await this.updateState('setStatus', (state: CartStoreState): CartStoreState => ({
       ...state,
       status,
     }));
@@ -403,7 +537,7 @@ class CartStoreImpl {
    * Set error
    */
   async setError(error: CartError | null): Promise<void> {
-    await this.updateState('setError', (state) => ({
+    await this.updateState('setError', (state: CartStoreState): CartStoreState => ({
       ...state,
       error,
     }));
@@ -413,7 +547,7 @@ class CartStoreImpl {
    * Set last operation
    */
   async setLastOperation(operation: CartOperation | null): Promise<void> {
-    await this.updateState('setLastOperation', (state) => ({
+    await this.updateState('setLastOperation', (state: CartStoreState): CartStoreState => ({
       ...state,
       lastOperation: operation,
     }));
@@ -423,7 +557,7 @@ class CartStoreImpl {
    * Set last updated timestamp
    */
   async setLastUpdated(date: Date | null): Promise<void> {
-    await this.updateState('setLastUpdated', (state) => ({
+    await this.updateState('setLastUpdated', (state: CartStoreState): CartStoreState => ({
       ...state,
       lastUpdated: date,
     }));
@@ -433,7 +567,7 @@ class CartStoreImpl {
    * Set syncing state
    */
   async setSyncing(syncing: boolean): Promise<void> {
-    await this.updateState('setSyncing', (state) => ({
+    await this.updateState('setSyncing', (state: CartStoreState): CartStoreState => ({
       ...state,
       syncing,
     }));
@@ -443,7 +577,7 @@ class CartStoreImpl {
    * Set synced at timestamp
    */
   async setSyncedAt(date: Date | null): Promise<void> {
-    await this.updateState('setSyncedAt', (state) => ({
+    await this.updateState('setSyncedAt', (state: CartStoreState): CartStoreState => ({
       ...state,
       syncedAt: date,
     }));
@@ -463,7 +597,7 @@ class CartStoreImpl {
    * Set loading state for an operation
    */
   async setLoading(operation: CartOperation): Promise<void> {
-    await this.updateState('setLoading', (state) => ({
+    await this.updateState('setLoading', (state: CartStoreState): CartStoreState => ({
       ...state,
       status: this.mapOperationToStatus(operation),
       error: null,
@@ -475,7 +609,7 @@ class CartStoreImpl {
    * Set success state
    */
   async setSuccess(): Promise<void> {
-    await this.updateState('setSuccess', (state) => ({
+    await this.updateState('setSuccess', (state: CartStoreState): CartStoreState => ({
       ...state,
       status: 'success',
       error: null,
@@ -487,7 +621,7 @@ class CartStoreImpl {
    * Set failure state with error
    */
   async setFailure(error: CartError, operation: CartOperation | null): Promise<void> {
-    await this.updateState('setFailure', (state) => ({
+    await this.updateState('setFailure', (state: CartStoreState): CartStoreState => ({
       ...state,
       status: 'error',
       error,

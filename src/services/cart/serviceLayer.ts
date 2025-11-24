@@ -15,7 +15,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete, ApiRequestOptions, ApiError } from '../../utils/api';
-import { CartErrorFactory } from './errors';
+import { CartErrorFactory, CartError } from './errors';
 import type { CartItem } from './types';
 
 // ============================================
@@ -192,25 +192,124 @@ function setSyncState(state: Partial<SyncState>): void {
   }
 }
 
+/**
+ * Validate cart item structure (shared with store.ts logic)
+ */
+function validateCartItemFromStorage(item: any): item is Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string } {
+  if (!item || typeof item !== 'object') return false;
+  if (!item.id || typeof item.id !== 'string') return false;
+  if (!item.type || !['card_listing', 'avatar_listing', 'drop_listing', 'design_set'].includes(item.type)) return false;
+  if (!item.itemId || typeof item.itemId !== 'string') return false;
+  if (typeof item.quantity !== 'number' || item.quantity < 1) return false;
+  if (!item.metadata || typeof item.metadata !== 'object') return false;
+  if (!item.addedAt || typeof item.addedAt !== 'string') return false;
+  if (!item.updatedAt || typeof item.updatedAt !== 'string') return false;
+  
+  // Validate date strings
+  const addedDate = new Date(item.addedAt);
+  const updatedDate = new Date(item.updatedAt);
+  if (isNaN(addedDate.getTime()) || isNaN(updatedDate.getTime())) return false;
+  
+  return true;
+}
+
 function loadCartFromStorage(): CartItem[] {
   try {
     const stored = localStorage.getItem(CART_STORAGE_KEY);
     if (!stored) return [];
     
-    const items = JSON.parse(stored) as Array<Omit<CartItem, 'addedAt' | 'updatedAt'> & { 
-      addedAt: string; 
-      updatedAt: string;
-    }>;
+    let parsed: any;
+    try {
+      parsed = JSON.parse(stored);
+    } catch (parseError) {
+      console.error('Failed to parse cart from localStorage, clearing corrupted data:', parseError);
+      localStorage.removeItem(CART_STORAGE_KEY);
+      return [];
+    }
     
-    return items.map(item => ({
-      ...item,
-      addedAt: new Date(item.addedAt),
-      updatedAt: new Date(item.updatedAt),
-    })) as CartItem[];
+    if (!Array.isArray(parsed)) {
+      console.error('Cart data is not an array, clearing:', parsed);
+      localStorage.removeItem(CART_STORAGE_KEY);
+      return [];
+    }
+    
+    // Validate and filter valid items
+    const validItems: Array<Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string }> = [];
+    const invalidItems: any[] = [];
+    
+    for (const item of parsed) {
+      if (validateCartItemFromStorage(item)) {
+        validItems.push(item);
+      } else {
+        invalidItems.push(item);
+      }
+    }
+    
+    if (invalidItems.length > 0) {
+      console.warn(`Filtered out ${invalidItems.length} invalid cart items:`, invalidItems);
+    }
+    
+    // Convert ISO strings back to Date objects with validation
+    const items: CartItem[] = [];
+    for (const item of validItems) {
+      try {
+        const addedAt = new Date(item.addedAt);
+        const updatedAt = new Date(item.updatedAt);
+        
+        if (isNaN(addedAt.getTime()) || isNaN(updatedAt.getTime())) {
+          console.warn('Invalid date in cart item, using current date:', item.id);
+          items.push({
+            ...item,
+            addedAt: new Date(),
+            updatedAt: new Date(),
+          } as CartItem);
+        } else {
+          items.push({
+            ...item,
+            addedAt,
+            updatedAt,
+          } as CartItem);
+        }
+      } catch (dateError) {
+        console.warn('Error parsing dates for cart item:', item.id, dateError);
+        // Use current date as fallback
+        items.push({
+          ...item,
+          addedAt: new Date(),
+          updatedAt: new Date(),
+        } as CartItem);
+      }
+    }
+    
+    return items;
   } catch (error) {
-    console.warn('Failed to load cart from localStorage:', error);
+    console.error('Failed to load cart from localStorage:', error);
+    // Attempt to clear corrupted data
+    try {
+      localStorage.removeItem(CART_STORAGE_KEY);
+    } catch (clearError) {
+      console.error('Failed to clear corrupted cart data:', clearError);
+    }
     return [];
   }
+}
+
+/**
+ * Check localStorage size before saving
+ */
+function checkLocalStorageSizeForService(data: string): { canSave: boolean; size: number; error?: string } {
+  const size = new Blob([data]).size;
+  const maxSize = 5 * 1024 * 1024; // 5MB limit (conservative)
+  
+  if (size > maxSize) {
+    return {
+      canSave: false,
+      size,
+      error: `Cart data too large: ${(size / 1024 / 1024).toFixed(2)}MB exceeds ${(maxSize / 1024 / 1024).toFixed(2)}MB limit`,
+    };
+  }
+  
+  return { canSave: true, size };
 }
 
 function saveCartToStorage(items: CartItem[]): void {
@@ -220,10 +319,25 @@ function saveCartToStorage(items: CartItem[]): void {
       addedAt: item.addedAt.toISOString(),
       updatedAt: item.updatedAt.toISOString(),
     }));
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serializable));
+    
+    const serialized = JSON.stringify(serializable);
+    
+    // Check size before saving
+    const sizeCheck = checkLocalStorageSizeForService(serialized);
+    if (!sizeCheck.canSave) {
+      throw CartErrorFactory.storageError(sizeCheck.error || 'Cart too large to save', {
+        operation: 'save_cart',
+        size: sizeCheck.size,
+      });
+    }
+    
+    localStorage.setItem(CART_STORAGE_KEY, serialized);
   } catch (error) {
     if (error instanceof Error && error.name === 'QuotaExceededError') {
       throw CartErrorFactory.storageError('Storage quota exceeded', { operation: 'save_cart' });
+    }
+    if (error instanceof CartError) {
+      throw error;
     }
     throw CartErrorFactory.storageError(
       error instanceof Error ? error.message : String(error),

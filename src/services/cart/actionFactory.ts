@@ -17,6 +17,7 @@ import { cartStore, getCartStoreActions } from './store';
 import { CartSagaBuilder } from './saga';
 import { createCartItemValidationStep } from './sagaSteps';
 import { CartErrorFactory, CartError } from './errors';
+import { sanitizeCartItemMetadata, checkCartSizeLimits } from './utils';
 import {
   fetchCart,
   syncCart,
@@ -165,11 +166,25 @@ export function createCartAction<TInput, TOutput>(
 /**
  * Create cart item from add to cart request
  * Centralized item creation logic to reduce duplication
+ * Includes input sanitization for security
  */
 function createCartItemFromRequest(request: AddToCartRequest): CartItem {
   const now = new Date();
   const id = uuidv4();
-  const quantity = request.quantity || 1;
+  const quantity = Math.max(1, Math.min(1000, request.quantity || 1)); // Clamp quantity
+  
+  // Sanitize metadata to prevent XSS
+  const sanitizedMetadata = sanitizeCartItemMetadata(request.metadata);
+  
+  // Check cart size limits before adding
+  const currentItems = cartStore.getState().items;
+  const sizeCheck = checkCartSizeLimits([...currentItems, {} as CartItem]); // Check with one more item
+  if (!sizeCheck.valid && currentItems.length >= 100) {
+    throw CartErrorFactory.invalidItem(
+      sizeCheck.reason || 'Cart size limit exceeded',
+      { request, sizeCheck }
+    );
+  }
   
   const baseItem = {
     id,
@@ -184,7 +199,7 @@ function createCartItemFromRequest(request: AddToCartRequest): CartItem {
         ...baseItem,
         type: 'card_listing' as const,
         itemId: request.listingId,
-        metadata: request.metadata,
+        metadata: sanitizedMetadata,
       } as CardCartItem;
       
     case 'avatar_listing':
@@ -192,7 +207,7 @@ function createCartItemFromRequest(request: AddToCartRequest): CartItem {
         ...baseItem,
         type: 'avatar_listing' as const,
         itemId: request.listingId,
-        metadata: request.metadata,
+        metadata: sanitizedMetadata,
       } as AvatarCartItem;
       
     case 'drop_listing':
@@ -200,7 +215,7 @@ function createCartItemFromRequest(request: AddToCartRequest): CartItem {
         ...baseItem,
         type: 'drop_listing' as const,
         itemId: request.listingId,
-        metadata: request.metadata,
+        metadata: sanitizedMetadata,
       } as DropCartItem;
       
     case 'design_set':
@@ -209,9 +224,9 @@ function createCartItemFromRequest(request: AddToCartRequest): CartItem {
         type: 'design_set' as const,
         itemId: request.designSetId,
         metadata: {
-          name: request.metadata.name,
+          name: sanitizedMetadata.name || '',
           variantType: request.variantType,
-          imageUrl: request.metadata.imageUrl,
+          imageUrl: sanitizedMetadata.imageUrl,
         },
       } as DesignSetCartItem;
       
