@@ -32,6 +32,9 @@
     <!-- DNS prefetch for external resources -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+    <!-- Preload critical resources -->
+    <link rel="modulepreload" href="/src/main.tsx" />
+    <!-- Critical CSS for above-the-fold content -->
     <style>
       /* Prevent flickering black screen on initial load */
       html {
@@ -49,6 +52,33 @@
       /* Critical CSS for initial render */
       #root {
         min-height: 100vh;
+      }
+      /* Critical above-the-fold styles */
+      .bg-\[#030510\] {
+        background-color: #030510;
+      }
+      .text-\[#f2f5ff\] {
+        color: #f2f5ff;
+      }
+      .fixed {
+        position: fixed;
+      }
+      .inset-0 {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+      }
+      .z-50 {
+        z-index: 50;
+      }
+      .backdrop-blur-xl {
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+      }
+      /* Optimize font rendering */
+      body {
+        font-family: "Space Grotesk", "Manrope", system-ui, -apple-system, sans-serif;
       }
     </style>
   </head>

@@ -14,15 +14,22 @@ export const HeroSection = memo(function HeroSection({ onGetStarted }: HeroSecti
     setIsLoaded(true);
   }, []);
 
-  // Interactive mouse tracking for parallax effects - throttled for performance
+  // Interactive mouse tracking for parallax effects - optimized throttling
   useEffect(() => {
     let rafId: number | null = null;
     let lastUpdate = 0;
-    const throttleMs = 16; // ~60fps
+    const throttleMs = 32; // Reduced frequency for better performance (~30fps)
 
     const handleMouseMove = (e: MouseEvent) => {
       const now = Date.now();
-      if (now - lastUpdate < throttleMs) return;
+      if (now - lastUpdate < throttleMs) {
+        // Cancel previous RAF if new event comes too soon
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        return;
+      }
       lastUpdate = now;
 
       if (rafId) cancelAnimationFrame(rafId);
@@ -33,14 +40,18 @@ export const HeroSection = memo(function HeroSection({ onGetStarted }: HeroSecti
         const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
         const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
         setMousePosition({ x, y });
+        rafId = null;
       });
     };
 
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
+    // Only add listener if user has mouse (not touch-only devices)
+    if (window.matchMedia('(pointer: fine)').matches) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+      return () => {
+        window.removeEventListener("mousemove", handleMouseMove);
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
   }, []);
 
   // Animated canvas background - Deferred until after initial render

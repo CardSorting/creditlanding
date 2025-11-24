@@ -74,6 +74,7 @@ export default defineConfig(({ mode }) => {
       // Suppress Tailwind warnings during build
       logLevel: env.VITE_SUPPRESS_TAILWIND_WARNINGS === 'true' ? 'error' : 'warn',
       // Improve build performance and code splitting
+      cssCodeSplit: true, // Enable CSS code splitting for better performance
       rollupOptions: {
         output: {
           manualChunks: (id) => {
@@ -94,6 +95,10 @@ export default defineConfig(({ mode }) => {
             }
             if (id.includes('components/marketplace')) {
               return 'marketplace-components';
+            }
+            // Split contexts into separate chunk (they're not needed immediately)
+            if (id.includes('contexts/') && !id.includes('AuthContext')) {
+              return 'contexts';
             }
           },
         },

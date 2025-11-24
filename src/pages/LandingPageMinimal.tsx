@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense, memo } from "react";
+import { useEffect, useState, lazy, Suspense, memo, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { PageLayout } from "../components/PageLayout";
@@ -19,30 +19,44 @@ export function LandingPageMinimal() {
   const { isAuth, user, signOut: handleSignOut } = useAuth();
 
   useEffect(() => {
-    // Use requestIdleCallback for non-critical initialization
-    // Prioritize initial render by deferring non-critical work
+    // Optimize initial load - remove unnecessary delay for landing page
+    // Set loading to false immediately after first paint
     const init = () => {
       setIsLoading(false);
       document.body.classList.add('loaded');
     };
     
-    // Use requestAnimationFrame for immediate visual feedback, then defer heavy work
+    // Use requestAnimationFrame to ensure DOM is ready, then execute immediately
     requestAnimationFrame(() => {
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(init, { timeout: 100 });
-      } else {
-        setTimeout(init, 0);
-      }
+      // For landing page, we want immediate visual feedback
+      init();
     });
   }, []);
 
-  // Scroll detection for navbar
+  // Scroll detection for navbar - Optimized with RAF throttling
   useEffect(() => {
+    let rafId: number | null = null;
+    let lastScrollY = window.scrollY;
+    
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      if (rafId === null) {
+        rafId = requestAnimationFrame(() => {
+          const currentScrollY = window.scrollY;
+          // Only update if scroll position changed significantly (reduces re-renders)
+          if (Math.abs(currentScrollY - lastScrollY) > 5) {
+            setScrolled(currentScrollY > 20);
+            lastScrollY = currentScrollY;
+          }
+          rafId = null;
+        });
+      }
     };
+    
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Close user menu when clicking outside
@@ -69,18 +83,20 @@ export function LandingPageMinimal() {
     }
   };
 
-  const handleGetStarted = () => {
+  // Memoize callback to prevent unnecessary re-renders
+  const handleGetStarted = useCallback(() => {
     if (isAuth) {
       navigate('/designer');
     } else {
       navigate('/signup');
     }
-  };
+  }, [isAuth, navigate]);
 
+  // Optimized loading state - minimal render
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#030510]">
-        <div className="text-accent text-xl">GALX</div>
+      <div className="min-h-screen flex items-center justify-center bg-[#030510]" style={{ contain: 'layout style paint' }}>
+        <div className="text-[#7ce7c6] text-xl font-bold">GALX</div>
       </div>
     );
   }
