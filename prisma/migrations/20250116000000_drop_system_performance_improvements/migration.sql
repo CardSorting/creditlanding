@@ -81,11 +81,11 @@ ON drop_ownership(owner_id, listing_id, acquired_at DESC);
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS drop_collection_analytics_mv AS
 SELECT 
-  do.listing_id,
-  COUNT(DISTINCT do.id) as total_tokens,
-  COUNT(DISTINCT do.owner_id) as total_owners,
-  AVG(do.purchase_price) as average_price,
-  SUM(do.purchase_price) as total_volume,
+  "do".listing_id,
+  COUNT(DISTINCT "do".id) as total_tokens,
+  COUNT(DISTINCT "do".owner_id) as total_owners,
+  AVG("do".purchase_price) as average_price,
+  SUM("do".purchase_price) as total_volume,
   COUNT(DISTINCT dot.id) FILTER (WHERE dot.transfer_type = 'sale') as sales_count,
   jsonb_object_agg(
     ml.drop_rarity, 
@@ -95,14 +95,14 @@ SELECT
     ml.drop_collection_name,
     COUNT(*)::text
   ) FILTER (WHERE ml.drop_collection_name IS NOT NULL) as collection_distribution,
-  MAX(do.acquired_at) as last_purchase_at,
-  MIN(do.acquired_at) as first_purchase_at,
+  MAX("do".acquired_at) as last_purchase_at,
+  MIN("do".acquired_at) as first_purchase_at,
   CURRENT_TIMESTAMP as last_updated
-FROM drop_ownership do
-INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
-LEFT JOIN drop_ownership_transfers dot ON do.id = dot.ownership_id
+FROM drop_ownership "do"
+INNER JOIN marketplace_listings ml ON "do".listing_id = ml.id
+LEFT JOIN drop_ownership_transfers dot ON "do".id = dot.ownership_id
 WHERE ml.is_drop = true
-GROUP BY do.listing_id;
+GROUP BY "do".listing_id;
 
 -- Unique index on materialized view
 CREATE UNIQUE INDEX IF NOT EXISTS idx_collection_analytics_listing 
@@ -152,9 +152,9 @@ DECLARE
 BEGIN
   -- Get token traits
   SELECT ml.drop_traits INTO v_token_traits
-  FROM drop_ownership do
-  INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
-  WHERE do.id = p_token_id;
+  FROM drop_ownership "do"
+  INNER JOIN marketplace_listings ml ON "do".listing_id = ml.id
+  WHERE "do".id = p_token_id;
   
   IF v_token_traits IS NULL THEN
     RETURN;
@@ -163,11 +163,11 @@ BEGIN
   -- Get all tokens for this listing
   SELECT 
     COUNT(*),
-    jsonb_agg(jsonb_build_object('id', do.id, 'traits', ml.drop_traits))
+    jsonb_agg(jsonb_build_object('id', "do".id, 'traits', ml.drop_traits))
   INTO v_total_tokens, v_all_tokens
-  FROM drop_ownership do
-  INNER JOIN marketplace_listings ml ON do.listing_id = ml.id
-  WHERE do.listing_id = p_listing_id;
+  FROM drop_ownership "do"
+  INNER JOIN marketplace_listings ml ON "do".listing_id = ml.id
+  WHERE "do".listing_id = p_listing_id;
   
   IF v_total_tokens = 0 THEN
     RETURN;

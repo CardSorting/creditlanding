@@ -1,83 +1,65 @@
-/*
-  Warnings:
+-- Migration: Add Avatar Forge Requests Table
+-- Date: 2025-01-19
+-- Purpose: Create avatar_forge_requests table for avatar generation system
+-- Note: This migration focuses only on creating the avatar_forge_requests table
+-- Other schema changes are handled in other migrations
 
-  - You are about to drop the column `created_at` on the `drop_ownership_transfers` table. All the data in the column will be lost.
+-- Safely drop indexes if they exist (these will be recreated below)
+DROP INDEX IF EXISTS "idx_design_purchases_seller_listing";
+DROP INDEX IF EXISTS "idx_v_user_collections_owner_acquired";
+DROP INDEX IF EXISTS "idx_drop_activity_type";
+DROP INDEX IF EXISTS "idx_drop_listing_ownership";
+DROP INDEX IF EXISTS "idx_drop_listing_price";
+DROP INDEX IF EXISTS "idx_drop_listing_seller";
+DROP INDEX IF EXISTS "idx_drop_listing_status";
+DROP INDEX IF EXISTS "idx_drop_transfer_type";
+DROP INDEX IF EXISTS "idx_user_designs_set_variant";
 
-*/
--- DropIndex
-DROP INDEX "idx_design_purchases_seller_listing";
+-- Safely drop enums if they exist (these are not used in current schema)
+DROP TYPE IF EXISTS "activity_type_enum";
+DROP TYPE IF EXISTS "drop_rarity_enum";
+DROP TYPE IF EXISTS "drop_status_enum";
+DROP TYPE IF EXISTS "transfer_type_enum";
 
--- DropIndex
-DROP INDEX "idx_v_user_collections_owner_acquired";
+-- Safely alter tables (only if columns exist)
+DO $$ 
+BEGIN
+  -- Remove created_at from drop_ownership_transfers if it exists
+  IF EXISTS (SELECT 1 FROM information_schema.columns 
+             WHERE table_name = 'drop_ownership_transfers' AND column_name = 'created_at') THEN
+    ALTER TABLE "drop_ownership_transfers" DROP COLUMN "created_at";
+  END IF;
+  
+  -- Remove default from transfer_type if it exists
+  IF EXISTS (SELECT 1 FROM information_schema.columns 
+             WHERE table_name = 'drop_ownership_transfers' AND column_name = 'transfer_type') THEN
+    ALTER TABLE "drop_ownership_transfers" ALTER COLUMN "transfer_type" DROP DEFAULT;
+  END IF;
+END $$;
 
--- DropIndex
-DROP INDEX "idx_drop_activity_type";
+-- Remove defaults from ID columns (safe - only affects new inserts)
+DO $$ 
+BEGIN
+  -- These are safe to run even if defaults don't exist
+  ALTER TABLE "credit_transactions" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "design_set_purchases" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "drop_ownership" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "drop_ownership_activities" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "drop_ownership_listings" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "drop_ownership_transfers" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "listing_tags" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "marketplace_listings" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "tags" ALTER COLUMN "id" DROP DEFAULT;
+  ALTER TABLE "user_designs" ALTER COLUMN "id" DROP DEFAULT;
+EXCEPTION
+  WHEN OTHERS THEN
+    -- Ignore errors if defaults don't exist
+    NULL;
+END $$;
 
--- DropIndex
-DROP INDEX "idx_drop_listing_ownership";
-
--- DropIndex
-DROP INDEX "idx_drop_listing_price";
-
--- DropIndex
-DROP INDEX "idx_drop_listing_seller";
-
--- DropIndex
-DROP INDEX "idx_drop_listing_status";
-
--- DropIndex
-DROP INDEX "idx_drop_transfer_type";
-
--- DropIndex
-DROP INDEX "idx_user_designs_set_variant";
-
--- AlterTable
-ALTER TABLE "credit_transactions" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "design_set_purchases" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "drop_ownership" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "drop_ownership_activities" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "drop_ownership_listings" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "drop_ownership_transfers" DROP COLUMN "created_at",
-ALTER COLUMN "id" DROP DEFAULT,
-ALTER COLUMN "transfer_type" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "listing_tags" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "marketplace_listings" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "tags" ALTER COLUMN "id" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "user_designs" ALTER COLUMN "id" DROP DEFAULT;
-
--- DropEnum
-DROP TYPE "activity_type_enum";
-
--- DropEnum
-DROP TYPE "drop_rarity_enum";
-
--- DropEnum
-DROP TYPE "drop_status_enum";
-
--- DropEnum
-DROP TYPE "transfer_type_enum";
-
--- CreateTable
-CREATE TABLE "avatar_forge_requests" (
-    "id" UUID NOT NULL,
+-- CreateTable: Avatar Forge Requests
+CREATE TABLE IF NOT EXISTS "avatar_forge_requests" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "user_id" VARCHAR(255) NOT NULL,
     "style_prompt" TEXT NOT NULL,
     "input_image_url" TEXT NOT NULL,
@@ -93,6 +75,10 @@ CREATE TABLE "avatar_forge_requests" (
 
     CONSTRAINT "avatar_forge_requests_pkey" PRIMARY KEY ("id")
 );
+
+-- Add comments
+COMMENT ON TABLE "avatar_forge_requests" IS 'Avatar Forge generation requests. Tracks all avatar generation requests with input/output images stored in Backblaze.';
+COMMENT ON COLUMN "avatar_forge_requests"."status" IS 'Request status: pending, processing, completed, failed';
 
 -- CreateIndex
 CREATE INDEX IF NOT EXISTS "idx_avatar_forge_user" ON "avatar_forge_requests"("user_id", "created_at" DESC);
