@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense, memo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { DesignerDemo } from "../components/landing/DesignerDemo";
-import { AnimatedNumber } from "../components/landing/AnimatedNumber";
-import { AnimatedNumberFormatted } from "../components/landing/AnimatedNumberFormatted";
 import { PageLayout } from "../components/PageLayout";
 import { HeroSection } from "../components/landing/HeroSection";
+import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
+
+// Lazy load below-the-fold components for faster initial load
+const DesignerDemo = lazy(() => import("../components/landing/DesignerDemo").then(module => ({ default: module.DesignerDemo })));
+const AnimatedNumber = lazy(() => import("../components/landing/AnimatedNumber").then(module => ({ default: module.AnimatedNumber })));
+const AnimatedNumberFormatted = lazy(() => import("../components/landing/AnimatedNumberFormatted").then(module => ({ default: module.AnimatedNumberFormatted })));
 
 export function LandingPageMinimal() {
   const [isLoading, setIsLoading] = useState(true);
@@ -16,11 +19,21 @@ export function LandingPageMinimal() {
   const { isAuth, user, signOut: handleSignOut } = useAuth();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    // Use requestIdleCallback for non-critical initialization
+    // Prioritize initial render by deferring non-critical work
+    const init = () => {
       setIsLoading(false);
       document.body.classList.add('loaded');
-    }, 300);
-    return () => clearTimeout(timer);
+    };
+    
+    // Use requestAnimationFrame for immediate visual feedback, then defer heavy work
+    requestAnimationFrame(() => {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(init, { timeout: 100 });
+      } else {
+        setTimeout(init, 0);
+      }
+    });
   }, []);
 
   // Scroll detection for navbar
@@ -335,13 +348,18 @@ export function LandingPageMinimal() {
       {/* Hero Section - Immersive Experience */}
       <HeroSection onGetStarted={handleGetStarted} />
 
-      {/* Interactive Designer Demo */}
-      <div id="designer-demo">
+      {/* Interactive Designer Demo - Lazy loaded with Intersection Observer */}
+      <LazySection id="designer-demo" fallback={
+        <div className="py-32 px-6 flex items-center justify-center">
+          <div className="w-16 h-16 border-4 border-[#7ce7c6]/30 border-t-[#7ce7c6] rounded-full animate-spin"></div>
+        </div>
+      }>
         <DesignerDemo />
-      </div>
+      </LazySection>
 
       {/* How It Works - Designer CTA Block */}
-      <section className="py-32 px-6 relative overflow-hidden">
+      <LazySection>
+        <section className="py-32 px-6 relative overflow-hidden">
         {/* Enhanced Background Elements with AvatarForge styling */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(90,209,245,0.1)_0%,transparent_50%)]"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(124,231,198,0.08)_0%,transparent_50%)]"></div>
@@ -539,9 +557,11 @@ export function LandingPageMinimal() {
           </div>
         </div>
       </section>
+      </LazySection>
 
       {/* Creator CTA Block */}
-      <section className="py-32 px-6 relative overflow-hidden border-t border-[rgba(255,255,255,0.06)]">
+      <LazySection>
+        <section className="py-32 px-6 relative overflow-hidden border-t border-[rgba(255,255,255,0.06)]">
         {/* Enhanced Background Elements */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,rgba(90,209,245,0.1)_0%,transparent_50%)]"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_70%,rgba(124,231,198,0.08)_0%,transparent_50%)]"></div>
@@ -700,13 +720,15 @@ export function LandingPageMinimal() {
                           {stat.icon}
                         </div>
                         <div>
-                          <AnimatedNumber
-                            value={stat.numValue}
-                            prefix={stat.prefix}
-                            suffix={stat.suffix}
-                            duration={2000}
-                            className="text-4xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent tracking-tight mb-1"
-                          />
+                          <Suspense fallback={<span className="text-4xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent tracking-tight mb-1">{stat.displayValue}</span>}>
+                            <AnimatedNumber
+                              value={stat.numValue}
+                              prefix={stat.prefix}
+                              suffix={stat.suffix}
+                              duration={2000}
+                              className="text-4xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent tracking-tight mb-1"
+                            />
+                          </Suspense>
                           <div className="text-xs font-bold text-[#f2f5ff] uppercase tracking-wider mb-0.5">
                             {stat.label}
                           </div>
@@ -758,9 +780,11 @@ export function LandingPageMinimal() {
           </div>
         </div>
       </section>
+      </LazySection>
 
       {/* Minimal FAQ */}
-      <section className="py-24 px-6 relative overflow-hidden">
+      <LazySection>
+        <section className="py-24 px-6 relative overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(124,231,198,0.03)_0%,transparent_70%)]"></div>
         
@@ -831,9 +855,11 @@ export function LandingPageMinimal() {
           </div>
         </div>
       </section>
+      </LazySection>
 
       {/* Stats */}
-      <section className="py-24 px-6 border-t border-[rgba(255,255,255,0.06)] relative overflow-hidden">
+      <LazySection>
+        <section className="py-24 px-6 border-t border-[rgba(255,255,255,0.06)] relative overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(124,231,198,0.05)_0%,transparent_50%)]"></div>
         
@@ -888,22 +914,24 @@ export function LandingPageMinimal() {
                     {stat.icon}
                   </div>
                   <div>
-                    {stat.formatFn ? (
-                      <AnimatedNumberFormatted
-                        value={stat.numValue}
-                        suffix={stat.suffix}
-                        formatFn={stat.formatFn}
-                        duration={2500}
-                        className="text-5xl md:text-6xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent mb-2 tracking-tight"
-                      />
-                    ) : (
-                      <AnimatedNumber
-                        value={stat.numValue}
-                        suffix={stat.suffix}
-                        duration={2500}
-                        className="text-5xl md:text-6xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent mb-2 tracking-tight"
-                      />
-                    )}
+                    <Suspense fallback={<span className="text-5xl md:text-6xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent mb-2 tracking-tight">{stat.formatFn ? stat.formatFn(stat.numValue) + stat.suffix : stat.numValue + stat.suffix}</span>}>
+                      {stat.formatFn ? (
+                        <AnimatedNumberFormatted
+                          value={stat.numValue}
+                          suffix={stat.suffix}
+                          formatFn={stat.formatFn}
+                          duration={2500}
+                          className="text-5xl md:text-6xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent mb-2 tracking-tight"
+                        />
+                      ) : (
+                        <AnimatedNumber
+                          value={stat.numValue}
+                          suffix={stat.suffix}
+                          duration={2500}
+                          className="text-5xl md:text-6xl font-black bg-gradient-to-br from-[#7ce7c6] to-[#5ad1f5] bg-clip-text text-transparent mb-2 tracking-tight"
+                        />
+                      )}
+                    </Suspense>
                     <div className="text-base font-bold text-[#f2f5ff] mb-1">
                       {stat.label}
                     </div>
@@ -917,9 +945,11 @@ export function LandingPageMinimal() {
           </div>
         </div>
       </section>
+      </LazySection>
 
       {/* CTA */}
-      <section className="py-32 px-6 relative overflow-hidden">
+      <LazySection>
+        <section className="py-32 px-6 relative overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(124,231,198,0.08)_0%,transparent_60%)]"></div>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7ce7c6]/5 rounded-full blur-[100px]"></div>
@@ -946,13 +976,15 @@ export function LandingPageMinimal() {
               </h2>
               <p className="text-xl md:text-2xl text-[#9fb3c9] max-w-2xl mx-auto leading-relaxed inline-flex items-baseline justify-center flex-wrap gap-2">
                 <span>Join</span>
-                <AnimatedNumberFormatted
-                  value={12000}
-                  suffix="+"
-                  formatFn={(val: number) => `${(val / 1000).toFixed(0)},000`}
-                  duration={2500}
-                  className="text-[#7ce7c6] font-semibold"
-                />
+                <Suspense fallback={<span className="text-[#7ce7c6] font-semibold">12,000+</span>}>
+                  <AnimatedNumberFormatted
+                    value={12000}
+                    suffix="+"
+                    formatFn={(val: number) => `${(val / 1000).toFixed(0)},000`}
+                    duration={2500}
+                    className="text-[#7ce7c6] font-semibold"
+                  />
+                </Suspense>
                 <span>creators designing premium vinyl decals with AI-powered tools. Free forever.</span>
               </p>
             </div>
@@ -1002,9 +1034,37 @@ export function LandingPageMinimal() {
           </div>
         </div>
       </section>
+      </LazySection>
 
       </div>
     </PageLayout>
   );
 }
+
+// LazySection component for Intersection Observer-based lazy loading
+const LazySection = memo(({ 
+  children, 
+  id, 
+  fallback,
+  rootMargin = '100px'
+}: { 
+  children: React.ReactNode; 
+  id?: string;
+  fallback?: React.ReactNode;
+  rootMargin?: string;
+}) => {
+  const [sectionRef, isVisible] = useIntersectionObserver<HTMLDivElement>({
+    threshold: 0.01,
+    rootMargin,
+    triggerOnce: true,
+  });
+
+  return (
+    <div ref={sectionRef} id={id}>
+      {isVisible ? children : (fallback || <div style={{ minHeight: '200px' }} />)}
+    </div>
+  );
+});
+
+LazySection.displayName = 'LazySection';
 

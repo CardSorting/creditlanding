@@ -1,10 +1,10 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, memo } from "react";
 
 interface HeroSectionProps {
   onGetStarted: () => void;
 }
 
-export function HeroSection({ onGetStarted }: HeroSectionProps) {
+export const HeroSection = memo(function HeroSection({ onGetStarted }: HeroSectionProps) {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isLoaded, setIsLoaded] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
@@ -43,100 +43,115 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
     };
   }, []);
 
-  // Animated canvas background
+  // Animated canvas background - Deferred until after initial render
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    let animationFrame: number | null = null;
+    let resizeHandler: (() => void) | null = null;
+    
+    // Defer canvas initialization to improve initial load
+    // Use requestIdleCallback for better performance
+    const initTimeout = setTimeout(() => {
+      // Further defer if browser is busy
+      const init = () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
 
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+        const resizeCanvas = () => {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        };
+        resizeCanvas();
+        resizeHandler = resizeCanvas;
+        window.addEventListener("resize", resizeCanvas);
 
-    let animationFrame: number;
-    let time = 0;
+        const particles: Array<{
+          x: number;
+          y: number;
+          vx: number;
+          vy: number;
+          size: number;
+          opacity: number;
+        }> = [];
 
-    const particles: Array<{
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      size: number;
-      opacity: number;
-    }> = [];
+        // Initialize particles - reduced count for better performance
+        const particleCount = Math.min(30, Math.floor((canvas.width * canvas.height) / 50000));
+        for (let i = 0; i < particleCount; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: (Math.random() - 0.5) * 0.3,
+            size: Math.random() * 1.5 + 0.5,
+            opacity: Math.random() * 0.4 + 0.15,
+          });
+        }
 
-    // Initialize particles - reduced count for better performance
-    const particleCount = Math.min(30, Math.floor((canvas.width * canvas.height) / 50000));
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
-        size: Math.random() * 1.5 + 0.5,
-        opacity: Math.random() * 0.4 + 0.15,
-      });
-    }
+        let lastTime = performance.now();
+        const targetFPS = 60;
+        const frameInterval = 1000 / targetFPS;
 
-    let lastTime = performance.now();
-    const targetFPS = 60;
-    const frameInterval = 1000 / targetFPS;
+        const animate = (currentTime: number) => {
+          const deltaTime = currentTime - lastTime;
+          
+          // Skip frame if too soon (throttle to target FPS)
+          if (deltaTime < frameInterval) {
+            animationFrame = requestAnimationFrame(animate);
+            return;
+          }
+          
+          lastTime = currentTime - (deltaTime % frameInterval);
+          
+          // Use clearRect efficiently
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          
+          // Batch operations for better performance
+          particles.forEach((particle) => {
+            particle.x += particle.vx;
+            particle.y += particle.vy;
 
-    const animate = (currentTime: number) => {
-      const deltaTime = currentTime - lastTime;
-      
-      // Skip frame if too soon (throttle to target FPS)
-      if (deltaTime < frameInterval) {
+            if (particle.x < 0 || particle.x > canvas.width) particle.vx *= -1;
+            if (particle.y < 0 || particle.y > canvas.height) particle.vy *= -1;
+
+            // Use simpler rendering for better performance
+            const radius = particle.size * 8;
+            const gradient = ctx.createRadialGradient(
+              particle.x,
+              particle.y,
+              0,
+              particle.x,
+              particle.y,
+              radius
+            );
+            gradient.addColorStop(0, `rgba(124, 231, 198, ${particle.opacity})`);
+            gradient.addColorStop(0.6, `rgba(90, 209, 245, ${particle.opacity * 0.3})`);
+            gradient.addColorStop(1, "transparent");
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          animationFrame = requestAnimationFrame(animate);
+        };
+
         animationFrame = requestAnimationFrame(animate);
-        return;
+      };
+
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(init, { timeout: 200 });
+      } else {
+        setTimeout(init, 100);
       }
-      
-      lastTime = currentTime - (deltaTime % frameInterval);
-      
-      // Use clearRect efficiently
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Batch operations for better performance
-      particles.forEach((particle) => {
-        particle.x += particle.vx;
-        particle.y += particle.vy;
-
-        if (particle.x < 0 || particle.x > canvas.width) particle.vx *= -1;
-        if (particle.y < 0 || particle.y > canvas.height) particle.vy *= -1;
-
-        // Use simpler rendering for better performance
-        const radius = particle.size * 8;
-        const gradient = ctx.createRadialGradient(
-          particle.x,
-          particle.y,
-          0,
-          particle.x,
-          particle.y,
-          radius
-        );
-        gradient.addColorStop(0, `rgba(124, 231, 198, ${particle.opacity})`);
-        gradient.addColorStop(0.6, `rgba(90, 209, 245, ${particle.opacity * 0.3})`);
-        gradient.addColorStop(1, "transparent");
-
-        ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      animationFrame = requestAnimationFrame(animate);
-    };
-
-    animationFrame = requestAnimationFrame(animate);
+    }, 200); // Defer by 200ms to prioritize initial render
 
     return () => {
-      if (animationFrame) cancelAnimationFrame(animationFrame);
-      window.removeEventListener("resize", resizeCanvas);
+      clearTimeout(initTimeout);
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+      if (resizeHandler) window.removeEventListener("resize", resizeHandler);
     };
   }, []);
 
@@ -520,5 +535,5 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
       `}</style>
     </section>
   );
-}
+});
 

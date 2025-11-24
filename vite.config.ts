@@ -73,11 +73,28 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1000,
       // Suppress Tailwind warnings during build
       logLevel: env.VITE_SUPPRESS_TAILWIND_WARNINGS === 'true' ? 'error' : 'warn',
-      // Improve build performance
+      // Improve build performance and code splitting
       rollupOptions: {
         output: {
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          manualChunks: (id) => {
+            // Vendor chunks
+            if (id.includes('node_modules')) {
+              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+                return 'react-vendor';
+              }
+              if (id.includes('@stackframe')) {
+                return 'stackframe-vendor';
+              }
+              // Other vendor libraries
+              return 'vendor';
+            }
+            // Split large components into separate chunks
+            if (id.includes('components/landing')) {
+              return 'landing-components';
+            }
+            if (id.includes('components/marketplace')) {
+              return 'marketplace-components';
+            }
           },
         },
         onwarn(warning, warn) {

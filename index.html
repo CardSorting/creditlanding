@@ -13,19 +13,42 @@
     <meta name="twitter:title" content="GALX | AI Graphic Designer" />
     <meta name="twitter:description" content="Your AI graphic designer. Create avatars & designs in seconds, apply to premium card decals, bring digital graphics to life as physical products." />
     <title>GALX | AI Graphic Designer - Create Designs That Become Physical Products</title>
+    <!-- Preconnect to font domains for faster font loading -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Preload critical font files -->
     <link
+      rel="preload"
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <!-- DNS prefetch for external resources -->
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
     <style>
       /* Prevent flickering black screen on initial load */
       html {
-        background-color: #f8fafc;
+        background-color: #030510;
       }
       body {
-        background-color: #f8fafc;
+        background-color: #030510;
+        margin: 0;
+        padding: 0;
+      }
+      /* Optimize font rendering */
+      * {
+        font-display: swap;
+      }
+      /* Critical CSS for initial render */
+      #root {
+        min-height: 100vh;
       }
     </style>
   </head>
