@@ -45,9 +45,13 @@ const createPrismaClient = (): PrismaClient => {
   return client;
 };
 
+// Next.js optimization: Store Prisma client in globalThis to prevent
+// multiple instances during hot reloads and in serverless environments
 export const prisma = globalThis.prisma ?? createPrismaClient();
 
-if (nodeEnv !== 'production') {
+// Always store in globalThis for Next.js compatibility
+// This prevents multiple Prisma Client instances in serverless functions
+if (!globalThis.prisma) {
   globalThis.prisma = prisma;
 }
 

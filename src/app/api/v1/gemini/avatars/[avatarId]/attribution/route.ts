@@ -6,7 +6,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { AttributionService, AttributionData } from '../../../../../../../../../../server/src/domains/gemini/services/attributionService';
-import { prisma } from '../../../../../../../../../../server/src/infrastructure/database/prisma';
+import { prisma } from '@/lib/db/prisma';
 import logger from '../../../../../../../../../../server/src/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 

@@ -33,6 +33,7 @@ COPY tsconfig.json ./
 COPY tsconfig.node.json ./
 COPY tailwind.config.js ./
 COPY postcss.config.js ./
+COPY prisma ./prisma
 COPY src ./src
 COPY public ./public
 

@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
-    "build": "next build",
-    "build:quiet": "next build",
+    "build": "prisma generate && next build",
+    "build:quiet": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "preview": "next start",
