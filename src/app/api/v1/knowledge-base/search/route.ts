@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { BadRequestError } from '@/lib/api/error-handler';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { KnowledgeBaseService } from '@server/domains/knowledge-base/services/knowledgeBaseService';
 
 /**

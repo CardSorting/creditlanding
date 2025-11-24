@@ -38,7 +38,7 @@ export class RecommendationController {
       case 'trending':
         recommendations = await ModernMarketplace.recommendations.getTrendingListings(limitNum);
         break;
-      case 'personalized':
+      case 'personalized': {
         const { tags, minPrice, maxPrice, sellers } = req.query;
         recommendations = await ModernMarketplace.recommendations.getPersonalizedRecommendations(
           userId,
@@ -57,6 +57,7 @@ export class RecommendationController {
           limitNum
         );
         break;
+      }
       case 'hybrid':
       default:
         recommendations = await ModernMarketplace.recommendations.getHybridRecommendations(
@@ -125,4 +126,3 @@ export class RecommendationController {
     }, 'Trending listings retrieved successfully');
   });
 }
-

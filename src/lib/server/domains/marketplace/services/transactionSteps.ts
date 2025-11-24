@@ -41,9 +41,7 @@ import type {
 // Step Input Types
 // ============================================
 
-export interface ProcessCreditsStepInput extends TransactionState {
-  // Input is the transaction state
-}
+export type ProcessCreditsStepInput = TransactionState;
 
 export interface ProcessCreditsStepOutput {
   buyerWallet: CreditWallet;
@@ -253,4 +251,3 @@ export function getPurchaseTransactionSteps(): SagaStep[] {
     createOwnershipTokenStep,
   ];
 }
-

@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError, NotFoundError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { DropNFTMetadataService } from '@server/domains/drops/services/dropNFTMetadataService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/drops/token-uri/:tokenId

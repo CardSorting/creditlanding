@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const API_VERSION = 'v1';
 
@@ -10,6 +9,7 @@ const API_VERSION = 'v1';
  * API information endpoint
  */
 export const GET = withErrorHandler(async (request: NextRequest) => {
+  void request;
   return ApiResponseHelper.success({
     message: 'Welcome to GALX API',
     version: API_VERSION,
@@ -38,4 +38,3 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 // Route segment config for Next.js optimization
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

@@ -2,8 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
-import { Testimonial } from '/types';
+import { Testimonial } from '@server/types';
 
 /**
  * GET /api/v1/testimonials
@@ -62,4 +61,3 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 // Route segment config for Next.js optimization
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

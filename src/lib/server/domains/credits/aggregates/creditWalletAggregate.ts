@@ -180,18 +180,20 @@ export class CreditWalletAggregate {
    */
   private applyEvent(event: DomainEvent): void {
     switch (event.eventType) {
-      case 'BalanceAdjusted':
+      case 'BalanceAdjusted': {
         const balanceEvent = event as BalanceAdjustedEvent;
         this.wallet.balance = balanceEvent.payload.newBalance;
         this.wallet.updated_at = event.occurredAt;
         break;
+      }
 
-      case 'WalletCreated':
+      case 'WalletCreated': {
         const createEvent = event as WalletCreatedEvent;
         this.wallet.balance = createEvent.payload.initialBalance;
         this.wallet.created_at = event.occurredAt;
         this.wallet.updated_at = event.occurredAt;
         break;
+      }
 
       default:
         // Unknown event type - log but don't fail
@@ -215,4 +217,3 @@ export class CreditWalletAggregate {
     return Math.max(0, requiredAmount - this.wallet.balance);
   }
 }
-

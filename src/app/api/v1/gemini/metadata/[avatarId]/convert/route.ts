@@ -6,7 +6,6 @@ import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const convertMetadataSchema = z.object({
   marketplace: z.enum(['opensea', 'rarible', 'foundation', 'superrare', 'knownorigin', 'zora']),

@@ -77,12 +77,13 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSidebarProps) {
   const pathname = usePathname();
+  const currentPath = pathname ?? '';
 
   const isActive = (path: string) => {
     if (path === '/admin') {
-      return pathname === '/admin';
+      return currentPath === '/admin';
     }
-    return pathname.startsWith(path);
+    return currentPath.startsWith(path);
   };
 
   return (

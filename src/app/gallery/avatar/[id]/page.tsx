@@ -6,7 +6,7 @@ import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 
-interface AvatarDetailParams {
+interface AvatarDetailParams extends Record<string, string | string[]> {
   id: string;
 }
 
@@ -28,4 +28,3 @@ export default function AvatarDetailPage({ params }: PageProps<AvatarDetailParam
     </ProtectedRoute>
   );
 }
-

@@ -11,7 +11,7 @@ interface DropCardProps {
   walletBalance: number;
 }
 
-export function DropCard({ listing, onPurchase, disabled, walletBalance }: DropCardProps) {
+export function DropCard({ listing, onPurchase, disabled }: DropCardProps) {
   const [imageError, setImageError] = useState(false);
   const dropInfo = listing.dropInfo;
   // Extract primary variant type from traits if stored there, or default to alpha
@@ -155,4 +155,3 @@ export function DropCard({ listing, onPurchase, disabled, walletBalance }: DropC
     </div>
   );
 }
-

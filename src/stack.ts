@@ -1,5 +1,4 @@
 import { StackClientApp } from '@stackframe/react';
-import { useRouter } from 'next/navigation';
 
 // Validate environment variables
 const projectId = process.env.NEXT_PUBLIC_STACK_PROJECT_ID?.trim() || '';

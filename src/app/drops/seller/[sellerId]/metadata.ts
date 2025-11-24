@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { PageProps } from '@/types/next';
 
-interface SellerDropsParams {
+interface SellerDropsParams extends Record<string, string | string[]> {
   sellerId: string;
 }
 
@@ -21,4 +21,3 @@ export async function generateMetadata({ params }: PageProps<SellerDropsParams>)
     },
   };
 }
-

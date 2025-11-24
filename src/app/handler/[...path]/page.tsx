@@ -7,7 +7,7 @@ import { stackClientApp } from '../../../stack';
 export default function HandlerPage() {
   const pathname = usePathname();
   // Remove /handler prefix from pathname
-  const handlerPath = pathname.replace(/^\/handler/, '') || '/';
+  const handlerPath = (pathname ?? '').replace(/^\/handler/, '') || '/';
   
   return (
     <StackHandler 
@@ -17,4 +17,3 @@ export default function HandlerPage() {
     />
   );
 }
-

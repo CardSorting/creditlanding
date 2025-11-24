@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { DropActivityService } from '@server/domains/drops/services/dropActivityService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { getAuthenticatedUser } from '@/lib/api/auth';
 
 /**

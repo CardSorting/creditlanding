@@ -8,7 +8,6 @@ import { z } from 'zod';
 import { AvatarService } from '@server/domains/gemini/services/avatarService';
 import { prisma } from '@/lib/db/prisma';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const generateAvatarSchema = z.object({
   imageBase64: z

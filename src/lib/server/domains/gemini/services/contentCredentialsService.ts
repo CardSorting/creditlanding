@@ -140,9 +140,9 @@ export class ContentCredentialsService {
     const avatar = await prisma.avatarForgeRequest.findUnique({
       where: { id: avatarId },
       select: {
-        // @ts-ignore - Field exists after migration
+        // @ts-expect-error - Field exists after migration
         contentCredentials: true,
-        // @ts-ignore - Field exists after migration
+        // @ts-expect-error - Field exists after migration
         c2paManifestUrl: true,
       },
     });
@@ -151,7 +151,7 @@ export class ContentCredentialsService {
       return { valid: false, errors: ['Avatar not found'] };
     }
     
-    // @ts-ignore - Field exists after migration
+    // @ts-expect-error - Field exists after migration
     const credential = avatar?.contentCredentials as ContentCredential | null;
     
     if (!credential) {
@@ -190,7 +190,7 @@ export class ContentCredentialsService {
     await prisma.avatarForgeRequest.update({
       where: { id: avatarId },
       data: {
-        // @ts-ignore - Field exists after migration
+        // @ts-expect-error - Field exists after migration
         contentCredentials: credential as any,
       },
     });

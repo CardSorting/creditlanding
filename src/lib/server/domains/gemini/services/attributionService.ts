@@ -68,23 +68,23 @@ export class AttributionService {
     await prisma.avatarForgeRequest.update({
       where: { id: avatarId },
       data: {
-        // @ts-ignore - Fields exist after running prisma generate
+        // @ts-expect-error - Fields exist after running prisma generate
         originalCreatorId: attribution.originalCreatorId,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         originalAvatarId: attribution.originalAvatarId,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         attributionType: attribution.attributionType,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         contributorRoles: attribution.contributors as any,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         licenseIdentifier: attribution.licenseIdentifier,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         copyrightNotice: attribution.copyrightNotice,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         sourceUrl: attribution.sourceUrl,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         attributionVerifiedAt: new Date(),
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         attributionVerificationMethod: 'manual',
       } as any,
     });
@@ -154,30 +154,30 @@ export class AttributionService {
         id: true,
         userId: true,
         createdAt: true,
-        // @ts-ignore - Fields exist after running prisma generate
+        // @ts-expect-error - Fields exist after running prisma generate
         originalCreatorId: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         originalAvatarId: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         attributionType: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         contributorRoles: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         licenseIdentifier: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         copyrightNotice: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         sourceUrl: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         contentCredentials: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         provenanceChain: true,
       } as any,
     });
     
     if (!avatar) return null;
     
-    // @ts-ignore - Type assertion needed until prisma generate is run
+    // @ts-expect-error - Type assertion needed until prisma generate is run
     const avatarWithAttribution = avatar as {
       id: string;
       userId: string;
@@ -215,7 +215,7 @@ export class AttributionService {
           id: true,
           userId: true,
           createdAt: true,
-          // @ts-ignore - Field exists after running prisma generate
+          // @ts-expect-error - Field exists after running prisma generate
           originalAvatarId: true,
         } as any,
       });
@@ -274,16 +274,16 @@ export class AttributionService {
         id: true,
         userId: true,
         createdAt: true,
-        // @ts-ignore - Fields exist after running prisma generate
+        // @ts-expect-error - Fields exist after running prisma generate
         originalCreatorId: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         originalAvatarId: true,
       } as any,
     });
     
     if (!avatar) return null;
     
-    // @ts-ignore - Type assertion needed until prisma generate is run
+    // @ts-expect-error - Type assertion needed until prisma generate is run
     const avatarWithAttribution = avatar as {
       id: string;
       userId: string;
@@ -386,4 +386,3 @@ export class AttributionService {
     }
   }
 }
-

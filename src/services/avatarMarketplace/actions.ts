@@ -143,7 +143,7 @@ export const loadCreatorsAction = createLoadAction<
 // ============================================
 
 export const loadMarketDataAction = createLoadAction<
-  {},
+  Record<string, never>,
   { stats: MarketStats; insights: MarketInsights }
 >({
   operation: 'load_market_data',
@@ -178,4 +178,3 @@ export function resetStoreAction(): void {
   const actions = getAvatarMarketplaceStoreActions();
   actions.reset();
 }
-

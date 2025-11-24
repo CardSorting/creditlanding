@@ -6,7 +6,6 @@ import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { AvatarMarketplaceService } from '@server/domains/gemini/services/avatarMarketplaceService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const purchaseListingSchema = z.object({
   idempotencyKey: z.string().uuid().optional(),

@@ -58,7 +58,6 @@ export function MarketInsights({ stats, trending, loading }: MarketInsightsProps
   }
 
   const volumeChange7d = stats.volume7d > 0 ? ((stats.volume7d - stats.volume24h * 7) / (stats.volume24h * 7)) * 100 : 0;
-  const salesChange7d = stats.sales7d > 0 ? ((stats.sales7d - stats.sales24h * 7) / (stats.sales24h * 7)) * 100 : 0;
 
   return (
     <div className="space-y-6">
@@ -230,4 +229,3 @@ export function MarketInsights({ stats, trending, loading }: MarketInsightsProps
     </div>
   );
 }
-

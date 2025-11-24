@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
 import { QueueManager } from '@server/shared/utils/queue';
 import { CardDesignJobData } from '@server/shared/utils/queue/jobs/CardDesignJob';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/gemini/job/:jobId/status

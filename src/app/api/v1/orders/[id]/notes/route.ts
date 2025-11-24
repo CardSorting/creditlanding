@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
 import { OrderService } from '@server/domains/orders/services/orderService';
 import { OrderNotesService } from '@server/domains/orders/services/orderNotesService';

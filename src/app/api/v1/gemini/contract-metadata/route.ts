@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/gemini/contract-metadata

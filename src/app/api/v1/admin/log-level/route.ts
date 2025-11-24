@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/admin/log-level

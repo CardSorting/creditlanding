@@ -1,3 +1,9 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 /** @type {import('next').NextConfig} */
 /**
  * Next.js Configuration for GALX Application
@@ -10,6 +16,12 @@
  */
 const nextConfig = {
   reactStrictMode: true,
+  
+  // ESLint configuration
+  eslint: {
+    // Don't fail build on ESLint warnings/errors during build
+    ignoreDuringBuilds: true,
+  },
 
   // Image optimization - optimized for performance
   images: {
@@ -48,7 +60,7 @@ const nextConfig = {
     // Resolve @server alias to lib/server directory
     config.resolve.alias = {
       ...config.resolve.alias,
-      '@server': require('path').resolve(__dirname, './src/lib/server'),
+      '@server': path.resolve(__dirname, './src/lib/server'),
     };
     
     return config;

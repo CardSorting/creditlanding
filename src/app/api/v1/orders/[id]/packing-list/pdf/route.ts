@@ -3,7 +3,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { OrderPackingListService } from '@server/domains/orders/services/orderPackingListService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/orders/:id/packing-list/pdf
@@ -21,8 +20,9 @@ export const GET = withErrorHandler(async (
   }
 
   const htmlBuffer = await OrderPackingListService.generatePDFPackingList(id);
+  const html = htmlBuffer.toString('utf-8');
   
-  return new NextResponse(htmlBuffer, {
+  return new NextResponse(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Disposition': `attachment; filename="packing-list-${id}.html"`,
@@ -32,4 +32,3 @@ export const GET = withErrorHandler(async (
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

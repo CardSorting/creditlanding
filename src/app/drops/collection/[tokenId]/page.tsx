@@ -6,7 +6,7 @@ import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 
-interface TokenDetailParams {
+interface TokenDetailParams extends Record<string, string | string[]> {
   tokenId: string;
 }
 
@@ -28,4 +28,3 @@ export default function TokenDetailPage({ params }: PageProps<TokenDetailParams>
     </ProtectedRoute>
   );
 }
-

@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { OrderReturnService } from '@server/domains/orders/services/orderReturnService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * POST /api/v1/orders/returns/:returnId/cancel

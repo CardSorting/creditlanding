@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/gemini/token-uri/:avatarId

@@ -7,13 +7,18 @@ import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { getDatabasePool } from '@server/domains/drops/utils/database';
 import { TraitGenerationConfig } from '@server/shared/utils/styleFactory/types';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const generateTraitsSchema = z.object({
   styleId: z.string(),
   stockLimit: z.number().int().min(1).max(10000),
-  rarityDistribution: z.record(z.number()).optional(),
-  traitCategories: z.array(z.string()).optional(),
+  rarityDistribution: z.object({
+    common: z.number(),
+    uncommon: z.number(),
+    rare: z.number(),
+    epic: z.number(),
+    legendary: z.number(),
+  }).optional(),
+  traitCategories: z.array(z.enum(['background', 'eyes', 'expression', 'clothing', 'accessories', 'specialEffects'])).optional(),
   ensureUniqueness: z.boolean().optional(),
   baseImageUrl: z.string().url(),
 });

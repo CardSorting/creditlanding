@@ -7,16 +7,17 @@ import type { Metadata } from 'next';
 
 /**
  * Type helper for page component props with params
+ * In Next.js 15+, params are always Promises
  */
-export type PageProps<T extends Record<string, string | string[]> = {}> = {
-  params: Promise<T> | T;
-  searchParams?: Promise<Record<string, string | string[] | undefined>> | Record<string, string | string[] | undefined>;
+export type PageProps<T extends Record<string, string | string[]> = Record<string, string | string[]>> = {
+  params: Promise<T>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 /**
  * Type helper for async page component props (Next.js 15+)
  */
-export type AsyncPageProps<T extends Record<string, string | string[]> = {}> = {
+export type AsyncPageProps<T extends Record<string, string | string[]> = Record<string, string | string[]>> = {
   params: Promise<T>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
@@ -45,16 +46,15 @@ export type RouteSegmentConfig = {
  * Generate static params function type
  * Used for static generation of dynamic routes
  */
-export type GenerateStaticParams<T extends Record<string, string | string[]> = {}> = () => Promise<T[]>;
+export type GenerateStaticParams<T extends Record<string, string | string[]> = Record<string, string | string[]>> = () => Promise<T[]>;
 
 /**
  * Generate metadata function type for dynamic routes
  * Used to generate metadata based on route params
  */
-export type GenerateMetadataFunction<T extends Record<string, string | string[]> = {}> = (
+export type GenerateMetadataFunction<T extends Record<string, string | string[]> = Record<string, string | string[]>> = (
   props: {
     params: Promise<T> | T;
     searchParams?: Promise<Record<string, string | string[] | undefined>> | Record<string, string | string[] | undefined>;
   }
 ) => Promise<Metadata> | Metadata;
-

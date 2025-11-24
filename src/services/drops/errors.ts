@@ -385,7 +385,7 @@ export class DropsErrorFactory {
       switch (apiError.status) {
         case 404:
           return this.createDropNotFoundError(context?.dropId as string);
-        case 400:
+        case 400: {
           // Try to extract specific error from message
           const message = apiError.message.toLowerCase();
           if (message.includes('insufficient') || message.includes('balance')) {
@@ -411,6 +411,7 @@ export class DropsErrorFactory {
             return this.createPurchaseFailedError(apiError, context?.listingId as string, context);
           }
           return this.createDropCreateFailedError(apiError, context);
+        }
         case 408:
           return this.createTimeoutError(context);
         case 500:
@@ -435,4 +436,3 @@ export class DropsErrorFactory {
     return this.createUnknownError(apiError, context);
   }
 }
-

@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { ListingManagementService } from '@server/domains/creators/services/listingManagementService';
 import { updateListingSchema } from '@server/domains/creators/validators/listingManagement';
 
@@ -33,7 +32,12 @@ export const PATCH = withErrorHandler(async (
   const { listingId } = await params;
   const body = await request.json();
   
-  const updates = validateRequest(body, updateListingSchema);
+  const validated = validateRequest(body, updateListingSchema);
+  // Convert null to undefined for description to match service signature
+  const updates = {
+    ...validated,
+    description: validated.description ?? undefined,
+  };
   const updatedListing = await ListingManagementService.updateListing(
     listingId,
     user.id,

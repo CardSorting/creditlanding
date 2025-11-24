@@ -6,7 +6,6 @@ import { validateRequest } from '@/lib/api/validator';
 import { geminiImageGenerationSchema } from '@server/domains/gemini/validators';
 import { GeminiService } from '@server/domains/gemini/services/geminiService';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * POST /api/v1/gemini/generate-image

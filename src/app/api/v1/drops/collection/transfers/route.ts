@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
 import { DropTransferService } from '@server/domains/drops/services/dropTransferService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/drops/collection/transfers

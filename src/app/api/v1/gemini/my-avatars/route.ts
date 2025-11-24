@@ -5,7 +5,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
 import { AvatarService } from '@server/domains/gemini/services/avatarService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/gemini/my-avatars

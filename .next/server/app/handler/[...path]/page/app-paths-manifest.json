@@ -1,3 +1,0 @@
-{
-  "/handler/[...path]/page": "app/handler/[...path]/page.js"
-}

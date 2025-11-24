@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { ListingManagementService } from '@server/domains/creators/services/listingManagementService';
 import { bulkUpdateStatusSchema } from '@server/domains/creators/validators/listingManagement';
 
@@ -16,12 +15,12 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const body = await request.json();
   
   const validated = validateRequest(body, bulkUpdateStatusSchema);
-  const { listingIds, status } = validated as { listingIds: string[]; status: string };
+  const { listingIds, status } = validated;
 
   const result = await ListingManagementService.bulkUpdateStatus(
     user.id,
     listingIds,
-    status
+    status as 'active' | 'paused'
   );
 
   return ApiResponseHelper.success(result, 'Listing statuses updated successfully');

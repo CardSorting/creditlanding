@@ -9,7 +9,6 @@ import { QueueManager } from '@server/shared/utils/queue';
 import { JobPriority } from '@server/shared/utils/queue/types';
 import { AvatarGenerationJobData } from '@server/shared/utils/queue/jobs/AvatarGenerationJob';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const generateAvatarQueueSchema = z.object({
   imageBase64: z

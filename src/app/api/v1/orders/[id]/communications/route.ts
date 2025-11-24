@@ -6,7 +6,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { OrderCommunicationService, CreateCommunicationInput } from '@server/domains/orders/services/orderCommunicationService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createCommunicationSchema = z.object({
   communicationType: z.enum(['email', 'sms', 'phone', 'chat', 'note', 'system']),

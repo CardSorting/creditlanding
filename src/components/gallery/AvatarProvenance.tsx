@@ -13,9 +13,10 @@
  * - Analytics-ready event tracking
  */
 
+'use client';
+
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { CheckCircle, Clock, Zap, Sparkles, Hash, Calendar, Fingerprint, Shield, Check, AlertCircle, Link as LinkIcon, Loader, RefreshCw, ChevronDown, ChevronUp, Info, Users, FileText, Award, Copyright, ExternalLink, GitBranch, Code, Store } from 'lucide-react';
-'use client';
 
 import Link from 'next/link';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';

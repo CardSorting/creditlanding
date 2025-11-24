@@ -1,3 +1,0 @@
-{
-  "/api/v1/checkout/sessions/active/[designSetId]/route": "app/api/v1/checkout/sessions/active/[designSetId]/route.js"
-}

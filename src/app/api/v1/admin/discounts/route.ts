@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
 import { OrderDiscountService, CreateDiscountInput } from '@server/domains/orders/services/orderDiscountService';
 

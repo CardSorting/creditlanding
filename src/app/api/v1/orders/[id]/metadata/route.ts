@@ -6,14 +6,11 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { OrderMetadataService, SetMetadataInput } from '@server/domains/orders/services/orderMetadataService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const setMetadataSchema = z.object({
   key: z.string().min(1).max(255),
   value: z.string(),
 });
-
-const setMultipleMetadataSchema = z.record(z.string());
 
 /**
  * POST /api/v1/orders/:id/metadata
@@ -63,4 +60,3 @@ export const GET = withErrorHandler(async (
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

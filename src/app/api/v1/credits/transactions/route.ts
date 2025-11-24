@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { CreditOperations } from '@server/domains/credits/services/creditOperations';
+import { TRANSACTION_TYPE, type TransactionType } from '@server/domains/credits/constants';
 
 /**
  * GET /api/v1/credits/transactions
@@ -16,7 +16,14 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   
   const limit = queryParams.limit ? parseInt(queryParams.limit as string, 10) : undefined;
   const offset = queryParams.offset ? parseInt(queryParams.offset as string, 10) : undefined;
-  const type = queryParams.type as string | undefined;
+  
+  // Validate and type the transaction type parameter
+  const typeParam = queryParams.type as string | undefined;
+  const validTypes = Object.values(TRANSACTION_TYPE);
+  const type: TransactionType | undefined = typeParam && validTypes.includes(typeParam as TransactionType)
+    ? (typeParam as TransactionType)
+    : undefined;
+  
   const startDate = queryParams.startDate ? new Date(queryParams.startDate as string) : undefined;
   const endDate = queryParams.endDate ? new Date(queryParams.endDate as string) : undefined;
 

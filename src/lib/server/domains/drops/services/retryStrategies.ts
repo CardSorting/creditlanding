@@ -35,18 +35,18 @@ export function calculateRetryDelay(
   
   // Apply jitter based on type
   switch (jitterType) {
-    case 'full':
+    case 'full': {
       // Full Jitter: Random between 0 and exponential delay
       // Best for distributed systems to avoid thundering herd
       return Math.floor(Math.random() * cappedDelay);
-      
-    case 'equal':
+    }
+    case 'equal': {
       // Equal Jitter: Random between exponential/2 and exponential
       // Better average wait time than full jitter
       const halfDelay = cappedDelay / 2;
       return Math.floor(halfDelay + Math.random() * halfDelay);
-      
-    case 'decorrelated':
+    }
+    case 'decorrelated': {
       // Decorrelated Jitter: Random between base delay and last delay * 3
       // Best for services that need time to recover
       if (attempt === 1) {
@@ -56,7 +56,7 @@ export function calculateRetryDelay(
       const decorrelatedDelay = Math.min(lastDelay * 3, maxDelay);
       const minDelay = Math.min(lastDelay, decorrelatedDelay);
       return Math.floor(minDelay + Math.random() * (decorrelatedDelay - minDelay));
-      
+    }
     default:
       return cappedDelay;
   }
@@ -167,4 +167,3 @@ export async function executeWithRetry<T>(
   
   throw lastError;
 }
-

@@ -5,7 +5,6 @@ import { NotFoundError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { QueueManager } from '@server/shared/utils/queue';
 import { AvatarGenerationJobData } from '@server/shared/utils/queue/jobs/AvatarGenerationJob';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/gemini/avatar-job/:jobId/status

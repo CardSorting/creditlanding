@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError, NotFoundError } from '@/lib/api/error-handler';
 import { DropUserLookupService } from '@server/domains/drops/services/dropUserLookupService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/drops/users/:userId

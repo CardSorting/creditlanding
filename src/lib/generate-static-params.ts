@@ -166,9 +166,9 @@ export async function generateArticleParams(): Promise<Array<{ id: string } & Re
 }
 
 /**
- * Helper: Generate static params with error handling and fallback
+ * Helper: Limit static params to prevent excessive build times
  */
-export async function generateStaticParamsWithFallback<T extends Record<string, string>>(
+export async function generateStaticParamsWithFallback<T extends Record<string, string | string[]>>(
   fetcher: () => Promise<T[]>,
   fallback: T[] = []
 ): Promise<T[]> {
@@ -183,10 +183,9 @@ export async function generateStaticParamsWithFallback<T extends Record<string, 
 /**
  * Helper: Limit static params to prevent excessive build times
  */
-export function limitStaticParams<T extends Record<string, string>>(
+export function limitStaticParams<T extends Record<string, string | string[]>>(
   params: T[],
   maxParams: number = 100
 ): T[] {
   return params.slice(0, maxParams);
 }
-

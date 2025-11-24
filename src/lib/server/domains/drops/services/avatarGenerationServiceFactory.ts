@@ -95,18 +95,14 @@ export class AvatarGenerationOperationExecutor {
         avatarGenerationMetrics.recordCircuitBreakerEvent('half-open');
       }
 
-      try {
-        const result = await originalExecute(fn, onOpen);
-        const newState = circuitBreaker.getState();
-        
-        if (state.state === 'open' && newState.state === 'closed') {
-          avatarGenerationMetrics.recordCircuitBreakerEvent('close');
-        }
-        
-        return result;
-      } catch (error) {
-        throw error;
+      const result = await originalExecute(fn, onOpen);
+      const newState = circuitBreaker.getState();
+      
+      if (state.state === 'open' && newState.state === 'closed') {
+        avatarGenerationMetrics.recordCircuitBreakerEvent('close');
       }
+
+      return result;
     };
   }
 
@@ -288,4 +284,3 @@ export class AvatarGenerationServiceFactory {
     };
   }
 }
-

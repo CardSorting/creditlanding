@@ -1,8 +1,8 @@
 import { domainEvents, DomainEventType, DomainEvent } from './event-emitter';
 import logger from '../utils/logger';
 
-// Re-export DomainEventType for convenience
-export type { DomainEventType } from './event-emitter';
+// Re-export DomainEventType for convenience (as value since it's an enum)
+export { DomainEventType } from './event-emitter';
 export type { DomainEvent } from './event-emitter';
 
 /**

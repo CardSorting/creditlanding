@@ -3,7 +3,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { OrderInvoiceService } from '@server/domains/orders/services/orderInvoiceService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/orders/:id/invoice/pdf
@@ -21,8 +20,9 @@ export const GET = withErrorHandler(async (
   }
 
   const pdf = await OrderInvoiceService.generatePDFInvoice(id);
+  const pdfBytes = new Uint8Array(pdf);
   
-  return new NextResponse(pdf, {
+  return new NextResponse(pdfBytes, {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="invoice-${id}.pdf"`,
@@ -33,4 +33,3 @@ export const GET = withErrorHandler(async (
 // Route segment config
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

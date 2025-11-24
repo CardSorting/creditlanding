@@ -1,3 +1,0 @@
-{
-  "/api/v1/orders/[id]/metadata/route": "app/api/v1/orders/[id]/metadata/route.js"
-}

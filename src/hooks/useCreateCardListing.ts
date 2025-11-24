@@ -121,13 +121,9 @@ export function useCreateCardListing(
       tags: form.tags.length > 0 ? form.tags : undefined,
     };
 
-    try {
-      const listing = await marketplace.createListing(request);
-      onSuccess?.(listing);
-      return listing;
-    } catch (error) {
-      throw error;
-    }
+    const listing = await marketplace.createListing(request);
+    onSuccess?.(listing);
+    return listing;
   }, [form, marketplace.createListing, onSuccess]);
 
   const resetForm = useCallback((defaultTitle?: string) => {

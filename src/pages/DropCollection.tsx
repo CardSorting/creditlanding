@@ -157,14 +157,16 @@ const DropCollection = () => {
         return new Date(b.acquiredAt).getTime() - new Date(a.acquiredAt).getTime();
       case 'date-asc':
         return new Date(a.acquiredAt).getTime() - new Date(b.acquiredAt).getTime();
-      case 'rarity-desc':
+      case 'rarity-desc': {
         const aRarity = rarityOrder[a.listing.dropRarity || 'common'] || 0;
         const bRarity = rarityOrder[b.listing.dropRarity || 'common'] || 0;
         return bRarity - aRarity;
-      case 'rarity-asc':
+      }
+      case 'rarity-asc': {
         const aRarityAsc = rarityOrder[a.listing.dropRarity || 'common'] || 0;
         const bRarityAsc = rarityOrder[b.listing.dropRarity || 'common'] || 0;
         return aRarityAsc - bRarityAsc;
+      }
       case 'price-desc':
         return b.purchasePrice - a.purchasePrice;
       case 'price-asc':
@@ -468,4 +470,3 @@ const DropCollection = () => {
 };
 
 export default DropCollection;
-

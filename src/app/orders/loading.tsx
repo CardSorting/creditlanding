@@ -1,4 +1,4 @@
-import { GridSkeleton, ContentSkeleton } from '@/lib/suspense-utils';
+import { ContentSkeleton } from '@/lib/suspense-utils';
 
 /**
  * Orders loading component
@@ -29,4 +29,3 @@ export default function OrdersLoading() {
     </div>
   );
 }
-

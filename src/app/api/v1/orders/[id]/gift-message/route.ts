@@ -6,7 +6,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { OrderGiftMessageService, CreateGiftMessageInput } from '@server/domains/orders/services/orderGiftMessageService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const giftMessageSchema = z.object({
   fromName: z.string().min(1).max(255),

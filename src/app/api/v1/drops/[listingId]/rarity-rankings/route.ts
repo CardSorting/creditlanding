@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { DropAnalyticsService } from '@server/domains/drops/services/dropAnalyticsService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/drops/:listingId/rarity-rankings

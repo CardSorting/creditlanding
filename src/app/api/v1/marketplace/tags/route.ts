@@ -1,9 +1,8 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
-import { requireAuth, getAuthenticatedUser } from '@/lib/api/auth';
+import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams, validateRequest } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { TagService } from '@server/domains/marketplace/services/tagService';
 import { z } from 'zod';
 
@@ -43,7 +42,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
  * Create a new tag (admin/creator operation)
  */
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  const user = await requireAuth(request);
+  await requireAuth(request);
   const body = await request.json();
   
   const { name, displayName, category } = validateRequest(body, createTagSchema);
@@ -56,4 +55,3 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
 // Route segment config for Next.js optimization
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

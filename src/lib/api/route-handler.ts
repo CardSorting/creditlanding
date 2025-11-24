@@ -4,7 +4,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { RouteContext } from './middleware';
 
 /**
  * Route handler function type with proper Next.js 15 async params

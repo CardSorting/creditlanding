@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { TagService } from '@server/domains/marketplace/services/tagService';
 import { z } from 'zod';
 
@@ -20,6 +19,7 @@ export const GET = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ identifier: string }> }
 ) => {
+  void request;
   const { identifier } = await params;
   const tag = await TagService.getTag(identifier);
 
@@ -38,7 +38,7 @@ export const PATCH = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ identifier: string }> }
 ) => {
-  const user = await requireAuth(request);
+  await requireAuth(request);
   const { identifier: tagId } = await params;
   const body = await request.json();
   
@@ -55,4 +55,3 @@ export const PATCH = withErrorHandler(async (
 // Route segment config for Next.js optimization
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

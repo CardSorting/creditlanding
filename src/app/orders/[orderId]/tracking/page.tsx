@@ -6,7 +6,7 @@ import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 
-interface OrderTrackingParams {
+interface OrderTrackingParams extends Record<string, string | string[]> {
   orderId: string;
 }
 
@@ -26,4 +26,3 @@ export default function OrderTrackingPage({ params }: PageProps<OrderTrackingPar
     </ProtectedRoute>
   );
 }
-

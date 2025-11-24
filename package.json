@@ -42,13 +42,13 @@
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.554.0",
+    "next": "^15.1.0",
     "pg": "^8.13.1",
     "prisma": "^6.19.0",
     "puppeteer": "^24.31.0",
-    "replicate": "^0.34.1",
-    "next": "^15.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "replicate": "^0.34.1",
     "sharp": "^0.34.5",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
@@ -71,13 +71,15 @@
     "@types/uuid": "^9.0.7",
     "@typescript-eslint/eslint-plugin": "^8.11.0",
     "@typescript-eslint/parser": "^8.11.0",
-    "@next/eslint-config-next": "^15.1.0",
     "autoprefixer": "^10.4.22",
     "eslint": "^9.11.1",
     "eslint-config-next": "^15.1.0",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.17",
     "tsx": "^4.7.0",
-    "typescript": "^5.6.2"
+    "typescript": "^5.6.2",
+    "typescript-eslint": "^8.48.0"
   }
 }

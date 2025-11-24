@@ -6,7 +6,6 @@ import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { AvatarMarketplaceService } from '@server/domains/gemini/services/avatarMarketplaceService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createListingSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(255, 'Title must be less than 255 characters'),

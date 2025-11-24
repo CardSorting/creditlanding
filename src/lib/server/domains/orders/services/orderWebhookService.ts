@@ -8,6 +8,7 @@ import { NotFoundError, InternalServerError } from '../../../shared/errors';
 import logger from '../../../shared/utils/logger';
 import { DomainEventType } from '../../../shared/events/event-emitter';
 import { domainEvents } from '../../../shared/events/event-emitter';
+import crypto from 'crypto';
 
 export type WebhookEvent = 
   | 'order.created'
@@ -309,7 +310,6 @@ export class OrderWebhookService {
    */
   private static signPayload(payload: any, secret: string): string {
     // Simple signing - in production, use proper HMAC
-    const crypto = require('crypto');
     const payloadString = JSON.stringify(payload);
     return crypto.createHmac('sha256', secret).update(payloadString).digest('hex');
   }
@@ -331,4 +331,3 @@ export class OrderWebhookService {
     }
   }
 }
-

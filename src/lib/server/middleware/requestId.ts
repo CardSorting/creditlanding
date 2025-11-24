@@ -12,11 +12,8 @@ export const requestId = (req: Request, res: Response, next: NextFunction): void
 };
 
 // Extend Express Request type
-declare global {
-  namespace Express {
-    interface Request {
-      id?: string;
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    id?: string;
   }
 }
-

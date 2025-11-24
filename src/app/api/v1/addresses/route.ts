@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { SavedAddressService } from '@server/domains/orders/services/savedAddressService';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';

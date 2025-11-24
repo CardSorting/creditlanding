@@ -1,13 +1,11 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
-import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { OrderReturnService, UpdateReturnInput } from '@server/domains/orders/services/orderReturnService';
 import { requireAdmin } from '@/lib/api/auth';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const updateReturnSchema = z.object({
   returnStatus: z.enum(['requested', 'approved', 'rejected', 'received', 'refunded', 'cancelled']).optional(),
@@ -50,4 +48,3 @@ export const PATCH = withErrorHandler(async (
 // Route segment config
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

@@ -8,7 +8,6 @@ import { z } from 'zod';
 import { AttributionService, AttributionData } from '@server/domains/gemini/services/attributionService';
 import { prisma } from '@/lib/db/prisma';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const setAttributionSchema = z.object({
   originalCreatorId: z.string().min(1, 'originalCreatorId is required'),

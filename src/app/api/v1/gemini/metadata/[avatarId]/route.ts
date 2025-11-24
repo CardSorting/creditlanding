@@ -4,7 +4,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { NFTMetadataService, MarketplaceFormat } from '@server/domains/gemini/services/nftMetadataService';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/gemini/metadata/:avatarId

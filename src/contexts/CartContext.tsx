@@ -9,7 +9,6 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import {
-  cartStore,
   subscribeToCartStore,
   getCartStoreState,
   getCartStoreActions,
@@ -93,7 +92,6 @@ interface CartProviderProps {
 
 export function CartProvider({ children, autoLoad = true, autoSync = false }: CartProviderProps) {
   const [state, setState] = useState(getCartStoreState());
-  const actions = getCartStoreActions();
 
   // Subscribe to store changes
   useEffect(() => {
@@ -246,4 +244,3 @@ export function useCartContext(): CartContextValue {
   }
   return context;
 }
-

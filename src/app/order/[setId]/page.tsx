@@ -6,7 +6,7 @@ import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 
-interface OrderDecalParams {
+interface OrderDecalParams extends Record<string, string | string[]> {
   setId: string;
 }
 
@@ -26,4 +26,3 @@ export default function OrderDecalPage({ params }: PageProps<OrderDecalParams>) 
     </ProtectedRoute>
   );
 }
-

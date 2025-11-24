@@ -4,7 +4,6 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderExportService, ExportFormat } from '@server/domains/orders/services/orderExportService';
 import { OrderQueryDTO } from '@server/domains/orders/dto';
 

@@ -66,10 +66,8 @@ export const requireRoles = (...roles: UserRole[]) => {
 };
 
 // Extend Express Request type
-declare global {
-  namespace Express {
-    interface Request {
-      user?: AuthenticatedUser;
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: AuthenticatedUser;
   }
 }

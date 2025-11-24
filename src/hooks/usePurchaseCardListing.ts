@@ -30,12 +30,8 @@ export function usePurchaseCardListing(
   const purchaseTarget = marketplace.purchaseTarget;
 
   const purchaseListing = useCallback(async (listingId: string) => {
-    try {
-      await marketplace.purchaseListing({ listingId });
-      onSuccess?.();
-    } catch (error) {
-      throw error;
-    }
+    await marketplace.purchaseListing({ listingId });
+    onSuccess?.();
   }, [marketplace.purchaseListing, onSuccess]);
 
   return {

@@ -438,7 +438,7 @@ export class MarketplaceTransactionCoordinator {
           return result;
         });
       });
-    }).catch((error: any) => {
+    } catch (error: any) {
       ModernMarketplace.tracing.endSpan(traceContext, 'error', error);
       
       // Audit log failure
@@ -471,7 +471,7 @@ export class MarketplaceTransactionCoordinator {
       });
 
       throw new InternalServerError('Failed to complete purchase transaction');
-    });
+    }
   }
 
   /**

@@ -6,7 +6,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { OrderReturnService, CreateReturnInput } from '@server/domains/orders/services/orderReturnService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createReturnSchema = z.object({
   returnReason: z.enum(['defective', 'wrong_item', 'not_as_described', 'changed_mind', 'other']),

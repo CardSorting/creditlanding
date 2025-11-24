@@ -5,7 +5,6 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { DropUserLookupService } from '@server/domains/drops/services/dropUserLookupService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/drops/users/search

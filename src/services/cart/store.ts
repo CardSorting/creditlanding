@@ -26,9 +26,7 @@ import type {
 // Store State Interface
 // ============================================
 
-export interface CartStoreState extends CartState {
-  // Additional store-specific state if needed
-}
+export type CartStoreState = CartState;
 
 // ============================================
 // Store Actions
@@ -802,4 +800,3 @@ export const subscribeToCartStore = (
 ): (() => void) => {
   return cartStore.subscribe(subscriber);
 };
-

@@ -31,14 +31,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     // Public pages
-    ...publicRoutes.map((route) => ({
+    ...publicRoutes.map((route): MetadataRoute.Sitemap[number] => ({
       url: `${baseUrl}${route}`,
       lastModified: new Date(),
       changeFrequency: route === '' ? 'daily' : 'weekly',
       priority: route === '' ? 1 : 0.8,
     })),
     // Protected pages - lower priority, less frequent updates
-    ...protectedRoutes.map((route) => ({
+    ...protectedRoutes.map((route): MetadataRoute.Sitemap[number] => ({
       url: `${baseUrl}${route}`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
@@ -48,4 +48,3 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return routes;
 }
-

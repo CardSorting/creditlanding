@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { creators, gallery } from '@/data/landing';
 
 /**
@@ -9,6 +8,7 @@ import { creators, gallery } from '@/data/landing';
  * Get platform-wide statistics
  */
 export const GET = withErrorHandler(async (request: NextRequest) => {
+  void request;
   const totalSales = gallery.reduce((sum, item) => sum + (item.sales || 0), 0);
   const totalRemixes = gallery.reduce((sum, item) => sum + (item.remixes || 0), 0);
   const totalEarnings = gallery.reduce(
@@ -32,4 +32,3 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 // Route segment config for Next.js optimization
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-

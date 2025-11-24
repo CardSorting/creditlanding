@@ -37,15 +37,15 @@ export class MetadataService {
     await prisma.avatarForgeRequest.update({
       where: { id: avatarId },
       data: {
-        // @ts-ignore - Fields exist after running prisma generate
+        // @ts-expect-error - Fields exist after running prisma generate
         creatorName: metadata.creator,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         copyrightNotice: metadata.copyright,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         rightsUsageTerms: metadata.rightsUsageTerms,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         sourceUrl: metadata.sourceUrl || metadata.source,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         licenseIdentifier: metadata.licenseIdentifier,
       } as any,
     });
@@ -61,22 +61,22 @@ export class MetadataService {
     const avatar = await prisma.avatarForgeRequest.findUnique({
       where: { id: avatarId },
       select: {
-        // @ts-ignore - Fields exist after running prisma generate
+        // @ts-expect-error - Fields exist after running prisma generate
         creatorName: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         copyrightNotice: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         rightsUsageTerms: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         sourceUrl: true,
-        // @ts-ignore
+        // @ts-expect-error - Prisma client exposes this generated column
         licenseIdentifier: true,
       } as any,
     });
     
     if (!avatar) return null;
     
-    // @ts-ignore - Type assertion needed until prisma generate is run
+    // @ts-expect-error - Type assertion needed until prisma generate is run
     const avatarWithMetadata = avatar as {
       creatorName?: string | null;
       copyrightNotice?: string | null;
@@ -136,9 +136,9 @@ export class MetadataService {
       // Note: Sharp's TypeScript definitions may not include all IPTC fields
       const outputBuffer = await image
         .withMetadata({
-          // @ts-ignore - Sharp supports IPTC but types may be incomplete
+          // @ts-expect-error - Sharp supports IPTC but types may be incomplete
           iptc: metadataToEmbed,
-          // @ts-ignore - EXIF metadata embedding
+          // @ts-expect-error - EXIF metadata embedding
           exif: exifData,
         } as any)
         .toBuffer();
@@ -174,9 +174,9 @@ export class MetadataService {
       const metadata = await image.metadata();
       
       // Extract IPTC and EXIF metadata
-      // @ts-ignore - Sharp metadata types may not include all IPTC fields
+      // @ts-expect-error - Sharp metadata types may not include all IPTC fields
       const iptc = metadata.iptc as Record<string, string> | undefined;
-      // @ts-ignore - EXIF metadata access
+      // @ts-expect-error - EXIF metadata access
       const exif = metadata.exif as Record<string, string> | undefined;
       
       return {
@@ -194,4 +194,3 @@ export class MetadataService {
     }
   }
 }
-

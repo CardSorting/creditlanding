@@ -3,7 +3,6 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
-import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '@server/domains/orders/services/orderService';
 import { CreatePrintOrderDTO, OrderQueryDTO } from '@server/domains/orders/dto';
 import { v4 as uuidv4 } from 'uuid';

@@ -5,7 +5,7 @@ import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 
-interface SellerDropsParams {
+interface SellerDropsParams extends Record<string, string | string[]> {
   sellerId: string;
 }
 
@@ -21,4 +21,3 @@ export default function SellerDropsPage({ params }: PageProps<SellerDropsParams>
   
   return <SellerDrops sellerId={sellerId} />;
 }
-

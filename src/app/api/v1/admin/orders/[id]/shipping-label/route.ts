@@ -6,7 +6,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { OrderShippingLabelService, CreateShippingLabelInput } from '@server/domains/orders/services/orderShippingLabelService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createLabelSchema = z.object({
   carrier: z.string().min(1),

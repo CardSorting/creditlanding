@@ -1,3 +1,7 @@
+'use client';
+
+'use client';
+
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   TrendingUp,
@@ -18,7 +22,6 @@ import {
   Target,
   BarChart3,
 } from 'lucide-react';
-'use client';
 
 import { useRouter } from 'next/navigation';
 import { useWallet } from '../contexts/WalletContext';

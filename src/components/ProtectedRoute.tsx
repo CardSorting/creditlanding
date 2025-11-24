@@ -22,6 +22,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const { isAuth, user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const currentPath = pathname ?? '/';
   const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
     // Redirect to sign in if authentication required but not authenticated
     if (requireAuth && !isAuth) {
-      router.push(`/sign-in?redirect=${encodeURIComponent(pathname)}`);
+      router.push(`/sign-in?redirect=${encodeURIComponent(currentPath)}`);
       return;
     }
 

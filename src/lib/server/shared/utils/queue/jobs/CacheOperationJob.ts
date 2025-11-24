@@ -113,11 +113,12 @@ export class CacheOperationJobProcessor extends BaseJobProcessor<CacheOperationJ
     } else if (target.id) {
       // Invalidate by ID based on type
       switch (target.type) {
-        case 'listing':
+        case 'listing': {
           const ListingCacheManager = this.getService<{ invalidateListing: (id: string) => Promise<void> }>(ServiceNames.LISTING_CACHE_MANAGER);
           await ListingCacheManager.invalidateListing(target.id);
           keysInvalidated = 1;
           break;
+        }
         case 'user':
           // Invalidate user-related caches
           await advancedCache.delete(`user:${target.id}`);
@@ -151,12 +152,13 @@ export class CacheOperationJobProcessor extends BaseJobProcessor<CacheOperationJ
     let keysWarmed = 0;
 
     switch (target.type) {
-      case 'aggregate':
+      case 'aggregate': {
         const AggregateCacheService = this.getService<{ warmAggregates: () => Promise<void> }>(ServiceNames.AGGREGATE_CACHE_SERVICE);
         await AggregateCacheService.warmAggregates();
         keysWarmed = 1;
         break;
-      case 'listing':
+      }
+      case 'listing': {
         const ListingCacheManager = this.getService<{ warmCache: (options: any) => Promise<void> }>(ServiceNames.LISTING_CACHE_MANAGER);
         if (target.id) {
           // Warm specific listing
@@ -174,6 +176,7 @@ export class CacheOperationJobProcessor extends BaseJobProcessor<CacheOperationJ
           keysWarmed = 3; // Trending, popular tags, aggregates
         }
         break;
+      }
       default:
         // Cache warming not implemented for this type
         break;
@@ -217,4 +220,3 @@ export class CacheOperationJobProcessor extends BaseJobProcessor<CacheOperationJ
   }
 
 }
-

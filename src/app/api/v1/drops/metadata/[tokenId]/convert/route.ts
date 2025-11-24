@@ -6,7 +6,6 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
 import { DropNFTMetadataService } from '@server/domains/drops/services/dropNFTMetadataService';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 const convertMetadataSchema = z.object({
   marketplace: z.enum(['opensea', 'rarible', 'foundation', 'superrare', 'knownorigin', 'zora']),

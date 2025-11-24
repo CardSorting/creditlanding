@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { PageProps } from '@/types/next';
 
-interface OrderConfirmationParams {
+interface OrderConfirmationParams extends Record<string, string | string[]> {
   orderId: string;
 }
 
@@ -21,4 +21,3 @@ export async function generateMetadata({ params }: PageProps<OrderConfirmationPa
     },
   };
 }
-

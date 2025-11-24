@@ -8,7 +8,6 @@ import { QueueManager } from '@server/shared/utils/queue';
 import { JobPriority } from '@server/shared/utils/queue/types';
 import { CardDesignJobData } from '@server/shared/utils/queue/jobs/CardDesignJob';
 import logger from '@server/shared/utils/logger';
-import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * POST /api/v1/gemini/generate-image-queue
@@ -42,9 +41,10 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     try {
       // Try to extract user ID from token if available
       // This is a simplified version - you may want to use your auth utility
-      const _token = authHeader.replace('Bearer ', '');
       // For now, we'll leave userId undefined if not authenticated
       // The queue system can handle jobs without userId
+      // TODO: Implement token parsing to extract userId
+      // const token = authHeader.replace('Bearer ', '');
     } catch (error) {
       // User not authenticated, continue without userId
     }

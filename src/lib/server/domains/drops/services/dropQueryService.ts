@@ -148,12 +148,24 @@ export class DropQueryService {
 
   /**
    * Get drops for a seller
+   * @param sellerId - The seller ID
+   * @param status - Optional status filter: 'all', 'live', 'upcoming', or 'ended'
    */
-  static async getSellerDrops(sellerId: string): Promise<DropListing[]> {
-    const result = await this.getDrops({
+  static async getSellerDrops(
+    sellerId: string,
+    status?: 'all' | 'live' | 'upcoming' | 'ended'
+  ): Promise<DropListing[]> {
+    const options: DropQueryOptions = {
       sellerId,
       limit: 1000, // Get all seller drops
-    });
+    };
+
+    // Map status to dropStatus if not 'all'
+    if (status && status !== 'all') {
+      options.dropStatus = DROP_STATUS[status.toUpperCase() as keyof typeof DROP_STATUS];
+    }
+
+    const result = await this.getDrops(options);
     return result.listings;
   }
 }

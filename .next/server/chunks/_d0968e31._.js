@@ -1,3 +1,0 @@
-module.exports=[769449,e=>{"use strict";async function r(){{let{initializeServer:r}=await e.A(684746);r().catch(e=>{console.error("Failed to initialize server:",e)})}}e.s(["register",()=>r])},684746,e=>{e.v(r=>Promise.all(["server/chunks/src_lib_db096f47._.js","server/chunks/[root-of-the-server]__cca7ec89._.js","server/chunks/_7670d4d5._.js","server/chunks/src_lib_server_domains_orders_2008bf4f._.js"].map(r=>e.l(r))).then(()=>r(241067)))}];
-
-//# sourceMappingURL=_d0968e31._.js.map

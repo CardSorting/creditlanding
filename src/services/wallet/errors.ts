@@ -440,7 +440,7 @@ export class WalletErrorFactory {
           return this.createWalletNotFoundError(context?.userId as string);
         case 408:
           return this.createTimeoutError(context);
-        case 429:
+        case 429: {
           // Try to extract cooldown info from error message
           const message = apiError.message.toLowerCase();
           if (message.includes('cooldown') || message.includes('hours')) {
@@ -449,6 +449,7 @@ export class WalletErrorFactory {
             return this.createClaimCooldownError(hours, context);
           }
           return this.createClaimDailyLimitError(context);
+        }
         case 500:
         case 503:
           return this.createNetworkError(apiError, context);
@@ -471,4 +472,3 @@ export class WalletErrorFactory {
     return this.createUnknownError(apiError, context);
   }
 }
-

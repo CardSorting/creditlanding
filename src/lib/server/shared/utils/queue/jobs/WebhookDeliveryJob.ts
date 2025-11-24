@@ -5,6 +5,7 @@
 
 import { JobExecutionContext } from './BaseJobProcessor';
 import { BaseJobProcessor } from './BaseJobProcessor';
+import crypto from 'crypto';
 
 export interface WebhookDeliveryJobData {
   webhookId: string;
@@ -87,9 +88,7 @@ export class WebhookDeliveryJobProcessor extends BaseJobProcessor<WebhookDeliver
    * Sign webhook payload using HMAC-SHA256
    */
   private signPayload(payload: any, secret: string): string {
-    const crypto = require('crypto');
     const payloadString = JSON.stringify(payload);
     return crypto.createHmac('sha256', secret).update(payloadString).digest('hex');
   }
 }
-
