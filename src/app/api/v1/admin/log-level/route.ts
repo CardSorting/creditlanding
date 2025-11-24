@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
+import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
  * GET /api/v1/admin/log-level
@@ -18,4 +19,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
     format: logFormat,
   }, 'Log level retrieved');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

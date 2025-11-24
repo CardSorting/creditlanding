@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '../../../../../../../../../../server/src/domains/orders/services/orderService';
 import { OrderNotesService } from '../../../../../../../../../../server/src/domains/orders/services/orderNotesService';
 
@@ -28,4 +29,7 @@ export const DELETE = withErrorHandler(async (
   await OrderNotesService.deleteNote(noteId, user.id, user.role);
   return ApiResponseHelper.success({ success: true }, 'Order note deleted successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { ListingManagementService } from '../../../../../../../../../../../../server/src/domains/creators/services/listingManagementService';
 import { updateListingSchema } from '../../../../../../../../../../../../server/src/domains/creators/validators/listingManagement';
 
@@ -55,4 +56,7 @@ export const DELETE = withErrorHandler(async (
   await ListingManagementService.deleteListing(listingId, user.id);
   return ApiResponseHelper.noContent();
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

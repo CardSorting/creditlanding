@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { MarketplaceTransactionCoordinator } from '../../../../../../../../server/src/domains/marketplace/services/transactionCoordinator';
 import { marketplacePurchaseBodySchema } from '../../../../../../../../server/src/domains/marketplace/validators/marketplace';
 import { listingIdParamSchema } from '../../../../../../../../server/src/shared/validators';
@@ -44,4 +45,7 @@ export const POST = withErrorHandler(async (
   
   return ApiResponseHelper.success(result, 'Purchase completed');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

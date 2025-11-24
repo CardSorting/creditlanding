@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { BadRequestError } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { KnowledgeBaseService } from '../../../../../../../../../../server/src/domains/knowledge-base/services/knowledgeBaseService';
 
 /**
@@ -25,4 +26,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
     'Search completed successfully'
   );
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

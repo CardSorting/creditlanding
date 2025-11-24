@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { creators, gallery } from '../../../../../../data/mockData';
 
 /**
@@ -27,4 +28,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
   return ApiResponseHelper.success(stats, 'Platform statistics retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

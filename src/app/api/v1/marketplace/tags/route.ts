@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth, getAuthenticatedUser } from '@/lib/api/auth';
 import { parseQueryParams, validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { TagService } from '../../../../../../../../server/src/domains/marketplace/services/tagService';
 import { z } from 'zod';
 
@@ -51,4 +52,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   
   return ApiResponseHelper.created(tag, 'Tag created successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

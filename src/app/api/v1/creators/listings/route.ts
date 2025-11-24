@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { ListingManagementService } from '../../../../../../../../../../server/src/domains/creators/services/listingManagementService';
 
 /**
@@ -33,4 +34,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
   return ApiResponseHelper.success(result, 'Creator listings retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

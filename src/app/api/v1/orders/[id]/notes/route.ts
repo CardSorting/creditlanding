@@ -4,6 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
 import { OrderService } from '../../../../../../../../../server/src/domains/orders/services/orderService';
 import { OrderNotesService } from '../../../../../../../../../server/src/domains/orders/services/orderNotesService';
@@ -46,4 +47,7 @@ export const POST = withErrorHandler(async (
 
   return ApiResponseHelper.created(note, 'Order note added successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { WalletService } from '../../../../../../../../server/src/domains/marketplace/services/walletService';
 
 /**
@@ -13,4 +14,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const wallet = await WalletService.getWallet(user.id);
   return ApiResponseHelper.success(wallet, 'Wallet retrieved');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

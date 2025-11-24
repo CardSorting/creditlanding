@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { FAQ } from '../../../../../../server/src/types';
 
 /**
@@ -55,4 +56,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
   return ApiResponseHelper.success({ data: faqs }, 'FAQ retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

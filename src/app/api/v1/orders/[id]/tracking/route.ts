@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '../../../../../../../../../server/src/domains/orders/services/orderService';
 import { OrderStatusHistoryService } from '../../../../../../../../../server/src/domains/orders/services/orderStatusHistoryService';
 import { OrderNotesService } from '../../../../../../../../../server/src/domains/orders/services/orderNotesService';
@@ -41,4 +42,7 @@ export const GET = withErrorHandler(async (
     'Order tracking information retrieved successfully'
   );
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

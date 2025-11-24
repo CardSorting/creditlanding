@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAdmin } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '../../../../../../../../../../../../server/src/domains/orders/services/orderService';
 import { UpdateOrderStatusDTO } from '../../../../../../../../../../../../server/src/domains/orders/dto';
 import { BadRequestError } from '@/lib/api/error-handler';
@@ -30,4 +31,7 @@ export const PATCH = withErrorHandler(async (
 
   return ApiResponseHelper.success(order, 'Order status updated successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

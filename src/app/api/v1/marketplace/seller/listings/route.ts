@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { ListingQueryService } from '../../../../../../../../server/src/domains/marketplace/services/listingQueryService';
 
 /**
@@ -20,4 +21,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
   return ApiResponseHelper.success(result, 'Seller listings retrieved');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

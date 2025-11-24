@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { DropService } from '../../../../../../../../server/src/domains/drops/services/dropService';
 
 /**
@@ -12,4 +13,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const updatedCount = await DropService.updateAllDropStatuses();
   return ApiResponseHelper.success({ updatedCount }, 'Drop statuses updated');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

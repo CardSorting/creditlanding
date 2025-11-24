@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '../../../../../../../../server/src/domains/orders/services/orderService';
 import { CreatePrintOrderDTO, OrderQueryDTO } from '../../../../../../../../server/src/domains/orders/dto';
 import { v4 as uuidv4 } from 'uuid';
@@ -49,4 +50,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const result = await OrderService.getOrders(validated);
   return ApiResponseHelper.success(result, 'Orders retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

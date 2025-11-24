@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { getAuthenticatedUser, requireAuth } from '@/lib/api/auth';
 import { parseQueryParams, validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { ListingQueryService } from '../../../../../../server/src/domains/marketplace/services/listingQueryService';
 import { ListingService } from '../../../../../../server/src/domains/marketplace/services/listingService';
 import { PAGINATION } from '../../../../../../server/src/domains/marketplace/constants';
@@ -114,4 +115,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
 
   return ApiResponseHelper.created(listing, 'Listing created');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

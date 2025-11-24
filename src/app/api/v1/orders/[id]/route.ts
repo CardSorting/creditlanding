@@ -3,6 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '../../../../../../../../../../server/src/domains/orders/services/orderService';
 
 /**
@@ -26,4 +27,7 @@ export const GET = withErrorHandler(async (
 
   return ApiResponseHelper.success(order, 'Order retrieved successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

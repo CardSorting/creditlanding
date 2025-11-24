@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { OrderService } from '../../../../../../../../../../../../server/src/domains/orders/services/orderService';
 
 /**
@@ -19,4 +20,7 @@ export const POST = withErrorHandler(async (
 
   return ApiResponseHelper.success({ success: true }, 'Order cancelled successfully');
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 

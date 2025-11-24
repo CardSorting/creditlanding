@@ -2,8 +2,11 @@
  * Server Initialization for Next.js
  * Handles background jobs, schedulers, and database initialization
  * This runs once when the Next.js server starts
+ * 
+ * Migrated to use Next.js server structure
  */
 
+// Import from server directory (will be migrated gradually)
 import { UserDesignService } from '../../server/src/domains/designs/services/userDesignService';
 import { OrderService } from '../../server/src/domains/orders/services/orderService';
 import { initializeMarketplaceTables } from '../../server/src/domains/marketplace/database/initializeTables';

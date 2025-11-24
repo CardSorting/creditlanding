@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
+import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
 
 const contactFormSchema = z.object({
@@ -35,4 +36,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     'Thank you for your message. We will get back to you soon!'
   );
 });
+
+// Route segment config for Next.js optimization
+export const config = apiRouteConfig.dynamic;
 
