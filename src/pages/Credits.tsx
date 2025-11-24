@@ -25,6 +25,7 @@ import { CreditBalance } from '../components/CreditBalance';
 import { CreditTransactionList } from '../components/CreditTransactionList';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { WalletErrorCode } from '../services/wallet/errors';
+import { isRateLimitError, shouldShowErrorToUser } from '../services/wallet/errorUtils';
 
 interface StatusMessage {
   type: 'success' | 'error' | 'info';
@@ -84,16 +85,26 @@ export default function Credits() {
         text: 'Daily credits claimed successfully! Come back tomorrow for more.' 
       });
     } else if (result.error) {
-      // Handle specific error types
-      if (result.error.code === WalletErrorCode.CLAIM_COOLDOWN_ACTIVE) {
-        setStatus({ 
-          type: 'error', 
-          text: result.error.message 
-        });
+      // Use modern error utilities for better error handling
+      if (shouldShowErrorToUser(result.error)) {
+        if (isRateLimitError(result.error)) {
+          // Show cooldown messages clearly
+          setStatus({ 
+            type: 'error', 
+            text: result.error.message 
+          });
+        } else {
+          // Show other user-facing errors
+          setStatus({ 
+            type: 'error', 
+            text: result.error.message || 'Unable to claim credits. Please try again later.' 
+          });
+        }
       } else {
+        // Internal errors - show generic message
         setStatus({ 
           type: 'error', 
-          text: result.error.message || 'Unable to claim credits. Please try again later.' 
+          text: 'An unexpected error occurred. Please try again later.' 
         });
       }
     }

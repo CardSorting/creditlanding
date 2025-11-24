@@ -2,7 +2,6 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   fetchMarketplaceListings,
   getCardMarketplaceWalletSummary,
-  claimDailyCredits,
   CardMarketplaceListing,
   CardMarketplaceWalletSummary,
   fetchPopularTags,
@@ -12,6 +11,8 @@ import { DesignSet, getMyDesigns } from '../services/userDesigns';
 import { cardMarketplaceSearchCache } from '../utils/cardMarketplaceSearchCache';
 import { validateSearchQuery } from '../utils/cardMarketplaceSearchValidation';
 import { trackCardMarketplaceSearchQuery } from '../utils/cardMarketplaceSearchAnalytics';
+import { claimCreditsAction, refreshWalletAction } from '../services/wallet/actions';
+import { useWallet } from '../contexts/WalletContext';
 
 export interface CardMarketplaceFilters {
   search: string;
@@ -49,6 +50,9 @@ export interface UseCardMarketplaceDataReturn {
 export type UseMarketplaceDataReturn = UseCardMarketplaceDataReturn;
 
 export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCardMarketplaceDataReturn {
+  // Use centralized wallet context for wallet state
+  const { refreshWallet: refreshWalletContext } = useWallet();
+  
   const [listings, setListings] = useState<CardMarketplaceListing[]>([]);
   const [wallet, setWallet] = useState<CardMarketplaceWalletSummary | null>(null);
   const [designSets, setDesignSets] = useState<DesignSet[]>([]);
@@ -183,25 +187,36 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
     }
   }, [filters]);
 
-  const refreshWallet = async () => {
+  const refreshWallet = useCallback(async () => {
     try {
+      setError(null);
+      // Refresh centralized wallet store
+      await refreshWalletContext();
+      // Also refresh marketplace-specific wallet data (listings, purchases)
       const walletData = await getCardMarketplaceWalletSummary();
       setWallet(walletData);
     } catch (err: any) {
       setError(err?.message || 'Unable to refresh wallet');
     }
-  };
+  }, [refreshWalletContext]);
 
-  const claimCredits = async () => {
+  const claimCredits = useCallback(async () => {
     try {
       setError(null);
-      await claimDailyCredits();
+      // Use modern wallet action for claiming credits
+      const result = await claimCreditsAction({ throwOnError: false });
+      
+      if (!result.success && result.error) {
+        throw result.error;
+      }
+      
+      // Refresh both centralized wallet and marketplace-specific wallet
       await refreshWallet();
     } catch (err: any) {
       setError(err?.message || 'Unable to claim credits');
       throw err;
     }
-  };
+  }, [refreshWallet]);
 
   useEffect(() => {
     loadInitialData();

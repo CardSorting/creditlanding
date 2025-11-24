@@ -35,8 +35,12 @@ export interface WalletSummary {
 
 /**
  * Wallet state status
+ * Type-safe status enumeration for wallet state machine
  */
-export enum WalletStatus {
+export type WalletStatus = 'idle' | 'loading' | 'refreshing' | 'claiming' | 'success' | 'error';
+
+// Enum for backwards compatibility (deprecated - use type instead)
+export enum WalletStatusEnum {
   IDLE = 'idle',
   LOADING = 'loading',
   REFRESHING = 'refreshing',

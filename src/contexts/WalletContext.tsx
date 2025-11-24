@@ -1,70 +1,56 @@
 /**
- * Wallet Context
+ * Wallet Context - React Integration Layer
  * 
- * Centralized wallet state management.
- * Single source of truth for wallet data across the application.
+ * Thin React Context wrapper around centralized wallet store.
+ * Provides React hooks for wallet state access while maintaining
+ * single source of truth in the centralized store.
  * 
  * Industry Best Practices:
- * - Centralized state management
- * - Saga pattern for operations
- * - Consistent error handling
- * - Automatic refresh mechanisms
- * - Optimistic updates
+ * - Minimal React boilerplate
+ * - Single source of truth (centralized store)
+ * - Efficient re-renders with selective subscriptions
+ * - Clear separation of concerns
+ * - DRY principles
  */
 
-import React, { createContext, useContext, ReactNode, useState, useCallback, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, ReactNode, useEffect, useCallback, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { walletStore, subscribeToWalletStore, type WalletStoreState } from '../services/wallet/store';
 import { 
-  getWalletSummary, 
-  claimDailyCredits,
-  calculateClaimEligibility,
-  calculateWalletStats,
-  createLoadWalletSaga,
-  createClaimCreditsSaga,
-} from '../services/wallet/walletService';
-import { WalletErrorFactory, WalletError } from '../services/wallet/errors';
-import type { 
-  WalletSummary, 
-  WalletStatus, 
-  WalletOperation,
-  ClaimEligibility,
-  WalletStats,
-} from '../services/wallet/types';
+  loadWalletAction, 
+  refreshWalletAction, 
+  claimCreditsAction,
+  resetWalletAction,
+} from '../services/wallet/actions';
+import type { WalletOperation } from '../services/wallet/types';
 
 // ============================================
 // Context Types
 // ============================================
 
-interface WalletContextType {
-  // State
-  wallet: WalletSummary | null;
-  status: WalletStatus;
-  error: WalletError | null;
-  
-  // Computed values
+interface WalletContextType extends WalletStoreState {
+  // Computed values (from store state)
   balance: number;
-  claimEligibility: ClaimEligibility;
-  stats: WalletStats | null;
   
-  // Operations
+  // Operations (wrappers around actions)
   loadWallet: () => Promise<void>;
   refreshWallet: () => Promise<void>;
   claimCredits: () => Promise<void>;
   
-  // Status flags
+  // Status flags (derived from status)
   isLoading: boolean;
   isRefreshing: boolean;
   isClaiming: boolean;
   hasError: boolean;
-  
-  // Operation status
-  lastOperation: WalletOperation | null;
-  lastUpdated: Date | null;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
-export const useWallet = () => {
+/**
+ * Hook to access wallet context
+ * Must be used within WalletProvider
+ */
+export const useWallet = (): WalletContextType => {
   const context = useContext(WalletContext);
   if (context === undefined) {
     throw new Error('useWallet must be used within a WalletProvider');
@@ -86,131 +72,31 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
   autoRefreshInterval = 30000, // Default: 30 seconds
 }) => {
   const { user, isAuth } = useAuth();
-  const [wallet, setWallet] = useState<WalletSummary | null>(null);
-  const [status, setStatus] = useState<WalletStatus>('idle');
-  const [error, setError] = useState<WalletError | null>(null);
-  const [lastOperation, setLastOperation] = useState<WalletOperation | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [storeState, setStoreState] = useState<WalletStoreState>(() => walletStore.getState());
 
-  // Computed values
-  const balance = useMemo(() => wallet?.balance ?? 0, [wallet]);
-  const claimEligibility = useMemo(() => calculateClaimEligibility(wallet), [wallet]);
-  const stats = useMemo(() => calculateWalletStats(wallet), [wallet]);
-  
-  // Status flags
-  const isLoading = status === 'loading';
-  const isRefreshing = status === 'refreshing';
-  const isClaiming = status === 'claiming';
-  const hasError = status === 'error';
+  // Subscribe to store changes
+  useEffect(() => {
+    const unsubscribe = subscribeToWalletStore((state) => {
+      setStoreState(state);
+    });
+    return unsubscribe;
+  }, []);
 
-  /**
-   * Load wallet with saga pattern
-   */
-  const loadWallet = useCallback(async (isRefresh = false) => {
+  // Reset wallet when user logs out
+  useEffect(() => {
     if (!isAuth || !user) {
-      setStatus('idle');
-      setWallet(null);
-      return;
-    }
-
-    try {
-      setStatus(isRefresh ? 'refreshing' : 'loading');
-      setError(null);
-      setLastOperation('load');
-
-      // Use saga pattern for load operation
-      const saga = createLoadWalletSaga();
-      const result = await saga.execute();
-
-      if (result.status === 'completed' && result.result) {
-        setWallet(result.result);
-        setStatus('success');
-        setLastUpdated(new Date());
-      } else if (result.error) {
-        throw result.error;
-      } else {
-        throw WalletErrorFactory.createUnknownError(
-          new Error('Load operation completed without result'),
-          { operation: 'load' }
-        );
-      }
-    } catch (err: unknown) {
-      const walletError = err instanceof WalletError 
-        ? err 
-        : WalletErrorFactory.fromApiError(err as Error, { operation: 'load' });
-      
-      setError(walletError);
-      setStatus('error');
-      console.error('Failed to load wallet:', walletError);
+      resetWalletAction();
     }
   }, [isAuth, user]);
 
-  /**
-   * Refresh wallet (same as load but with refresh status)
-   */
-  const refreshWallet = useCallback(async () => {
-    await loadWallet(true);
-  }, [loadWallet]);
-
-  /**
-   * Claim daily credits with saga pattern
-   */
-  const claimCredits = useCallback(async () => {
-    if (!isAuth || !user) {
-      throw WalletErrorFactory.createWalletNotFoundError(user?.id);
-    }
-
-    // Check eligibility before claiming
-    if (!claimEligibility.canClaim) {
-      throw WalletErrorFactory.createClaimCooldownError(
-        claimEligibility.hoursUntilNextClaim ?? 24,
-        { operation: 'claim' }
-      );
-    }
-
-    try {
-      setStatus('claiming');
-      setError(null);
-      setLastOperation('claim');
-
-      // Use saga pattern for claim operation
-      const saga = createClaimCreditsSaga();
-      const result = await saga.execute();
-
-      if (result.status === 'completed' && result.result) {
-        // Update wallet with new data
-        setWallet(result.result);
-        setStatus('success');
-        setLastUpdated(new Date());
-      } else if (result.error) {
-        throw result.error;
-      } else {
-        throw WalletErrorFactory.createClaimFailedError(
-          new Error('Claim operation completed without result'),
-          { operation: 'claim' }
-        );
-      }
-    } catch (err: unknown) {
-      const walletError = err instanceof WalletError 
-        ? err 
-        : WalletErrorFactory.fromApiError(err as Error, { operation: 'claim' });
-      
-      setError(walletError);
-      setStatus('error');
-      throw walletError; // Re-throw for component-level handling
-    }
-  }, [isAuth, user, claimEligibility]);
-
   // Auto-load wallet when user is authenticated
   useEffect(() => {
-    if (isAuth && user) {
-      loadWallet();
-    } else {
-      setWallet(null);
-      setStatus('idle');
-      setError(null);
+    if (isAuth && user && !storeState.wallet) {
+      loadWalletAction().catch((error) => {
+        console.error('Failed to auto-load wallet:', error);
+      });
     }
-  }, [isAuth, user, loadWallet]);
+  }, [isAuth, user, storeState.wallet]);
 
   // Auto-refresh mechanism
   useEffect(() => {
@@ -218,26 +104,69 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
       return;
     }
 
+    // Only auto-refresh if not already loading/claiming
+    if (storeState.status !== 'idle' && 
+        storeState.status !== 'success' && 
+        storeState.status !== 'error') {
+      return;
+    }
+
     const interval = setInterval(() => {
-      // Only auto-refresh if not already loading/claiming
-      if (status === 'idle' || status === 'success' || status === 'error') {
-        refreshWallet();
-      }
+      refreshWalletAction().catch((error) => {
+        console.error('Failed to auto-refresh wallet:', error);
+      });
     }, autoRefreshInterval);
 
     return () => clearInterval(interval);
-  }, [isAuth, user, autoRefreshInterval, refreshWallet, status]);
+  }, [isAuth, user, autoRefreshInterval, storeState.status]);
 
+  // Operation wrappers
+  const loadWallet = useCallback(async (): Promise<void> => {
+    if (!isAuth || !user) {
+      return;
+    }
+    await loadWalletAction({ throwOnError: false });
+  }, [isAuth, user]);
+
+  const refreshWallet = useCallback(async (): Promise<void> => {
+    if (!isAuth || !user) {
+      return;
+    }
+    await refreshWalletAction({ throwOnError: false });
+  }, [isAuth, user]);
+
+  const claimCredits = useCallback(async (): Promise<void> => {
+    if (!isAuth || !user) {
+      throw new Error('User must be authenticated to claim credits');
+    }
+    const result = await claimCreditsAction({ throwOnError: false });
+    if (!result.success && result.error) {
+      throw result.error;
+    }
+  }, [isAuth, user]);
+
+  // Computed values
+  const balance = useMemo(() => storeState.wallet?.balance ?? 0, [storeState.wallet]);
+  
+  // Status flags
+  const isLoading = storeState.status === 'loading';
+  const isRefreshing = storeState.status === 'refreshing';
+  const isClaiming = storeState.status === 'claiming';
+  const hasError = storeState.status === 'error';
+
+  // Context value
   const value: WalletContextType = useMemo(() => ({
-    // State
-    wallet,
-    status,
-    error,
+    // State (from store)
+    wallet: storeState.wallet,
+    status: storeState.status,
+    error: storeState.error,
+    lastOperation: storeState.lastOperation,
+    lastUpdated: storeState.lastUpdated,
+    claimEligibility: storeState.claimEligibility,
+    stats: storeState.stats,
     
     // Computed values
     balance,
-    claimEligibility,
-    stats,
     
     // Operations
     loadWallet,
@@ -249,17 +178,9 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     isRefreshing,
     isClaiming,
     hasError,
-    
-    // Operation status
-    lastOperation,
-    lastUpdated,
   }), [
-    wallet,
-    status,
-    error,
+    storeState,
     balance,
-    claimEligibility,
-    stats,
     loadWallet,
     refreshWallet,
     claimCredits,
@@ -267,8 +188,6 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     isRefreshing,
     isClaiming,
     hasError,
-    lastOperation,
-    lastUpdated,
   ]);
 
   return (
@@ -277,4 +196,3 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     </WalletContext.Provider>
   );
 };
-

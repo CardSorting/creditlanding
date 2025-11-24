@@ -1,22 +1,36 @@
 /**
  * Wallet Operations Hook
  * 
- * Custom hooks for wallet operations to reduce boilerplate.
- * Provides convenient wrappers around wallet operations.
+ * Enhanced wallet operations hook with improved error handling.
+ * Provides convenient wrappers around wallet operations using
+ * centralized actions.
+ * 
+ * Industry Best Practices:
+ * - DRY principles
+ * - Consistent error handling
+ * - Type-safe operations
+ * - Clear separation of concerns
  */
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useWallet } from '../contexts/WalletContext';
+import { 
+  claimCreditsAction, 
+  refreshWalletAction,
+  loadWalletAction,
+  type WalletActionResult,
+} from '../services/wallet/actions';
 import { WalletError } from '../services/wallet/errors';
+import { handleWalletError, isWalletError } from '../services/wallet/errorUtils';
 
 /**
- * Hook for wallet operations with error handling
+ * Hook for wallet operations with improved error handling
  */
 export function useWalletOperations() {
   const { 
-    claimCredits, 
-    refreshWallet, 
-    loadWallet,
+    claimCredits: contextClaimCredits,
+    refreshWallet: contextRefreshWallet,
+    loadWallet: contextLoadWallet,
     isClaiming,
     isRefreshing,
     isLoading,
@@ -24,69 +38,96 @@ export function useWalletOperations() {
   } = useWallet();
 
   /**
-   * Handle claim credits with error handling
+   * Handle claim credits with improved error handling
    */
-  const handleClaimCredits = useCallback(async (): Promise<{ success: boolean; error?: WalletError }> => {
+  const handleClaimCredits = useCallback(async (): Promise<WalletActionResult> => {
     try {
-      await claimCredits();
+      // Use context method which already handles errors
+      await contextClaimCredits();
       return { success: true };
     } catch (error) {
-      if (error instanceof WalletError) {
-        return { success: false, error };
-      }
-      return { 
-        success: false, 
-        error: new WalletError({
-          code: 'UNKNOWN_ERROR' as any,
-          message: error instanceof Error ? error.message : 'Unknown error occurred',
-        }),
+      const errorInfo = handleWalletError(error);
+      return {
+        success: false,
+        error: isWalletError(error) 
+          ? error 
+          : new WalletError({
+              code: errorInfo.code as any || 'UNKNOWN_ERROR' as any,
+              message: errorInfo.message,
+              statusCode: errorInfo.statusCode,
+              retryable: errorInfo.retryable,
+              context: errorInfo.context,
+            }),
       };
     }
-  }, [claimCredits]);
+  }, [contextClaimCredits]);
 
   /**
-   * Handle refresh wallet with error handling
+   * Handle refresh wallet with improved error handling
    */
-  const handleRefreshWallet = useCallback(async (): Promise<{ success: boolean; error?: WalletError }> => {
+  const handleRefreshWallet = useCallback(async (): Promise<WalletActionResult> => {
     try {
-      await refreshWallet();
+      await contextRefreshWallet();
       return { success: true };
     } catch (error) {
-      if (error instanceof WalletError) {
-        return { success: false, error };
-      }
-      return { 
-        success: false, 
-        error: new WalletError({
-          code: 'UNKNOWN_ERROR' as any,
-          message: error instanceof Error ? error.message : 'Unknown error occurred',
-        }),
+      const errorInfo = handleWalletError(error);
+      return {
+        success: false,
+        error: isWalletError(error)
+          ? error
+          : new WalletError({
+              code: errorInfo.code as any || 'UNKNOWN_ERROR' as any,
+              message: errorInfo.message,
+              statusCode: errorInfo.statusCode,
+              retryable: errorInfo.retryable,
+              context: errorInfo.context,
+            }),
       };
     }
-  }, [refreshWallet]);
+  }, [contextRefreshWallet]);
 
   /**
-   * Check if claim is available
+   * Handle load wallet with improved error handling
    */
-  const canClaim = claimEligibility.canClaim;
+  const handleLoadWallet = useCallback(async (): Promise<WalletActionResult> => {
+    try {
+      await contextLoadWallet();
+      return { success: true };
+    } catch (error) {
+      const errorInfo = handleWalletError(error);
+      return {
+        success: false,
+        error: isWalletError(error)
+          ? error
+          : new WalletError({
+              code: errorInfo.code as any || 'UNKNOWN_ERROR' as any,
+              message: errorInfo.message,
+              statusCode: errorInfo.statusCode,
+              retryable: errorInfo.retryable,
+              context: errorInfo.context,
+            }),
+      };
+    }
+  }, [contextLoadWallet]);
 
-  /**
-   * Get hours until next claim
-   */
-  const hoursUntilNextClaim = claimEligibility.hoursUntilNextClaim;
-
-  /**
-   * Get next claim time
-   */
-  const nextClaimTime = claimEligibility.nextClaimTime;
+  // Computed values for claim eligibility
+  const canClaim = useMemo(() => claimEligibility.canClaim, [claimEligibility]);
+  const hoursUntilNextClaim = useMemo(
+    () => claimEligibility.hoursUntilNextClaim, 
+    [claimEligibility]
+  );
+  const nextClaimTime = useMemo(
+    () => claimEligibility.nextClaimTime, 
+    [claimEligibility]
+  );
 
   return {
-    // Operations
+    // Operations with improved error handling
     claimCredits: handleClaimCredits,
     refreshWallet: handleRefreshWallet,
-    loadWallet,
+    loadWallet: handleLoadWallet,
     
-    // Status
+    // Status flags
     isClaiming,
     isRefreshing,
     isLoading,

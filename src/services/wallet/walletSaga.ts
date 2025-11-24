@@ -16,8 +16,8 @@
  * - DRY principles
  */
 
-import { WalletErrorFactory, WalletError, WalletErrorCode } from './errors';
-import type { WalletSummary, WalletOperation, ClaimEligibility } from './types';
+import { WalletErrorFactory, WalletError } from './errors';
+import type { WalletOperation } from './types';
 
 // ============================================
 // Saga State Machine
@@ -92,10 +92,19 @@ export class WalletSaga {
 
   /**
    * Execute saga with automatic error handling and retry logic
+   * Implements compensation (rollback) for failed operations when needed
    */
   async execute(): Promise<SagaExecutionResult> {
+    if (this.context.status === SagaStatus.CANCELLED) {
+      return {
+        status: SagaStatus.CANCELLED,
+        executedSteps: this.context.executedSteps,
+      };
+    }
+
     this.context.status = SagaStatus.IN_PROGRESS;
     const results = new Map<string, any>();
+    const executedWithCompensation: Array<{ step: SagaStep; result: any }> = [];
 
     try {
       // Execute steps sequentially
@@ -122,6 +131,11 @@ export class WalletSaga {
           result: stepResult,
           timestamp: new Date(),
         });
+
+        // Track steps with compensation for rollback if needed
+        if (step.compensate) {
+          executedWithCompensation.push({ step, result: stepResult });
+        }
       }
 
       this.context.status = SagaStatus.COMPLETED;
@@ -144,6 +158,11 @@ export class WalletSaga {
 
       this.context.status = SagaStatus.FAILED;
 
+      // Attempt compensation (rollback) for executed steps
+      if (executedWithCompensation.length > 0) {
+        await this.executeCompensation(executedWithCompensation.reverse());
+      }
+
       return {
         status: SagaStatus.FAILED,
         error: walletError,
@@ -153,7 +172,34 @@ export class WalletSaga {
   }
 
   /**
-   * Execute a single step with retry logic
+   * Execute compensation (rollback) for failed saga steps
+   * Runs compensations in reverse order
+   */
+  private async executeCompensation(
+    executedSteps: Array<{ step: SagaStep; result: any }>
+  ): Promise<void> {
+    for (const executed of executedSteps) {
+      const { step, result } = executed;
+      if (step.compensate) {
+        try {
+          const input = this.getStepInput(step);
+          await step.compensate(input, result, this.context);
+        } catch (compensationError) {
+          // Log compensation errors but don't throw
+          // Compensation failures should be logged for monitoring
+          const stepName = step.name;
+          console.error(
+            `Compensation failed for step ${stepName}:`,
+            compensationError
+          );
+        }
+      }
+    }
+  }
+
+  /**
+   * Execute a single step with retry logic and exponential backoff
+   * Implements industry-standard retry strategy with jitter
    */
   private async executeStepWithRetry<TInput, TOutput>(
     step: SagaStep<TInput, TOutput>
@@ -168,26 +214,45 @@ export class WalletSaga {
       } catch (error: any) {
         lastError = error;
 
-        if (attempt < retryConfig.maxAttempts) {
-          const backoffMs = retryConfig.backoffMs * Math.pow(2, attempt - 1);
-          
-          // Only retry if error is retryable
-          if (error instanceof WalletError && !error.retryable) {
-            throw error;
-          }
-
-          await this.sleep(backoffMs);
+        // Don't retry if error is not retryable
+        if (error instanceof WalletError && !error.retryable) {
+          throw error;
         }
+
+        // Don't retry on last attempt
+        if (attempt >= retryConfig.maxAttempts) {
+          break;
+        }
+
+        // Calculate exponential backoff with jitter
+        const baseBackoff = retryConfig.backoffMs * Math.pow(2, attempt - 1);
+        const jitter = Math.random() * 0.3 * baseBackoff; // Add up to 30% jitter
+        const backoffMs = baseBackoff + jitter;
+
+        await this.sleep(backoffMs);
       }
     }
 
-    throw lastError || new Error(`Step ${step.name} failed after ${retryConfig.maxAttempts} attempts`);
+    // Wrap non-WalletError in WalletError for consistency
+    if (!(lastError instanceof WalletError)) {
+      throw WalletErrorFactory.createUnknownError(
+        lastError || new Error(`Step ${step.name} failed after ${retryConfig.maxAttempts} attempts`),
+        { 
+          step: step.name,
+          operation: this.context.operation,
+          attempts: retryConfig.maxAttempts,
+        }
+      );
+    }
+
+    throw lastError;
   }
 
   /**
    * Get input for step execution
+   * @param _step Step instance (used for type inference only)
    */
-  private getStepInput<TInput>(step: SagaStep<TInput, any>): TInput {
+  private getStepInput<TInput>(_step: SagaStep<TInput, any>): TInput {
     // Build input from context and previous step results
     const previousResults: Record<string, any> = {};
     

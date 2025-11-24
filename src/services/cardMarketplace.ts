@@ -6,7 +6,7 @@
  */
 
 import { apiGet, apiPost } from '../utils/api';
-import { WalletSummary, CreditTransaction } from './walletService';
+import type { WalletSummary, CreditTransaction } from './wallet/types';
 
 export interface ListingDesignPreview {
   id: string;
@@ -175,9 +175,13 @@ export const getCardMarketplaceWalletSummary = async (): Promise<CardMarketplace
   return apiGet<CardMarketplaceWalletSummary>('/api/v1/marketplace/seller/wallet');
 };
 
-// Re-export shared wallet functions
-export { getWalletSummary, claimDailyCredits } from './walletService';
-export type { WalletSummary, CreditTransaction } from './walletService';
+// Re-export shared wallet types (use modern wallet module)
+export type { WalletSummary, CreditTransaction } from './wallet/types';
+
+// Note: For wallet operations (load, claim, etc.), use the modern wallet actions:
+// import { loadWalletAction, claimCreditsAction } from './wallet/actions';
+// Or use the React hooks:
+// import { useWallet, useWalletOperations } from '../contexts/WalletContext';
 
 // Note: For backward compatibility, components can still use WalletSummary
 // but should migrate to CardMarketplaceWalletSummary for type safety
