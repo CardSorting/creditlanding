@@ -12,7 +12,7 @@ import {
   Store,
   DollarSign
 } from 'lucide-react';
-import { CreatorStats } from '../../services/avatarMarketplace';
+import { type CreatorStats } from '../../services/avatarMarketplace/index';
 
 interface CreatorHighlightProps {
   creator: CreatorStats;

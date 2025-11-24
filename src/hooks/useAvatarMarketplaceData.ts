@@ -1,48 +1,38 @@
 /**
  * Avatar Marketplace Data Hook
  * 
- * Manages data fetching and state for avatar marketplace.
- * Separate from card marketplace hooks.
+ * Manages data fetching and state for avatar marketplace using centralized store.
+ * Uses saga pattern for reliable operations.
+ * 
+ * Industry Best Practices:
+ * - Single source of truth (centralized store)
+ * - Saga pattern for operations
+ * - Automatic store subscription
+ * - Consistent error handling
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  getAvatarListings,
-  getTopCreators,
-  getMarketStats,
-  getMarketInsights,
-  getFloorPrice,
-  type AvatarListing,
-  type CreatorStats,
-  type MarketStats,
-  type MarketInsights,
-} from '../services/avatarMarketplace';
+  subscribeToAvatarMarketplaceStore,
+  getAvatarMarketplaceStoreState,
+  loadListingsWithDataAction,
+  loadCreatorsAction,
+  loadMarketDataAction,
+  type AvatarMarketplaceFilters,
+  type AvatarMarketplaceStoreState,
+} from '../services/avatarMarketplace/index';
 import { getMyAvatars, type AvatarRequest } from '../services/avatarforge/avatarApiService';
 import { useWallet } from '../contexts/WalletContext';
 import type { WalletSummary } from '../services/wallet/types';
 
-export interface AvatarMarketplaceFilters {
-  status?: 'active' | 'paused' | 'sold' | 'cancelled' | 'all';
-  sellerId?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  search?: string;
-  sortBy?: 'price' | 'created' | 'sales' | 'trending' | 'volume';
-  sortOrder?: 'asc' | 'desc';
-  limit?: number;
-  offset?: number;
-  attributionType?: string[];
-  originalCreatorOnly?: boolean;
-}
-
 export interface UseAvatarMarketplaceDataReturn {
-  listings: AvatarListing[];
-  topCreators: CreatorStats[];
+  listings: AvatarMarketplaceStoreState['listings'];
+  topCreators: AvatarMarketplaceStoreState['topCreators'];
   myAvatars: AvatarRequest[];
-  marketStats: MarketStats | null;
-  marketInsights: MarketInsights | null;
+  marketStats: AvatarMarketplaceStoreState['marketStats'];
+  marketInsights: AvatarMarketplaceStoreState['marketInsights'];
   wallet: WalletSummary | null;
-  floorPrice: number | undefined;
+  floorPrice: AvatarMarketplaceStoreState['floorPrice'];
   loading: boolean;
   loadingListings: boolean;
   loadingCreators: boolean;
@@ -60,19 +50,30 @@ export function useAvatarMarketplaceData(
   // Use centralized wallet context
   const { wallet, refreshWallet } = useWallet();
   
-  const [listings, setListings] = useState<AvatarListing[]>([]);
-  const [topCreators, setTopCreators] = useState<CreatorStats[]>([]);
+  // Subscribe to centralized store
+  const [storeState, setStoreState] = useState<AvatarMarketplaceStoreState>(() => 
+    getAvatarMarketplaceStoreState()
+  );
   const [myAvatars, setMyAvatars] = useState<AvatarRequest[]>([]);
-  const [marketStats, setMarketStats] = useState<MarketStats | null>(null);
-  const [marketInsights, setMarketInsights] = useState<MarketInsights | null>(null);
-  const [floorPrice, setFloorPrice] = useState<number | undefined>();
-  const [loading, setLoading] = useState(true);
-  const [loadingListings, setLoadingListings] = useState(false);
-  const [loadingCreators, setLoadingCreators] = useState(false);
-  const [loadingMarketData, setLoadingMarketData] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // Subscribe to store changes
+  useEffect(() => {
+    const unsubscribe = subscribeToAvatarMarketplaceStore((state: AvatarMarketplaceStoreState) => {
+      setStoreState(state);
+      // Update error from store
+      if (state.error) {
+        setError(state.error.message);
+      } else {
+        setError(null);
+      }
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // Load listings using saga pattern
   const loadListings = useCallback(async () => {
     // Cancel previous request
     if (abortControllerRef.current) {
@@ -83,65 +84,58 @@ export function useAvatarMarketplaceData(
     abortControllerRef.current = abortController;
 
     try {
-      setLoadingListings(true);
       setError(null);
-
-      const response = await getAvatarListings(filters);
+      const result = await loadListingsWithDataAction({ filters });
+      
       if (abortController.signal.aborted) return;
 
-      setListings(response.listings);
+      if (!result.success && result.error) {
+        setError(result.error.message);
+      }
     } catch (err: any) {
       if (abortController.signal.aborted) return;
       setError(err?.message || 'Unable to load avatar listings');
-    } finally {
-      if (!abortController.signal.aborted) {
-        setLoadingListings(false);
-      }
     }
   }, [filters]);
 
+  // Load creators using saga pattern
   const loadCreators = useCallback(async () => {
     try {
-      setLoadingCreators(true);
-      const creators = await getTopCreators(10);
-      setTopCreators(creators);
+      const result = await loadCreatorsAction({ limit: 10 });
+      if (!result.success && result.error) {
+        setError(result.error.message);
+      }
     } catch (err: any) {
       setError(err?.message || 'Unable to load top creators');
-    } finally {
-      setLoadingCreators(false);
     }
   }, []);
 
+  // Load market data using saga pattern
   const loadMarketData = useCallback(async () => {
     try {
-      setLoadingMarketData(true);
-      const [stats, insights, floor] = await Promise.all([
-        getMarketStats(),
-        getMarketInsights(),
-        getFloorPrice(),
-      ]);
-      setMarketStats(stats);
-      setMarketInsights(insights);
-      setFloorPrice(floor);
+      const result = await loadMarketDataAction({});
+      if (!result.success && result.error) {
+        setError(result.error.message);
+      }
     } catch (err: any) {
       setError(err?.message || 'Unable to load market data');
-    } finally {
-      setLoadingMarketData(false);
     }
   }, []);
 
+  // Load user avatars (still using direct API call, can be migrated later)
   const loadMyAvatars = useCallback(async () => {
     try {
-      const avatars = await getMyAvatars();
-      setMyAvatars(avatars);
+      const result = await getMyAvatars({ status: 'completed', limit: 100 });
+      setMyAvatars(result.avatars);
     } catch (err: any) {
       // Don't set error for my avatars, it's optional
+      console.error('Failed to load my avatars:', err);
     }
   }, []);
 
+  // Initial load
   const loadInitialData = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       await Promise.all([
         loadListings(),
@@ -151,17 +145,17 @@ export function useAvatarMarketplaceData(
       ]);
     } catch (err: any) {
       setError(err?.message || 'Unable to load marketplace data');
-    } finally {
-      setLoading(false);
     }
   }, [loadListings, loadCreators, loadMarketData, loadMyAvatars]);
 
+  // Load initial data on mount
   useEffect(() => {
     loadInitialData();
   }, []);
 
+  // Reload listings when filters change
   useEffect(() => {
-    if (!loading) {
+    if (!storeState.loading) {
       loadListings();
     }
 
@@ -170,20 +164,20 @@ export function useAvatarMarketplaceData(
         abortControllerRef.current.abort();
       }
     };
-  }, [filters, loadListings, loading]);
+  }, [filters, loadListings, storeState.loading]);
 
   return {
-    listings,
-    topCreators,
+    listings: storeState.listings,
+    topCreators: storeState.topCreators,
     myAvatars,
-    marketStats,
-    marketInsights,
+    marketStats: storeState.marketStats,
+    marketInsights: storeState.marketInsights,
     wallet,
-    floorPrice,
-    loading,
-    loadingListings,
-    loadingCreators,
-    loadingMarketData,
+    floorPrice: storeState.floorPrice,
+    loading: storeState.loading,
+    loadingListings: storeState.loadingListings,
+    loadingCreators: storeState.loadingCreators,
+    loadingMarketData: storeState.loadingMarketData,
     error,
     refreshListings: loadListings,
     refreshCreators: loadCreators,
@@ -191,4 +185,3 @@ export function useAvatarMarketplaceData(
     refreshWallet, // Use centralized wallet refresh
   };
 }
-

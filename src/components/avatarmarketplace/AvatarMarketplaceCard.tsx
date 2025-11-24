@@ -14,7 +14,7 @@ import {
   Shield,
   Loader
 } from 'lucide-react';
-import { AvatarListing } from '../../services/avatarMarketplace';
+import { type AvatarListing } from '../../services/avatarMarketplace/index';
 import { formatDate } from '../../utils/dateUtils';
 
 interface AvatarMarketplaceCardProps {

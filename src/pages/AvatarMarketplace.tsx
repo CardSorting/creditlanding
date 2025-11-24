@@ -20,20 +20,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
-import { 
-  getAvatarListings, 
-  createAvatarListing, 
-  purchaseAvatarListing,
-  getTopCreators,
-  getMarketStats,
-  getMarketInsights,
-  getFloorPrice,
-  type AvatarListing,
-  type CreatorStats,
-  type MarketStats,
-  type MarketInsights
-} from '../services/avatarMarketplace';
-import { getMyAvatars, type AvatarRequest } from '../services/avatarforge/avatarApiService';
+import { useAvatarMarketplaceData } from '../hooks/useAvatarMarketplaceData';
+import {
+  createListingAction,
+  purchaseListingAction,
+  updateFiltersAction,
+  type AvatarMarketplaceFilters,
+} from '../services/avatarMarketplace/index';
+import type { AvatarRequest } from '../services/avatarforge/avatarApiService';
 import { AvatarMarketplaceCard } from '../components/avatarmarketplace/AvatarMarketplaceCard';
 import { TopCreatorsSection } from '../components/avatarmarketplace/CreatorHighlight';
 import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListingForm';
@@ -47,21 +41,63 @@ export default function AvatarMarketplace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // State
-  const [listings, setListings] = useState<AvatarListing[]>([]);
-  const [topCreators, setTopCreators] = useState<CreatorStats[]>([]);
-  const [myAvatars, setMyAvatars] = useState<AvatarRequest[]>([]);
-  const [marketStats, setMarketStats] = useState<MarketStats | null>(null);
-  const [marketInsights, setMarketInsights] = useState<MarketInsights | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadingListings, setLoadingListings] = useState(false);
-  const [loadingCreators, setLoadingCreators] = useState(false);
-  const [loadingMarketData, setLoadingMarketData] = useState(false);
+  // Filters state
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [status, setStatus] = useState<'active' | 'paused' | 'sold' | 'cancelled' | 'all'>(
+    (searchParams.get('status') as any) || 'active'
+  );
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilterOptions>({
+    minPrice: searchParams.get('minPrice') ? parseInt(searchParams.get('minPrice')!, 10) : undefined,
+    maxPrice: searchParams.get('maxPrice') ? parseInt(searchParams.get('maxPrice')!, 10) : undefined,
+    sortBy: (searchParams.get('sortBy') as any) || undefined,
+    sortOrder: (searchParams.get('sortOrder') as 'asc' | 'desc') || undefined,
+    attributionType: searchParams.get('attributionType')?.split(',').filter(Boolean),
+    originalCreatorOnly: searchParams.get('originalCreatorOnly') === 'true',
+  });
+  const [sortBy, setSortBy] = useState<'price' | 'created' | 'sales' | 'trending' | 'volume'>(
+    (searchParams.get('sortBy') as any) || 'created'
+  );
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(
+    (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc'
+  );
+
+  // Build filters object
+  const filters: AvatarMarketplaceFilters = {
+    status,
+    minPrice: advancedFilters.minPrice,
+    maxPrice: advancedFilters.maxPrice,
+    search: search || undefined,
+    sortBy: advancedFilters.sortBy || sortBy,
+    sortOrder: advancedFilters.sortOrder || sortOrder,
+    limit: 20,
+    offset: 0,
+    attributionType: advancedFilters.attributionType,
+    originalCreatorOnly: advancedFilters.originalCreatorOnly,
+  };
+
+  // Use centralized hook
+  const {
+    listings,
+    topCreators,
+    myAvatars,
+    marketStats,
+    marketInsights,
+    floorPrice,
+    loading,
+    loadingListings,
+    loadingCreators,
+    loadingMarketData,
+    error,
+    refreshListings,
+    refreshCreators,
+    refreshMarketData,
+    refreshWallet: refreshWalletFromHook,
+  } = useAvatarMarketplaceData(filters);
+
+  // Local UI state
   const [purchaseTarget, setPurchaseTarget] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [floorPrice, setFloorPrice] = useState<number | undefined>();
 
   // Filters
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -87,95 +123,8 @@ export default function AvatarMarketplace() {
   );
 
   // Pagination
-  const [total, setTotal] = useState(0);
-  const [limit] = useState(20);
+  const [total] = useState(listings.length); // Will be updated from store
   const [offset, setOffset] = useState(0);
-
-  // Load listings
-  const loadListings = useCallback(async () => {
-    setLoadingListings(true);
-    try {
-      const result = await getAvatarListings({
-        status,
-        sellerId: searchParams.get('sellerId') || undefined,
-        minPrice: advancedFilters.minPrice,
-        maxPrice: advancedFilters.maxPrice,
-        search: search || undefined,
-        sortBy: advancedFilters.sortBy || sortBy,
-        sortOrder: advancedFilters.sortOrder || sortOrder,
-        limit,
-        offset,
-        attributionType: advancedFilters.attributionType,
-        originalCreatorOnly: advancedFilters.originalCreatorOnly,
-      });
-      setListings(result.listings);
-      setTotal(result.total);
-
-      // Update floor price based on current filters
-      const floor = await getFloorPrice({
-        minPrice: advancedFilters.minPrice,
-        maxPrice: advancedFilters.maxPrice,
-        attributionType: advancedFilters.attributionType?.[0],
-      });
-      setFloorPrice(floor);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load listings');
-    } finally {
-      setLoadingListings(false);
-      setLoading(false);
-    }
-  }, [status, advancedFilters, search, sortBy, sortOrder, limit, offset, searchParams]);
-
-  // Load top creators
-  const loadTopCreators = useCallback(async () => {
-    setLoadingCreators(true);
-    try {
-      const creators = await getTopCreators(6);
-      setTopCreators(creators);
-    } catch (err) {
-      console.error('Failed to load top creators:', err);
-    } finally {
-      setLoadingCreators(false);
-    }
-  }, []);
-
-  // Load market data
-  const loadMarketData = useCallback(async () => {
-    setLoadingMarketData(true);
-    try {
-      const [stats, insights] = await Promise.all([
-        getMarketStats(),
-        getMarketInsights(),
-      ]);
-      setMarketStats(stats);
-      setMarketInsights(insights);
-    } catch (err) {
-      console.error('Failed to load market data:', err);
-    } finally {
-      setLoadingMarketData(false);
-    }
-  }, []);
-
-  // Load user avatars
-  const loadMyAvatars = useCallback(async () => {
-    if (!user) return;
-    try {
-      const result = await getMyAvatars({ status: 'completed', limit: 100 });
-      setMyAvatars(result.avatars);
-    } catch (err) {
-      console.error('Failed to load avatars:', err);
-    }
-  }, [user]);
-
-  // Initial load
-  useEffect(() => {
-    loadListings();
-    loadTopCreators();
-    loadMarketData();
-    if (user) {
-      loadMyAvatars();
-    }
-  }, [loadListings, loadTopCreators, loadMarketData, loadMyAvatars, user]);
 
   // Update URL params when filters change
   useEffect(() => {
@@ -191,30 +140,36 @@ export default function AvatarMarketplace() {
     }
     if (advancedFilters.originalCreatorOnly) params.set('originalCreatorOnly', 'true');
     setSearchParams(params, { replace: true });
-  }, [search, status, advancedFilters, setSearchParams]);
+    
+    // Update filters in centralized store
+    updateFiltersAction(filters);
+  }, [search, status, advancedFilters, filters, setSearchParams]);
 
-  // Handle purchase
+  // Handle purchase using saga pattern
   const handlePurchase = useCallback(async (listingId: string) => {
     if (!user) {
-      setError('Please sign in to purchase');
       return;
     }
 
     setPurchaseTarget(listingId);
-    setError(null);
+    setSuccess(null);
     try {
-      await purchaseAvatarListing(listingId);
-      setSuccess('Avatar purchased successfully!');
-      await Promise.all([loadListings(), refreshWallet()]); // Refresh wallet after purchase
-      setTimeout(() => setSuccess(null), 3000);
+      const result = await purchaseListingAction({ listingId });
+      if (result.success) {
+        setSuccess('Avatar purchased successfully!');
+        await Promise.all([refreshListings(), refreshWallet()]);
+        setTimeout(() => setSuccess(null), 3000);
+      } else if (result.error) {
+        // Error is handled by store and hook
+      }
     } catch (err: any) {
-      setError(err?.message || 'Purchase failed');
+      // Error is handled by store and hook
     } finally {
       setPurchaseTarget(null);
     }
-  }, [user, loadListings, refreshWallet]);
+  }, [user, refreshListings, refreshWallet]);
 
-  // Handle create listing
+  // Handle create listing using saga pattern
   const handleCreateListing = useCallback(async (
     avatarId: string,
     listing: {
@@ -225,18 +180,22 @@ export default function AvatarMarketplace() {
     }
   ) => {
     setCreating(true);
-    setError(null);
+    setSuccess(null);
     try {
-      await createAvatarListing(avatarId, listing);
-      setSuccess('Listing created successfully!');
-      await Promise.all([loadListings(), loadMyAvatars()]);
-      setTimeout(() => setSuccess(null), 3000);
+      const result = await createListingAction({ avatarId, ...listing });
+      if (result.success) {
+        setSuccess('Listing created successfully!');
+        await Promise.all([refreshListings()]);
+        setTimeout(() => setSuccess(null), 3000);
+      } else if (result.error) {
+        // Error is handled by store and hook
+      }
     } catch (err: any) {
-      setError(err?.message || 'Failed to create listing');
+      // Error is handled by store and hook
     } finally {
       setCreating(false);
     }
-  }, [loadListings, loadMyAvatars]);
+  }, [refreshListings]);
 
   // Clear filters
   const clearFilters = useCallback(() => {
@@ -472,7 +431,7 @@ export default function AvatarMarketplace() {
 
             {/* Refresh */}
             <button
-              onClick={loadListings}
+              onClick={refreshListings}
               disabled={loadingListings}
               className="px-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-slate-400 hover:text-white transition-colors disabled:opacity-50"
             >
@@ -539,7 +498,7 @@ export default function AvatarMarketplace() {
           ) : (
             <>
               <div className="mb-6 text-sm text-slate-400">
-                Showing {listings.length} of {total} listings
+                Showing {listings.length} listings
               </div>
               <div className={`grid gap-6 ${
                 viewMode === 'grid'
