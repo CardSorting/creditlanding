@@ -1,13 +1,13 @@
 'use client';
 
-import ArticleDetail from '../../../../pages/ArticleDetail';
+import ArticleDetail from '../../../../../pages/ArticleDetail';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 import { generateMetadata } from './metadata';
 import { generateStaticParams } from './generate-static-params';
 
-interface ArticleDetailParams {
+interface ArticleDetailParams extends Record<string, string | string[]> {
   id: string;
 }
 

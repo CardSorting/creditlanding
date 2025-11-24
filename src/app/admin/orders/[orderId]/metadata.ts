@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { PageProps } from '@/types/next';
 
-interface AdminOrderDetailParams {
+interface AdminOrderDetailParams extends Record<string, string | string[]> {
   orderId: string;
 }
 

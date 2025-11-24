@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
-import { AttributionService } from '../../../../../../../../../../server/src/domains/gemini/services/attributionService';
+import { AttributionService } from '@server/domains/gemini/services/attributionService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -10,7 +10,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get original creator information (simplified)
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ avatarId: string }> }
 ) => {
   const { avatarId } = await params;

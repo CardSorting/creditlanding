@@ -4,8 +4,8 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { ListingManagementService } from '../../../../../../../../../../../../server/src/domains/creators/services/listingManagementService';
-import { bulkUpdateStatusSchema } from '../../../../../../../../../../../../server/src/domains/creators/validators/listingManagement';
+import { ListingManagementService } from '@server/domains/creators/services/listingManagementService';
+import { bulkUpdateStatusSchema } from '@server/domains/creators/validators/listingManagement';
 
 /**
  * POST /api/v1/creators/listings/bulk-update-status
@@ -15,7 +15,8 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const user = await requireAuth(request);
   const body = await request.json();
   
-  const { listingIds, status } = validateRequest(body, bulkUpdateStatusSchema);
+  const validated = validateRequest(body, bulkUpdateStatusSchema);
+  const { listingIds, status } = validated as { listingIds: string[]; status: string };
 
   const result = await ListingManagementService.bulkUpdateStatus(
     user.id,

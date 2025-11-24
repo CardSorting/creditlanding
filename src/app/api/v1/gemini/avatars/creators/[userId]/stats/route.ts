@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
-import { AvatarMarketplaceService } from '../../../../../../../../../../server/src/domains/gemini/services/avatarMarketplaceService';
+import { AvatarMarketplaceService } from '@server/domains/gemini/services/avatarMarketplaceService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -9,7 +9,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get creator statistics
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) => {
   const { userId } = await params;

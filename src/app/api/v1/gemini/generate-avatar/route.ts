@@ -5,9 +5,9 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { AvatarService } from '../../../../../../../../server/src/domains/gemini/services/avatarService';
+import { AvatarService } from '@server/domains/gemini/services/avatarService';
 import { prisma } from '@/lib/db/prisma';
-import logger from '../../../../../../../../server/src/shared/utils/logger';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const generateAvatarSchema = z.object({

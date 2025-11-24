@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { OrderService } from '../../../../../../../../../../../../server/src/domains/orders/services/orderService';
+import { OrderService } from '@server/domains/orders/services/orderService';
 
 /**
  * POST /api/v1/orders/:id/cancel

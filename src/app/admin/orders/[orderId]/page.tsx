@@ -6,7 +6,7 @@ import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 import { generateMetadata } from './metadata';
 
-interface AdminOrderDetailParams {
+interface AdminOrderDetailParams extends Record<string, string | string[]> {
   orderId: string;
 }
 

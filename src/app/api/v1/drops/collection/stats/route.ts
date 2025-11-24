@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { DropOwnershipService } from '../../../../../../../../../../server/src/domains/drops/services/dropOwnershipService';
+import { DropOwnershipService } from '@server/domains/drops/services/dropOwnershipService';
 
 /**
  * GET /api/v1/drops/collection/stats

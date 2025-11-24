@@ -1,0 +1,13 @@
+var R=require("../chunks/ssr/[turbopack]_runtime.js")("server/pages/AvatarForge.js")
+R.c("server/chunks/ssr/[root-of-the-server]__8eb7882a._.js")
+R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_pages_4c1dfb01.js")
+R.c("server/chunks/ssr/e3f93_@stackframe_stack-shared_dist_esm_utils_errors_d6b1478b.js")
+R.c("server/chunks/ssr/node_modules_next_dist_004b2d83._.js")
+R.c("server/chunks/ssr/node_modules_cb6950e1._.js")
+R.c("server/chunks/ssr/node_modules_next_ea2d768f._.js")
+R.c("server/chunks/ssr/_a5217cfa._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__eddc0961._.js")
+R.c("server/chunks/ssr/node_modules_9df00a2d._.js")
+R.c("server/chunks/ssr/node_modules_next_f71b9665._.js")
+R.m(167137)
+module.exports=R.m(167137).exports

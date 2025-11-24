@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { OrderShippingLabelService, CreateShippingLabelInput } from '../../../../../../../../../../../server/src/domains/orders/services/orderShippingLabelService';
+import { OrderShippingLabelService, CreateShippingLabelInput } from '@server/domains/orders/services/orderShippingLabelService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createLabelSchema = z.object({

@@ -942,7 +942,7 @@ model DropGeneratedAvatar {
 
   /// Reference to drop_ownership when token is purchased
   /// NULL means this avatar is still available for purchase
-  assignedToTokenId String? @map("assigned_to_token_id") @db.Uuid
+  assignedToTokenId String? @unique @map("assigned_to_token_id") @db.Uuid
 
   // Relations
   listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)

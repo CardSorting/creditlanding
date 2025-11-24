@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { ModernMarketplace } from '../../../../../../../../../../server/src/domains/marketplace/modern';
+import { ModernMarketplace } from '@server/domains/marketplace/modern';
 
 /**
  * GET /api/v1/marketplace/recommendations/trending

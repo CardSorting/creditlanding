@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { OrderMetadataService } from '../../../../../../../../../../../server/src/domains/orders/services/orderMetadataService';
+import { OrderMetadataService } from '@server/domains/orders/services/orderMetadataService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const setMultipleMetadataSchema = z.record(z.string());

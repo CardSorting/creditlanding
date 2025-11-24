@@ -13,7 +13,7 @@ const DesignerDemo = lazy(() => import("../components/landing/DesignerDemo").the
 const AnimatedNumber = lazy(() => import("../components/landing/AnimatedNumber").then(module => ({ default: module.AnimatedNumber })));
 const AnimatedNumberFormatted = lazy(() => import("../components/landing/AnimatedNumberFormatted").then(module => ({ default: module.AnimatedNumberFormatted })));
 
-export function LandingPageMinimal() {
+export default function LandingPageMinimal() {
   const [isLoading, setIsLoading] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

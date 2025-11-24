@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
-import { DropNFTMetadataService } from '../../../../../../../../../../server/src/domains/drops/services/dropNFTMetadataService';
+import { DropNFTMetadataService } from '@server/domains/drops/services/dropNFTMetadataService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -10,7 +10,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get royalty information (EIP-2981 standard)
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ tokenId: string }> }
 ) => {
   const { tokenId } = await params;

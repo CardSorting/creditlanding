@@ -8,7 +8,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { FileText, Download, Calendar, RefreshCw, TrendingUp, Package, DollarSign, Clock } from 'lucide-react';
+import { FileText, Download, RefreshCw, TrendingUp, Package, DollarSign, Clock } from 'lucide-react';
 import { getOrderAnalytics, getOrderTrends, exportOrders, OrderAnalytics, OrderTrends } from '../services/orders';
 import { StatusMessage } from '../components/common/StatusMessage';
 
@@ -16,7 +16,7 @@ function AdminReports() {
   const { user, isAuth } = useAuth();
   const router = useRouter();
   const [analytics, setAnalytics] = useState<OrderAnalytics | null>(null);
-  const [trends, setTrends] = useState<OrderTrends | null>(null);
+  const [_trends, setTrends] = useState<OrderTrends | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -64,8 +64,8 @@ function AdminReports() {
         : new Date(Date.now() - (dateRange === '7d' ? 7 : dateRange === '30d' ? 30 : 90) * 24 * 60 * 60 * 1000).toISOString();
 
       const blob = await exportOrders(format, {
-        startDate,
-        endDate,
+        dateFrom: startDate,
+        dateTo: endDate,
       });
 
       const url = window.URL.createObjectURL(blob);

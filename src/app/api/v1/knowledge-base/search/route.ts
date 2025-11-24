@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { KnowledgeBaseService } from '../../../../../../../../../../server/src/domains/knowledge-base/services/knowledgeBaseService';
+import { KnowledgeBaseService } from '@server/domains/knowledge-base/services/knowledgeBaseService';
 
 /**
  * GET /api/v1/knowledge-base/search

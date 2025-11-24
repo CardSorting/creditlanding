@@ -5,9 +5,9 @@ import { NotFoundError, BadRequestError, ForbiddenError } from '@/lib/api/error-
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { AttributionService, AttributionData } from '../../../../../../../../../../server/src/domains/gemini/services/attributionService';
+import { AttributionService, AttributionData } from '@server/domains/gemini/services/attributionService';
 import { prisma } from '@/lib/db/prisma';
-import logger from '../../../../../../../../../../server/src/shared/utils/logger';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const setAttributionSchema = z.object({
@@ -25,7 +25,7 @@ const setAttributionSchema = z.object({
  * Get comprehensive attribution information
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ avatarId: string }> }
 ) => {
   const { avatarId } = await params;

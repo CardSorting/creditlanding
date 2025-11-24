@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
-import { CreditOperations } from '../../../../../../../../server/src/domains/credits/services/creditOperations';
+import { CreditOperations } from '@server/domains/credits/services/creditOperations';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

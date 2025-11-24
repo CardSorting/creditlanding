@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { PricingPlan } from '../../../../../../server/src/types';
+import { PricingPlan } from '/types';
 
 /**
  * GET /api/v1/pricing

@@ -10,7 +10,6 @@
  */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
 
   // Image optimization - optimized for performance
   images: {
@@ -45,6 +44,13 @@ const nextConfig = {
         tls: false,
       };
     }
+    
+    // Resolve @server alias to sibling server directory
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@server': require('path').resolve(__dirname, '../server/src'),
+    };
+    
     return config;
   },
 
@@ -93,14 +99,15 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
-    // Enable instrumentation hook for server initialization
-    instrumentationHook: true,
   },
+
+  // Turbopack configuration (Next.js 16+ uses Turbopack by default)
+  turbopack: {},
 
   // Performance optimizations
   poweredByHeader: false, // Remove X-Powered-By header
   compress: true, // Enable gzip compression
 };
 
-module.exports = nextConfig;
+export default nextConfig;
 

@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
-import { DropNFTMetadataService } from '../../../../../../../../../../../server/src/domains/drops/services/dropNFTMetadataService';
+import { DropNFTMetadataService } from '@server/domains/drops/services/dropNFTMetadataService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

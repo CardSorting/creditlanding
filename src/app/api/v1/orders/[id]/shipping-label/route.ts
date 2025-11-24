@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
-import { OrderShippingLabelService } from '../../../../../../../../../../server/src/domains/orders/services/orderShippingLabelService';
+import { OrderShippingLabelService } from '@server/domains/orders/services/orderShippingLabelService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

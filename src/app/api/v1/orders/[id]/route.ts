@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { OrderService } from '../../../../../../../../../../server/src/domains/orders/services/orderService';
+import { OrderService } from '@server/domains/orders/services/orderService';
 
 /**
  * GET /api/v1/orders/:id

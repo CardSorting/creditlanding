@@ -1,0 +1,13 @@
+var R=require("../chunks/ssr/[turbopack]_runtime.js")("server/pages/OrderDecal.js")
+R.c("server/chunks/ssr/_ac4bb077._.js")
+R.c("server/chunks/ssr/_244b36d4._.js")
+R.c("server/chunks/ssr/e3f93_@stackframe_stack-shared_dist_esm_utils_errors_d6b1478b.js")
+R.c("server/chunks/ssr/node_modules_next_dist_004b2d83._.js")
+R.c("server/chunks/ssr/node_modules_cb6950e1._.js")
+R.c("server/chunks/ssr/node_modules_next_ea2d768f._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__d7a3090d._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__eddc0961._.js")
+R.c("server/chunks/ssr/node_modules_9df00a2d._.js")
+R.c("server/chunks/ssr/node_modules_next_f71b9665._.js")
+R.m(899120)
+module.exports=R.m(899120).exports

@@ -2,13 +2,13 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { FAQ } from '../../../../../../server/src/types';
+import { FAQ } from '@server/types';
 
 /**
  * GET /api/v1/faq
  * Get FAQ items
  */
-export const GET = withErrorHandler(async (request: NextRequest) => {
+export const GET = withErrorHandler(async (_request: NextRequest) => {
   const faqs: FAQ[] = [
     {
       id: '1',

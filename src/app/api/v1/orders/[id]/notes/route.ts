@@ -6,8 +6,8 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
-import { OrderService } from '../../../../../../../../../server/src/domains/orders/services/orderService';
-import { OrderNotesService } from '../../../../../../../../../server/src/domains/orders/services/orderNotesService';
+import { OrderService } from '@server/domains/orders/services/orderService';
+import { OrderNotesService } from '@server/domains/orders/services/orderNotesService';
 
 const createNoteSchema = z.object({
   content: z.string().min(1).max(5000),

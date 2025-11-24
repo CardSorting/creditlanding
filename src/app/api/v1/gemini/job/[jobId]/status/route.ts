@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
-import { QueueManager } from '../../../../../../../../../../server/src/shared/utils/queue';
-import { CardDesignJobData } from '../../../../../../../../../../server/src/shared/utils/queue/jobs/CardDesignJob';
+import { QueueManager } from '@server/shared/utils/queue';
+import { CardDesignJobData } from '@server/shared/utils/queue/jobs/CardDesignJob';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -11,7 +11,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get card design job status
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ jobId: string }> }
 ) => {
   const { jobId } = await params;

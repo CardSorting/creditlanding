@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { CheckoutSessionService } from '../../../../../../../../../../../../../../server/src/domains/orders/services/checkoutSessionService';
+import { CheckoutSessionService } from '@server/domains/orders/services/checkoutSessionService';
 
 /**
  * GET /api/v1/checkout/sessions/active/:designSetId

@@ -4,8 +4,8 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { OrderSearchService, SearchFilters } from '../../../../../../../../server/src/domains/orders/services/orderSearchService';
-import { OrderQueryDTO } from '../../../../../../../../server/src/domains/orders/dto';
+import { OrderSearchService, SearchFilters } from '@server/domains/orders/services/orderSearchService';
+import { OrderQueryDTO } from '@server/domains/orders/dto';
 
 /**
  * GET /api/v1/orders/search

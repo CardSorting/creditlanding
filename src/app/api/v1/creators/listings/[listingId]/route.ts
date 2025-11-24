@@ -4,8 +4,8 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { ListingManagementService } from '../../../../../../../../../../../../server/src/domains/creators/services/listingManagementService';
-import { updateListingSchema } from '../../../../../../../../../../../../server/src/domains/creators/validators/listingManagement';
+import { ListingManagementService } from '@server/domains/creators/services/listingManagementService';
+import { updateListingSchema } from '@server/domains/creators/validators/listingManagement';
 
 /**
  * GET /api/v1/creators/listings/:listingId

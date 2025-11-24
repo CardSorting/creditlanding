@@ -5,9 +5,9 @@ import { BadRequestError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { AvatarService } from '../../../../../../../../server/src/domains/gemini/services/avatarService';
+import { AvatarService } from '@server/domains/gemini/services/avatarService';
 import { prisma } from '@/lib/db/prisma';
-import logger from '../../../../../../../../server/src/shared/utils/logger';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const generateAvatarBatchSchema = z.object({
@@ -53,7 +53,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   );
 
   const duration = Date.now() - startTime;
-  const successCount = results.filter(r => r.status === 'success').length;
+  const successCount = results.filter((r: any) => r.status === 'success').length;
 
   logger.info('Avatar batch generation completed', {
     userId,
@@ -68,7 +68,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     where: {
       userId,
       status: 'completed',
-      outputImageUrl: { in: results.filter(r => r.status === 'success').map(r => r.imageUrl) },
+      outputImageUrl: { in: results.filter((r: any) => r.status === 'success').map((r: any) => r.imageUrl) },
     },
     orderBy: {
       createdAt: 'desc',
@@ -83,7 +83,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const baseUrl = `${request.nextUrl.protocol}//${request.nextUrl.host}`;
 
   // Enhance results with avatar IDs and NFT metadata URLs
-  const enhancedResults = results.map(result => {
+  const enhancedResults = results.map((result: any) => {
     if (result.status === 'success') {
       const avatarRecord = avatarIds.find(a => a.outputImageUrl === result.imageUrl);
       return {

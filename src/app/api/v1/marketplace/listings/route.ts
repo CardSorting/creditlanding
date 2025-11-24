@@ -4,10 +4,10 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { getAuthenticatedUser, requireAuth } from '@/lib/api/auth';
 import { parseQueryParams, validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { ListingQueryService } from '../../../../../../server/src/domains/marketplace/services/listingQueryService';
-import { ListingService } from '../../../../../../server/src/domains/marketplace/services/listingService';
-import { PAGINATION } from '../../../../../../server/src/domains/marketplace/constants';
-import { marketplaceListingCreateSchema } from '../../../../../../server/src/domains/marketplace/validators/marketplace';
+import { ListingQueryService } from '@server/domains/marketplace/services/listingQueryService';
+import { ListingService } from '@server/domains/marketplace/services/listingService';
+import { PAGINATION } from '@server/domains/marketplace/constants';
+import { marketplaceListingCreateSchema } from '@server/domains/marketplace/validators/marketplace';
 
 /**
  * GET /api/v1/marketplace/listings
@@ -67,7 +67,23 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const body = await request.json();
   
   // Validate request body
-  const validatedData = validateRequest(body, marketplaceListingCreateSchema);
+  const validatedData = validateRequest(body, marketplaceListingCreateSchema) as {
+    designSetId?: string;
+    title: string;
+    description?: string;
+    priceCredits: number;
+    sellerHandle?: string;
+    stockLimit?: number;
+    tags?: string[];
+    isDrop?: boolean;
+    dropStartTime?: string;
+    dropEndTime?: string;
+    dropTeaser?: string;
+    collectionName?: string;
+    rarity?: string;
+    traits?: any;
+    primaryVariantType?: string;
+  };
   
   const {
     designSetId,

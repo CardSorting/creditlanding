@@ -4,9 +4,9 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { MarketplaceTransactionCoordinator } from '../../../../../../../../server/src/domains/marketplace/services/transactionCoordinator';
-import { marketplacePurchaseBodySchema } from '../../../../../../../../server/src/domains/marketplace/validators/marketplace';
-import { listingIdParamSchema } from '../../../../../../../../server/src/shared/validators';
+import { MarketplaceTransactionCoordinator } from '@server/domains/marketplace/services/transactionCoordinator';
+import { marketplacePurchaseBodySchema } from '@server/domains/marketplace/validators/marketplace';
+import { listingIdParamSchema } from '@server/shared/validators';
 
 /**
  * POST /api/v1/marketplace/listings/:listingId/purchase
@@ -23,10 +23,11 @@ export const POST = withErrorHandler(async (
   validateRequest({ listingId }, listingIdParamSchema);
   
   const body = await request.json().catch(() => ({}));
-  const { idempotencyKey } = validateRequest(body, marketplacePurchaseBodySchema);
+  const validated = validateRequest(body, marketplacePurchaseBodySchema) as { idempotencyKey?: string };
+  const { idempotencyKey } = validated;
   
   // Extract request metadata for fraud detection and rate limiting
-  const ipAddress = request.ip || 
+  const ipAddress =  
     request.headers.get('x-forwarded-for')?.split(',')[0] || 
     request.headers.get('x-real-ip') || 
     undefined;

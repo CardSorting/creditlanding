@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
-import { NFTMetadataService } from '../../../../../../../../../../server/src/domains/gemini/services/nftMetadataService';
-import logger from '../../../../../../../../../../server/src/shared/utils/logger';
+import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -11,7 +11,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get royalty information (EIP-2981 standard)
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ avatarId: string }> }
 ) => {
   const { avatarId } = await params;

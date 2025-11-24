@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { DesignService } from '../../../../../../../../server/src/domains/designs/services/designService';
+import { DesignService } from '@server/domains/designs/services/designService';
 
 /**
  * GET /api/v1/designs

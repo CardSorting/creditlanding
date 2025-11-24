@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { DropQueryService } from '../../../../../../../../server/src/domains/drops/services/dropQueryService';
-import { DropService } from '../../../../../../../../server/src/domains/drops/services/dropService';
+import { DropQueryService } from '@server/domains/drops/services/dropQueryService';
+import { DropService } from '@server/domains/drops/services/dropService';
 
 /**
  * GET /api/v1/drops/upcoming
@@ -18,7 +18,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const listings = await DropQueryService.getUpcomingDrops(limit, offset);
 
   // Enrich with drop info
-  const drops = listings.map(listing => {
+  const drops = listings.map((listing: any) => {
     const dropInfo = DropService.getDropInfo({
       is_drop: listing.is_drop,
       drop_start_time: listing.drop_start_time,
@@ -35,7 +35,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
       ...listing,
       dropInfo,
     };
-  }).sort((a, b) => {
+  }).sort((a: any, b: any) => {
     // Sort by drop start time (soonest first)
     const aTime = a.dropInfo?.dropStartTime?.getTime() || 0;
     const bTime = b.dropInfo?.dropStartTime?.getTime() || 0;

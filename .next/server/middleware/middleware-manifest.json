@@ -1,0 +1,31 @@
+{
+  "sorted_middleware": [],
+  "middleware": {
+    "/": {
+      "files": [
+        "server/edge/chunks/[root-of-the-server]__2767f109._.js",
+        "server/edge/chunks/[root-of-the-server]__ca3f649e._.js",
+        "server/edge/chunks/turbopack-edge-wrapper_37e3215c.js"
+      ],
+      "name": "middleware",
+      "page": "/",
+      "matchers": [
+        {
+          "regexp": "/:nextData(_next/data/[^/]{1,})?/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*){(\\\\.json)}?",
+          "originalSource": "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"
+        }
+      ],
+      "wasm": [],
+      "assets": [],
+      "env": {
+        "__NEXT_BUILD_ID": "wN-VbT3OccmF8s7bSJs0f",
+        "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "GAOtM/NAENPxb0o71pN5U5rfpoifJMHePDOhi/as+oE=",
+        "__NEXT_PREVIEW_MODE_ID": "54dce22f5cd0256b13a12d2076fa2bff",
+        "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "6bf694d9c903729a2486baa8dc7ada194da8d872c49961fc4d9f976234a3bc31",
+        "__NEXT_PREVIEW_MODE_SIGNING_KEY": "550651c46846d7de94c76b1e0c45bc5fd9cd9e0f8ce1d87bfd3aae5d38b511ec"
+      }
+    }
+  },
+  "instrumentation": null,
+  "functions": {}
+}

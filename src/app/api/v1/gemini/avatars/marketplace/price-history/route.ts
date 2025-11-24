@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
-import { AvatarMarketAnalytics } from '../../../../../../../../server/src/domains/gemini/services/avatarMarketAnalytics';
+import { AvatarMarketAnalytics } from '@server/domains/gemini/services/avatarMarketAnalytics';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

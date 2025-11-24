@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError, NotFoundError } from '@/lib/api/error-handler';
-import { DropUserLookupService } from '../../../../../../../../../../server/src/domains/drops/services/dropUserLookupService';
+import { DropUserLookupService } from '@server/domains/drops/services/dropUserLookupService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

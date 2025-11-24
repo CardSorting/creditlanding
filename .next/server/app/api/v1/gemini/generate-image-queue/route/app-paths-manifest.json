@@ -1,0 +1,3 @@
+{
+  "/api/v1/gemini/generate-image-queue/route": "app/api/v1/gemini/generate-image-queue/route.js"
+}

@@ -3,14 +3,14 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { CreatorService } from '../../../../../../../../../../server/src/domains/creators/services/creatorService';
+import { CreatorService } from '@server/domains/creators/services/creatorService';
 
 /**
  * GET /api/v1/creators/:username
  * Get creator profile with designs and stats
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) => {
   const { username } = await params;

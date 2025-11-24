@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { TagService } from '../../../../../../../../../../server/src/domains/marketplace/services/tagService';
+import { TagService } from '@server/domains/marketplace/services/tagService';
 import { z } from 'zod';
 
 const updateTagSchema = z.object({

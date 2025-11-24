@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { CreditOperations } from '../../../../../../../../server/src/domains/credits/services/creditOperations';
+import { CreditOperations } from '@server/domains/credits/services/creditOperations';
 
 /**
  * POST /api/v1/credits/claim

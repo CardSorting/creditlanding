@@ -56,11 +56,12 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
-function isAdminRoute(pathname: string): boolean {
-  return ADMIN_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`)
-  );
-}
+// Admin route check - currently unused but kept for future use
+// function isAdminRoute(pathname: string): boolean {
+//   return ADMIN_ROUTES.some(
+//     (route) => pathname === route || pathname.startsWith(`${route}/`)
+//   );
+// }
 
 function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some(

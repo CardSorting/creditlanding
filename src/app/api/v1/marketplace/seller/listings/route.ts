@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { ListingQueryService } from '../../../../../../../../server/src/domains/marketplace/services/listingQueryService';
+import { ListingQueryService } from '@server/domains/marketplace/services/listingQueryService';
 
 /**
  * GET /api/v1/marketplace/seller/listings

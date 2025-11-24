@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { TagService } from '../../../../../../../../../../server/src/domains/marketplace/services/tagService';
-import { PAGINATION } from '../../../../../../../../../../server/src/domains/marketplace/constants';
+import { TagService } from '@server/domains/marketplace/services/tagService';
+import { PAGINATION } from '@server/domains/marketplace/constants';
 
 /**
  * GET /api/v1/marketplace/tags/popular

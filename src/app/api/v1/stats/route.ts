@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { creators, gallery } from '../../../../../../data/mockData';
+import { creators, gallery } from '@/data/landing';
 
 /**
  * GET /api/v1/stats

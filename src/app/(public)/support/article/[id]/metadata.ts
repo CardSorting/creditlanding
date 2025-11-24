@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { PageProps } from '@/types/next';
 import { generateArticleMetadata } from '@/lib/generate-metadata';
 
-interface ArticleDetailParams {
+interface ArticleDetailParams extends Record<string, string | string[]> {
   id: string;
 }
 

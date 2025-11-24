@@ -3,9 +3,9 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
-import { geminiImageGenerationSchema } from '../../../../../../../../server/src/domains/gemini/validators';
-import { GeminiService } from '../../../../../../../../server/src/domains/gemini/services/geminiService';
-import logger from '../../../../../../../../server/src/shared/utils/logger';
+import { geminiImageGenerationSchema } from '@server/domains/gemini/validators';
+import { GeminiService } from '@server/domains/gemini/services/geminiService';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -19,7 +19,11 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const body = await request.json();
   
   // Validate request body
-  const validated = validateRequest(body, geminiImageGenerationSchema);
+  const validated = validateRequest(body, geminiImageGenerationSchema) as {
+    baseImageBase64: string;
+    overlayImageBase64?: string;
+    prompt: string;
+  };
   
   // Additional validation
   if (!validated.baseImageBase64) {

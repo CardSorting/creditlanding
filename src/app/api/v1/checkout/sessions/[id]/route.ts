@@ -4,8 +4,8 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { CheckoutSessionService } from '../../../../../../../../../../../../server/src/domains/orders/services/checkoutSessionService';
-import { UpdateCheckoutSessionDTO } from '../../../../../../../../../../../../server/src/domains/orders/dto/checkout.dto';
+import { CheckoutSessionService } from '@server/domains/orders/services/checkoutSessionService';
+import { UpdateCheckoutSessionDTO } from '@server/domains/orders/dto/checkout.dto';
 
 /**
  * GET /api/v1/checkout/sessions/:id

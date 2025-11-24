@@ -3,7 +3,7 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { UserDesignService } from '../../../../../../../../../../../../server/src/domains/designs/services/userDesignService';
+import { UserDesignService } from '@server/domains/designs/services/userDesignService';
 
 /**
  * GET /api/v1/designs/my/:id

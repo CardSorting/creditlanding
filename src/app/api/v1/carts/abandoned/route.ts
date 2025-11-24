@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
-import { AbandonedCartService } from '../../../../../../../../server/src/domains/orders/services/abandonedCartService';
+import { AbandonedCartService } from '@server/domains/orders/services/abandonedCartService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

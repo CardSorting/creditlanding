@@ -5,8 +5,8 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { getDatabasePool } from '../../../../../../../../../../server/src/domains/drops/utils/database';
-import { TraitGenerationConfig } from '../../../../../../../../../../server/src/shared/utils/styleFactory/types';
+import { getDatabasePool } from '@server/domains/drops/utils/database';
+import { TraitGenerationConfig } from '@server/shared/utils/styleFactory/types';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const generateTraitsSchema = z.object({
@@ -94,8 +94,8 @@ export const POST = withErrorHandler(async (
   );
 
   // Queue trait generation
-  const { QueueManager } = await import('../../../../../../../../../../server/src/shared/utils/queue');
-  const { JobPriority } = await import('../../../../../../../../../../server/src/shared/utils/queue');
+  const { QueueManager } = await import('@server/shared/utils/queue');
+  const { JobPriority } = await import('@server/shared/utils/queue');
   
   const queue = QueueManager.getQueue('trait-generation');
   

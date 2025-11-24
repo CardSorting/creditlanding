@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
-import { QueueManager } from '../../../../../../../../../../server/src/shared/utils/queue';
-import { AvatarGenerationJobData } from '../../../../../../../../../../server/src/shared/utils/queue/jobs/AvatarGenerationJob';
+import { QueueManager } from '@server/shared/utils/queue';
+import { AvatarGenerationJobData } from '@server/shared/utils/queue/jobs/AvatarGenerationJob';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

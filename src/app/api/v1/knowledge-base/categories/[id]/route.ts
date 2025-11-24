@@ -3,14 +3,14 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { KnowledgeBaseService } from '../../../../../../../../../../../../server/src/domains/knowledge-base/services/knowledgeBaseService';
+import { KnowledgeBaseService } from '@server/domains/knowledge-base/services/knowledgeBaseService';
 
 /**
  * GET /api/v1/knowledge-base/categories/:id
  * Get category by ID
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
   const { id } = await params;

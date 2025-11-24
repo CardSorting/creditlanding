@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams, validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { UserDesignService } from '../../../../../../../../../../server/src/domains/designs/services/userDesignService';
+import { UserDesignService } from '@server/domains/designs/services/userDesignService';
 import { z } from 'zod';
 
 const userDesignCreateSchema = z.object({

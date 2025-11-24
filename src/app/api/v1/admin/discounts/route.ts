@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
-import { OrderDiscountService, CreateDiscountInput } from '../../../../../../../../../../server/src/domains/orders/services/orderDiscountService';
+import { OrderDiscountService, CreateDiscountInput } from '@server/domains/orders/services/orderDiscountService';
 
 const createDiscountSchema = z.object({
   code: z.string().min(1).max(50),

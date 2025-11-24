@@ -1,0 +1,3 @@
+module.exports=[402747,a=>{"use strict";var b=a.i(907997);function c(){return(0,b.jsx)("div",{className:"flex items-center justify-center min-h-screen bg-[#030510]",children:(0,b.jsxs)("div",{className:"flex flex-col items-center gap-4",children:[(0,b.jsx)("div",{className:"logo-glyph animate-spin"}),(0,b.jsx)("p",{className:"text-[#f2f5ff] text-lg font-medium",children:"Loading..."})]})})}a.s(["default",()=>c])}];
+
+//# sourceMappingURL=src_app_loading_tsx_7fa31b7f._.js.map

@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { parseQueryParams } from '@/lib/api/validator';
-import { AvatarService } from '../../../../../../../../server/src/domains/gemini/services/avatarService';
+import { AvatarService } from '@server/domains/gemini/services/avatarService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

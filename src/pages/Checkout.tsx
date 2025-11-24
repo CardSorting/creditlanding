@@ -15,7 +15,7 @@ import { useCartContext } from '../contexts/CartContext';
 import { useWallet } from '../contexts/WalletContext';
 import { CartItem } from '../components/cart/CartItem';
 import { checkoutCartAction } from '../services/cart';
-import type { CartItem as CartItemType, CartCheckoutRequest } from '../services/cart';
+import type { CartCheckoutRequest } from '../services/cart';
 
 export default function Checkout() {
   const router = useRouter();
@@ -25,11 +25,10 @@ export default function Checkout() {
     items,
     totalCredits,
     summary,
-    clearCart,
     isCheckingOut,
   } = useCartContext();
 
-  const [loading, setLoading] = useState(false);
+  const [_loading, _setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

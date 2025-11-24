@@ -1,5 +1,3 @@
-import type { Metadata } from 'next';
-
 /**
  * Public route group layout
  * Groups public-facing routes together for organization

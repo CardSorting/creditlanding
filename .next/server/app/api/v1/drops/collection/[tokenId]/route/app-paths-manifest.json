@@ -1,0 +1,3 @@
+{
+  "/api/v1/drops/collection/[tokenId]/route": "app/api/v1/drops/collection/[tokenId]/route.js"
+}

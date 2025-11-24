@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
-import { DropAnalyticsService } from '../../../../../../../../../../server/src/domains/drops/services/dropAnalyticsService';
+import { DropAnalyticsService } from '@server/domains/drops/services/dropAnalyticsService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -10,7 +10,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get collection analytics (floor price, volume, rarity distribution)
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ listingId: string }> }
 ) => {
   const { listingId } = await params;

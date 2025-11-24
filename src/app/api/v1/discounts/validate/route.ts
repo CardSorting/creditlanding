@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
-import { OrderDiscountService } from '../../../../../../../../../../server/src/domains/orders/services/orderDiscountService';
+import { OrderDiscountService } from '@server/domains/orders/services/orderDiscountService';
 
 const validateDiscountSchema = z.object({
   code: z.string().min(1),

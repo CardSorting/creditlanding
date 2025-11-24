@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { OrderReturnService, CreateReturnInput } from '../../../../../../../../../../server/src/domains/orders/services/orderReturnService';
+import { OrderReturnService, CreateReturnInput } from '@server/domains/orders/services/orderReturnService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createReturnSchema = z.object({

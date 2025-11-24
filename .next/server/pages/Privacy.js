@@ -1,0 +1,10 @@
+var R=require("../chunks/ssr/[turbopack]_runtime.js")("server/pages/Privacy.js")
+R.c("server/chunks/ssr/[root-of-the-server]__dfd4c216._.js")
+R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_pages_6c3d117d.js")
+R.c("server/chunks/ssr/node_modules_next_3bff3d5b._.js")
+R.c("server/chunks/ssr/node_modules_next_dist_004b2d83._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__eddc0961._.js")
+R.c("server/chunks/ssr/node_modules_9df00a2d._.js")
+R.c("server/chunks/ssr/node_modules_next_f71b9665._.js")
+R.m(365267)
+module.exports=R.m(365267).exports

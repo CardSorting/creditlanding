@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
-import { NFTMetadataService } from '../../../../../../../../server/src/domains/gemini/services/nftMetadataService';
+import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError, NotFoundError } from '@/lib/api/error-handler';
-import { DropCurationService } from '../../../../../../../../../../server/src/domains/drops/services/dropCurationService';
-import { getDatabasePool } from '../../../../../../../../../../server/src/domains/drops/utils/database';
+import { DropCurationService } from '@server/domains/drops/services/dropCurationService';
+import { getDatabasePool } from '@server/domains/drops/utils/database';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

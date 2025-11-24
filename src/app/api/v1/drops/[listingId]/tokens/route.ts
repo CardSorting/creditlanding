@@ -4,7 +4,7 @@ import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { DropOwnershipService } from '../../../../../../../../../server/src/domains/drops/services/dropOwnershipService';
+import { DropOwnershipService } from '@server/domains/drops/services/dropOwnershipService';
 
 /**
  * GET /api/v1/drops/:listingId/tokens

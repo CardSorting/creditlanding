@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { OrderCommunicationService, CreateCommunicationInput } from '../../../../../../../../../../server/src/domains/orders/services/orderCommunicationService';
+import { OrderCommunicationService, CreateCommunicationInput } from '@server/domains/orders/services/orderCommunicationService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const createCommunicationSchema = z.object({

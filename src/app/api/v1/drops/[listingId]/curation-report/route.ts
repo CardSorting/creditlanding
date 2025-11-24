@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { NotFoundError } from '@/lib/api/error-handler';
-import { getDatabasePool } from '../../../../../../../../../../server/src/domains/drops/utils/database';
+import { getDatabasePool } from '@server/domains/drops/utils/database';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -10,7 +10,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * Get curation report
  */
 export const GET = withErrorHandler(async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ listingId: string }> }
 ) => {
   const { listingId } = await params;

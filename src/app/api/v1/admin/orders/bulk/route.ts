@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/api/auth';
 import { validateRequest } from '@/lib/api/validator';
 import { apiRouteConfig } from '@/lib/api/route-config';
 import { z } from 'zod';
-import { OrderBulkService, BulkOperation } from '../../../../../../../../../../server/src/domains/orders/services/orderBulkService';
+import { OrderBulkService, BulkOperation } from '@server/domains/orders/services/orderBulkService';
 
 const bulkOperationSchema = z.object({
   operation: z.enum(['update_status', 'add_tags', 'remove_tags', 'delete']),

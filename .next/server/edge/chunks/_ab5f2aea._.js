@@ -1,0 +1,3 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["chunks/_ab5f2aea._.js",210977,e=>{"use strict";async function t(){}e.s(["register",()=>t])},133139,e=>{"use strict";self._ENTRIES||={};let t=Promise.resolve().then(()=>e.i(210977));t.catch(()=>{}),self._ENTRIES.middleware_instrumentation=new Proxy(t,{get(e,t){if("then"===t)return(t,s)=>e.then(t,s);let s=(...s)=>e.then(e=>(0,e[t])(...s));return s.then=(s,n)=>e.then(e=>e[t]).then(s,n),s}}),e.s([])}]);
+
+//# sourceMappingURL=_ab5f2aea._.js.map

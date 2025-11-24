@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { OrderGiftMessageService, CreateGiftMessageInput } from '../../../../../../../../../../server/src/domains/orders/services/orderGiftMessageService';
+import { OrderGiftMessageService, CreateGiftMessageInput } from '@server/domains/orders/services/orderGiftMessageService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const giftMessageSchema = z.object({

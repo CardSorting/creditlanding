@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
-import { CheckoutSessionService } from '../../../../../../../../../../server/src/domains/orders/services/checkoutSessionService';
-import { CreateCheckoutSessionDTO } from '../../../../../../../../../../server/src/domains/orders/dto/checkout.dto';
+import { CheckoutSessionService } from '@server/domains/orders/services/checkoutSessionService';
+import { CreateCheckoutSessionDTO } from '@server/domains/orders/dto/checkout.dto';
 
 /**
  * POST /api/v1/checkout/sessions

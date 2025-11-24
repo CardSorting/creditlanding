@@ -3,11 +3,11 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
-import { geminiImageGenerationSchema } from '../../../../../../../../server/src/domains/gemini/validators';
-import { QueueManager } from '../../../../../../../../server/src/shared/utils/queue';
-import { JobPriority } from '../../../../../../../../server/src/shared/utils/queue/types';
-import { CardDesignJobData } from '../../../../../../../../server/src/shared/utils/queue/jobs/CardDesignJob';
-import logger from '../../../../../../../../server/src/shared/utils/logger';
+import { geminiImageGenerationSchema } from '@server/domains/gemini/validators';
+import { QueueManager } from '@server/shared/utils/queue';
+import { JobPriority } from '@server/shared/utils/queue/types';
+import { CardDesignJobData } from '@server/shared/utils/queue/jobs/CardDesignJob';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
@@ -19,7 +19,11 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   const body = await request.json();
   
   // Validate request body
-  const validated = validateRequest(body, geminiImageGenerationSchema);
+  const validated = validateRequest(body, geminiImageGenerationSchema) as {
+    baseImageBase64: string;
+    overlayImageBase64?: string;
+    prompt: string;
+  };
   
   // Additional validation
   if (!validated.baseImageBase64) {
@@ -38,7 +42,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     try {
       // Try to extract user ID from token if available
       // This is a simplified version - you may want to use your auth utility
-      const token = authHeader.replace('Bearer ', '');
+      const _token = authHeader.replace('Bearer ', '');
       // For now, we'll leave userId undefined if not authenticated
       // The queue system can handle jobs without userId
     } catch (error) {

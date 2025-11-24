@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
-import { DropNFTMetadataService } from '../../../../../../../../../../server/src/domains/drops/services/dropNFTMetadataService';
+import { DropNFTMetadataService } from '@server/domains/drops/services/dropNFTMetadataService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

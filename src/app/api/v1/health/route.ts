@@ -8,7 +8,7 @@ import { apiRouteConfig } from '@/lib/api/route-config';
  * GET /api/v1/health
  * Health check endpoint - liveness probe
  */
-export const GET = withErrorHandler(async (request: NextRequest) => {
+export const GET = withErrorHandler(async (_request: NextRequest) => {
   const health = await HealthService.getHealth();
   const statusCode = health.status === 'healthy' ? 200 : 503;
   return ApiResponseHelper.success(health, 'Health check passed', statusCode);

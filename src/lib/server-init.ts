@@ -7,11 +7,11 @@
  */
 
 // Import from server directory (will be migrated gradually)
-import { UserDesignService } from '../../server/src/domains/designs/services/userDesignService';
-import { OrderService } from '../../server/src/domains/orders/services/orderService';
-import { initializeMarketplaceTables } from '../../server/src/domains/marketplace/database/initializeTables';
-import { DropScheduler } from '../../server/src/domains/drops/services/dropScheduler';
-import logger from '../../server/src/shared/utils/logger';
+import { UserDesignService } from '@server/domains/designs/services/userDesignService';
+import { OrderService } from '@server/domains/orders/services/orderService';
+import { initializeMarketplaceTables } from '@server/domains/marketplace/database/initializeTables';
+import { DropScheduler } from '@server/domains/drops/services/dropScheduler';
+import logger from '@server/shared/utils/logger';
 
 let initialized = false;
 let initializationPromise: Promise<void> | null = null;
@@ -50,7 +50,7 @@ export async function initializeServer(): Promise<void> {
 
       // Initialize job processors (if needed)
       try {
-        const { initializeJobProcessors } = await import('../../server/src/shared/utils/queue/jobs/initialization');
+        const { initializeJobProcessors } = await import('@server/shared/utils/queue/jobs/initialization');
         await initializeJobProcessors();
         logger.info('Job processors initialized');
       } catch (error) {
@@ -99,7 +99,7 @@ export async function cleanupServer(): Promise<void> {
 
     // Stop job processors
     try {
-      const { QueueManager } = await import('../../server/src/shared/utils/queue');
+      const { QueueManager } = await import('@server/shared/utils/queue');
       await QueueManager.stopAll();
       logger.info('Job processors stopped');
     } catch (error) {
@@ -108,7 +108,7 @@ export async function cleanupServer(): Promise<void> {
 
     // Cleanup services
     try {
-      const { cleanupServices } = await import('../../server/src/shared/utils/queue/jobs/initialization');
+      const { cleanupServices } = await import('@server/shared/utils/queue/jobs/initialization');
       await cleanupServices();
       logger.info('Services cleaned up');
     } catch (error) {

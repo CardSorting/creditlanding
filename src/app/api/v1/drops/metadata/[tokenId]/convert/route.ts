@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { DropNFTMetadataService, MarketplaceFormat } from '../../../../../../../../../../../server/src/domains/drops/services/dropNFTMetadataService';
+import { DropNFTMetadataService } from '@server/domains/drops/services/dropNFTMetadataService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 const convertMetadataSchema = z.object({

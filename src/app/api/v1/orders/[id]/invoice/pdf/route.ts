@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
-import { OrderInvoiceService } from '../../../../../../../../../../../server/src/domains/orders/services/orderInvoiceService';
+import { OrderInvoiceService } from '@server/domains/orders/services/orderInvoiceService';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

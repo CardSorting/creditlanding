@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { parseQueryParams } from '@/lib/api/validator';
-import { NFTMetadataService, MarketplaceFormat } from '../../../../../../../../server/src/domains/gemini/services/nftMetadataService';
-import logger from '../../../../../../../../server/src/shared/utils/logger';
+import { NFTMetadataService, MarketplaceFormat } from '@server/domains/gemini/services/nftMetadataService';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**

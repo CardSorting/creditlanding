@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/api/auth';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { validateRequest } from '@/lib/api/validator';
 import { z } from 'zod';
-import { OrderReturnService, UpdateReturnInput } from '../../../../../../../../../../../server/src/domains/orders/services/orderReturnService';
+import { OrderReturnService, UpdateReturnInput } from '@server/domains/orders/services/orderReturnService';
 import { requireAdmin } from '@/lib/api/auth';
 import { apiRouteConfig } from '@/lib/api/route-config';
 

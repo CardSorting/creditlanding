@@ -1,4 +1,4 @@
-import { GridSkeleton, ContentSkeleton } from '@/lib/suspense-utils';
+import { ContentSkeleton } from '@/lib/suspense-utils';
 
 /**
  * Admin loading component

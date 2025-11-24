@@ -3,8 +3,8 @@ import { ApiResponseHelper } from '@/lib/api/response';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { BadRequestError } from '@/lib/api/error-handler';
 import { requireAuth } from '@/lib/api/auth';
-import { NFTMetadataService } from '../../../../../../../../../../../server/src/domains/gemini/services/nftMetadataService';
-import logger from '../../../../../../../../../../../server/src/shared/utils/logger';
+import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
+import logger from '@server/shared/utils/logger';
 import { apiRouteConfig } from '@/lib/api/route-config';
 
 /**
