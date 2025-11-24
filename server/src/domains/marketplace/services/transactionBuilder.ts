@@ -14,7 +14,7 @@
  * ```
  */
 
-import { PoolClient } from 'pg';
+import { BadRequestError } from '../../../shared/errors';
 import { MarketplaceTransactionCoordinator } from './transactionCoordinator';
 import type { PurchaseTransactionResult } from './transactionCoordinator';
 
@@ -71,7 +71,7 @@ export class TransactionBuilder {
    */
   async execute(): Promise<PurchaseTransactionResult> {
     if (!this.listingId || !this.buyerId) {
-      throw new Error('Listing ID and buyer ID are required');
+      throw new BadRequestError('Listing ID and buyer ID are required');
     }
 
     return MarketplaceTransactionCoordinator.executePurchase(

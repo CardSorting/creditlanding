@@ -122,6 +122,7 @@ export interface MarketplacePurchase {
   seller_id: string;
   design_set_id: string;
   credits_spent: number;
+  idempotency_key?: string | null;
   created_at: Date;
 }
 

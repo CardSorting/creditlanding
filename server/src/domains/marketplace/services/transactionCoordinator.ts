@@ -4,7 +4,8 @@
  * Single Source of Truth for all marketplace transaction operations
  * 
  * This service coordinates complex marketplace transactions using:
- * - Centralized Credits Domain services (single source of truth)
+ * - Centralized transaction state management (single source of truth)
+ * - Centralized Credits Domain services
  * - Saga pattern for multi-step operations
  * - Idempotency support
  * - Proper error handling and rollback
@@ -16,6 +17,7 @@
  * - Proper isolation levels (SERIALIZABLE)
  * - Comprehensive validation before execution
  * - Clear separation of concerns
+ * - Centralized state management
  */
 
 import { PoolClient } from 'pg';
@@ -23,47 +25,39 @@ import { BadRequestError, InternalServerError, NotFoundError } from '../../../sh
 import logger from '../../../shared/utils/logger';
 import { 
   CreditService, 
-  WalletService, 
   TransactionService,
   withTransaction 
 } from '../../credits';
 import { ERROR_MESSAGES, TRANSACTION } from '../constants';
-import type { MarketplaceListing, MarketplacePurchase, CreditWallet, CreditTransaction } from '../types';
+import type { CreditTransaction } from '../types';
 import {
   fetchListingWithLock,
   validateRules,
-  createPurchaseValidationError,
   handleConstraintViolation,
 } from './transactionHelpers';
+import { TransactionErrorFactory } from './transactionErrors';
 import { createPurchaseValidationRules } from './validationRules';
 import { handleIdempotency } from './idempotencyHandler';
 import {
-  processCreditsStep,
-  recordPurchaseStep,
-  updateStockStep,
-  createOwnershipTokenStep,
-  executeTransactionSteps,
+  getPurchaseTransactionSteps,
 } from './transactionSteps';
+import { SagaOrchestrator, SagaBuilder, SagaStatus } from './sagaOrchestrator';
+import { 
+  TransactionStateManager, 
+  TransactionStateBuilder,
+  type TransactionState 
+} from './transactionState';
 
 // ============================================
 // Transaction Result Types
 // ============================================
 
 export interface PurchaseTransactionResult {
-  purchase: MarketplacePurchase;
-  buyerWallet: CreditWallet;
-  sellerWallet: CreditWallet;
-  buyerTransaction: CreditTransaction;
-  sellerTransaction: CreditTransaction;
-}
-
-export interface TransactionContext {
-  client: PoolClient;
-  listing: MarketplaceListing;
-  buyerId: string;
-  sellerId: string;
-  amount: number;
-  idempotencyKey?: string;
+  purchase: TransactionState['purchase'];
+  buyerWallet: TransactionState['buyerWallet'];
+  sellerWallet: TransactionState['sellerWallet'];
+  buyerTransaction: TransactionState['buyerTransaction'];
+  sellerTransaction: TransactionState['sellerTransaction'];
 }
 
 // ============================================
@@ -71,9 +65,9 @@ export interface TransactionContext {
 // ============================================
 
 export interface PurchaseValidationResult {
-  listing: MarketplaceListing;
-  buyerWallet: CreditWallet;
-  sellerWallet: CreditWallet;
+  listing: TransactionState['listing'];
+  buyerWallet: TransactionState['buyerWallet'];
+  sellerWallet: TransactionState['sellerWallet'];
   isValid: boolean;
   errors: string[];
 }
@@ -92,6 +86,7 @@ export class MarketplaceTransactionCoordinator {
    * Returns validation result with detailed error information
    * 
    * Uses validation rules factory for centralized, reusable validation logic
+   * Uses centralized state manager for wallet loading
    */
   static async validatePurchase(
     client: PoolClient,
@@ -101,9 +96,12 @@ export class MarketplaceTransactionCoordinator {
     // Fetch listing with lock using helper
     const listing = await fetchListingWithLock(client, listingId);
 
-    // Ensure wallets exist
-    const buyerWallet = await WalletService.ensureWallet(buyerId, client);
-    const sellerWallet = await WalletService.ensureWallet(listing.seller_id, client);
+    // Load wallets using centralized state manager
+    const { buyerWallet, sellerWallet } = await TransactionStateManager.loadWallets(
+      client,
+      buyerId,
+      listing.seller_id
+    );
 
     // Create validation rules using factory
     const rules = createPurchaseValidationRules({
@@ -128,7 +126,7 @@ export class MarketplaceTransactionCoordinator {
 
   /**
    * Check idempotency - returns existing purchase if found
-   * Uses centralized idempotency handler
+   * Uses centralized idempotency handler and state manager
    */
   static async checkIdempotency(
     client: PoolClient,
@@ -137,64 +135,166 @@ export class MarketplaceTransactionCoordinator {
     idempotencyKey: string
   ): Promise<PurchaseTransactionResult | null> {
     const result = await handleIdempotency(client, listingId, buyerId, idempotencyKey);
-    return result.existingResult || null;
+    if (!result.existingResult) {
+      return null;
+    }
+    
+    // Extract result using centralized state manager
+    return TransactionStateManager.extractResult(result.existingResult as TransactionState);
   }
 
   /**
    * Process purchase transaction (within existing transaction context)
-   * Uses step-based processing for clear, maintainable transaction flow
+   * Uses saga orchestrator for industry-standard transaction processing
+   * Uses centralized state manager for state construction
    */
   static async processPurchaseTransaction(
-    context: TransactionContext
+    context: {
+      client: PoolClient;
+      listing: TransactionState['listing'];
+      buyerId: string;
+      sellerId: string;
+      amount: number;
+      idempotencyKey?: string;
+    }
   ): Promise<PurchaseTransactionResult> {
     const { client, listing } = context;
 
-    // Define transaction steps
-    const steps = [
-      processCreditsStep,
-      recordPurchaseStep,
-      updateStockStep,
-      createOwnershipTokenStep,
-    ];
+    // Build initial state and execute saga
+    const initialState = await this.buildInitialState(context);
+    const sagaResult = await this.executeSaga(initialState);
 
-    // Execute steps sequentially with automatic rollback on failure
-    const { context: stepContext } = await executeTransactionSteps(steps, context);
-
-    // Fetch transaction records for return value
-    const buyerTransaction = await this.getTransactionById(
-      client,
-      stepContext.processCredits.buyerTransactionId
-    );
-    const sellerTransaction = await this.getTransactionById(
-      client,
-      stepContext.processCredits.sellerTransactionId
-    );
-
-    if (!buyerTransaction || !sellerTransaction) {
-      throw new InternalServerError('Failed to fetch transaction records');
+    // Validate saga execution
+    if (sagaResult.status !== SagaStatus.COMPLETED) {
+      throw this.createSagaError(sagaResult);
     }
 
-    return {
-      purchase: stepContext.recordPurchase,
-      buyerWallet: stepContext.processCredits.buyerWallet,
-      sellerWallet: stepContext.processCredits.sellerWallet,
-      buyerTransaction,
-      sellerTransaction,
-    };
+    // Extract and validate step results
+    const { processCreditsResult, recordPurchaseResult } = 
+      this.extractStepResults(sagaResult.results);
+
+    // Build final state with all entities
+    const finalState = await this.buildFinalState(
+      client,
+      listing,
+      context,
+      processCreditsResult,
+      recordPurchaseResult
+    );
+
+    return TransactionStateManager.extractResult(finalState);
   }
 
   /**
-   * Get transaction by ID (helper method)
+   * Build initial transaction state
    */
-  private static async getTransactionById(
-    client: PoolClient,
-    transactionId: string
-  ): Promise<CreditTransaction | null> {
-    const result = await client.query<CreditTransaction>(
-      `SELECT * FROM credit_transactions WHERE id = $1`,
-      [transactionId]
+  private static async buildInitialState(context: {
+    client: PoolClient;
+    listing: TransactionState['listing'];
+    buyerId: string;
+    sellerId: string;
+    idempotencyKey?: string;
+  }): Promise<TransactionState> {
+    const { client, listing, buyerId, sellerId, idempotencyKey } = context;
+
+    // Load wallets for initial state
+    const { buyerWallet, sellerWallet } = await TransactionStateManager.loadWallets(
+      client,
+      buyerId,
+      sellerId
     );
-    return result.rows[0] || null;
+
+    // Build initial state using centralized state manager
+    return TransactionStateManager.createBuilder(client)
+      .withListing(listing)
+      .withBuyer(buyerId)
+      .withWallets(buyerWallet, sellerWallet)
+      .withIdempotencyKey(idempotencyKey || '')
+      .build();
+  }
+
+  /**
+   * Execute saga with all purchase steps
+   */
+  private static async executeSaga(
+    initialState: TransactionState
+  ): Promise<import('./sagaOrchestrator').SagaExecutionResult> {
+    const steps = getPurchaseTransactionSteps();
+    const saga = steps.reduce(
+      (builder, step) => builder.addStep(step),
+      SagaBuilder.create()
+    ).build(initialState);
+
+    return saga.execute();
+  }
+
+  /**
+   * Create error from saga execution result
+   */
+  private static createSagaError(
+    sagaResult: import('./sagaOrchestrator').SagaExecutionResult
+  ): Error {
+    return sagaResult.error || TransactionErrorFactory.createSagaExecutionError(
+      sagaResult.status,
+      sagaResult.state.stepResults ? Object.keys(sagaResult.state.stepResults)[0] : undefined,
+      sagaResult.compensationResults
+    );
+  }
+
+  /**
+   * Extract and validate step results
+   */
+  private static extractStepResults(results: Map<string, any>): {
+    processCreditsResult: import('./transactionSteps').ProcessCreditsStepOutput;
+    recordPurchaseResult: import('../types').MarketplacePurchase;
+  } {
+    const processCreditsResult = results.get('processCredits');
+    const recordPurchaseResult = results.get('recordPurchase');
+
+    if (!processCreditsResult || !recordPurchaseResult) {
+      throw TransactionErrorFactory.createTransactionProcessingError(
+        'saga_result_extraction',
+        new Error('Missing required step results')
+      );
+    }
+
+    return { processCreditsResult, recordPurchaseResult };
+  }
+
+  /**
+   * Build final state with all entities loaded
+   */
+  private static async buildFinalState(
+    client: PoolClient,
+    listing: TransactionState['listing'],
+    context: {
+      buyerId: string;
+      sellerId: string;
+      idempotencyKey?: string;
+    },
+    processCreditsResult: import('./transactionSteps').ProcessCreditsStepOutput,
+    recordPurchaseResult: import('../types').MarketplacePurchase
+  ): Promise<TransactionState> {
+    // Load transactions using centralized state manager
+    const { buyerTransaction, sellerTransaction } = 
+      await TransactionStateManager.loadTransactions(
+        client,
+        processCreditsResult.buyerTransactionId,
+        processCreditsResult.sellerTransactionId
+      );
+
+    // Build complete state using centralized state manager
+    return TransactionStateManager.createBuilder(client)
+      .withListing(listing)
+      .withBuyer(context.buyerId)
+      .withWallets(
+        processCreditsResult.buyerWallet,
+        processCreditsResult.sellerWallet
+      )
+      .withTransactions(buyerTransaction, sellerTransaction)
+      .withPurchase(recordPurchaseResult)
+      .withIdempotencyKey(context.idempotencyKey || '')
+      .buildComplete();
   }
 
   /**
@@ -229,11 +329,11 @@ export class MarketplaceTransactionCoordinator {
       const validation = await this.validatePurchase(client, listingId, buyerId);
       
       if (!validation.isValid) {
-        throw createPurchaseValidationError(validation.errors);
+        throw TransactionErrorFactory.createValidationError(validation.errors);
       }
 
-      // Create transaction context
-      const context: TransactionContext = {
+      // Create transaction context (simplified with derived values)
+      const context = {
         client,
         listing: validation.listing,
         buyerId,

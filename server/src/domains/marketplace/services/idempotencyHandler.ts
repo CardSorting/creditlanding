@@ -3,13 +3,14 @@
  * 
  * Centralized idempotency handling for transactions.
  * Provides consistent idempotency checking and result retrieval.
+ * Uses centralized state manager for single source of truth.
  */
 
 import { PoolClient } from 'pg';
 import { InternalServerError } from '../../../shared/errors';
-import { WalletService } from '../../credits';
-import { fetchPurchaseByIdempotencyKey, fetchPurchaseTransactions } from './transactionHelpers';
-import type { MarketplacePurchase, CreditWallet, CreditTransaction } from '../types';
+import { fetchListingWithLock } from './transactionHelpers';
+import { TransactionStateManager, type TransactionState } from './transactionState';
+import { fetchPurchaseByIdempotencyKey } from './transactionHelpers';
 import type { PurchaseTransactionResult } from './transactionCoordinator';
 
 // ============================================
@@ -18,11 +19,12 @@ import type { PurchaseTransactionResult } from './transactionCoordinator';
 
 export interface IdempotencyCheckResult {
   isIdempotent: boolean;
-  existingResult?: PurchaseTransactionResult;
+  existingResult?: TransactionState;
 }
 
 /**
  * Check idempotency and return existing result if found
+ * Uses centralized state manager for consistent state construction
  */
 export async function handleIdempotency(
   client: PoolClient,
@@ -44,31 +46,19 @@ export async function handleIdempotency(
     return { isIdempotent: false };
   }
 
-  // Fetch current wallet states
-  const buyerWallet = await WalletService.ensureWallet(buyerId, client);
-  const sellerWallet = await WalletService.ensureWallet(existingPurchase.seller_id, client);
+  // Fetch listing to build complete state
+  const listing = await fetchListingWithLock(client, listingId);
 
-  // Fetch transactions
-  const transactions = await fetchPurchaseTransactions(
+  // Build complete state using centralized state manager
+  const state = await TransactionStateManager.buildStateFromPurchase(
     client,
-    listingId,
-    buyerId,
-    existingPurchase.seller_id
+    existingPurchase,
+    listing
   );
-
-  if (!transactions.buyerTransaction || !transactions.sellerTransaction) {
-    throw new InternalServerError('Transaction records not found for existing purchase');
-  }
 
   return {
     isIdempotent: true,
-    existingResult: {
-      purchase: existingPurchase,
-      buyerWallet,
-      sellerWallet,
-      buyerTransaction: transactions.buyerTransaction,
-      sellerTransaction: transactions.sellerTransaction,
-    },
+    existingResult: state,
   };
 }
 

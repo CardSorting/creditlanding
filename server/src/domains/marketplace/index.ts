@@ -8,12 +8,17 @@ export * from './routes';
 
 // Export centralized transaction coordinator and utilities
 export { MarketplaceTransactionCoordinator } from './services/transactionCoordinator';
-export type { PurchaseTransactionResult, TransactionContext, PurchaseValidationResult } from './services/transactionCoordinator';
+export type { PurchaseTransactionResult, PurchaseValidationResult } from './services/transactionCoordinator';
 export { TransactionBuilder } from './services/transactionBuilder';
-export * from './errors/transactionErrors';
+export { TransactionErrorFactory } from './services/transactionErrors';
+export type { SagaStep, SagaStatus, SagaExecutionResult } from './services/sagaOrchestrator';
 
 // Export transaction processing utilities
-export { executeTransactionSteps } from './services/transactionSteps';
+export { getPurchaseTransactionSteps } from './services/transactionSteps';
+export { SagaOrchestrator, SagaBuilder, SagaStatus } from './services/sagaOrchestrator';
+export { TransactionStepBuilder } from './services/transactionStepBuilder';
 export { createPurchaseValidationRules } from './services/validationRules';
 export { handleIdempotency } from './services/idempotencyHandler';
+export { TransactionStateManager, TransactionStateBuilder } from './services/transactionState';
+export type { TransactionState } from './services/transactionState';
 

@@ -1,8 +1,14 @@
 /**
  * Transaction Helpers
  * 
- * Utility functions to reduce boilerplate and improve code clarity.
+ * Centralized utility functions to reduce boilerplate and improve code clarity.
  * These helpers encapsulate common patterns used in transaction processing.
+ * 
+ * Industry Best Practices:
+ * - Reusable query patterns
+ * - Consistent error handling
+ * - Type-safe operations
+ * - DRY principles
  */
 
 import { PoolClient } from 'pg';
@@ -72,6 +78,7 @@ export async function fetchPurchaseByIdempotencyKey(
 
 /**
  * Fetch transactions for a purchase
+ * Reusable query pattern for transaction retrieval
  */
 export async function fetchPurchaseTransactions(
   client: PoolClient,
@@ -82,25 +89,54 @@ export async function fetchPurchaseTransactions(
   buyerTransaction: CreditTransaction | null;
   sellerTransaction: CreditTransaction | null;
 }> {
+  // Use reusable query pattern
+  const query = `
+    SELECT * FROM credit_transactions 
+    WHERE user_id = $1 AND related_listing_id = $2 
+    ORDER BY created_at DESC LIMIT 1
+  `;
+
   const [buyerTx, sellerTx] = await Promise.all([
-    client.query<CreditTransaction>(
-      `SELECT * FROM credit_transactions 
-       WHERE user_id = $1 AND related_listing_id = $2 
-       ORDER BY created_at DESC LIMIT 1`,
-      [buyerId, listingId]
-    ),
-    client.query<CreditTransaction>(
-      `SELECT * FROM credit_transactions 
-       WHERE user_id = $1 AND related_listing_id = $2 
-       ORDER BY created_at DESC LIMIT 1`,
-      [sellerId, listingId]
-    ),
+    client.query<CreditTransaction>(query, [buyerId, listingId]),
+    client.query<CreditTransaction>(query, [sellerId, listingId]),
   ]);
 
   return {
     buyerTransaction: buyerTx.rows[0] || null,
     sellerTransaction: sellerTx.rows[0] || null,
   };
+}
+
+/**
+ * Fetch transaction by ID
+ * Reusable query pattern for single transaction retrieval
+ */
+export async function fetchTransactionById(
+  client: PoolClient,
+  transactionId: string
+): Promise<CreditTransaction | null> {
+  const result = await client.query<CreditTransaction>(
+    `SELECT * FROM credit_transactions WHERE id = $1`,
+    [transactionId]
+  );
+  return result.rows[0] || null;
+}
+
+/**
+ * Fetch transactions by listing ID
+ * Reusable query pattern for listing-related transactions
+ */
+export async function fetchTransactionsByListing(
+  client: PoolClient,
+  listingId: string
+): Promise<CreditTransaction[]> {
+  const result = await client.query<CreditTransaction>(
+    `SELECT * FROM credit_transactions 
+     WHERE related_listing_id = $1 
+     ORDER BY created_at DESC`,
+    [listingId]
+  );
+  return result.rows;
 }
 
 // ============================================
@@ -136,15 +172,6 @@ export async function validateRules(
 // ============================================
 // Error Helpers
 // ============================================
-
-/**
- * Create standardized error for purchase validation failures
- */
-export function createPurchaseValidationError(errors: string[]): BadRequestError {
-  return new BadRequestError(
-    `Purchase validation failed: ${errors.join('; ')}`
-  );
-}
 
 /**
  * Handle database constraint violations
