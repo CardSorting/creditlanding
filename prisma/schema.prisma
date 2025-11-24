@@ -2,11 +2,11 @@
 // Prisma Schema - Centralized Domain Architecture
 // ============================================
 // Learn more: https://pris.ly/d/prisma-schema
-// Last updated: 2025-01-15
+// Last updated: 2025-01-27
 //
 // ARCHITECTURE PRINCIPLES:
 // ========================
-// 1. Domain-Driven Design: Clear separation between Marketplace, Credits, and Drops
+// 1. Domain-Driven Design: Clear separation between Marketplace, Credits, Drops, Avatar Marketplace, and Orders
 // 2. Single Source of Truth: Centralized types, constants, and patterns
 // 3. Performance First: Comprehensive indexes for common query patterns
 // 4. Consistency: Uniform patterns across all models (timestamps, soft deletes, etc.)
@@ -16,8 +16,10 @@
 // ===================
 // - CREDITS DOMAIN: CreditWallet, CreditTransaction
 // - MARKETPLACE DOMAIN: MarketplaceListing, DesignSetPurchase, Tag, ListingTag
-// - DROPS DOMAIN: DropOwnership, DropOwnershipTransfer, DropOwnershipListing, DropOwnershipActivity
-// - USER DOMAIN: UserDesign
+// - DROPS DOMAIN: DropOwnership, DropOwnershipTransfer, DropOwnershipListing, DropOwnershipActivity, DropGeneratedAvatar
+// - AVATAR MARKETPLACE DOMAIN: AvatarListing, AvatarPurchase
+// - ORDERS DOMAIN: CheckoutSession, AbandonedCart
+// - USER DOMAIN: UserDesign, AvatarForgeRequest
 //
 // KEY FEATURES:
 // =============
@@ -27,8 +29,9 @@
 // ✅ Relation integrity with cascades
 // ✅ Soft delete support where applicable
 // ✅ Performance-optimized query patterns
-// ✅ System separation: Marketplace and Drops (NFT-style) systems
+// ✅ System separation: Marketplace, Drops (NFT-style), and Avatar Marketplace systems
 // ✅ NFT-style metadata support (collections, rarity, traits)
+// ✅ Creator attribution and provenance tracking (C2PA, IPTC standards)
 
 generator client {
   provider        = "prisma-client-js"
@@ -591,6 +594,11 @@ model AvatarForgeRequest {
   @@index([originalAvatarId], map: "idx_avatar_original")
   @@index([attributionType], map: "idx_avatar_attribution_type")
   @@index([licenseIdentifier], map: "idx_avatar_license")
+  
+  // Relations
+  avatarListings AvatarListing[]
+  avatarPurchases AvatarPurchase[]
+  
   @@map("avatar_forge_requests")
 }
 
@@ -955,4 +963,240 @@ model DropGeneratedAvatar {
   /// Query by token number (for ordering)
   @@index([listingId, tokenNumber(sort: Asc)], map: "idx_drop_generated_avatar_token_number")
   @@map("drop_generated_avatars")
+}
+
+// ============================================
+// AVATAR MARKETPLACE DOMAIN
+// ============================================
+
+/// Marketplace listings for avatars generated via Avatar Forge
+/// Separate from design set marketplace to support avatar-specific features
+model AvatarListing {
+  /// Unique listing identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Reference to the avatar being sold
+  avatarId String @map("avatar_id") @db.Uuid
+
+  /// Seller's user ID
+  sellerId String @map("seller_id") @db.VarChar(255)
+
+  /// Seller's display name (denormalized for performance)
+  sellerHandle String? @map("seller_handle") @db.VarChar(255)
+
+  /// Listing title (searchable)
+  /// @constraint: 3-255 characters
+  title String @db.VarChar(255)
+
+  /// Detailed listing description
+  /// @constraint: max 5000 characters (app-level)
+  description String? @db.Text
+
+  /// Price in credits
+  /// @constraint: price_credits > 0 AND price_credits <= 100000 (enforced at application level)
+  priceCredits Int @map("price_credits") @db.Integer
+
+  /// Listing status: 'active', 'paused', 'sold', 'cancelled'
+  status String @default("active") @db.VarChar(20)
+
+  /// Total number of successful purchases
+  /// Denormalized for analytics
+  totalSales Int @default(0) @map("total_sales") @db.Integer
+
+  /// Listing creation timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Last modification timestamp
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  avatar AvatarForgeRequest @relation(fields: [avatarId], references: [id], onDelete: Cascade)
+  purchases AvatarPurchase[]
+
+  // Constraints
+  /// PARTIAL UNIQUE: Only one active listing per avatar per seller
+  /// SQL: CREATE UNIQUE INDEX ux_avatar_listings_active ON avatar_listings(avatar_id, seller_id)
+  ///      WHERE status = 'active';
+
+  // Indexes
+  /// Filter by listing status (active listings query)
+  @@index([status], map: "idx_avatar_listings_status")
+  /// Query seller's listings
+  @@index([sellerId], map: "idx_avatar_listings_seller")
+  /// Query listings by avatar
+  @@index([avatarId], map: "idx_avatar_listings_avatar")
+  /// Sort by price (for browsing)
+  @@index([priceCredits], map: "idx_avatar_listings_price")
+  /// Sort by creation date
+  @@index([createdAt(sort: Desc)], map: "idx_avatar_listings_created")
+  /// Sort by sales (popular listings)
+  @@index([totalSales(sort: Desc)], map: "idx_avatar_listings_sales")
+  /// Composite: Active listings by seller
+  @@index([sellerId, status], map: "idx_avatar_listings_seller_active")
+  @@map("avatar_listings")
+}
+
+/// Purchase records for avatar transactions
+/// Immutable ledger of all avatar purchases
+/// Supports idempotency and prevents duplicate purchases
+model AvatarPurchase {
+  /// Unique purchase identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Avatar listing that was purchased
+  listingId String @map("listing_id") @db.Uuid
+
+  /// Avatar that was purchased
+  avatarId String @map("avatar_id") @db.Uuid
+
+  /// Buyer's user ID
+  buyerId String @map("buyer_id") @db.VarChar(255)
+
+  /// Seller's user ID (denormalized from listing)
+  sellerId String @map("seller_id") @db.VarChar(255)
+
+  /// Credits spent on this purchase
+  /// @constraint: credits_spent > 0 (enforced at application level)
+  creditsSpent Int @map("credits_spent") @db.Integer
+
+  /// Idempotency key to prevent duplicate charges
+  /// Format: "{buyerId}:{listingId}:{timestamp}"
+  idempotencyKey String? @map("idempotency_key") @db.Text
+
+  /// Purchase timestamp (immutable)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // Relations
+  listing AvatarListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  avatar AvatarForgeRequest @relation(fields: [avatarId], references: [id], onDelete: Cascade)
+
+  // Constraints
+  /// PARTIAL UNIQUE: Idempotency key uniqueness (when not null)
+  /// SQL: CREATE UNIQUE INDEX ux_avatar_purchases_idempotency ON avatar_purchases(buyer_id, idempotency_key)
+  ///      WHERE idempotency_key IS NOT NULL;
+
+  // Indexes
+  /// Query user's purchase history
+  @@index([buyerId, createdAt(sort: Desc)], map: "idx_avatar_purchases_buyer")
+  /// Query seller's sales history
+  @@index([sellerId, createdAt(sort: Desc)], map: "idx_avatar_purchases_seller")
+  /// Query purchases by listing
+  @@index([listingId], map: "idx_avatar_purchases_listing")
+  /// Query purchases by avatar
+  @@index([avatarId], map: "idx_avatar_purchases_avatar")
+  /// Idempotency key lookup (for duplicate prevention)
+  @@index([idempotencyKey], map: "idx_avatar_purchases_idempotency")
+  @@map("avatar_purchases")
+}
+
+// ============================================
+// ORDERS DOMAIN
+// ============================================
+
+/// Checkout sessions for physical product orders
+/// Tracks multi-step checkout process for design set orders
+model CheckoutSession {
+  /// Unique session identifier
+  id String @id @default(uuid()) @db.Uuid
+
+  /// User who initiated the checkout
+  userId String @map("user_id") @db.VarChar(255)
+
+  /// Design set being ordered
+  designSetId String @map("design_set_id") @db.Uuid
+
+  /// Current checkout step: 'information', 'review', 'confirmation'
+  step String @default("information") @db.VarChar(20)
+
+  /// Variant type selection: 'alpha', 'beta', 'both'
+  variantType String? @map("variant_type") @db.VarChar(10)
+
+  /// Quantity of items (1-10)
+  quantity Int @default(1) @db.Integer
+
+  /// Shipping information
+  shippingName String? @map("shipping_name") @db.VarChar(255)
+  shippingEmail String? @map("shipping_email") @db.VarChar(255)
+  shippingAddressLine1 String? @map("shipping_address_line1") @db.VarChar(255)
+  shippingAddressLine2 String? @map("shipping_address_line2") @db.VarChar(255)
+  shippingCity String? @map("shipping_city") @db.VarChar(100)
+  shippingState String? @map("shipping_state") @db.VarChar(100)
+  shippingPostalCode String? @map("shipping_postal_code") @db.VarChar(20)
+  shippingCountry String? @default("US") @map("shipping_country") @db.VarChar(100)
+  shippingPhone String? @map("shipping_phone") @db.VarChar(20)
+
+  /// Additional notes/instructions
+  notes String? @db.Text
+
+  /// Session expiration timestamp (default: 1 hour from creation)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  /// Session creation timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Last modification timestamp
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  abandonedCart AbandonedCart?
+
+  // Indexes
+  /// Query sessions by user
+  @@index([userId], map: "idx_checkout_sessions_user_id")
+  /// Query sessions by design set
+  @@index([designSetId], map: "idx_checkout_sessions_design_set_id")
+  /// Query expired sessions (for cleanup)
+  @@index([expiresAt], map: "idx_checkout_sessions_expires_at")
+  /// Composite: User + design set (for session lookup)
+  @@index([userId, designSetId], map: "idx_checkout_sessions_user_design")
+  @@map("checkout_sessions")
+}
+
+/// Abandoned cart tracking for checkout sessions
+/// Helps identify and recover incomplete checkout processes
+model AbandonedCart {
+  /// Checkout session reference (primary key)
+  checkoutSessionId String @id @map("checkout_session_id") @db.Uuid
+
+  /// User who abandoned the cart
+  userId String @map("user_id") @db.VarChar(255)
+
+  /// Design set in the abandoned cart
+  designSetId String @map("design_set_id") @db.Uuid
+
+  /// When cart was abandoned
+  abandonedAt DateTime @default(now()) @map("abandoned_at") @db.Timestamptz(6)
+
+  /// Last activity timestamp
+  lastActivityAt DateTime @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+
+  /// Whether recovery email was sent
+  recoveryEmailSent Boolean @default(false) @map("recovery_email_sent") @db.Boolean
+
+  /// When recovery email was sent
+  recoveryEmailSentAt DateTime? @map("recovery_email_sent_at") @db.Timestamptz(6)
+
+  /// Whether cart was recovered (converted to order)
+  recovered Boolean @default(false) @db.Boolean
+
+  /// When cart was recovered
+  recoveredAt DateTime? @map("recovered_at") @db.Timestamptz(6)
+
+  /// Creation timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Last modification timestamp
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  checkoutSession CheckoutSession @relation(fields: [checkoutSessionId], references: [id], onDelete: Cascade)
+
+  // Indexes
+  /// Query abandoned carts by user
+  @@index([userId], map: "idx_abandoned_carts_user_id")
+  /// Query unrecovered carts
+  @@index([recovered], map: "idx_abandoned_carts_recovered")
+  /// Query by abandonment date (for recovery campaigns)
+  @@index([abandonedAt(sort: Desc)], map: "idx_abandoned_carts_abandoned_at")
+  @@map("abandoned_carts")
 }
