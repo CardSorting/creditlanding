@@ -23,6 +23,7 @@ import { CartErrorFactory, CartError } from './errors';
 import { cartStore, getCartStoreActions } from './store';
 import type { CartItem, CartCheckoutRequest, CartCheckoutResponse } from './types';
 import { isDesignSetCartItem } from './types';
+import { calculateItemTotal } from './utils';
 import { purchaseListingAction } from '../../services/marketplace';
 import { purchaseListingAction as purchaseAvatarListingAction } from '../../services/avatarMarketplace';
 import { purchaseSecondaryListing } from '../../services/drops';
@@ -322,13 +323,10 @@ function createValidationStep(context: CheckoutContext): SagaStep {
         throw CartErrorFactory.checkoutValidationFailed('Cart is empty', { operation: 'validate_checkout' });
       }
 
-      // Calculate total credits
+      // Calculate total credits using safe price calculation
       const totalCredits = request.items.reduce((total, item) => {
-        if (item.type === 'design_set') {
-          return total; // Design sets don't have price in credits
-        }
-        const price = item.metadata.priceCredits || 0;
-        return total + (price * item.quantity);
+        const itemTotal = calculateItemTotal(item);
+        return total + itemTotal;
       }, 0);
 
       // Validate balance
@@ -340,11 +338,16 @@ function createValidationStep(context: CheckoutContext): SagaStep {
 
       // Validate design sets have shipping info
       const hasDesignSets = request.items.some(item => item.type === 'design_set');
-      if (hasDesignSets && !request.shippingInfo) {
-        throw CartErrorFactory.checkoutValidationFailed(
-          'Shipping information required for design sets',
-          { operation: 'validate_checkout' }
-        );
+      if (hasDesignSets) {
+        if (!request.shippingInfo) {
+          throw CartErrorFactory.checkoutValidationFailed(
+            'Shipping information required for design sets',
+            { operation: 'validate_checkout' }
+          );
+        }
+        
+        // Validate shipping info fields
+        validateShippingInfo(request.shippingInfo);
       }
 
       // Validate each item
@@ -362,6 +365,7 @@ function createValidationStep(context: CheckoutContext): SagaStep {
 
 /**
  * Create process digital items step
+ * Includes balance re-validation and better error handling
  */
 function createProcessDigitalItemsStep(context: CheckoutContext): SagaStep {
   return {
@@ -373,11 +377,44 @@ function createProcessDigitalItemsStep(context: CheckoutContext): SagaStep {
 
       const processedOrders: Array<{ orderId: string; itemType: string; items: CartItem[] }> = [];
       const failedItems: Array<{ itemId: string; error: string }> = [];
+      let runningTotal = 0; // Track running total for balance validation
 
       for (const item of digitalItems) {
         try {
+          // Calculate item cost
+          const itemCost = calculateItemTotal(item);
+          
+          // Re-validate balance before processing each item
+          // This prevents race conditions where balance changes during checkout
+          if (context.walletBalance - runningTotal < itemCost) {
+            const errorMessage = `Insufficient balance for item ${item.id}. Required: ${itemCost}, Available: ${context.walletBalance - runningTotal}`;
+            failedItems.push({
+              itemId: item.id,
+              error: errorMessage,
+            });
+            context.state.failedItems.push({
+              itemId: item.id,
+              error: errorMessage,
+            });
+            
+            console.error(`Insufficient balance for item ${item.id}:`, {
+              itemCost,
+              availableBalance: context.walletBalance - runningTotal,
+              runningTotal,
+              itemId: item.id,
+            });
+            
+            // Continue processing other items
+            continue;
+          }
+          
           const handler = getHandler(item);
           const result = await handler.process(item, context);
+          
+          // Validate order ID
+          if (!result.orderId || result.orderId.trim().length === 0) {
+            throw new Error('Invalid order ID returned from purchase');
+          }
           
           processedOrders.push({
             orderId: result.orderId,
@@ -386,8 +423,16 @@ function createProcessDigitalItemsStep(context: CheckoutContext): SagaStep {
           });
           
           context.state.processedItems.push(item.id);
+          runningTotal += itemCost; // Update running total
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
+          const errorDetails = {
+            itemId: item.id,
+            itemType: item.type,
+            error: errorMessage,
+            timestamp: new Date().toISOString(),
+          };
+          
           failedItems.push({
             itemId: item.id,
             error: errorMessage,
@@ -397,8 +442,8 @@ function createProcessDigitalItemsStep(context: CheckoutContext): SagaStep {
             error: errorMessage,
           });
           
-          // Continue processing other items even if one fails
-          console.error(`Failed to process item ${item.id}:`, error);
+          // Log with full context for debugging
+          console.error(`Failed to process item ${item.id}:`, errorDetails);
         }
       }
 
@@ -484,7 +529,63 @@ function createProcessDesignSetsStep(context: CheckoutContext): SagaStep {
 }
 
 /**
+ * Validate shipping information
+ */
+function validateShippingInfo(shippingInfo: NonNullable<CartCheckoutRequest['shippingInfo']>): void {
+  if (!shippingInfo.name || shippingInfo.name.trim().length === 0) {
+    throw CartErrorFactory.checkoutValidationFailed('Shipping name is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+  
+  if (!shippingInfo.email || !isValidEmail(shippingInfo.email)) {
+    throw CartErrorFactory.checkoutValidationFailed('Valid shipping email is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+  
+  if (!shippingInfo.addressLine1 || shippingInfo.addressLine1.trim().length === 0) {
+    throw CartErrorFactory.checkoutValidationFailed('Shipping address line 1 is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+  
+  if (!shippingInfo.city || shippingInfo.city.trim().length === 0) {
+    throw CartErrorFactory.checkoutValidationFailed('Shipping city is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+  
+  if (!shippingInfo.state || shippingInfo.state.trim().length === 0) {
+    throw CartErrorFactory.checkoutValidationFailed('Shipping state is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+  
+  if (!shippingInfo.postalCode || shippingInfo.postalCode.trim().length === 0) {
+    throw CartErrorFactory.checkoutValidationFailed('Shipping postal code is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+  
+  if (!shippingInfo.country || shippingInfo.country.trim().length === 0) {
+    throw CartErrorFactory.checkoutValidationFailed('Shipping country is required', {
+      operation: 'validate_shipping_info',
+    });
+  }
+}
+
+/**
+ * Validate email format
+ */
+function isValidEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}
+
+/**
  * Create complete checkout step
+ * Only removes successfully purchased items from cart
  */
 function createCompleteCheckoutStep(context: CheckoutContext): SagaStep {
   return {
@@ -495,9 +596,21 @@ function createCompleteCheckoutStep(context: CheckoutContext): SagaStep {
       actions.setStatus('idle');
       actions.setError(null);
       
-      // Clear cart if all items processed successfully
-      if (context.state.failedItems.length === 0) {
-        await cartStore.clearCart();
+      // Only remove successfully purchased items from cart
+      // Keep failed items so user can retry
+      if (context.state.processedItems.length > 0) {
+        const currentItems = cartStore.getState().items;
+        const remainingItems = currentItems.filter(
+          item => !context.state.processedItems.includes(item.id)
+        );
+        
+        if (remainingItems.length === 0) {
+          // All items were successful, clear cart
+          await cartStore.clearCart();
+        } else {
+          // Some items failed, keep failed items in cart
+          await cartStore.setItems(remainingItems);
+        }
       }
       
       return { completed: true };
