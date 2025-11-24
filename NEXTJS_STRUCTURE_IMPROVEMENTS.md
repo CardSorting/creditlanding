@@ -273,17 +273,58 @@ For dynamic routes in Next.js 15:
 - [x] Server-side auth utilities
 - [x] Type safety improvements
 - [x] Metadata generation utilities
-- [x] Loading states
-- [x] Error boundaries
+- [x] Loading states (comprehensive - all major routes)
+- [x] Error boundaries (route-level and global)
 - [x] SEO optimization
-- [ ] Route duplication cleanup (in progress)
-- [ ] Additional loading.tsx files (pending)
-- [ ] Layout structure improvements (pending)
+- [x] GenerateMetadata for all dynamic routes
+- [x] Route segment configs for all routes
+- [x] Next.js 15 async params handling
+- [ ] Route duplication cleanup (legacy routes handled via middleware redirects)
+- [ ] GenerateStaticParams for pre-renderable routes (pending)
+- [ ] Enhanced middleware with Stack Auth (pending)
+- [ ] Server Actions implementation (pending)
+- [ ] Suspense boundaries (pending)
 
 ## 🎯 Next Steps
 
-1. **Route Duplication**: Consolidate duplicate routes (signin/sign-in, signup/sign-up)
-2. **Loading States**: Add loading.tsx files for routes that need them
-3. **Layout Improvements**: Enhance layout structure and metadata inheritance
-4. **Middleware Auth**: Consider moving auth checks to middleware for better performance
-5. **Server Actions**: Implement server actions where appropriate for form handling
+1. **GenerateStaticParams**: Add for routes that can be pre-rendered at build time
+2. **Middleware Enhancement**: Integrate Stack Auth for server-side route protection
+3. **Server Actions**: Implement Next.js Server Actions for form submissions
+4. **Suspense Boundaries**: Add explicit Suspense for better streaming
+5. **Parallel Routes**: Consider for modals and dialogs (if needed)
+6. **Intercepting Routes**: Consider for modal overlays (if needed)
+
+## 📊 Recent Improvements (Latest Session)
+
+### Completed ✅
+
+1. **Added Loading States**: Created `loading.tsx` files for:
+   - `/cart/loading.tsx`
+   - `/checkout/loading.tsx`
+   - `/credits/loading.tsx`
+   - `/orders/loading.tsx`
+   - `/drops/loading.tsx`
+   - `/gallery/loading.tsx`
+   - `/avatarforge/create/loading.tsx`
+
+2. **Added Error Boundaries**: Created `error.tsx` files for:
+   - `/cart/error.tsx`
+   - `/checkout/error.tsx`
+   - `/orders/error.tsx`
+
+3. **Added GenerateMetadata**: Created metadata generators for all dynamic routes:
+   - `/drops/collection/[tokenId]/metadata.ts`
+   - `/gallery/avatar/[id]/metadata.ts`
+   - `/orders/[orderId]/tracking/metadata.ts`
+   - `/orders/[orderId]/confirmation/metadata.ts`
+   - `/order/[setId]/metadata.ts`
+   - `/admin/orders/[orderId]/metadata.ts`
+   - `/drops/seller/[sellerId]/metadata.ts`
+
+4. **Enhanced Route Segment Configs**: Added missing configs to:
+   - `/drops/seller/[sellerId]/page.tsx`
+   - `/orders/[orderId]/confirmation/page.tsx`
+
+5. **Updated Dynamic Routes**: All dynamic routes now export `generateMetadata` properly
+
+See `NEXTJS_DEEP_STRUCTURE_IMPROVEMENTS.md` for comprehensive details.

@@ -5,6 +5,7 @@ import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
 import { generateMetadata } from './metadata';
+import { generateStaticParams } from './generate-static-params';
 
 interface ArticleDetailParams {
   id: string;
@@ -13,8 +14,13 @@ interface ArticleDetailParams {
 // Export metadata generator (works even with client components in Next.js 15)
 export { generateMetadata };
 
+// Export static params generator (pre-renders all published articles at build time)
+export { generateStaticParams };
+
 // Route segment config for dynamic route
-export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';
+// Note: Using 'auto' allows static generation for params from generateStaticParams
+// Articles are good candidates for static generation as they don't change frequently
+export const dynamic: RouteSegmentConfig['dynamic'] = 'auto';
 export const revalidate: RouteSegmentConfig['revalidate'] = 3600; // Revalidate every hour (articles change less frequently)
 export const dynamicParams = true;
 

@@ -5,13 +5,23 @@ import AvatarDetail from '../../../../pages/AvatarDetail';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
+import { generateMetadata } from './metadata';
+import { generateStaticParams } from './generate-static-params';
 
 interface AvatarDetailParams {
   id: string;
 }
 
+// Export metadata generator
+export { generateMetadata };
+
+// Export static params generator (pre-renders featured avatars at build time)
+export { generateStaticParams };
+
 // Route segment config for dynamic route
-export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';
+// Note: Using 'auto' allows static generation for params from generateStaticParams
+// while still allowing dynamic params via dynamicParams = true
+export const dynamic: RouteSegmentConfig['dynamic'] = 'auto';
 export const revalidate: RouteSegmentConfig['revalidate'] = 60; // Revalidate every 60 seconds
 export const dynamicParams = true;
 
