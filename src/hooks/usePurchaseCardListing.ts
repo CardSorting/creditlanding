@@ -1,5 +1,17 @@
-import { useState } from 'react';
-import { purchaseMarketplaceListing } from '../services/cardMarketplace';
+/**
+ * Purchase Card Listing Hook
+ * 
+ * Simplified React hook using MarketplaceContext.
+ * Provides purchase operations with minimal boilerplate.
+ * 
+ * Industry Best Practices:
+ * - Use centralized context for operations
+ * - Minimal boilerplate
+ * - Clear separation of concerns
+ */
+
+import { useCallback } from 'react';
+import { useMarketplace } from '../contexts/MarketplaceContext';
 
 export interface UsePurchaseCardListingReturn {
   purchaseTarget: string | null;
@@ -12,17 +24,19 @@ export type UsePurchaseListingReturn = UsePurchaseCardListingReturn;
 export function usePurchaseCardListing(
   onSuccess?: () => void
 ): UsePurchaseCardListingReturn {
-  const [purchaseTarget, setPurchaseTarget] = useState<string | null>(null);
+  const marketplace = useMarketplace();
 
-  const purchaseListing = async (listingId: string) => {
+  // Get purchase target from context
+  const purchaseTarget = marketplace.purchaseTarget;
+
+  const purchaseListing = useCallback(async (listingId: string) => {
     try {
-      setPurchaseTarget(listingId);
-      await purchaseMarketplaceListing(listingId);
+      await marketplace.purchaseListing({ listingId });
       onSuccess?.();
-    } finally {
-      setPurchaseTarget(null);
+    } catch (error) {
+      throw error;
     }
-  };
+  }, [marketplace.purchaseListing, onSuccess]);
 
   return {
     purchaseTarget,
@@ -32,4 +46,3 @@ export function usePurchaseCardListing(
 
 // Legacy export for backward compatibility
 export const usePurchaseListing = usePurchaseCardListing;
-

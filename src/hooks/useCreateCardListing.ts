@@ -1,6 +1,19 @@
-import { useState, useMemo } from 'react';
-import { createMarketplaceListing, CardMarketplaceListing } from '../services/cardMarketplace';
-import { DesignSet } from '../services/userDesigns';
+/**
+ * Create Card Listing Hook
+ * 
+ * Simplified React hook using MarketplaceContext.
+ * Provides form state management and listing creation.
+ * 
+ * Industry Best Practices:
+ * - Use centralized context for operations
+ * - Minimal boilerplate
+ * - Clear separation of concerns
+ */
+
+import { useState, useMemo, useCallback } from 'react';
+import { useMarketplace } from '../contexts/MarketplaceContext';
+import type { CreateListingRequest, CardMarketplaceListing } from '../services/marketplace';
+import type { DesignSet } from '../services/userDesigns';
 
 // Legacy export for backward compatibility
 export type MarketplaceListing = CardMarketplaceListing;
@@ -56,20 +69,23 @@ export function useCreateCardListing(
   designSets: DesignSet[],
   onSuccess?: (listing: CardMarketplaceListing) => void
 ): UseCreateCardListingReturn {
+  const marketplace = useMarketplace();
   const [form, setForm] = useState<CreateCardListingForm>(defaultForm);
   const [tagInput, setTagInput] = useState('');
-  const [creating, setCreating] = useState(false);
+
+  // Get creating state from context
+  const creating = marketplace.isCreating;
 
   const selectedSet = useMemo(
     () => designSets.find((set) => set.setId === form.designSetId),
     [designSets, form.designSetId]
   );
 
-  const updateForm = (updates: Partial<CreateCardListingForm>) => {
+  const updateForm = useCallback((updates: Partial<CreateCardListingForm>) => {
     setForm((prev) => ({ ...prev, ...updates }));
-  };
+  }, []);
 
-  const addTag = (tagName: string) => {
+  const addTag = useCallback((tagName: string) => {
     const normalized = tagName.toLowerCase().trim().replace(/\s+/g, '-');
     if (
       normalized &&
@@ -80,13 +96,13 @@ export function useCreateCardListing(
       setForm((prev) => ({ ...prev, tags: [...prev.tags, normalized] }));
       setTagInput('');
     }
-  };
+  }, [form.tags]);
 
-  const removeTag = (tagToRemove: string) => {
+  const removeTag = useCallback((tagToRemove: string) => {
     setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tagToRemove) }));
-  };
+  }, []);
 
-  const handleSubmit = async (
+  const handleSubmit = useCallback(async (
     e: React.FormEvent,
     username?: string
   ): Promise<CardMarketplaceListing | null> => {
@@ -95,52 +111,26 @@ export function useCreateCardListing(
       throw new Error('Pick a design set to list');
     }
 
+    const request: CreateListingRequest = {
+      designSetId: form.designSetId,
+      title: form.title || 'New design set',
+      description: form.description,
+      priceCredits: form.priceCredits,
+      sellerHandle: form.sellerHandle || username,
+      stockLimit: form.stockLimit || null,
+      tags: form.tags.length > 0 ? form.tags : undefined,
+    };
+
     try {
-      setCreating(true);
-      const payload: any = {
-        designSetId: form.designSetId,
-        title: form.title || 'New design set',
-        description: form.description,
-        priceCredits: form.priceCredits,
-        sellerHandle: form.sellerHandle || username,
-        stockLimit: form.stockLimit || null,
-        tags: form.tags.length > 0 ? form.tags : undefined,
-      };
-
-      // Add drop fields if this is a drop
-      if (form.isDrop) {
-        payload.isDrop = true;
-        if (form.dropStartTime) payload.dropStartTime = form.dropStartTime;
-        if (form.dropEndTime) payload.dropEndTime = form.dropEndTime;
-        if (form.dropTeaser) payload.dropTeaser = form.dropTeaser;
-        // Metadata fields (stored in description or tags for now, can be extended)
-        if (form.collectionName) {
-          payload.description = (payload.description || '') + `\n\nCollection: ${form.collectionName}`;
-        }
-        if (form.rarity) {
-          payload.tags = [...(payload.tags || []), `rarity:${form.rarity}`];
-        }
-        // Add NFT metadata fields directly (not in description)
-        if (form.collectionName) {
-          payload.collectionName = form.collectionName;
-        }
-        if (form.rarity) {
-          payload.rarity = form.rarity;
-        }
-        if (form.traits && form.traits.length > 0) {
-          payload.traits = form.traits.filter(t => t.trait_type && t.value);
-        }
-      }
-
-      const listing = await createMarketplaceListing(payload);
+      const listing = await marketplace.createListing(request);
       onSuccess?.(listing);
       return listing;
-    } finally {
-      setCreating(false);
+    } catch (error) {
+      throw error;
     }
-  };
+  }, [form, marketplace.createListing, onSuccess]);
 
-  const resetForm = (defaultTitle?: string) => {
+  const resetForm = useCallback((defaultTitle?: string) => {
     setForm((prev) => ({
       ...prev,
       title: defaultTitle || prev.title,
@@ -148,7 +138,7 @@ export function useCreateCardListing(
       tags: [],
     }));
     setTagInput('');
-  };
+  }, []);
 
   return {
     form,
@@ -166,4 +156,3 @@ export function useCreateCardListing(
 
 // Legacy export for backward compatibility
 export const useCreateListing = useCreateCardListing;
-

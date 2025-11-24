@@ -42,6 +42,7 @@ import OrderTracking from "./pages/OrderTracking";
 import { stackClientApp } from "./lib/auth";
 import { AuthProvider } from "./contexts/AuthContext";
 import { WalletProvider } from "./contexts/WalletContext";
+import { MarketplaceProvider } from "./contexts/MarketplaceContext";
 
 function HandlerRoutes() {
   const location = useLocation();
@@ -71,6 +72,7 @@ function App() {
             <StackTheme>
               <AuthProvider>
                 <WalletProvider>
+                  <MarketplaceProvider>
               <Routes>
                 <Route path="/handler/*" element={<HandlerRoutes />} />
                 <Route path="/" element={<AvatarForgeLanding />} />
@@ -237,6 +239,7 @@ function App() {
             }
           />
               </Routes>
+                  </MarketplaceProvider>
                 </WalletProvider>
               </AuthProvider>
             </StackTheme>
