@@ -60,7 +60,7 @@ export default function Checkout() {
       router.push('/cart');
       return;
     }
-  }, [isAuth, items.length, navigate]);
+  }, [isAuth, items.length, router]);
 
   const validateShippingInfo = (): boolean => {
     const errors: Record<string, string> = {};

@@ -3,8 +3,10 @@
  * Enhanced with analytics, bulk operations, advanced filters, and more
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 import {
   Package,
@@ -52,7 +54,7 @@ function AdminOrders() {
 
   useEffect(() => {
     if (!isAuth || user?.role !== 'admin') {
-      navigate('/');
+      router.push('/');
       return;
     }
     loadOrders();

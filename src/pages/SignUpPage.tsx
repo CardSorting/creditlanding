@@ -91,7 +91,7 @@ export default function SignUpPage() {
         <div className="w-full max-w-md">
           {/* Logo and heading - clean hierarchy */}
           <div className="text-center mb-8">
-            <Link to="/" className="inline-block mb-8 group">
+            <Link href="/" className="inline-block mb-8 group">
               <div className="inline-flex items-center justify-center w-14 h-14 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl shadow-lg shadow-indigo-500/30 group-hover:shadow-indigo-500/50 transition-all duration-200">
                 <span className="text-2xl font-bold text-white">G</span>
               </div>

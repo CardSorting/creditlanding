@@ -358,7 +358,7 @@ export default function TokenDetail({ tokenId: tokenIdProp }: TokenDetailProps =
               <div className="mb-2">
                 {listing.dropCollectionName && (
                   <Link
-                    to={`/drops/collection?collectionName=${encodeURIComponent(listing.dropCollectionName)}`}
+                    href={`/drops/collection?collectionName=${encodeURIComponent(listing.dropCollectionName)}`}
                     className="inline-block text-sm font-semibold text-amber-300 hover:text-amber-200 transition-colors"
                   >
                     {listing.dropCollectionName}

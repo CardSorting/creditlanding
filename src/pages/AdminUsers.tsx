@@ -19,7 +19,7 @@ function AdminUsers() {
       router.push('/');
       return;
     }
-  }, [isAuth, user, navigate]);
+  }, [isAuth, user, router]);
 
   if (!isAuth || user?.role !== 'admin') {
     return null;

@@ -83,11 +83,11 @@ export function LandingPageMinimal() {
   // Memoize callback to prevent unnecessary re-renders
   const handleGetStarted = useCallback(() => {
     if (isAuth) {
-      navigate('/designer');
+      router.push('/designer');
     } else {
-      navigate('/signup');
+      router.push('/signup');
     }
-  }, [isAuth, navigate]);
+  }, [isAuth, router]);
 
   // Optimized loading state - minimal render
   if (isLoading) {
@@ -117,7 +117,7 @@ export function LandingPageMinimal() {
           }`}>
             {/* Logo */}
             <Link 
-              to="/" 
+              href="/" 
               className="flex items-center gap-2.5 group relative flex-shrink-0"
             >
               <div className="relative">

@@ -5,7 +5,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ShoppingCart, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { createPrintOrder, CreatePrintOrderInput, VariantType } from '../services/orders';
@@ -31,8 +31,9 @@ interface OrderDecalProps {
 function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
   const { isAuth } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   // Support both Next.js props and React Router params
-  const setId = setIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('setId') : null) || '';
+  const setId = setIdProp || searchParams?.get('setId') || '';
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +69,7 @@ function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
     }
 
     loadDesignSet();
-  }, [isAuth, navigate, setId]);
+  }, [isAuth, router, setId]);
 
   useEffect(() => {
     if (designSet && setId) {
@@ -298,7 +299,7 @@ function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
           <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 flex-1">
               <button
-                onClick={() => navigate('/gallery')}
+                onClick={() => router.push('/gallery')}
                 className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900/50 hover:bg-slate-800/50 active:bg-slate-700/50 border border-white/10 hover:border-indigo-500/50 transition-all group touch-manipulation"
                 aria-label="Go back"
               >
@@ -330,7 +331,7 @@ function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
                 <h3 className="text-red-300 font-bold mb-2">Error</h3>
                 <p className="text-red-400/80 text-sm">{error}</p>
                 <button
-                  onClick={() => navigate('/gallery')}
+                  onClick={() => router.push('/gallery')}
                   className="mt-4 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 rounded-xl text-red-300 font-medium transition-colors"
                 >
                   Back to Gallery
@@ -692,7 +693,7 @@ function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
                   <div className="flex gap-3 pt-4 border-t border-white/10">
                     <button
                       type="button"
-                      onClick={() => navigate('/gallery')}
+                      onClick={() => router.push('/gallery')}
                       className="flex-1 px-4 py-2.5 bg-slate-800/50 hover:bg-slate-800 border border-white/10 rounded-xl text-slate-300 font-medium transition-colors"
                     >
                       Cancel

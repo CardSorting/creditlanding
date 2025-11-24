@@ -24,7 +24,7 @@ function AdminAnalytics() {
       return;
     }
     loadAnalytics();
-  }, [isAuth, user, navigate]);
+  }, [isAuth, user, router]);
 
   const loadAnalytics = async () => {
     try {

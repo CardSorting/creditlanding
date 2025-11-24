@@ -3,8 +3,10 @@
  * Displays user's order history with filtering and search (inspired by Shopify)
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, Package, Search, Clock, Truck, CheckCircle2, XCircle, Eye } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ProtectedRoute } from '../components/ProtectedRoute';
@@ -26,7 +28,7 @@ function OrderHistory() {
       return;
     }
     loadOrders();
-  }, [isAuth, navigate, statusFilter]);
+  }, [isAuth, router, statusFilter]);
 
   const loadOrders = async () => {
     try {

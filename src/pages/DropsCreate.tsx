@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 import { useCardMarketplaceData } from '../hooks/useCardMarketplaceData';
 import { DropCreationWizard, DropFormData } from '../components/drops/DropCreationWizard';
@@ -104,7 +106,7 @@ export default function DropsCreate() {
 
         // Redirect to seller drops page after a delay
         setTimeout(() => {
-          navigate(`/drops/seller/${user?.id}`);
+          router.push(`/drops/seller/${user?.id}`);
         }, 2000);
       } catch (error: any) {
         setStatus({
@@ -115,12 +117,12 @@ export default function DropsCreate() {
         setCreating(false);
       }
     },
-    [user, navigate]
+    [user, router]
   );
 
   const handleDropCancel = useCallback(() => {
     router.push('/drops');
-  }, [navigate]);
+  }, [router]);
 
   if (marketplaceData.loading) {
     return (
@@ -140,7 +142,7 @@ export default function DropsCreate() {
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
         <div className="mx-auto max-w-4xl px-6 py-16">
           <button
-            onClick={() => navigate('/drops')}
+            onClick={() => router.push('/drops')}
             className="mb-6 inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -180,7 +182,7 @@ export default function DropsCreate() {
         {/* Header */}
         <div className="mb-8">
           <button
-            onClick={() => navigate('/drops')}
+            onClick={() => router.push('/drops')}
             className="mb-6 inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />

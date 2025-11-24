@@ -72,7 +72,7 @@ const iconMap: Record<string, ElementType> = {
 };
 
 export default function Support() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [popularArticles, setPopularArticles] = useState<KnowledgeBaseArticle[]>([]);

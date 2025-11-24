@@ -29,11 +29,11 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (!isAuth || user?.role !== 'admin') {
-      navigate('/');
+      router.push('/');
       return;
     }
     loadStats();
-  }, [isAuth, user, navigate]);
+  }, [isAuth, user, router]);
 
   const loadStats = async () => {
     try {

@@ -3,9 +3,11 @@
  * Refactored with separation of concerns
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Grid3x3, Sparkles, ArrowLeft, RefreshCw, XCircle } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 import { usePersonalGallery } from '../hooks/usePersonalGallery';
 import { SkeletonCard } from '../components/gallery/SkeletonCard';
@@ -25,9 +27,9 @@ export default function PersonalGallery() {
   const searchParams = useSearchParams();
   
   // Get initial state from URL params
-  const tabFromUrl = searchParams.get('tab') as 'my-designs' | 'purchased' | 'avatars' | null;
-  const filterFromUrl = searchParams.get('filter') as 'all' | 'alpha' | 'beta' | null;
-  const avatarStatusFromUrl = searchParams.get('avatarStatus') as 'all' | 'pending' | 'processing' | 'completed' | 'failed' | null;
+  const tabFromUrl = searchParams?.get('tab') as 'my-designs' | 'purchased' | 'avatars' | null;
+  const filterFromUrl = searchParams?.get('filter') as 'all' | 'alpha' | 'beta' | null;
+  const avatarStatusFromUrl = searchParams?.get('avatarStatus') as 'all' | 'pending' | 'processing' | 'completed' | 'failed' | null;
   
   const [filter, setFilter] = useState<'all' | 'alpha' | 'beta'>(filterFromUrl || 'all');
   const [avatarStatusFilter, setAvatarStatusFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'failed'>(avatarStatusFromUrl || 'all');
@@ -76,7 +78,7 @@ export default function PersonalGallery() {
     if (!isAuth) {
       router.push('/signin');
     }
-  }, [isAuth, navigate]);
+  }, [isAuth, router]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans relative overflow-hidden">

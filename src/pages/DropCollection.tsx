@@ -105,7 +105,7 @@ const DropCollection = () => {
     };
 
     loadData();
-  }, [user?.id, navigate, loadCollection, loadStats]);
+  }, [user?.id, router, loadCollection, loadStats]);
 
   // Reset offset when filters change
   useEffect(() => {

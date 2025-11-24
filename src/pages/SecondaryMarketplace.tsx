@@ -155,7 +155,7 @@ const SecondaryMarketplace = () => {
                 <div>
                   <p className="text-sm text-slate-400">Your Collection</p>
                   <button
-                    onClick={() => navigate('/drops/collection')}
+                    onClick={() => router.push('/drops/collection')}
                     className="text-sm font-semibold text-purple-300 hover:text-purple-200 transition-colors"
                   >
                     View →
@@ -315,7 +315,7 @@ const SecondaryMarketplace = () => {
                 : 'No tokens are currently listed for sale. Be the first to list one!'}
             </p>
             <button
-              onClick={() => navigate('/drops/collection')}
+              onClick={() => router.push('/drops/collection')}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500/20 to-emerald-500/20 px-6 py-3 text-sm font-semibold text-white ring-1 ring-green-400/30 hover:from-green-500/30 hover:to-emerald-500/30 transition-all"
             >
               View My Collection

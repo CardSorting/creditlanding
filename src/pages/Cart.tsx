@@ -4,7 +4,9 @@
  * Full cart page view with all items, summary, checkout.
  */
 
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useRouter } from 'next/navigation';
 import { ShoppingBag, ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
 import { useCartContext } from '../contexts/CartContext';
 import { CartItem } from '../components/cart/CartItem';
@@ -42,7 +44,7 @@ export default function Cart() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">Please log in to view your cart</h1>
           <button
-            onClick={() => navigate('/login')}
+            onClick={() => router.push('/signin')}
             className="px-6 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors"
           >
             Log In
@@ -59,7 +61,7 @@ export default function Cart() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => router.back()}
               className="p-2 hover:bg-white/10 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5 text-white" />
@@ -95,13 +97,13 @@ export default function Cart() {
             </p>
             <div className="flex gap-4">
               <button
-                onClick={() => navigate('/marketplace')}
+                onClick={() => router.push('/marketplace')}
                 className="px-6 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors"
               >
                 Browse Marketplace
               </button>
               <button
-                onClick={() => navigate('/gallery')}
+                onClick={() => router.push('/gallery')}
                 className="px-6 py-3 border border-white/20 hover:bg-white/10 text-white rounded-lg transition-colors"
               >
                 View Gallery
@@ -160,7 +162,7 @@ export default function Cart() {
                     )}
                   </button>
                   <button
-                    onClick={() => navigate('/marketplace')}
+                    onClick={() => router.push('/marketplace')}
                     className="w-full px-6 py-3 border border-white/20 hover:bg-white/10 text-white rounded-xl transition-colors"
                   >
                     Continue Shopping

@@ -146,7 +146,7 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
       // Fallback to onImageClick for non-completed avatars
       onImageClick(avatar);
     }
-  }, [hasOutput, avatar, navigate, onImageClick]);
+  }, [hasOutput, avatar, router, onImageClick]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

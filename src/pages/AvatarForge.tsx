@@ -12,7 +12,7 @@ import { ResultStep } from '../components/avatarforge/ResultStep';
 import { Check } from 'lucide-react';
 
 export default function AvatarForge() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [isTransitioning, setIsTransitioning] = useState(false);
   const mainContentRef = useRef<HTMLDivElement>(null);
 
@@ -383,7 +383,7 @@ export default function AvatarForge() {
     if (currentStep !== AppStep.PROCESSING) {
       router.push('/');
     }
-  }, [currentStep, navigate]);
+  }, [currentStep, router]);
 
   // Steps Configuration for the Stepper
   const steps = [

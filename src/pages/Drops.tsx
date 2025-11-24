@@ -104,7 +104,7 @@ const Drops = () => {
             <div className="flex flex-col gap-3">
               {user && (
                 <button
-                  onClick={() => navigate('/drops/create')}
+                  onClick={() => router.push('/drops/create')}
                   className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all"
                 >
                   <Plus className="h-4 w-4" />

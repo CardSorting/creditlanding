@@ -148,7 +148,7 @@ export default function SellerDashboard() {
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button
-                onClick={() => navigate('/marketplace')}
+                onClick={() => router.push('/marketplace')}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 ring-1 ring-white/10 hover:bg-white/10 transition-all"
               >
                 <Eye className="h-4 w-4" />
@@ -508,7 +508,7 @@ export default function SellerDashboard() {
                   Create New Listing
                 </button>
                 <button
-                  onClick={() => navigate('/marketplace')}
+                  onClick={() => router.push('/marketplace')}
                   className="w-full flex items-center gap-3 rounded-xl bg-white/5 px-5 py-3.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 hover:bg-white/10 hover:ring-white/20 transition-all"
                 >
                   <Eye className="h-4 w-4" />

@@ -43,6 +43,7 @@ import { CartSidebar } from '../components/cart/CartSidebar';
 export default function AvatarMarketplace() {
   const { user } = useAuth();
   const { balance: walletBalance, refreshWallet } = useWallet();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -128,7 +129,7 @@ export default function AvatarMarketplace() {
     }
     if (advancedFilters.originalCreatorOnly) params.set('originalCreatorOnly', 'true');
     const queryString = params.toString();
-    router.push(queryString ? `/avatarmarketplace?${queryString}` : '/avatarmarketplace', { scroll: false });
+    router.push(queryString ? `/avatarmarketplace?${queryString}` : '/avatarmarketplace');
     
     // Update filters in centralized store
     updateFiltersAction(filters);

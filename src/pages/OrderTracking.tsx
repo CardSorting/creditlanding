@@ -3,8 +3,10 @@
  * Shows order tracking with status timeline and notes (inspired by Shopify)
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Package,
@@ -57,8 +59,9 @@ interface OrderTrackingProps {
 function OrderTracking({ orderId: orderIdProp }: OrderTrackingProps = {}) {
   const { isAuth, user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   // Support both Next.js props and React Router params
-  const orderId = orderIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('orderId') : null) || '';
+  const orderId = orderIdProp || searchParams.get('orderId') || '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<TrackingData | null>(null);
@@ -78,7 +81,7 @@ function OrderTracking({ orderId: orderIdProp }: OrderTrackingProps = {}) {
     }
 
     loadTracking();
-  }, [isAuth, navigate, orderId]);
+  }, [isAuth, router, orderId]);
 
   const loadTracking = async () => {
     try {
@@ -171,7 +174,7 @@ function OrderTracking({ orderId: orderIdProp }: OrderTrackingProps = {}) {
           <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 flex-1">
               <button
-                onClick={() => navigate('/orders')}
+                onClick={() => router.push('/orders')}
                 className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900/50 hover:bg-slate-800/50 active:bg-slate-700/50 border border-white/10 hover:border-indigo-500/50 transition-all group touch-manipulation"
                 aria-label="Go back"
               >

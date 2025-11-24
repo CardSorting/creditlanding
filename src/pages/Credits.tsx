@@ -520,7 +520,7 @@ export default function Credits() {
                     )}
                   </button>
                   <button
-                    onClick={() => navigate('/marketplace')}
+                    onClick={() => router.push('/marketplace')}
                     className="group w-full rounded-xl bg-white/5 px-4 py-3 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:scale-[1.02] flex items-center justify-center gap-2"
                   >
                     <Store className="h-4 w-4 group-hover:scale-110 transition-transform" />

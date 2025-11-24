@@ -1,6 +1,8 @@
+'use client';
+
 import React, { useState, useEffect, useRef, MouseEvent } from 'react';
 import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Fingerprint, Terminal, Grid3x3 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { FileUploader } from '../components/FileUploader';
 import { queueImageGeneration, getJobStatus } from '../services/gemini';
 import { createUserDesign } from '../services/userDesigns';

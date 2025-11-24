@@ -1,4 +1,6 @@
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useRouter } from 'next/navigation';
 import { LandingStep } from '../components/avatarforge/LandingStep';
 import { PageLayout } from '../components/PageLayout';
 

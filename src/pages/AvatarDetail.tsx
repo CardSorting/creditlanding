@@ -84,7 +84,7 @@ export default function AvatarDetail({ id: idProp }: AvatarDetailProps = {}) {
     };
 
     loadAvatar();
-  }, [id, isAuth, navigate]);
+  }, [id, isAuth, router]);
 
   const styleMetadata = avatar ? getAvatarStyleMetadata(avatar.stylePrompt) : null;
   const StyleIcon = styleMetadata?.style?.iconName 

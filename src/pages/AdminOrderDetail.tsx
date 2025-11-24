@@ -3,8 +3,10 @@
  * Dynamic page for viewing and managing order details
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, FileText, MessageSquare, Clock, RotateCcw, Package, Truck, Tag, Gift, Mail, ChevronRight, Receipt, ClipboardList } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ProtectedRoute } from '../components/ProtectedRoute';
@@ -34,9 +36,10 @@ interface AdminOrderDetailProps {
 }
 
 function AdminOrderDetail({ orderId: orderIdProp }: AdminOrderDetailProps = {}) {
-  // Support both Next.js props and React Router params
-  const orderId = orderIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('orderId') : null) || '';
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Support both Next.js props and React Router params
+  const orderId = orderIdProp || searchParams?.get('orderId') || '';
   const { user, isAuth } = useAuth();
   const [order, setOrder] = useState<PrintOrder | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('details');
@@ -55,7 +58,7 @@ function AdminOrderDetail({ orderId: orderIdProp }: AdminOrderDetailProps = {}) 
     if (orderId) {
       loadOrder();
     }
-  }, [orderId, isAuth, user, navigate]);
+  }, [orderId, isAuth, user, router]);
 
   useEffect(() => {
     if (order) {
@@ -185,7 +188,7 @@ function AdminOrderDetail({ orderId: orderIdProp }: AdminOrderDetailProps = {}) 
         <div className="min-h-screen bg-slate-950 text-slate-100">
           <div className="max-w-7xl mx-auto px-4 py-8">
             <button
-              onClick={() => navigate('/admin/orders')}
+              onClick={() => router.push('/admin/orders')}
               className="mb-6 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-white transition-colors flex items-center gap-2"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -205,7 +208,7 @@ function AdminOrderDetail({ orderId: orderIdProp }: AdminOrderDetailProps = {}) 
       {/* Header */}
       <div className="mb-8">
         <button
-          onClick={() => navigate('/admin/orders')}
+          onClick={() => router.push('/admin/orders')}
           className="mb-4 px-4 py-2 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-white/10 hover:border-indigo-500/50 transition-all inline-flex items-center gap-2 text-slate-300 hover:text-indigo-400"
         >
           <ArrowLeft className="w-4 h-4" />
