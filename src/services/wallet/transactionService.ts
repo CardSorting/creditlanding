@@ -24,7 +24,6 @@ import type {
   CreditTransaction,
 } from './types';
 import { getWalletSummary as fetchWalletSummary } from './walletService';
-import { WalletOperationEnum } from './types';
 import {
   getTransactionConfig,
   validateTransactionConfig,
@@ -76,25 +75,14 @@ export interface TransactionResult {
 /**
  * Execute a credit transaction with full saga orchestration
  * 
- * This is the main entry point for all transaction operations.
- * Handles security validation, saga execution, state updates, and error handling.
+ * INTERNAL USE: This function is used internally by the Transaction Orchestrator.
+ * For public use, use the Facade API: `transact()`, `purchase()`, `sell()`, etc.
  * 
  * @param request - Transaction request details
  * @param securityContext - Optional pre-validated security context
  * @returns Transaction result with updated wallet
  * 
- * @example
- * ```typescript
- * const result = await executeTransaction({
- *   operation: 'purchase',
- *   amount: 100,
- *   listingId: 'listing123',
- * });
- * 
- * if (result.success) {
- *   console.log('Transaction completed:', result.transaction);
- * }
- * ```
+ * @internal
  */
 export async function executeTransaction(
   request: TransactionRequest,
@@ -201,7 +189,7 @@ export function createTransactionSaga(
   securityContext: OperationSecurityContext
 ): WalletSaga {
   return WalletSagaBuilder
-    .create(WalletOperationEnum.TRANSACTION, {
+    .create('transaction', {
       transactionRequest: request,
       securityContext,
     })

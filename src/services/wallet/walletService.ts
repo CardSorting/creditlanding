@@ -15,7 +15,6 @@ import { apiGet, apiPost } from '../../utils/api';
 import { WalletErrorFactory, WalletError } from './errors';
 import { WalletSaga, WalletSagaBuilder, SagaStatus } from './walletSaga';
 import type { WalletSummary, WalletOperation, ClaimEligibility, WalletStats } from './types';
-import { WalletOperationEnum } from './types';
 import { SecurityService } from './securityService';
 
 /**
@@ -133,7 +132,7 @@ export const calculateWalletStats = (wallet: WalletSummary | null): WalletStats 
  */
 export const createLoadWalletSaga = (metadata?: Record<string, unknown>): WalletSaga => {
   return WalletSagaBuilder
-    .create(WalletOperationEnum.LOAD, metadata)
+    .create('load', metadata)
     .addStep({
       name: 'fetchWallet',
       execute: async (input: any) => {
@@ -161,7 +160,7 @@ export const createLoadWalletSaga = (metadata?: Record<string, unknown>): Wallet
  */
 export const createClaimCreditsSaga = (metadata?: Record<string, unknown>): WalletSaga => {
   return WalletSagaBuilder
-    .create(WalletOperationEnum.CLAIM, metadata)
+    .create('claim', metadata)
     .addStep({
       name: 'claimCredits',
       execute: async (input: any) => {

@@ -19,9 +19,6 @@
 import { WalletErrorFactory, WalletError } from './errors';
 import type { WalletOperation } from './types';
 
-// Re-export for backwards compatibility
-export type { WalletOperation };
-
 // ============================================
 // Saga State Machine
 // ============================================

@@ -30,7 +30,7 @@ import type { WalletActionResult, ActionExecutorOptions } from './actionExecutor
 
 export type { WalletActionResult } from './actionExecutor';
 
-// Type alias for backwards compatibility and cleaner API
+// Type alias for cleaner API
 export type WalletActionOptions = ActionExecutorOptions;
 
 // ============================================

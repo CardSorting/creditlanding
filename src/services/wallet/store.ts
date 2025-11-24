@@ -518,7 +518,7 @@ class WalletStoreImpl {
    * Note: Actions are now async due to middleware support
    */
   getActions(): WalletStoreActions {
-    // Wrap async actions to maintain synchronous interface for backwards compatibility
+    // Wrap async actions to maintain synchronous interface
     return {
       setWallet: (wallet: WalletSummary | null) => {
         this.setWallet(wallet).catch(err => console.error('setWallet error:', err));

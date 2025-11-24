@@ -1,8 +1,8 @@
 /**
- * Transaction Manager - High-Level Transaction Facade
+ * Transaction Manager - Internal Transaction Executor
  * 
- * Simplified, centralized interface for all transaction operations.
- * Reduces boilerplate and provides a clean, consistent API.
+ * INTERNAL USE: This is used internally by the Transaction Orchestrator.
+ * For public use, use the Facade API: `transact()`, `purchase()`, `sell()`, etc.
  * 
  * Industry Best Practices:
  * - Facade pattern
@@ -11,6 +11,8 @@
  * - Reduced boilerplate
  * - Type-safe operations
  * - Clear, simple API
+ * 
+ * @internal
  */
 
 import { walletStore, getWalletStoreActions } from './store';

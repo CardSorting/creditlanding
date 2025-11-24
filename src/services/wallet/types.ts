@@ -39,31 +39,10 @@ export interface WalletSummary {
  */
 export type WalletStatus = 'idle' | 'loading' | 'refreshing' | 'claiming' | 'success' | 'error';
 
-// Enum for backwards compatibility (deprecated - use type instead)
-export enum WalletStatusEnum {
-  IDLE = 'idle',
-  LOADING = 'loading',
-  REFRESHING = 'refreshing',
-  CLAIMING = 'claiming',
-  SUCCESS = 'success',
-  ERROR = 'error',
-}
-
 /**
  * Wallet operation type - string literal type for better type safety
  */
 export type WalletOperation = 'load' | 'refresh' | 'claim' | 'transaction';
-
-/**
- * Wallet operation enum (deprecated - use type instead)
- * @deprecated Use WalletOperation type instead
- */
-export enum WalletOperationEnum {
-  LOAD = 'load',
-  REFRESH = 'refresh',
-  CLAIM = 'claim',
-  TRANSACTION = 'transaction',
-}
 
 /**
  * Claim eligibility information

@@ -1,12 +1,21 @@
 /**
- * Wallet Module - Public API
+ * Wallet Module - Modern Public API
  * 
  * Centralized export point for all wallet functionality.
- * Provides a clean, consistent API for wallet operations.
+ * Provides a clean, consistent, modern API for wallet operations.
+ * 
+ * RECOMMENDED USAGE:
+ * ```typescript
+ * import { transact, purchase, sell } from '@/services/wallet';
+ * 
+ * // Simplest possible API
+ * await purchase('listing123', 100);
+ * ```
  * 
  * This module exports:
+ * - Facade: Simplified transaction API (RECOMMENDED)
+ * - Orchestrator: Full transaction orchestration
  * - Store: Centralized state management
- * - Actions: Unified action creators
  * - Types: Type definitions
  * - Errors: Error handling
  * - Utils: Helper functions
@@ -16,7 +25,44 @@
  * - Clear API surface
  * - Organized exports
  * - Type safety
+ * - Modern patterns only
  */
+
+// ============================================
+// Transaction Facade (RECOMMENDED - Simplest API)
+// ============================================
+
+/**
+ * RECOMMENDED: Use these simplified functions for all transaction operations.
+ * They provide the cleanest, simplest API with automatic orchestration.
+ */
+export {
+  transact,
+  purchase,
+  sell,
+  refund,
+  grant,
+  transactBatch,
+  getHealth,
+  getQueue,
+} from './transactionFacade';
+
+// ============================================
+// Transaction Orchestrator (Full Control)
+// ============================================
+
+/**
+ * Use Transaction Orchestrator when you need full control over the transaction flow.
+ * For most cases, use the Facade API above.
+ */
+export {
+  TransactionOrchestrator,
+  transactionOrchestrator,
+  executeTransactionWithOrchestration,
+  executeBatchWithOrchestration,
+  type TransactionOrchestratorOptions,
+  type TransactionContext,
+} from './transactionOrchestrator';
 
 // ============================================
 // Store & State Management
@@ -37,7 +83,7 @@ export {
 } from './store';
 
 // ============================================
-// Actions
+// Wallet Actions (Internal Use)
 // ============================================
 
 export {
@@ -49,16 +95,6 @@ export {
   type WalletActionResult,
   type WalletActionOptions,
 } from './actions';
-
-// ============================================
-// Action Executor
-// ============================================
-
-export {
-  executeWalletAction,
-  createWalletAction,
-  type ActionExecutorOptions,
-} from './actionExecutor';
 
 // ============================================
 // Selectors
@@ -141,9 +177,13 @@ export {
 } from './errorUtils';
 
 // ============================================
-// Service Functions
+// Service Functions (Internal Use)
 // ============================================
 
+/**
+ * Internal service functions - used by orchestrator and actions.
+ * Most code should use the Facade or Orchestrator APIs instead.
+ */
 export {
   getWalletSummary,
   claimDailyCredits,
@@ -154,26 +194,24 @@ export {
 } from './walletService';
 
 // ============================================
-// Transaction Service
+// Transaction Types
 // ============================================
 
-export {
-  executeTransaction,
-  createTransactionSaga,
-  createPurchaseRequest,
-  createSaleRequest,
-  createRefundRequest,
-  createGrantRequest,
-  compensateTransaction,
-  type TransactionRequest,
-  type TransactionResult,
-  type TransactionOperation,
+export type {
+  TransactionRequest,
+  TransactionResult,
+  TransactionOperation,
 } from './transactionService';
 
 // ============================================
-// Transaction Actions
+// Transaction Actions (Orchestrator-Based)
 // ============================================
 
+/**
+ * Transaction actions using Transaction Orchestrator.
+ * These provide a consistent API while using the orchestrator internally.
+ * For the simplest API, use the Facade functions above.
+ */
 export {
   executeTransactionAction,
   purchaseAction,
@@ -190,24 +228,13 @@ export {
 } from './transactionActions';
 
 // ============================================
-// Transaction Manager (Recommended)
+// Transaction Configuration (Internal)
 // ============================================
 
-export {
-  TransactionManager,
-  transactionManager,
-  executeTransaction as executeTransactionWithManager,
-  purchaseCredits,
-  sellCredits,
-  refundTransaction,
-  grantCredits,
-  type TransactionManagerOptions,
-} from './transactionManager';
-
-// ============================================
-// Transaction Configuration
-// ============================================
-
+/**
+ * Transaction configuration registry - used internally by orchestrator.
+ * Most code should not need to access this directly.
+ */
 export {
   TRANSACTION_CONFIG,
   getTransactionConfig,
@@ -260,6 +287,10 @@ export {
 // Transaction Validation Engine
 // ============================================
 
+/**
+ * Validation engine for custom validation rules.
+ * Used automatically by orchestrator, but can be used directly if needed.
+ */
 export {
   validationEngine,
   validateTransaction,
@@ -273,9 +304,13 @@ export {
 } from './transactionValidation';
 
 // ============================================
-// Saga
+// Saga (Internal Use)
 // ============================================
 
+/**
+ * Saga pattern implementation - used internally by orchestrator.
+ * Most code should not need to access this directly.
+ */
 export {
   WalletSaga,
   WalletSagaBuilder,
@@ -286,9 +321,13 @@ export {
 } from './walletSaga';
 
 // ============================================
-// Transaction State Machine
+// Transaction State Machine (Internal Use)
 // ============================================
 
+/**
+ * Transaction state machine - used internally for state management.
+ * Most code should not need to access this directly.
+ */
 export {
   TransactionStateMachine,
   createTransactionStateMachine,
