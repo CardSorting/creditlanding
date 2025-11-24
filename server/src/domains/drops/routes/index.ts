@@ -9,6 +9,12 @@
 import { Router } from 'express';
 import { DropController } from '../controllers/dropController';
 import { DropNFTMetadataController } from '../controllers/dropNFTMetadataController';
+import {
+  dropQueryLimiter,
+  rarityCalculationLimiter,
+  traitGenerationLimiter,
+  collectionQueryLimiter,
+} from '../middleware/rateLimiter';
 
 const router = Router();
 
@@ -36,7 +42,7 @@ const router = Router();
  *       200:
  *         description: Upcoming drops retrieved successfully
  */
-router.get('/upcoming', DropController.getUpcomingDrops);
+router.get('/upcoming', dropQueryLimiter, DropController.getUpcomingDrops);
 
 /**
  * @swagger
@@ -62,7 +68,7 @@ router.get('/upcoming', DropController.getUpcomingDrops);
  *       200:
  *         description: Live drops retrieved successfully
  */
-router.get('/live', DropController.getLiveDrops);
+router.get('/live', dropQueryLimiter, DropController.getLiveDrops);
 
 /**
  * @swagger
@@ -148,7 +154,7 @@ router.post('/update-statuses', DropController.updateDropStatuses);
  *       401:
  *         description: Authentication required
  */
-router.get('/collection', DropController.getMyCollection);
+router.get('/collection', collectionQueryLimiter, DropController.getMyCollection);
 
 /**
  * @swagger
@@ -429,7 +435,7 @@ router.get('/:listingId/analytics', DropController.getCollectionAnalytics);
  *       200:
  *         description: Rarity score retrieved
  */
-router.get('/collection/:tokenId/rarity', DropController.getTokenRarity);
+router.get('/collection/:tokenId/rarity', rarityCalculationLimiter, DropController.getTokenRarity);
 
 /**
  * @swagger
@@ -719,7 +725,7 @@ router.get('/metadata/:tokenId/verify', DropNFTMetadataController.verifyOwnershi
  *       404:
  *         description: Listing not found
  */
-router.post('/:listingId/generate-traits', DropController.generateTraits);
+router.post('/:listingId/generate-traits', traitGenerationLimiter, DropController.generateTraits);
 
 /**
  * @swagger
