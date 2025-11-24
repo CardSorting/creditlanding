@@ -1,3 +1,8 @@
+/**
+ * Root loading component
+ * Shown while the root layout is loading
+ * Uses Next.js Suspense automatically
+ */
 export default function Loading() {
   return (
     <div className="flex items-center justify-center min-h-screen bg-[#030510]">

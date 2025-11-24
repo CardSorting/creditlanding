@@ -151,3 +151,224 @@ export async function updateUserProfile(formData: FormData) {
   }
 }
 
+/**
+ * Claim daily credits server action
+ * Claims the daily free credits for the authenticated user
+ */
+export async function claimDailyCredits() {
+  await requireAuthForAction();
+
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const response = await fetch(`${apiUrl}/api/v1/credits/claim`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to claim credits' }));
+      throw new Error(error.error || 'Failed to claim credits');
+    }
+
+    const result = await response.json();
+    revalidatePath('/credits');
+    revalidatePath('/');
+
+    return {
+      success: true,
+      message: result.message || 'Credits claimed successfully',
+      balance: result.data?.balance,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message || 'Failed to claim credits. Please try again.',
+    };
+  }
+}
+
+/**
+ * Create checkout session server action
+ * Creates a new checkout session for purchasing designs
+ */
+export async function createCheckoutSession(formData: FormData) {
+  await requireAuthForAction();
+
+  const designSetId = formData.get('designSetId') as string;
+  const quantity = formData.get('quantity') as string;
+
+  if (!designSetId) {
+    return {
+      success: false,
+      error: 'Design set ID is required',
+    };
+  }
+
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const response = await fetch(`${apiUrl}/api/v1/checkout/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        designSetId,
+        quantity: quantity ? parseInt(quantity, 10) : 1,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to create checkout session' }));
+      throw new Error(error.error || 'Failed to create checkout session');
+    }
+
+    const result = await response.json();
+    revalidatePath('/checkout');
+    revalidatePath('/cart');
+
+    return {
+      success: true,
+      session: result.data,
+      message: 'Checkout session created successfully',
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message || 'Failed to create checkout session. Please try again.',
+    };
+  }
+}
+
+/**
+ * Cancel order server action
+ * Cancels an existing order
+ */
+export async function cancelOrder(orderId: string) {
+  await requireAuthForAction();
+
+  if (!orderId) {
+    return {
+      success: false,
+      error: 'Order ID is required',
+    };
+  }
+
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/cancel`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to cancel order' }));
+      throw new Error(error.error || 'Failed to cancel order');
+    }
+
+    const result = await response.json();
+    revalidatePath('/orders');
+    revalidatePath(`/orders/${orderId}`);
+
+    return {
+      success: true,
+      message: result.message || 'Order cancelled successfully',
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message || 'Failed to cancel order. Please try again.',
+    };
+  }
+}
+
+/**
+ * Update listing status server action
+ * Updates the status of a marketplace listing
+ */
+export async function updateListingStatus(formData: FormData) {
+  await requireAuthForAction();
+
+  const listingId = formData.get('listingId') as string;
+  const status = formData.get('status') as string;
+
+  if (!listingId || !status) {
+    return {
+      success: false,
+      error: 'Listing ID and status are required',
+    };
+  }
+
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const response = await fetch(`${apiUrl}/api/v1/creators/listings/${listingId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ status }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to update listing' }));
+      throw new Error(error.error || 'Failed to update listing');
+    }
+
+    const result = await response.json();
+    revalidatePath('/marketplace');
+    revalidatePath('/seller');
+
+    return {
+      success: true,
+      message: result.message || 'Listing updated successfully',
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message || 'Failed to update listing. Please try again.',
+    };
+  }
+}
+
+/**
+ * Delete design server action
+ * Deletes a user's design
+ */
+export async function deleteDesign(designId: string) {
+  await requireAuthForAction();
+
+  if (!designId) {
+    return {
+      success: false,
+      error: 'Design ID is required',
+    };
+  }
+
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const response = await fetch(`${apiUrl}/api/v1/designs/my/${designId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to delete design' }));
+      throw new Error(error.error || 'Failed to delete design');
+    }
+
+    revalidatePath('/gallery');
+    revalidatePath('/designer');
+
+    return {
+      success: true,
+      message: 'Design deleted successfully',
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message || 'Failed to delete design. Please try again.',
+    };
+  }
+}
+
