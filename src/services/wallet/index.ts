@@ -154,6 +154,71 @@ export {
 } from './walletService';
 
 // ============================================
+// Transaction Service
+// ============================================
+
+export {
+  executeTransaction,
+  createTransactionSaga,
+  createPurchaseRequest,
+  createSaleRequest,
+  createRefundRequest,
+  createGrantRequest,
+  compensateTransaction,
+  type TransactionRequest,
+  type TransactionResult,
+  type TransactionOperation,
+} from './transactionService';
+
+// ============================================
+// Transaction Actions
+// ============================================
+
+export {
+  executeTransactionAction,
+  purchaseAction,
+  saleAction,
+  refundAction,
+  grantAction,
+  executeBatchTransactions,
+  getTransactionState,
+  isTransactionProcessing,
+  getCurrentTransaction,
+  getPendingTransactions,
+  clearTransactionState,
+  type TransactionActionOptions,
+} from './transactionActions';
+
+// ============================================
+// Transaction Manager (Recommended)
+// ============================================
+
+export {
+  TransactionManager,
+  transactionManager,
+  executeTransaction as executeTransactionWithManager,
+  purchaseCredits,
+  sellCredits,
+  refundTransaction,
+  grantCredits,
+  type TransactionManagerOptions,
+} from './transactionManager';
+
+// ============================================
+// Transaction Configuration
+// ============================================
+
+export {
+  TRANSACTION_CONFIG,
+  getTransactionConfig,
+  validateTransactionConfig,
+  buildTransactionPayload,
+  getTransactionEndpoint,
+  requiresBalanceCheck,
+  type TransactionConfig,
+} from './transactionConfig';
+
+// ============================================
 // Saga
 // ============================================
 
@@ -165,6 +230,17 @@ export {
   type SagaContext,
   type SagaExecutionResult,
 } from './walletSaga';
+
+// ============================================
+// Transaction State Machine
+// ============================================
+
+export {
+  TransactionStateMachine,
+  createTransactionStateMachine,
+  TransactionState,
+  type TransactionStateContext,
+} from './transactionStateMachine';
 
 // ============================================
 // Utilities

@@ -32,6 +32,13 @@ export enum WalletErrorCode {
   TRANSACTION_FAILED = 'TRANSACTION_FAILED',
   TRANSACTION_NOT_FOUND = 'TRANSACTION_NOT_FOUND',
   TRANSACTION_LOAD_FAILED = 'TRANSACTION_LOAD_FAILED',
+  TRANSACTION_VALIDATION_FAILED = 'TRANSACTION_VALIDATION_FAILED',
+  TRANSACTION_ROLLBACK_FAILED = 'TRANSACTION_ROLLBACK_FAILED',
+  TRANSACTION_TIMEOUT = 'TRANSACTION_TIMEOUT',
+  TRANSACTION_DUPLICATE = 'TRANSACTION_DUPLICATE',
+  PURCHASE_FAILED = 'PURCHASE_FAILED',
+  SALE_FAILED = 'SALE_FAILED',
+  REFUND_FAILED = 'REFUND_FAILED',
   
   // Claim errors
   CLAIM_COOLDOWN_ACTIVE = 'CLAIM_COOLDOWN_ACTIVE',
@@ -216,6 +223,144 @@ export class WalletErrorFactory {
       statusCode: 500,
       retryable: true,
       context: { 
+        originalError: String(error),
+        ...context,
+      },
+    });
+  }
+
+  /**
+   * Create transaction validation failed error
+   */
+  static createTransactionValidationError(
+    reason: string,
+    context?: Record<string, unknown>
+  ): WalletError {
+    return new WalletError({
+      code: WalletErrorCode.TRANSACTION_VALIDATION_FAILED,
+      message: `Transaction validation failed: ${reason}`,
+      statusCode: 400,
+      retryable: false,
+      context,
+    });
+  }
+
+  /**
+   * Create transaction rollback failed error
+   */
+  static createTransactionRollbackError(
+    error: unknown,
+    context?: Record<string, unknown>
+  ): WalletError {
+    const message = error instanceof Error ? error.message : 'Transaction rollback failed';
+    
+    return new WalletError({
+      code: WalletErrorCode.TRANSACTION_ROLLBACK_FAILED,
+      message: `Transaction rollback failed: ${message}`,
+      statusCode: 500,
+      retryable: false,
+      context: {
+        originalError: String(error),
+        ...context,
+      },
+    });
+  }
+
+  /**
+   * Create transaction timeout error
+   */
+  static createTransactionTimeoutError(context?: Record<string, unknown>): WalletError {
+    return new WalletError({
+      code: WalletErrorCode.TRANSACTION_TIMEOUT,
+      message: 'Transaction timed out. Please try again',
+      statusCode: 408,
+      retryable: true,
+      context,
+    });
+  }
+
+  /**
+   * Create duplicate transaction error
+   */
+  static createDuplicateTransactionError(
+    transactionId: string,
+    context?: Record<string, unknown>
+  ): WalletError {
+    return new WalletError({
+      code: WalletErrorCode.TRANSACTION_DUPLICATE,
+      message: `Duplicate transaction detected: ${transactionId}`,
+      statusCode: 409,
+      retryable: false,
+      context: {
+        transactionId,
+        ...context,
+      },
+    });
+  }
+
+  /**
+   * Create purchase failed error
+   */
+  static createPurchaseFailedError(
+    error: unknown,
+    listingId?: string,
+    context?: Record<string, unknown>
+  ): WalletError {
+    const message = error instanceof Error ? error.message : 'Purchase failed';
+    
+    return new WalletError({
+      code: WalletErrorCode.PURCHASE_FAILED,
+      message: `Purchase failed: ${message}`,
+      statusCode: 500,
+      retryable: true,
+      context: {
+        listingId,
+        originalError: String(error),
+        ...context,
+      },
+    });
+  }
+
+  /**
+   * Create sale failed error
+   */
+  static createSaleFailedError(
+    error: unknown,
+    listingId?: string,
+    context?: Record<string, unknown>
+  ): WalletError {
+    const message = error instanceof Error ? error.message : 'Sale failed';
+    
+    return new WalletError({
+      code: WalletErrorCode.SALE_FAILED,
+      message: `Sale failed: ${message}`,
+      statusCode: 500,
+      retryable: true,
+      context: {
+        listingId,
+        originalError: String(error),
+        ...context,
+      },
+    });
+  }
+
+  /**
+   * Create refund failed error
+   */
+  static createRefundFailedError(
+    error: unknown,
+    transactionId?: string,
+    context?: Record<string, unknown>
+  ): WalletError {
+    const message = error instanceof Error ? error.message : 'Refund failed';
+    
+    return new WalletError({
+      code: WalletErrorCode.REFUND_FAILED,
+      message: `Refund failed: ${message}`,
+      statusCode: 500,
+      retryable: true,
+      context: {
+        transactionId,
         originalError: String(error),
         ...context,
       },

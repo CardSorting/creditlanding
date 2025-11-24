@@ -20,6 +20,7 @@ import type {
   WalletOperation,
   ClaimEligibility,
   WalletStats,
+  CreditTransaction,
 } from './types';
 import { calculateClaimEligibility, calculateWalletStats } from './walletService';
 
@@ -39,6 +40,19 @@ export interface WalletStoreState {
   lastOperation: WalletOperation | null;
   lastUpdated: Date | null;
   
+  // Transaction state (enhanced)
+  transactionState: {
+    isProcessing: boolean;
+    currentTransaction: CreditTransaction | null;
+    transactionHistory: CreditTransaction[];
+    pendingTransactions: Array<{
+      id: string;
+      operation: string;
+      amount: number;
+      timestamp: Date;
+    }>;
+  };
+  
   // Computed values (cached)
   claimEligibility: ClaimEligibility;
   stats: WalletStats | null;
@@ -55,6 +69,19 @@ export interface WalletStoreActions {
   setError: (error: WalletError | null) => void;
   setLastOperation: (operation: WalletOperation | null) => void;
   setLastUpdated: (date: Date | null) => void;
+  
+  // Transaction state setters (enhanced)
+  setTransactionProcessing: (isProcessing: boolean) => void;
+  setCurrentTransaction: (transaction: CreditTransaction | null) => void;
+  addTransactionToHistory: (transaction: CreditTransaction) => void;
+  addPendingTransaction: (transaction: {
+    id: string;
+    operation: string;
+    amount: number;
+    timestamp: Date;
+  }) => void;
+  removePendingTransaction: (id: string) => void;
+  clearTransactionState: () => void;
   
   // Computed value updaters
   updateComputedValues: (wallet: WalletSummary | null) => void;
@@ -173,6 +200,12 @@ class WalletStoreImpl {
       error: null,
       lastOperation: null,
       lastUpdated: null,
+      transactionState: {
+        isProcessing: false,
+        currentTransaction: null,
+        transactionHistory: [],
+        pendingTransactions: [],
+      },
       claimEligibility: {
         canClaim: true,
         lastClaimTime: null,
@@ -373,6 +406,114 @@ class WalletStoreImpl {
   }
 
   /**
+   * Set transaction processing state
+   */
+  async setTransactionProcessing(isProcessing: boolean): Promise<void> {
+    const previousState = this.getState();
+    this.state = {
+      ...this.state,
+      transactionState: {
+        ...this.state.transactionState,
+        isProcessing,
+      },
+    };
+    await this.middlewareManager.execute('setTransactionProcessing', previousState, this.getState());
+    this.notifySubscribers();
+  }
+
+  /**
+   * Set current transaction
+   */
+  async setCurrentTransaction(transaction: CreditTransaction | null): Promise<void> {
+    const previousState = this.getState();
+    this.state = {
+      ...this.state,
+      transactionState: {
+        ...this.state.transactionState,
+        currentTransaction: transaction,
+      },
+    };
+    await this.middlewareManager.execute('setCurrentTransaction', previousState, this.getState());
+    this.notifySubscribers();
+  }
+
+  /**
+   * Add transaction to history
+   */
+  async addTransactionToHistory(transaction: CreditTransaction): Promise<void> {
+    const previousState = this.getState();
+    this.state = {
+      ...this.state,
+      transactionState: {
+        ...this.state.transactionState,
+        transactionHistory: [
+          transaction,
+          ...this.state.transactionState.transactionHistory.slice(0, 99), // Keep last 100
+        ],
+      },
+    };
+    await this.middlewareManager.execute('addTransactionToHistory', previousState, this.getState());
+    this.notifySubscribers();
+  }
+
+  /**
+   * Add pending transaction
+   */
+  async addPendingTransaction(transaction: {
+    id: string;
+    operation: string;
+    amount: number;
+    timestamp: Date;
+  }): Promise<void> {
+    const previousState = this.getState();
+    this.state = {
+      ...this.state,
+      transactionState: {
+        ...this.state.transactionState,
+        pendingTransactions: [...this.state.transactionState.pendingTransactions, transaction],
+      },
+    };
+    await this.middlewareManager.execute('addPendingTransaction', previousState, this.getState());
+    this.notifySubscribers();
+  }
+
+  /**
+   * Remove pending transaction
+   */
+  async removePendingTransaction(id: string): Promise<void> {
+    const previousState = this.getState();
+    this.state = {
+      ...this.state,
+      transactionState: {
+        ...this.state.transactionState,
+        pendingTransactions: this.state.transactionState.pendingTransactions.filter(
+          t => t.id !== id
+        ),
+      },
+    };
+    await this.middlewareManager.execute('removePendingTransaction', previousState, this.getState());
+    this.notifySubscribers();
+  }
+
+  /**
+   * Clear transaction state
+   */
+  async clearTransactionState(): Promise<void> {
+    const previousState = this.getState();
+    this.state = {
+      ...this.state,
+      transactionState: {
+        isProcessing: false,
+        currentTransaction: null,
+        transactionHistory: [],
+        pendingTransactions: [],
+      },
+    };
+    await this.middlewareManager.execute('clearTransactionState', previousState, this.getState());
+    this.notifySubscribers();
+  }
+
+  /**
    * Get actions interface
    * Note: Actions are now async due to middleware support
    */
@@ -393,6 +534,29 @@ class WalletStoreImpl {
       },
       setLastUpdated: (date: Date | null) => {
         this.setLastUpdated(date).catch(err => console.error('setLastUpdated error:', err));
+      },
+      setTransactionProcessing: (isProcessing: boolean) => {
+        this.setTransactionProcessing(isProcessing).catch(err => console.error('setTransactionProcessing error:', err));
+      },
+      setCurrentTransaction: (transaction: CreditTransaction | null) => {
+        this.setCurrentTransaction(transaction).catch(err => console.error('setCurrentTransaction error:', err));
+      },
+      addTransactionToHistory: (transaction: CreditTransaction) => {
+        this.addTransactionToHistory(transaction).catch(err => console.error('addTransactionToHistory error:', err));
+      },
+      addPendingTransaction: (transaction: {
+        id: string;
+        operation: string;
+        amount: number;
+        timestamp: Date;
+      }) => {
+        this.addPendingTransaction(transaction).catch(err => console.error('addPendingTransaction error:', err));
+      },
+      removePendingTransaction: (id: string) => {
+        this.removePendingTransaction(id).catch(err => console.error('removePendingTransaction error:', err));
+      },
+      clearTransactionState: () => {
+        this.clearTransactionState().catch(err => console.error('clearTransactionState error:', err));
       },
       updateComputedValues: (wallet: WalletSummary | null) => {
         this.updateComputedValues(wallet).catch(err => console.error('updateComputedValues error:', err));
