@@ -31,9 +31,14 @@ export async function initializeMarketplace(): Promise<void> {
     logger.info('✓ Marketplace message queue initialized');
 
     // Initialize search autocomplete (build index from existing listings)
-    // This would typically be done asynchronously or on-demand
-    // await SearchAutocompleteService.buildIndex(await getInitialListings());
-    logger.info('✓ Search autocomplete service ready');
+    // Build index asynchronously to avoid blocking startup
+    SearchAutocompleteService.buildIndexFromDatabase().catch((error) => {
+      logger.warn('Failed to build search autocomplete index on startup', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Non-critical, will build on first use
+    });
+    logger.info('✓ Search autocomplete service initialized (index building in background)');
 
     logger.info('Marketplace domain initialization complete');
   } catch (error) {

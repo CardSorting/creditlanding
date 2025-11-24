@@ -6,6 +6,8 @@
  */
 
 import { QueueManager } from '../../../shared/utils/queue';
+import { BaseJobProcessor, JobExecutionContext } from '../../../shared/utils/queue/jobs/BaseJobProcessor';
+import { Job, JobPriority } from '../../../shared/utils/queue/types';
 import logger from '../../../shared/utils/logger';
 
 /**
@@ -49,26 +51,51 @@ export class MarketplaceMessageQueue {
    * Initialize message queue processors
    */
   static initialize(): void {
-    // Register processors for each message type
-    this.queue.process('purchase-notification', async (job) => {
-      await this.handlePurchaseNotification(job.data);
-    });
+    // Register processors for each message type using BaseJobProcessor
+    this.queue.process('purchase-notification', new (class extends BaseJobProcessor<MarketplaceMessage> {
+      protected getJobName(): string { return 'purchase-notification'; }
+      protected getJobMetadata(): Record<string, any> { return {}; }
+      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
+        await MarketplaceMessageQueue.handlePurchaseNotification(context.job.data);
+      }
+    })(), []);
 
-    this.queue.process('listing-index-update', async (job) => {
-      await this.handleListingIndexUpdate(job.data);
-    });
+    this.queue.process('listing-index-update', new (class extends BaseJobProcessor<MarketplaceMessage> {
+      protected getJobName(): string { return 'listing-index-update'; }
+      protected getJobMetadata(): Record<string, any> { return {}; }
+      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
+        await MarketplaceMessageQueue.handleListingIndexUpdate(context.job.data);
+      }
+    })(), []);
 
-    this.queue.process('analytics-event', async (job) => {
-      await this.handleAnalyticsEvent(job.data);
-    });
+    this.queue.process('analytics-event', new (class extends BaseJobProcessor<MarketplaceMessage> {
+      protected getJobName(): string { return 'analytics-event'; }
+      protected getJobMetadata(): Record<string, any> { return {}; }
+      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
+        await MarketplaceMessageQueue.handleAnalyticsEvent(context.job.data);
+      }
+    })(), []);
 
-    this.queue.process('cache-invalidation', async (job) => {
-      await this.handleCacheInvalidation(job.data);
-    });
+    this.queue.process('cache-invalidation', new (class extends BaseJobProcessor<MarketplaceMessage> {
+      protected getJobName(): string { return 'cache-invalidation'; }
+      protected getJobMetadata(): Record<string, any> { return {}; }
+      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
+        await MarketplaceMessageQueue.handleCacheInvalidation(context.job.data);
+      }
+    })(), []);
 
-    this.queue.process('email-notification', async (job) => {
-      await this.handleEmailNotification(job.data);
-    });
+    this.queue.process('email-notification', new (class extends BaseJobProcessor<MarketplaceMessage> {
+      protected getJobName(): string { return 'email-notification'; }
+      protected getJobMetadata(): Record<string, any> { return {}; }
+      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
+        await MarketplaceMessageQueue.handleEmailNotification(context.job.data);
+      }
+    })(), []);
 
     logger.info('Marketplace message queue initialized');
   }
@@ -95,7 +122,7 @@ export class MarketplaceMessageQueue {
         timestamp: new Date(),
       },
     }, {
-      priority: 5,
+      priority: JobPriority.HIGH,
       maxAttempts: 3,
     });
   }
@@ -114,7 +141,7 @@ export class MarketplaceMessageQueue {
         timestamp: new Date(),
       },
     }, {
-      priority: 10,
+      priority: JobPriority.CRITICAL,
       maxAttempts: 5,
     });
   }
@@ -136,7 +163,7 @@ export class MarketplaceMessageQueue {
         timestamp: new Date(),
       },
     }, {
-      priority: 1,
+      priority: JobPriority.LOW,
       maxAttempts: 2,
     });
   }
@@ -156,7 +183,7 @@ export class MarketplaceMessageQueue {
         timestamp: new Date(),
       },
     }, {
-      priority: 8,
+      priority: JobPriority.HIGH,
       maxAttempts: 3,
     });
   }
@@ -182,7 +209,7 @@ export class MarketplaceMessageQueue {
         timestamp: new Date(),
       },
     }, {
-      priority: 3,
+      priority: JobPriority.NORMAL,
       maxAttempts: 3,
     });
   }
@@ -190,7 +217,7 @@ export class MarketplaceMessageQueue {
   /**
    * Handle purchase notification
    */
-  private static async handlePurchaseNotification(
+  static async handlePurchaseNotification(
     message: MarketplaceMessage
   ): Promise<void> {
     const { purchaseId, buyerId, sellerId, amount } = message.payload;
@@ -201,64 +228,161 @@ export class MarketplaceMessageQueue {
       sellerId,
     });
 
-    // TODO: Send notifications to buyer and seller
-    // This would integrate with notification service
+    try {
+      // Publish event for notification system
+      const { emitDomainEvent, DomainEventType } = await import('../../../shared/events/event-emitter');
+      emitDomainEvent(DomainEventType.LISTING_PURCHASED, {
+        purchaseId,
+        buyerId,
+        sellerId,
+        amount,
+        timestamp: new Date(),
+      }, buyerId);
+
+      // Track analytics
+      const { AnalyticsService } = await import('./analyticsService');
+      await AnalyticsService.trackPurchase(
+        purchaseId,
+        message.metadata?.listingId || '',
+        buyerId,
+        sellerId,
+        amount
+      );
+    } catch (error) {
+      logger.error('Failed to process purchase notification', {
+        purchaseId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
 
   /**
    * Handle listing index update
    */
-  private static async handleListingIndexUpdate(
+  static async handleListingIndexUpdate(
     message: MarketplaceMessage
   ): Promise<void> {
     const { listingId } = message.payload;
     
     logger.info('Processing listing index update', { listingId });
 
-    // TODO: Update search index
-    // This would integrate with search service
+    try {
+      // Update search autocomplete index
+      const { SearchAutocompleteService } = await import('./searchAutocompleteService');
+      const { ListingQueryService } = await import('./listingQueryService');
+      
+      const listing = await ListingQueryService.getListingById(listingId);
+      if (listing) {
+        await SearchAutocompleteService.buildIndex([listing]);
+      }
+
+      // Invalidate cache
+      const { ListingCacheManager } = await import('../cache/listingCacheManager');
+      await ListingCacheManager.invalidateListing(listingId);
+    } catch (error) {
+      logger.error('Failed to process listing index update', {
+        listingId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Don't throw - index update is not critical
+    }
   }
 
   /**
    * Handle analytics event
    */
-  private static async handleAnalyticsEvent(
+  static async handleAnalyticsEvent(
     message: MarketplaceMessage
   ): Promise<void> {
     const { event, data } = message.payload;
     
     logger.debug('Processing analytics event', { event });
 
-    // TODO: Record analytics event
-    // This would integrate with analytics service
+    try {
+      const { AnalyticsService } = await import('./analyticsService');
+      await AnalyticsService.trackEvent(
+        event,
+        data,
+        message.metadata?.userId
+      );
+    } catch (error) {
+      logger.error('Failed to process analytics event', {
+        event,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Don't throw - analytics is not critical
+    }
   }
 
   /**
    * Handle cache invalidation
    */
-  private static async handleCacheInvalidation(
+  static async handleCacheInvalidation(
     message: MarketplaceMessage
   ): Promise<void> {
     const { pattern } = message.payload;
     
     logger.debug('Processing cache invalidation', { pattern });
 
-    // TODO: Invalidate cache by pattern
-    // This would integrate with cache service
+    try {
+      const { ListingCacheManager } = await import('../cache/listingCacheManager');
+      
+      if (pattern === 'all' || pattern === '*') {
+        await ListingCacheManager.invalidateAllQueries();
+      } else if (pattern.startsWith('listing:')) {
+        const listingId = pattern.replace('listing:', '');
+        await ListingCacheManager.invalidateListing(listingId);
+      } else if (pattern.startsWith('seller:')) {
+        const sellerId = pattern.replace('seller:', '');
+        // Invalidate all queries - seller-specific invalidation would require pattern matching
+        await ListingCacheManager.invalidateAllQueries();
+      } else {
+        // Try to parse as listing ID
+        await ListingCacheManager.invalidateListing(pattern);
+      }
+    } catch (error) {
+      logger.error('Failed to process cache invalidation', {
+        pattern,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Don't throw - cache invalidation failure is not critical
+    }
   }
 
   /**
    * Handle email notification
    */
-  private static async handleEmailNotification(
+  static async handleEmailNotification(
     message: MarketplaceMessage
   ): Promise<void> {
     const { to, subject, template, data } = message.payload;
     
     logger.info('Processing email notification', { to, subject });
 
-    // TODO: Send email
-    // This would integrate with email service
+    try {
+      // Publish event for email service
+      const { emitDomainEvent, DomainEventType } = await import('../../../shared/events/event-emitter');
+      
+      // Use a generic notification event (you may need to add this to DomainEventType)
+      // For now, log it and let the event system handle it
+      logger.info('Email notification queued', {
+        to,
+        subject,
+        template,
+        hasData: !!data,
+      });
+
+      // In a real implementation, you would integrate with an email service here
+      // For example: await emailService.send({ to, subject, template, data });
+    } catch (error) {
+      logger.error('Failed to process email notification', {
+        to,
+        subject,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Don't throw - email failure should not break the flow
+    }
   }
 
   /**

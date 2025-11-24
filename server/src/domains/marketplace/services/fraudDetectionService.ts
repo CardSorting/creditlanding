@@ -142,16 +142,142 @@ export class FraudDetectionService {
   }
 
   /**
-   * Collect fraud signals
+   * Collect fraud signals from database
    */
   private static async collectSignals(
     buyerId: string,
     purchase: PurchaseTransactionResult,
     providedSignals: Partial<FraudSignals>
   ): Promise<FraudSignals> {
-    // TODO: Implement actual data collection from database
-    // For now, use provided signals with defaults
-    
+    const { neonDatabase } = await import('../../../infrastructure/database/neonDatabase');
+    const pool = neonDatabase.getPool();
+    if (!pool) {
+      // Fallback to provided signals if database unavailable
+      return this.getDefaultSignals(purchase, providedSignals);
+    }
+
+    const client = await pool.connect();
+    try {
+      const now = new Date();
+      const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+      // Get user account age
+      const userResult = await client.query(
+        `SELECT created_at FROM users WHERE id = $1`,
+        [buyerId]
+      );
+      const userCreatedAt = userResult.rows[0]?.created_at 
+        ? new Date(userResult.rows[0].created_at)
+        : new Date();
+      const userAccountAge = Math.floor((now.getTime() - userCreatedAt.getTime()) / (1000 * 60 * 60 * 24));
+
+      // Get purchase history
+      const purchaseHistoryResult = await client.query(
+        `SELECT 
+          COUNT(*) as total_purchases,
+          COALESCE(SUM(credits_spent), 0) as total_spent,
+          COALESCE(AVG(credits_spent), 0) as avg_amount,
+          MAX(created_at) as last_purchase
+        FROM design_set_purchases
+        WHERE buyer_id = $1`,
+        [buyerId]
+      );
+      const ph = purchaseHistoryResult.rows[0];
+      const lastPurchaseDate = ph?.last_purchase ? new Date(ph.last_purchase) : null;
+      const lastPurchaseDaysAgo = lastPurchaseDate
+        ? Math.floor((now.getTime() - lastPurchaseDate.getTime()) / (1000 * 60 * 60 * 24))
+        : 999;
+
+      // Get velocity checks
+      const velocityResult = await client.query(
+        `SELECT 
+          COUNT(*) FILTER (WHERE created_at >= $2) as purchases_last_hour,
+          COUNT(*) FILTER (WHERE created_at >= $3) as purchases_last_day,
+          COUNT(*) FILTER (WHERE created_at >= $4) as purchases_last_week
+        FROM design_set_purchases
+        WHERE buyer_id = $1`,
+        [buyerId, oneHourAgo, oneDayAgo, oneWeekAgo]
+      );
+      const v = velocityResult.rows[0];
+
+      // Get listing age
+      const listingResult = await client.query(
+        `SELECT created_at FROM marketplace_listings WHERE id = $1`,
+        [purchase.purchase.listing_id]
+      );
+      const listingCreatedAt = listingResult.rows[0]?.created_at
+        ? new Date(listingResult.rows[0].created_at)
+        : new Date();
+      const listingAge = Math.floor((now.getTime() - listingCreatedAt.getTime()) / (1000 * 60 * 60 * 24));
+
+      // Get seller reputation
+      const sellerId = purchase.sellerWallet.user_id;
+      const sellerResult = await client.query(
+        `SELECT 
+          COUNT(*) as total_sales,
+          COALESCE(SUM(credits_spent), 0) as total_revenue
+        FROM design_set_purchases
+        WHERE seller_id = $1`,
+        [sellerId]
+      );
+      const sellerUserResult = await client.query(
+        `SELECT created_at FROM users WHERE id = $1`,
+        [sellerId]
+      );
+      const sellerCreatedAt = sellerUserResult.rows[0]?.created_at
+        ? new Date(sellerUserResult.rows[0].created_at)
+        : new Date();
+      const sellerAccountAge = Math.floor((now.getTime() - sellerCreatedAt.getTime()) / (1000 * 60 * 60 * 24));
+
+      return {
+        userAccountAge: providedSignals.userAccountAge ?? userAccountAge,
+        purchaseHistory: providedSignals.purchaseHistory || {
+          totalPurchases: parseInt(ph?.total_purchases || '0', 10),
+          totalSpent: parseInt(ph?.total_spent || '0', 10),
+          averagePurchaseAmount: parseFloat(ph?.avg_amount || '0'),
+          lastPurchaseDaysAgo,
+        },
+        loginPattern: providedSignals.loginPattern || {
+          recentLogins: 1,
+          loginFrequency: 1,
+          lastLoginDaysAgo: 0,
+        },
+        transactionAmount: purchase.purchase.credits_spent,
+        transactionTime: now,
+        deviceFingerprint: providedSignals.deviceFingerprint,
+        ipAddress: providedSignals.ipAddress,
+        listingAge: providedSignals.listingAge ?? listingAge,
+        sellerReputation: providedSignals.sellerReputation || {
+          totalSales: parseInt(sellerResult.rows[0]?.total_sales || '0', 10),
+          averageRating: 0, // Not tracked yet
+          accountAge: sellerAccountAge,
+        },
+        velocityChecks: providedSignals.velocityChecks || {
+          purchasesLastHour: parseInt(v?.purchases_last_hour || '0', 10),
+          purchasesLastDay: parseInt(v?.purchases_last_day || '0', 10),
+          purchasesLastWeek: parseInt(v?.purchases_last_week || '0', 10),
+        },
+      };
+    } catch (error) {
+      logger.error('Failed to collect fraud signals', {
+        buyerId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return this.getDefaultSignals(purchase, providedSignals);
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Get default signals as fallback
+   */
+  private static getDefaultSignals(
+    purchase: PurchaseTransactionResult,
+    providedSignals: Partial<FraudSignals>
+  ): FraudSignals {
     return {
       userAccountAge: providedSignals.userAccountAge || 30,
       purchaseHistory: providedSignals.purchaseHistory || {

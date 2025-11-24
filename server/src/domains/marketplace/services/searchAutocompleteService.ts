@@ -43,6 +43,18 @@ export class SearchAutocompleteService {
   private static cacheTTL = 5 * 60 * 1000; // 5 minutes
 
   /**
+   * Build search index from database listings
+   */
+  static async buildIndexFromDatabase(): Promise<void> {
+    const { ListingQueryService } = await import('./listingQueryService');
+    const listings = await ListingQueryService.getListingsArray({
+      status: 'active',
+      limit: 10000, // Build index for up to 10k active listings
+    });
+    await this.buildIndex(listings);
+  }
+
+  /**
    * Build search index from listings
    */
   static async buildIndex(listings: MarketplaceListingWithDesigns[]): Promise<void> {
