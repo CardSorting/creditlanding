@@ -52,7 +52,7 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!isAuth) {
-      router.push('/signin');
+      router.push('/sign-in');
       return;
     }
 

@@ -34,7 +34,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
     // Redirect to sign in if authentication required but not authenticated
     if (requireAuth && !isAuth) {
-      router.push(`/signin?redirect=${encodeURIComponent(pathname)}`);
+      router.push(`/sign-in?redirect=${encodeURIComponent(pathname)}`);
       return;
     }
 

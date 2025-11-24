@@ -2,11 +2,27 @@
 
 import { ProtectedRoute } from '../../../../components/ProtectedRoute';
 import AvatarDetail from '../../../../pages/AvatarDetail';
+import type { PageProps } from '@/types/next';
+import type { RouteSegmentConfig } from '@/types/next';
+import { use } from 'react';
 
-export default function AvatarDetailPage({ params }: { params: { id: string } }) {
+interface AvatarDetailParams {
+  id: string;
+}
+
+// Route segment config for dynamic route
+export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';
+export const revalidate: RouteSegmentConfig['revalidate'] = 60; // Revalidate every 60 seconds
+export const dynamicParams = true;
+
+export default function AvatarDetailPage({ params }: PageProps<AvatarDetailParams>) {
+  // Use React.use() to unwrap Promise params in client components (Next.js 15)
+  const resolvedParams = params instanceof Promise ? use(params) : params;
+  const { id } = resolvedParams;
+  
   return (
     <ProtectedRoute>
-      <AvatarDetail id={params.id} />
+      <AvatarDetail id={id} />
     </ProtectedRoute>
   );
 }

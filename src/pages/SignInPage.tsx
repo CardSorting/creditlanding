@@ -115,7 +115,7 @@ export default function SignInPage() {
             <p className="text-sm text-gray-600">
               Don't have an account?{' '}
               <Link 
-                href="/signup" 
+                href="/sign-up" 
                 className="font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
               >
                 Sign up for free

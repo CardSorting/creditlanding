@@ -19,7 +19,7 @@ export function Footer({ full = true, className = "" }: FooterProps) {
     if (isAuth) {
       router.push("/designer");
     } else {
-      router.push("/signup");
+      router.push("/sign-up");
     }
   };
 
@@ -146,7 +146,7 @@ export function Footer({ full = true, className = "" }: FooterProps) {
               </Link>
               {!isAuth && (
                 <Link
-                  href="/signup"
+                  href="/sign-up"
                   className="text-sm text-[#9fb3c9] hover:text-[#7ce7c6] transition-all duration-300 hover:translate-x-1 inline-block w-fit"
                 >
                   Get Started

@@ -1,8 +1,9 @@
 /**
- * HMR Connection Handler
+ * HMR Connection Handler (Next.js Compatible)
  * 
- * Provides robust error handling and reconnection logic for Vite's HMR websocket.
- * This utility improves the development experience by handling connection issues gracefully.
+ * Provides connection status monitoring for Next.js Fast Refresh.
+ * Note: Next.js Fast Refresh works automatically, but this handler provides
+ * status monitoring and debugging capabilities for development.
  */
 
 interface HMRConnectionOptions {
@@ -36,7 +37,7 @@ class HMRConnectionHandler {
     this.options = { ...this.options, ...options };
     
     // Only initialize in development mode
-    if (import.meta.env.DEV) {
+    if (process.env.NODE_ENV === 'development') {
       this.initialize();
     }
   }
@@ -44,22 +45,13 @@ class HMRConnectionHandler {
   private initialize(): void {
     this.log('Initializing HMR connection handler');
     
-    // Listen for Vite HMR events
-    if (import.meta.hot) {
-      // Connection established
-      import.meta.hot.on('vite:ws:connect', () => {
-        this.handleConnect();
-      });
-
-      // Connection error
-      import.meta.hot.on('vite:ws:disconnect', () => {
-        this.handleDisconnect();
-      });
-
-      // Check if already connected
-      if (this.isViteConnected()) {
-        this.handleConnect();
-      }
+    // Note: Next.js uses Fast Refresh instead of Vite HMR
+    // This handler is kept for compatibility but Next.js handles HMR automatically
+    // In Next.js, Fast Refresh works automatically without manual connection handling
+    
+    // Check if already connected (for Next.js dev server)
+    if (this.isNextDevConnected()) {
+      this.handleConnect();
     }
 
     // Handle page visibility changes
@@ -84,9 +76,10 @@ class HMRConnectionHandler {
     });
   }
 
-  private isViteConnected(): boolean {
-    // Check if websocket is connected by looking at the Vite client state
-    return (window as any).__vite_ws_connected === true;
+  private isNextDevConnected(): boolean {
+    // Check if Next.js dev server is connected
+    // Next.js Fast Refresh works automatically, so we assume connected if in dev mode
+    return process.env.NODE_ENV === 'development';
   }
 
   private handleConnect(): void {
@@ -304,11 +297,11 @@ class HMRConnectionHandler {
 // Export singleton instance
 export const hmrConnectionHandler = new HMRConnectionHandler({
   showNotifications: true,
-  debug: import.meta.env.DEV && localStorage.getItem('hmr_debug') === 'true',
+  debug: process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && localStorage.getItem('hmr_debug') === 'true',
 });
 
 // For debugging: window.hmrDebug = true in console to enable debug logs
-if (import.meta.env.DEV) {
+if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
   (window as any).hmrConnectionHandler = hmrConnectionHandler;
   console.log('[HMR] Connection handler initialized. Use window.hmrConnectionHandler to access it.');
 }

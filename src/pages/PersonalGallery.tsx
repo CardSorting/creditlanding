@@ -76,7 +76,7 @@ export default function PersonalGallery() {
 
   useEffect(() => {
     if (!isAuth) {
-      router.push('/signin');
+      router.push('/sign-in');
     }
   }, [isAuth, router]);
 

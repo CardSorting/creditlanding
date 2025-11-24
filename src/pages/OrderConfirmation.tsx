@@ -28,7 +28,7 @@ function OrderConfirmation({ orderId: orderIdProp }: OrderConfirmationProps = {}
 
   useEffect(() => {
     if (!isAuth) {
-      router.push('/signin');
+      router.push('/sign-in');
       return;
     }
 

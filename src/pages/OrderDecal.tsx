@@ -59,7 +59,7 @@ function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
 
   useEffect(() => {
     if (!isAuth) {
-      router.push('/signin');
+      router.push('/sign-in');
       return;
     }
 

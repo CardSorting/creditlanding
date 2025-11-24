@@ -2,11 +2,27 @@
 
 import { ProtectedRoute } from '../../../../components/ProtectedRoute';
 import OrderTracking from '../../../../pages/OrderTracking';
+import type { PageProps } from '@/types/next';
+import type { RouteSegmentConfig } from '@/types/next';
+import { use } from 'react';
 
-export default function OrderTrackingPage({ params }: { params: { orderId: string } }) {
+interface OrderTrackingParams {
+  orderId: string;
+}
+
+// Route segment config for dynamic route
+export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';
+export const revalidate: RouteSegmentConfig['revalidate'] = 30; // Revalidate every 30 seconds for tracking updates
+export const dynamicParams = true;
+
+export default function OrderTrackingPage({ params }: PageProps<OrderTrackingParams>) {
+  // Use React.use() to unwrap Promise params in client components (Next.js 15)
+  const resolvedParams = params instanceof Promise ? use(params) : params;
+  const { orderId } = resolvedParams;
+  
   return (
     <ProtectedRoute>
-      <OrderTracking orderId={params.orderId} />
+      <OrderTracking orderId={orderId} />
     </ProtectedRoute>
   );
 }

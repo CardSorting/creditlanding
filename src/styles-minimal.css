@@ -18,7 +18,7 @@
   --glow: 0 20px 85px rgba(124, 231, 198, 0.14);
   --panel: var(--surface);
   --panel-strong: var(--surface-strong);
-  font-family: "Sora", "Space Grotesk", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-space-grotesk, "Space Grotesk"), system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
 }

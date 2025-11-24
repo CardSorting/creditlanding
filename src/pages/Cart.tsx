@@ -26,7 +26,7 @@ export default function Cart() {
 
   const handleCheckout = () => {
     if (!isAuth) {
-      router.push('/signin');
+      router.push('/sign-in');
       return;
     }
     router.push('/checkout');

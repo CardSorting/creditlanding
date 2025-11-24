@@ -71,7 +71,7 @@ function OrderTracking({ orderId: orderIdProp }: OrderTrackingProps = {}) {
 
   useEffect(() => {
     if (!isAuth) {
-      router.push('/signin');
+      router.push('/sign-in');
       return;
     }
 

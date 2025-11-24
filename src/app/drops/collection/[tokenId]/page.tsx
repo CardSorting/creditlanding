@@ -2,11 +2,27 @@
 
 import { ProtectedRoute } from '../../../../components/ProtectedRoute';
 import TokenDetail from '../../../../pages/TokenDetail';
+import type { PageProps } from '@/types/next';
+import type { RouteSegmentConfig } from '@/types/next';
+import { use } from 'react';
 
-export default function TokenDetailPage({ params }: { params: { tokenId: string } }) {
+interface TokenDetailParams {
+  tokenId: string;
+}
+
+// Route segment config for dynamic route
+export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';
+export const revalidate: RouteSegmentConfig['revalidate'] = 60; // Revalidate every 60 seconds
+export const dynamicParams = true; // Allow dynamic params not generated at build time
+
+export default function TokenDetailPage({ params }: PageProps<TokenDetailParams>) {
+  // Use React.use() to unwrap Promise params in client components (Next.js 15)
+  const resolvedParams = params instanceof Promise ? use(params) : params;
+  const { tokenId } = resolvedParams;
+  
   return (
     <ProtectedRoute>
-      <TokenDetail tokenId={params.tokenId} />
+      <TokenDetail tokenId={tokenId} />
     </ProtectedRoute>
   );
 }

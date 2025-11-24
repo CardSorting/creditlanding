@@ -85,7 +85,7 @@ export function LandingPageMinimal() {
     if (isAuth) {
       router.push('/designer');
     } else {
-      router.push('/signup');
+      router.push('/sign-up');
     }
   }, [isAuth, router]);
 
@@ -271,7 +271,7 @@ export function LandingPageMinimal() {
             ) : (
               <>
                 <Link 
-                  href="/signin" 
+                  href="/sign-in" 
                   className="hidden sm:flex items-center px-3.5 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] rounded-lg hover:bg-[rgba(124,231,198,0.08)] whitespace-nowrap"
                 >
                   Sign In
@@ -335,7 +335,7 @@ export function LandingPageMinimal() {
                   <>
                     <div className="h-px bg-[rgba(255,255,255,0.12)] my-2"></div>
                     <Link
-                      href="/signin"
+                      href="/sign-in"
                       onClick={() => setMobileMenuOpen(false)}
                       className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                     >
