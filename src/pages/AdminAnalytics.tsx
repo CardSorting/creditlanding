@@ -3,8 +3,10 @@
  * Comprehensive analytics and reporting dashboard
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 import { RefreshCw } from 'lucide-react';
 import { getOrderAnalytics } from '../services/orders';
@@ -12,13 +14,13 @@ import { AnalyticsDashboard } from '../components/admin/AnalyticsDashboard';
 
 function AdminAnalytics() {
   const { user, isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!isAuth || user?.role !== 'admin') {
-      navigate('/');
+      router.push('/');
       return;
     }
     loadAnalytics();

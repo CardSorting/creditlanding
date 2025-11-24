@@ -3,17 +3,24 @@
  * Shows order confirmation after successful checkout (inspired by Shopify)
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { CheckCircle2, Package, ArrowLeft, Home } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { getOrderById, PrintOrder } from '../services/orders';
 
-function OrderConfirmation() {
+interface OrderConfirmationProps {
+  orderId?: string;
+}
+
+function OrderConfirmation({ orderId: orderIdProp }: OrderConfirmationProps = {}) {
   const { isAuth } = useAuth();
-  const navigate = useNavigate();
-  const { orderId } = useParams<{ orderId: string }>();
+  const router = useRouter();
+  // Support both Next.js props and React Router params
+  const orderId = orderIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('orderId') : null) || '';
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<PrintOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +32,7 @@ function OrderConfirmation() {
     }
 
     if (!orderId) {
-      navigate('/gallery');
+      router.push('/gallery');
       return;
     }
 
@@ -180,7 +187,7 @@ function OrderConfirmation() {
                   View Gallery
                 </button>
                 <button
-                  onClick={() => navigate('/')}
+                  onClick={() => router.push('/')}
                   className="flex-1 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-600 rounded-xl text-white font-medium transition-colors flex items-center justify-center gap-2"
                 >
                   <Home className="w-4 h-4" />

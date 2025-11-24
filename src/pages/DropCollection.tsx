@@ -1,6 +1,8 @@
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import {
   fetchMyCollection,
   fetchCollectionStats,
@@ -31,7 +33,7 @@ type ViewMode = 'grid' | 'list';
 
 const DropCollection = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [tokens, setTokens] = useState<DropOwnershipToken[]>([]);
   const [stats, setStats] = useState<CollectionStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ const DropCollection = () => {
 
   useEffect(() => {
     if (!user?.id) {
-      navigate('/');
+      router.push('/');
       return;
     }
 
@@ -206,7 +208,7 @@ const DropCollection = () => {
 
             <div className="flex items-center gap-3">
               <button
-                onClick={() => navigate('/drops/marketplace')}
+                onClick={() => router.push('/drops/marketplace')}
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500/20 to-emerald-500/20 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-green-400/30 hover:from-green-500/30 hover:to-emerald-500/30 transition-all"
               >
                 <ShoppingBag className="h-4 w-4" />
@@ -407,7 +409,7 @@ const DropCollection = () => {
                     setListModalOpen(true);
                   }}
                   onViewActivity={() => {
-                    navigate(`/drops/collection/${token.id}`);
+                    router.push(`/drops/collection/${token.id}`);
                   }}
                 />
               ))}
@@ -436,7 +438,7 @@ const DropCollection = () => {
                 : "You haven't purchased any drops yet. Start collecting exclusive limited releases!"}
             </p>
             <button
-              onClick={() => navigate('/drops')}
+              onClick={() => router.push('/drops')}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-6 py-3 text-sm font-semibold text-white ring-1 ring-amber-400/30 hover:from-amber-500/30 hover:to-fuchsia-500/30 transition-all"
             >
               Browse Drops

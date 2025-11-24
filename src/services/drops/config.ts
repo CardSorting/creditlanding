@@ -139,7 +139,7 @@ export const DEFAULT_DROPS_CONFIG: DropsServiceConfig = {
   timeout: DEFAULT_TIMEOUT_CONFIG,
   cache: DEFAULT_CACHE_CONFIG,
   operations: OPERATION_CONFIGS,
-  enableLogging: import.meta.env.DEV,
+  enableLogging: process.env.NODE_ENV === 'development',
   enableMetrics: true,
 };
 

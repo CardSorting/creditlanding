@@ -1,14 +1,19 @@
+'use client';
+
 /**
  * Admin Layout Component
  * Wraps admin pages with sidebar navigation and consistent layout
  */
 
-import { Outlet } from 'react-router-dom';
 import { AdminSidebar } from './AdminSidebar';
 import { useState } from 'react';
 import { Menu, X, Search, Bell } from 'lucide-react';
 
-export function AdminLayout() {
+interface AdminLayoutProps {
+  children: React.ReactNode;
+}
+
+export function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -86,7 +91,7 @@ export function AdminLayout() {
 
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto w-full">
-          <Outlet />
+          {children}
         </main>
       </div>
     </div>

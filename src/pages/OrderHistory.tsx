@@ -12,7 +12,7 @@ import { getOrders, PrintOrder, OrderStatus, cancelOrder } from '../services/ord
 
 function OrderHistory() {
   const { isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [orders, setOrders] = useState<PrintOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,7 @@ function OrderHistory() {
 
   useEffect(() => {
     if (!isAuth) {
-      navigate('/signin');
+      router.push('/signin');
       return;
     }
     loadOrders();
@@ -125,7 +125,7 @@ function OrderHistory() {
           <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 flex-1">
               <button
-                onClick={() => navigate('/gallery')}
+                onClick={() => router.push('/gallery')}
                 className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900/50 hover:bg-slate-800/50 active:bg-slate-700/50 border border-white/10 hover:border-indigo-500/50 transition-all group touch-manipulation"
                 aria-label="Go back"
               >
@@ -246,7 +246,7 @@ function OrderHistory() {
                         </button>
                       )}
                       <button
-                        onClick={() => navigate(`/orders/${order.id}/tracking`)}
+                        onClick={() => router.push(`/orders/${order.id}/tracking`)}
                         className="px-3 py-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 rounded-lg text-indigo-300 text-xs font-medium transition-colors flex items-center gap-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" />

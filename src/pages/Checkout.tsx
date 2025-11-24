@@ -5,8 +5,10 @@
  * Handles both digital items (cards, avatars, drops) and design sets (print orders).
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, ShoppingBag, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCartContext } from '../contexts/CartContext';
@@ -16,7 +18,7 @@ import { checkoutCartAction } from '../services/cart';
 import type { CartItem as CartItemType, CartCheckoutRequest } from '../services/cart';
 
 export default function Checkout() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user, isAuth } = useAuth();
   const { balance: walletBalance, refreshWallet } = useWallet();
   const {
@@ -50,12 +52,12 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!isAuth) {
-      navigate('/login');
+      router.push('/signin');
       return;
     }
 
     if (items.length === 0) {
-      navigate('/cart');
+      router.push('/cart');
       return;
     }
   }, [isAuth, items.length, navigate]);
@@ -149,7 +151,7 @@ export default function Checkout() {
         
         // Redirect after 2 seconds
         setTimeout(() => {
-          navigate('/orders');
+          router.push('/orders');
         }, 2000);
       } else {
         // Handle error from checkout
@@ -178,7 +180,7 @@ export default function Checkout() {
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <button
-            onClick={() => navigate('/cart')}
+            onClick={() => router.push('/cart')}
             className="p-2 hover:bg-white/10 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-white" />

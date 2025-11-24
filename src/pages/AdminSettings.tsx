@@ -3,18 +3,20 @@
  * System configuration and settings
  */
 
+'use client';
+
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Settings as SettingsIcon } from 'lucide-react';
 
 function AdminSettings() {
   const { user, isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   useEffect(() => {
     if (!isAuth || user?.role !== 'admin') {
-      navigate('/');
+      router.push('/');
       return;
     }
   }, [isAuth, user, navigate]);

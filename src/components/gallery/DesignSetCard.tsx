@@ -2,7 +2,9 @@
  * Design set card component - Groups alpha and beta variants together
  */
 
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useRouter } from 'next/navigation';
 import { Layers, ShoppingCart } from 'lucide-react';
 import { DesignSet } from '../../services/userDesigns';
 import { DesignCard } from './DesignCard';
@@ -22,7 +24,7 @@ export const DesignSetCard = ({
   onDelete,
   deletingIds
 }: DesignSetCardProps) => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const alphaDesign = set.designs.find(d => d.variant_type === 'alpha');
   const betaDesign = set.designs.find(d => d.variant_type === 'beta');
   
@@ -92,7 +94,7 @@ export const DesignSetCard = ({
                 showIcon={false}
               />
               <button
-                onClick={() => navigate(`/order/${set.setId}`)}
+                onClick={() => router.push(`/order/${set.setId}`)}
                 className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 active:bg-indigo-500/30 border border-indigo-500/30 rounded-lg sm:rounded-xl text-indigo-300 hover:text-indigo-200 font-medium text-[10px] sm:text-xs transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 touch-manipulation"
                 title="Order Decal"
               >

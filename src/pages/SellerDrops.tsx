@@ -1,5 +1,8 @@
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
 import { fetchSellerDrops, DropListing } from '../services/drops';
@@ -22,9 +25,14 @@ import {
 
 type DropStatusFilter = 'all' | 'upcoming' | 'live' | 'ended';
 
-const SellerDrops = () => {
-  const { sellerId } = useParams<{ sellerId: string }>();
-  const navigate = useNavigate();
+interface SellerDropsProps {
+  sellerId?: string;
+}
+
+const SellerDrops = ({ sellerId: sellerIdProp }: SellerDropsProps = {}) => {
+  // Support both Next.js props and React Router params
+  const sellerId = sellerIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('sellerId') : null) || '';
+  const router = useRouter();
   const { user } = useAuth();
   const { balance: walletBalance, refreshWallet } = useWallet();
   const [drops, setDrops] = useState<DropListing[]>([]);
@@ -133,7 +141,7 @@ const SellerDrops = () => {
         <div className="relative mx-auto max-w-7xl px-6 py-12 lg:py-16">
           {/* Back Button */}
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => router.back()}
             className="mb-6 inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -204,7 +212,7 @@ const SellerDrops = () => {
               </button>
               {isOwnPage && (
                 <Link
-                  to="/seller"
+                  href="/seller"
                   className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 backdrop-blur-sm px-5 py-3 text-sm font-semibold text-indigo-200 ring-1 ring-indigo-400/30 hover:bg-indigo-500/30 transition-all"
                 >
                   <ExternalLink className="h-4 w-4" />

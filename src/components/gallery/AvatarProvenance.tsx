@@ -15,7 +15,9 @@
 
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { CheckCircle, Clock, Zap, Sparkles, Hash, Calendar, Fingerprint, Shield, Check, AlertCircle, Link as LinkIcon, Loader, RefreshCw, ChevronDown, ChevronUp, Info, Users, FileText, Award, Copyright, ExternalLink, GitBranch, Code, Store } from 'lucide-react';
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';
 import { formatDate } from '../../utils/dateUtils';
 import { getAvatarStyleMetadata } from '../../utils/avatarStyleMatcher';
@@ -768,7 +770,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                   </div>
                   {fullAttribution.attribution.originalAvatarId && (
                     <Link
-                      to={`/gallery/avatar/${fullAttribution.attribution.originalAvatarId}`}
+                      href={`/gallery/avatar/${fullAttribution.attribution.originalAvatarId}`}
                       className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 hover:border-blue-400/50 rounded-lg text-sm text-blue-300 hover:text-blue-200 font-semibold transition-all group"
                     >
                       <LinkIcon className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -886,7 +888,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                               <div className="p-3 bg-slate-800/60 hover:bg-slate-800/80 rounded-lg border border-indigo-500/10 transition-all">
                                 <div className="flex items-center gap-2 flex-wrap mb-1.5">
                                   <Link
-                                    to={`/gallery/avatar/${item.avatarId}`}
+                                    href={`/gallery/avatar/${item.avatarId}`}
                                     className="text-sm text-white hover:text-indigo-300 font-bold transition-colors"
                                   >
                                     {item.action === 'current' ? 'Current Avatar' : 'Original Design'}
@@ -989,7 +991,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
               </div>
               {originalCreator.originalAvatarId && (
                 <Link
-                  to={`/gallery/avatar/${originalCreator.originalAvatarId}`}
+                  href={`/gallery/avatar/${originalCreator.originalAvatarId}`}
                   className="flex items-center gap-3 px-5 py-3 bg-blue-500/20 hover:bg-blue-500/30 border-2 border-blue-500/40 hover:border-blue-400/50 rounded-xl text-sm text-blue-300 hover:text-blue-200 font-semibold transition-all group shadow-lg"
                 >
                   <LinkIcon className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
@@ -1127,7 +1129,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                           </div>
                           {fullAttribution.attribution.originalAvatarId && (
                             <Link
-                              to={`/gallery/avatar/${fullAttribution.attribution.originalAvatarId}`}
+                              href={`/gallery/avatar/${fullAttribution.attribution.originalAvatarId}`}
                               className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 hover:border-blue-400/50 rounded-lg text-sm text-blue-300 hover:text-blue-200 font-semibold transition-all group"
                             >
                               <LinkIcon className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -1242,7 +1244,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                                       <div className="p-3 bg-slate-800/60 hover:bg-slate-800/80 rounded-lg border border-indigo-500/10 transition-all">
                                         <div className="flex items-center gap-2 flex-wrap mb-1.5">
                                           <Link
-                                            to={`/gallery/avatar/${item.avatarId}`}
+                                            href={`/gallery/avatar/${item.avatarId}`}
                                             className="text-sm text-white hover:text-indigo-300 font-bold transition-colors"
                                           >
                                             {item.action === 'current' ? 'Current Avatar' : 'Original Design'}
@@ -1345,7 +1347,7 @@ export const AvatarProvenance = ({ avatar }: AvatarProvenanceProps) => {
                       </div>
                       {originalCreator.originalAvatarId && (
                         <Link
-                          to={`/gallery/avatar/${originalCreator.originalAvatarId}`}
+                          href={`/gallery/avatar/${originalCreator.originalAvatarId}`}
                           className="flex items-center gap-3 px-5 py-3 bg-blue-500/20 hover:bg-blue-500/30 border-2 border-blue-500/40 hover:border-blue-400/50 rounded-xl text-sm text-blue-300 hover:text-blue-200 font-semibold transition-all group shadow-lg"
                         >
                           <LinkIcon className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />

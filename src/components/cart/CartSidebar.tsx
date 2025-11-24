@@ -4,8 +4,10 @@
  * Slide-in sidebar with cart items, summary, checkout button.
  */
 
+'use client';
+
 import { X, ShoppingBag, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useCartContext } from '../../contexts/CartContext';
 import { CartItem } from './CartItem';
 
@@ -15,12 +17,12 @@ interface CartSidebarProps {
 }
 
 export function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { items, isEmpty, totalCredits, summary } = useCartContext();
 
   const handleCheckout = () => {
     onClose();
-    navigate('/cart');
+    router.push('/cart');
   };
 
   if (!isOpen) return null;

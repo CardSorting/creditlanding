@@ -1,5 +1,8 @@
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '../contexts/AuthContext';
 import {
   fetchOwnershipToken,
@@ -69,9 +72,14 @@ const rarityColors: Record<string, { bg: string; text: string; border: string; g
   },
 };
 
-export default function TokenDetail() {
-  const { tokenId } = useParams<{ tokenId: string }>();
-  const navigate = useNavigate();
+interface TokenDetailProps {
+  tokenId?: string;
+}
+
+export default function TokenDetail({ tokenId: tokenIdProp }: TokenDetailProps = {}) {
+  // Support both Next.js props and React Router params
+  const tokenId = tokenIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tokenId') : null) || '';
+  const router = useRouter();
   const { user } = useAuth();
   const [token, setToken] = useState<DropOwnershipToken | null>(null);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
@@ -155,7 +163,7 @@ export default function TokenDetail() {
           <h2 className="text-2xl font-bold mb-2">Token Not Found</h2>
           <p className="text-slate-400 mb-6">The token you're looking for doesn't exist.</p>
           <button
-            onClick={() => navigate('/drops/collection')}
+            onClick={() => router.push('/drops/collection')}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-6 py-3 text-sm font-semibold text-white ring-1 ring-amber-400/30 hover:from-amber-500/30 hover:to-fuchsia-500/30 transition-all"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -226,7 +234,7 @@ export default function TokenDetail() {
         <div className="mx-auto max-w-7xl px-6 py-4">
           <div className="flex items-center justify-between">
             <button
-              onClick={() => navigate('/drops/collection')}
+              onClick={() => router.push('/drops/collection')}
               className="inline-flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 transition-all"
             >
               <ArrowLeft className="h-4 w-4" />

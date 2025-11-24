@@ -1,5 +1,8 @@
+'use client';
+
 import { useEffect, useState, lazy, Suspense, memo, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import { PageLayout } from "../components/PageLayout";
 import { HeroSection } from "../components/landing/HeroSection";
@@ -15,7 +18,7 @@ export function LandingPageMinimal() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const navigate = useNavigate();
+  const router = useRouter();
   const { isAuth, user, signOut: handleSignOut } = useAuth();
 
   useEffect(() => {
@@ -135,14 +138,14 @@ export function LandingPageMinimal() {
             {/* Center Navigation - Desktop Only */}
             <div className="hidden md:flex items-center gap-1.5 absolute left-1/2 transform -translate-x-1/2">
               <Link 
-                to="/marketplace" 
+                href="/marketplace" 
                 className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] rounded-lg group whitespace-nowrap"
               >
                 <span className="relative z-10">Marketplace</span>
                 <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100"></div>
               </Link>
               <Link 
-                to="/designer" 
+                href="/designer" 
                 className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] rounded-lg group whitespace-nowrap"
               >
                 <span className="relative z-10">Designer</span>
@@ -150,7 +153,7 @@ export function LandingPageMinimal() {
               </Link>
               {isAuth && (
                 <Link 
-                  to="/gallery" 
+                  href="/gallery" 
                   className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] rounded-lg group whitespace-nowrap"
                 >
                   <span className="relative z-10">Gallery</span>
@@ -217,7 +220,7 @@ export function LandingPageMinimal() {
                       {/* Menu Items */}
                       <div className="py-2">
                         <Link
-                          to="/gallery"
+                          href="/gallery"
                           onClick={() => setShowUserMenu(false)}
                           className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] group"
                         >
@@ -228,7 +231,7 @@ export function LandingPageMinimal() {
                           My Gallery
                         </Link>
                         <Link
-                          to="/designer"
+                          href="/designer"
                           onClick={() => setShowUserMenu(false)}
                           className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] group"
                         >
@@ -239,7 +242,7 @@ export function LandingPageMinimal() {
                         </Link>
                         {user.role === 'admin' && (
                           <Link
-                            to="/admin"
+                            href="/admin"
                             onClick={() => setShowUserMenu(false)}
                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.1)] group"
                           >
@@ -268,7 +271,7 @@ export function LandingPageMinimal() {
             ) : (
               <>
                 <Link 
-                  to="/signin" 
+                  href="/signin" 
                   className="hidden sm:flex items-center px-3.5 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] rounded-lg hover:bg-[rgba(124,231,198,0.08)] whitespace-nowrap"
                 >
                   Sign In
@@ -306,14 +309,14 @@ export function LandingPageMinimal() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="flex flex-col gap-1 py-4">
                 <Link
-                  to="/marketplace"
+                  href="/marketplace"
                   onClick={() => setMobileMenuOpen(false)}
                   className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                 >
                   Marketplace
                 </Link>
                 <Link
-                  to="/designer"
+                  href="/designer"
                   onClick={() => setMobileMenuOpen(false)}
                   className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                 >
@@ -321,7 +324,7 @@ export function LandingPageMinimal() {
                 </Link>
                 {isAuth && (
                   <Link
-                    to="/gallery"
+                    href="/gallery"
                     onClick={() => setMobileMenuOpen(false)}
                     className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                   >
@@ -332,7 +335,7 @@ export function LandingPageMinimal() {
                   <>
                     <div className="h-px bg-[rgba(255,255,255,0.12)] my-2"></div>
                     <Link
-                      to="/signin"
+                      href="/signin"
                       onClick={() => setMobileMenuOpen(false)}
                       className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
                     >
@@ -459,7 +462,7 @@ export function LandingPageMinimal() {
 
               <div className="flex flex-wrap gap-4 pt-4">
                 <Link
-                  to="/designer"
+                  href="/designer"
                   className="group relative inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-[#5ad1f5] to-[#7ce7c6] text-[#081420] font-black text-lg rounded-full hover:shadow-[0_0_60px_rgba(124,231,198,0.5)] hover:scale-[1.02] shadow-2xl overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] opacity-0 group-hover:opacity-100"></div>
@@ -469,7 +472,7 @@ export function LandingPageMinimal() {
                   </svg>
                 </Link>
                 <Link
-                  to="/marketplace"
+                  href="/marketplace"
                   className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] backdrop-blur-sm shadow-lg hover:shadow-xl"
                 >
                   View Examples
@@ -780,7 +783,7 @@ export function LandingPageMinimal() {
                   </svg>
                 </button>
                 <Link
-                  to="/marketplace"
+                  href="/marketplace"
                   className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/70 hover:bg-[rgba(124,231,198,0.1)] backdrop-blur-sm shadow-lg hover:shadow-xl"
                 >
                   Success Stories
@@ -853,7 +856,7 @@ export function LandingPageMinimal() {
               <div className="text-2xl font-bold text-[#f2f5ff]">Still have questions?</div>
               <p className="text-[#9fb3c9]">Our support team is here to help you get started</p>
               <Link
-                to="/support"
+                href="/support"
                 className="inline-flex items-center gap-2 px-6 py-3 bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] text-[#f2f5ff] font-semibold rounded-lg hover:border-[#7ce7c6]/50 hover:bg-[rgba(124,231,198,0.08)]"
               >
                 Contact Support
@@ -1013,7 +1016,7 @@ export function LandingPageMinimal() {
               </button>
               
               <Link
-                to="/marketplace"
+                href="/marketplace"
                 className="inline-flex items-center gap-2 px-10 py-5 border-2 border-[rgba(255,255,255,0.2)] text-[#f2f5ff] font-bold text-lg rounded-full hover:border-[#7ce7c6]/60 hover:bg-[rgba(124,231,198,0.08)] backdrop-blur-sm"
               >
                 Explore Marketplace

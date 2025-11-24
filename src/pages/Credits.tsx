@@ -18,7 +18,9 @@ import {
   Target,
   BarChart3,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useRouter } from 'next/navigation';
 import { useWallet } from '../contexts/WalletContext';
 import { useWalletOperations } from '../hooks/useWalletOperations';
 import { CreditBalance } from '../components/CreditBalance';
@@ -36,7 +38,7 @@ interface StatusMessage {
 type TransactionFilter = 'all' | 'earned' | 'spent' | 'grants' | 'purchases' | 'sales';
 
 export default function Credits() {
-  const navigate = useNavigate();
+  const router = useRouter();
   
   // Use centralized wallet context (single source of truth)
   const { 
@@ -240,7 +242,7 @@ export default function Credits() {
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <button
-                onClick={() => navigate(-1)}
+                onClick={() => router.back()}
                 className="flex items-center justify-center rounded-lg bg-white/5 p-2 ring-1 ring-white/10 transition hover:bg-white/10 hover:scale-105"
                 aria-label="Go back"
               >
@@ -439,7 +441,7 @@ export default function Credits() {
                 <div className="flex items-center gap-2">
                   {wallet && wallet.transactions.length > 10 && (
                     <button
-                      onClick={() => navigate('/marketplace')}
+                      onClick={() => router.push('/marketplace')}
                       className="text-sm text-indigo-300 hover:text-indigo-200 transition flex items-center gap-1"
                     >
                       View All
@@ -525,7 +527,7 @@ export default function Credits() {
                     Browse Marketplace
                   </button>
                   <button
-                    onClick={() => navigate('/designer')}
+                    onClick={() => router.push('/designer')}
                     className="group w-full rounded-xl bg-white/5 px-4 py-3 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:scale-[1.02] flex items-center justify-center gap-2"
                   >
                     <Sparkles className="h-4 w-4 group-hover:scale-110 transition-transform" />
@@ -561,7 +563,7 @@ export default function Credits() {
                       </div>
                     </div>
                     <button
-                      onClick={() => navigate('/marketplace')}
+                      onClick={() => router.push('/marketplace')}
                       className="w-full rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 flex items-center justify-center gap-1"
                     >
                       View Marketplace

@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { Clock, X, BookOpenCheck } from 'lucide-react';
 import { getRecentlyViewed, clearRecentlyViewed, RecentlyViewedArticle } from '../utils/knowledgeBase';
 import { KnowledgeBaseArticle } from '../services/knowledgeBase';
@@ -65,7 +67,7 @@ export function RecentlyViewedArticles({ articles, className = '' }: RecentlyVie
           return (
             <Link
               key={viewed.articleId}
-              to={`/support/article/${viewed.articleSlug}`}
+              href={`/support/article/${viewed.articleSlug}`}
               className="group block rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-4 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-0.5"
             >
               <div className="flex items-start justify-between gap-3">

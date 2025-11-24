@@ -1,10 +1,13 @@
+'use client';
+
 /**
  * Single Avatar Detail Page
  * Dynamic route for viewing individual avatar details
  */
 
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ArrowLeft, Download, Copy, ExternalLink, CheckCircle, Clock, XCircle, Loader, Share2, Calendar, Zap } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getMyAvatars, AvatarRequest } from '../services/avatarforge/avatarApiService';
@@ -25,9 +28,14 @@ const iconMap: Record<string, React.ComponentType<any>> = {
   Star,
 };
 
-export default function AvatarDetail() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+interface AvatarDetailProps {
+  id?: string;
+}
+
+export default function AvatarDetail({ id: idProp }: AvatarDetailProps = {}) {
+  // Support both Next.js props and React Router params
+  const id = idProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('id') : null) || '';
+  const router = useRouter();
   const { isAuth } = useAuth();
   const [avatar, setAvatar] = useState<AvatarRequest | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +46,7 @@ export default function AvatarDetail() {
 
   useEffect(() => {
     if (!isAuth) {
-      navigate('/signin');
+      router.push('/signin');
       return;
     }
 
@@ -185,7 +193,7 @@ export default function AvatarDetail() {
           <h1 className="text-2xl font-bold text-white mb-2">Avatar Not Found</h1>
           <p className="text-slate-400 mb-6">{error || 'The avatar you\'re looking for doesn\'t exist.'}</p>
           <Link
-            to="/gallery?tab=avatars"
+            href="/gallery?tab=avatars"
             className="inline-flex items-center gap-2 px-4 py-2 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-lg transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -220,7 +228,7 @@ export default function AvatarDetail() {
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 flex-1">
             <Link
-              to="/gallery?tab=avatars"
+              href="/gallery?tab=avatars"
               className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900/50 hover:bg-slate-800/50 active:bg-slate-700/50 border border-white/10 hover:border-purple-500/50 transition-all group touch-manipulation"
               aria-label="Go back"
             >

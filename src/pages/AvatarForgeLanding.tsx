@@ -3,10 +3,10 @@ import { LandingStep } from '../components/avatarforge/LandingStep';
 import { PageLayout } from '../components/PageLayout';
 
 export default function AvatarForgeLanding() {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const handleStart = () => {
-    navigate('/avatarforge/create');
+    router.push('/avatarforge/create');
   };
 
   return (

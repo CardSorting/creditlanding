@@ -11,7 +11,7 @@ import { CartItem } from '../components/cart/CartItem';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Cart() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { isAuth } = useAuth();
   const {
     items,
@@ -24,10 +24,10 @@ export default function Cart() {
 
   const handleCheckout = () => {
     if (!isAuth) {
-      navigate('/login');
+      router.push('/signin');
       return;
     }
-    navigate('/checkout');
+    router.push('/checkout');
   };
 
   const handleClearCart = async () => {

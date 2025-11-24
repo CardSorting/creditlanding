@@ -1,4 +1,6 @@
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useRouter } from 'next/navigation';
 import { ArrowRight, Store, ShieldCheck, Coins, RefreshCw, X } from 'lucide-react';
 import { DesignSet } from '../../services/userDesigns';
 import { Tag } from '../../services/cardMarketplace';
@@ -56,7 +58,7 @@ export function CreateListingForm({
   onTagInputKeyDown,
   onSubmit,
 }: CreateListingFormProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   if (designSets.length === 0) {
     return (
@@ -77,7 +79,7 @@ export function CreateListingForm({
               </p>
             </div>
             <button
-              onClick={() => navigate('/designer')}
+              onClick={() => router.push('/designer')}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30"
             >
               Open Designer

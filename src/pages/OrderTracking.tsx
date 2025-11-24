@@ -50,10 +50,15 @@ interface TrackingData {
   notes: OrderNote[];
 }
 
-function OrderTracking() {
+interface OrderTrackingProps {
+  orderId?: string;
+}
+
+function OrderTracking({ orderId: orderIdProp }: OrderTrackingProps = {}) {
   const { isAuth, user } = useAuth();
-  const navigate = useNavigate();
-  const { orderId } = useParams<{ orderId: string }>();
+  const router = useRouter();
+  // Support both Next.js props and React Router params
+  const orderId = orderIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('orderId') : null) || '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<TrackingData | null>(null);
@@ -63,12 +68,12 @@ function OrderTracking() {
 
   useEffect(() => {
     if (!isAuth) {
-      navigate('/signin');
+      router.push('/signin');
       return;
     }
 
     if (!orderId) {
-      navigate('/orders');
+      router.push('/orders');
       return;
     }
 

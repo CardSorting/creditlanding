@@ -37,7 +37,7 @@ import { ExportDialog } from '../components/admin/ExportDialog';
 
 function AdminOrders() {
   const { user, isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [orders, setOrders] = useState<PrintOrder[]>([]);
   const [stats, setStats] = useState<OrderStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +57,7 @@ function AdminOrders() {
     }
     loadOrders();
     loadStats();
-  }, [isAuth, user, navigate, statusFilter]);
+  }, [isAuth, user, router, statusFilter]);
 
   // Debounced search effect
   useEffect(() => {
@@ -468,7 +468,7 @@ function AdminOrders() {
                             className={`group hover:bg-gray-50 transition-colors cursor-pointer ${
                               selectedOrders.has(order.id) ? 'bg-indigo-50' : ''
                             }`}
-                            onClick={() => navigate(`/admin/orders/${order.id}`)}
+                            onClick={() => router.push(`/admin/orders/${order.id}`)}
                           >
                             <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                               <button
@@ -526,7 +526,7 @@ function AdminOrders() {
                             </td>
                             <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                               <button
-                                onClick={() => navigate(`/admin/orders/${order.id}`)}
+                                onClick={() => router.push(`/admin/orders/${order.id}`)}
                                 className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
                               >
                                 View

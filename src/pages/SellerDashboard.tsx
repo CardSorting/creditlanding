@@ -1,5 +1,8 @@
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   Store, 
   TrendingUp, 
@@ -36,7 +39,7 @@ interface StatusMessage {
 export default function SellerDashboard() {
   const { user } = useAuth();
   const { wallet, balance, refreshWallet } = useWallet(); // Use centralized wallet context
-  const navigate = useNavigate();
+  const router = useRouter();
   const [listings, setListings] = useState<CardMarketplaceListing[]>([]);
   const [purchases, setPurchases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,7 +155,7 @@ export default function SellerDashboard() {
                 View Marketplace
               </button>
               <button
-                onClick={() => navigate('/marketplace#create-listing')}
+                onClick={() => router.push('/marketplace#create-listing')}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 hover:from-indigo-600 hover:to-fuchsia-600 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 transition-all"
               >
                 <Plus className="h-4 w-4" />
@@ -231,7 +234,7 @@ export default function SellerDashboard() {
                 <div className="flex items-center gap-3">
                   {user?.id && (
                     <Link
-                      to={`/drops/seller/${user.id}`}
+                      href={`/drops/seller/${user.id}`}
                       target="_blank"
                       className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-5 py-2.5 text-sm font-bold text-amber-200 ring-2 ring-amber-400/50 hover:from-amber-500/30 hover:to-fuchsia-500/30 hover:ring-amber-400/70 transition-all shadow-lg shadow-amber-500/20"
                     >
@@ -241,7 +244,7 @@ export default function SellerDashboard() {
                     </Link>
                   )}
                 <button
-                  onClick={() => navigate('/marketplace#create-listing')}
+                  onClick={() => router.push('/marketplace#create-listing')}
                   className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-200 ring-2 ring-indigo-400/50 hover:bg-indigo-500/30 hover:ring-indigo-400/70 transition-all shadow-lg shadow-indigo-500/20"
                 >
                   <Plus className="h-4 w-4" />
@@ -260,7 +263,7 @@ export default function SellerDashboard() {
                     Create your first listing to start selling design sets and earning credits
                   </p>
                   <button
-                    onClick={() => navigate('/marketplace#create-listing')}
+                    onClick={() => router.push('/marketplace#create-listing')}
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 hover:from-indigo-600 hover:to-fuchsia-600 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 transition-all"
                   >
                     <Plus className="h-4 w-4" />
@@ -498,7 +501,7 @@ export default function SellerDashboard() {
               <h3 className="text-xl font-bold text-white mb-6 pb-4 border-b border-white/5">Quick Actions</h3>
               <div className="space-y-3">
                 <button
-                  onClick={() => navigate('/marketplace#create-listing')}
+                  onClick={() => router.push('/marketplace#create-listing')}
                   className="w-full flex items-center gap-3 rounded-xl bg-indigo-500/10 px-5 py-3.5 text-sm font-bold text-indigo-200 ring-2 ring-indigo-400/50 hover:bg-indigo-500/20 hover:ring-indigo-400/70 transition-all shadow-lg shadow-indigo-500/20"
                 >
                   <Plus className="h-4 w-4" />
@@ -512,7 +515,7 @@ export default function SellerDashboard() {
                   Browse Marketplace
                 </button>
                 <button
-                  onClick={() => navigate('/credits')}
+                  onClick={() => router.push('/credits')}
                   className="w-full flex items-center gap-3 rounded-xl bg-white/5 px-5 py-3.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 hover:bg-white/10 hover:ring-white/20 transition-all"
                 >
                   <Coins className="h-4 w-4" />
@@ -660,7 +663,7 @@ function ListingRow({ listing, onAction }: ListingRowProps) {
         <div className="flex items-center gap-2 shrink-0">
           {isDrop && (
             <Link
-              to={`/drops/seller/${listing.seller_id}`}
+              href={`/drops/seller/${listing.seller_id}`}
               target="_blank"
               className="rounded-xl bg-amber-500/10 p-2.5 text-amber-300 ring-2 ring-amber-400/30 hover:bg-amber-500/20 hover:ring-amber-400/50 transition-all"
               title="View on drops page"

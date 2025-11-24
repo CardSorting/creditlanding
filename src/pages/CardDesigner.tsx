@@ -357,7 +357,7 @@ const TiltCard = ({
 
 export default function CardDesigner() {
   const { user, isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [step, setStep] = useState<number>(1); // 1: Upload, 2: Generate, 3: Result
   const [baseTemplates, setBaseTemplates] = useState<{ t1: string | null, t2: string | null }>({ t1: null, t2: null });
   const [overlayImage, setOverlayImage] = useState<string | null>(null);
@@ -961,7 +961,7 @@ export default function CardDesigner() {
           <div className="flex items-center gap-3">
             {isAuth && (
               <button
-                onClick={() => navigate('/gallery')}
+                onClick={() => router.push('/gallery')}
                 className="hidden sm:flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/50 border border-white/10 hover:border-indigo-500/50 text-slate-300 hover:text-indigo-300 text-xs font-medium transition-all backdrop-blur-sm"
               >
                 <Grid3x3 className="w-4 h-4" />

@@ -3,8 +3,10 @@
  * Enhanced with lazy loading, better animations, and accessibility
  */
 
+'use client';
+
 import { useState, useRef, MouseEvent, useMemo, useCallback, memo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { Download, CheckCircle, Clock, XCircle, Loader, ExternalLink, Copy, Zap, Palette, Grid, Sparkles, Brush, Box, PenTool, Star } from 'lucide-react';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';
 import { formatDate } from '../../utils/dateUtils';
@@ -49,7 +51,7 @@ const statusConfig = {
 };
 
 export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps) => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
@@ -139,7 +141,7 @@ export const AvatarCard = memo(({ avatar, index, onImageClick }: AvatarCardProps
   const handleCardClick = useCallback(() => {
     // Navigate to detail page for completed avatars
     if (hasOutput) {
-      navigate(`/gallery/avatar/${avatar.id}`);
+      router.push(`/gallery/avatar/${avatar.id}`);
     } else if (onImageClick) {
       // Fallback to onImageClick for non-completed avatars
       onImageClick(avatar);

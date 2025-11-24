@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Marketplace Context - React Integration Layer
  * 

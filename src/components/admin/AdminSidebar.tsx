@@ -1,9 +1,12 @@
+'use client';
+
 /**
  * Admin Sidebar Navigation Component
  * Provides navigation between different admin sections
  */
 
-import { NavLink, useLocation } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Package,
@@ -73,13 +76,13 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSidebarProps) {
-  const location = useLocation();
+  const pathname = usePathname();
 
   const isActive = (path: string) => {
     if (path === '/admin') {
-      return location.pathname === '/admin';
+      return pathname === '/admin';
     }
-    return location.pathname.startsWith(path);
+    return pathname.startsWith(path);
   };
 
   return (
@@ -129,16 +132,14 @@ export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSid
           const active = isActive(item.path);
 
           return (
-            <NavLink
+            <Link
               key={item.id}
-              to={item.path}
-              className={({ isActive }) =>
-                `group flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-200 ${
-                  isActive
-                    ? 'bg-zinc-800/50 text-zinc-100'
-                    : 'hover:bg-zinc-800/30 hover:text-zinc-200'
-                } ${isCollapsed ? 'justify-center' : ''}`
-              }
+              href={item.path}
+              className={`group flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-200 ${
+                active
+                  ? 'bg-zinc-800/50 text-zinc-100'
+                  : 'hover:bg-zinc-800/30 hover:text-zinc-200'
+              } ${isCollapsed ? 'justify-center' : ''}`}
               title={isCollapsed ? item.label : undefined}
             >
               <div className={`${active ? 'text-green-400' : 'text-zinc-500 group-hover:text-zinc-400'}`}>
@@ -150,37 +151,38 @@ export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSid
                   {active && <ChevronRight className="w-4 h-4 text-zinc-600" />}
                 </div>
               )}
-            </NavLink>
+            </Link>
           );
         })}
       </nav>
 
       {/* Bottom Actions */}
       <div className="p-3 border-t border-zinc-800/50 space-y-1">
-        {bottomItems.map((item) => (
-          <NavLink
-            key={item.id}
-            to={item.path}
-            className={({ isActive }) =>
-              `group flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-200 ${
-                isActive
+        {bottomItems.map((item) => {
+          const active = isActive(item.path);
+          return (
+            <Link
+              key={item.id}
+              href={item.path}
+              className={`group flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-200 ${
+                active
                   ? 'bg-zinc-800/50 text-zinc-100'
                   : 'hover:bg-zinc-800/30 hover:text-zinc-200'
-              } ${isCollapsed ? 'justify-center' : ''}`
-            }
-            title={isCollapsed ? item.label : undefined}
-          >
-            <div className="text-zinc-500 group-hover:text-zinc-400">
-              {item.icon}
-            </div>
-            {!isCollapsed && (
-              <span className="text-sm font-medium">{item.label}</span>
-            )}
-          </NavLink>
-        ))}
+              } ${isCollapsed ? 'justify-center' : ''}`}
+              title={isCollapsed ? item.label : undefined}
+            >
+              <div className="text-zinc-500 group-hover:text-zinc-400">
+                {item.icon}
+              </div>
+              {!isCollapsed && (
+                <span className="text-sm font-medium">{item.label}</span>
+              )}
+            </Link>
+          );
+        })}
         
-        <NavLink
-          to="/"
+        <Link
+          href="/"
           className={`group flex items-center gap-3 px-3 py-2 rounded-md hover:bg-zinc-800/30 hover:text-zinc-200 transition-all duration-200 ${isCollapsed ? 'justify-center' : ''}`}
           title={isCollapsed ? 'Back to Site' : undefined}
         >
@@ -188,7 +190,7 @@ export function AdminSidebar({ isCollapsed = false, onToggleCollapse }: AdminSid
           {!isCollapsed && (
             <span className="text-sm font-medium">Back to Site</span>
           )}
-        </NavLink>
+        </Link>
       </div>
     </aside>
   );

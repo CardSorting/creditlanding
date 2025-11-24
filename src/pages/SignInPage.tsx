@@ -73,7 +73,7 @@ export default function SignInPage() {
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-6">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <Link 
-            to="/" 
+            href="/" 
             className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:text-gray-900 hover:bg-gray-100 transition-all group"
           >
             <svg className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -113,7 +113,7 @@ export default function SignInPage() {
             <p className="text-sm text-gray-600">
               Don't have an account?{' '}
               <Link 
-                to="/signup" 
+                href="/signup" 
                 className="font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
               >
                 Sign up for free
@@ -125,9 +125,9 @@ export default function SignInPage() {
           <div className="mt-12 text-center">
             <p className="text-xs text-gray-500">
               By signing in, you agree to our{' '}
-              <Link to="/terms" className="text-gray-700 hover:text-gray-900 underline underline-offset-2">Terms of Service</Link>
+              <Link href="/terms" className="text-gray-700 hover:text-gray-900 underline underline-offset-2">Terms of Service</Link>
               {' '}and{' '}
-              <Link to="/privacy" className="text-gray-700 hover:text-gray-900 underline underline-offset-2">Privacy Policy</Link>
+              <Link href="/privacy" className="text-gray-700 hover:text-gray-900 underline underline-offset-2">Privacy Policy</Link>
             </p>
           </div>
         </div>

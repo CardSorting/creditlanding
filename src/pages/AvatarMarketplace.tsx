@@ -3,8 +3,10 @@
  * OpenSea-style marketplace for avatars with community focus
  */
 
+'use client';
+
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'next/navigation';
 import { 
   Sparkles, 
   Grid3x3, 
@@ -18,6 +20,7 @@ import {
   Store,
   BarChart3
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
 import { useAvatarMarketplaceData } from '../hooks/useAvatarMarketplaceData';
@@ -40,7 +43,7 @@ import { CartSidebar } from '../components/cart/CartSidebar';
 export default function AvatarMarketplace() {
   const { user } = useAuth();
   const { balance: walletBalance, refreshWallet } = useWallet();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Filters state
@@ -124,11 +127,12 @@ export default function AvatarMarketplace() {
       params.set('attributionType', advancedFilters.attributionType.join(','));
     }
     if (advancedFilters.originalCreatorOnly) params.set('originalCreatorOnly', 'true');
-    setSearchParams(params, { replace: true });
+    const queryString = params.toString();
+    router.push(queryString ? `/avatarmarketplace?${queryString}` : '/avatarmarketplace', { scroll: false });
     
     // Update filters in centralized store
     updateFiltersAction(filters);
-  }, [search, status, advancedFilters, filters, setSearchParams]);
+  }, [search, status, advancedFilters, filters, router]);
 
   // Handle purchase using saga pattern
   const handlePurchase = useCallback(async (listingId: string) => {

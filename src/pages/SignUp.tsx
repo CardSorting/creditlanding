@@ -1,22 +1,24 @@
+'use client';
+
 import { useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function SignUp() {
   const { isAuth } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuth) {
-      const from = (location.state as any)?.from?.pathname || '/';
-      navigate(from, { replace: true });
+      const from = searchParams.get('redirect') || '/';
+      router.replace(from);
     } else {
       // Redirect to Stack Auth handler
-      navigate('/handler/sign-up', { replace: true });
+      router.replace('/handler/sign-up');
     }
-  }, [isAuth, navigate, location]);
+  }, [isAuth, router, searchParams]);
 
   return null;
 }

@@ -2,12 +2,13 @@ import packageJson from '../../package.json';
 import { getAuthToken } from './auth';
 
 const DEFAULT_API_URL = 'http://localhost:3000';
-const APP_VERSION = import.meta.env.VITE_APP_VERSION || packageJson.version || 'dev';
-const APP_NAME = import.meta.env.VITE_APP_NAME || 'galx-landing';
+// Support both NEXT_PUBLIC_ and VITE_ prefixes for compatibility
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || process.env.VITE_APP_VERSION || packageJson.version || 'dev';
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || process.env.VITE_APP_NAME || 'galx-landing';
 const REQUEST_TIMEOUT_MS = 15000;
 
 const inferApiBaseUrl = (): string => {
-  const envUrl = import.meta.env.VITE_API_URL;
+  const envUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL;
   if (envUrl) return envUrl.replace(/\/+$/, '');
 
   if (typeof window !== 'undefined') {

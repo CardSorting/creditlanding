@@ -29,9 +29,14 @@ import { ReceiptViewer } from '../components/admin/ReceiptViewer';
 
 type Tab = 'details' | 'notes' | 'history' | 'returns' | 'shipping' | 'invoice' | 'packing' | 'receipt' | 'metadata' | 'gift' | 'communication';
 
-function AdminOrderDetail() {
-  const { orderId } = useParams<{ orderId: string }>();
-  const navigate = useNavigate();
+interface AdminOrderDetailProps {
+  orderId?: string;
+}
+
+function AdminOrderDetail({ orderId: orderIdProp }: AdminOrderDetailProps = {}) {
+  // Support both Next.js props and React Router params
+  const orderId = orderIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('orderId') : null) || '';
+  const router = useRouter();
   const { user, isAuth } = useAuth();
   const [order, setOrder] = useState<PrintOrder | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('details');
@@ -44,7 +49,7 @@ function AdminOrderDetail() {
 
   useEffect(() => {
     if (!isAuth || user?.role !== 'admin') {
-      navigate('/admin/orders');
+      router.push('/admin/orders');
       return;
     }
     if (orderId) {

@@ -1,7 +1,9 @@
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import {
   fetchActiveListings,
   purchaseSecondaryListing,
@@ -24,7 +26,7 @@ import { AddToCartButton } from '../components/cart/AddToCartButton';
 const SecondaryMarketplace = () => {
   const { user } = useAuth();
   const { balance: walletBalance, refreshWallet } = useWallet();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [listings, setListings] = useState<SecondaryListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

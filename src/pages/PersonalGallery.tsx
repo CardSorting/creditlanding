@@ -21,8 +21,8 @@ import { GalleryFilters } from '../components/gallery/GalleryFilters';
 
 export default function PersonalGallery() {
   const { isAuth } = useAuth();
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   
   // Get initial state from URL params
   const tabFromUrl = searchParams.get('tab') as 'my-designs' | 'purchased' | 'avatars' | null;
@@ -68,12 +68,13 @@ export default function PersonalGallery() {
         params.set('filter', filter);
       }
     }
-    setSearchParams(params, { replace: true });
-  }, [activeTab, filter, avatarStatusFilter, setSearchParams]);
+    const queryString = params.toString();
+    router.push(queryString ? `/gallery?${queryString}` : '/gallery', { scroll: false });
+  }, [activeTab, filter, avatarStatusFilter, router]);
 
   useEffect(() => {
     if (!isAuth) {
-      navigate('/signin');
+      router.push('/signin');
     }
   }, [isAuth, navigate]);
 
@@ -91,7 +92,7 @@ export default function PersonalGallery() {
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 flex-1">
             <button
-              onClick={() => navigate('/')}
+              onClick={() => router.push('/')}
               className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900/50 hover:bg-slate-800/50 active:bg-slate-700/50 border border-white/10 hover:border-indigo-500/50 transition-all group touch-manipulation"
               aria-label="Go back"
             >
@@ -108,7 +109,7 @@ export default function PersonalGallery() {
             </div>
           </div>
           <button
-            onClick={() => navigate(activeTab === 'avatars' ? '/avatarforge/create' : '/designer')}
+            onClick={() => router.push(activeTab === 'avatars' ? '/avatarforge/create' : '/designer')}
             className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 active:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 font-medium text-xs sm:text-sm transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 touch-manipulation"
           >
             <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -180,11 +181,11 @@ export default function PersonalGallery() {
           activeTab === 'my-designs' ? (
             <EmptyState 
               filter={filter} 
-              onCreateClick={() => navigate('/designer')}
+              onCreateClick={() => router.push('/designer')}
               onViewAllClick={filter !== 'all' ? () => setFilter('all') : undefined}
             />
           ) : activeTab === 'purchased' ? (
-            <PurchasedEmptyState onBrowseMarketplace={() => navigate('/marketplace')} />
+            <PurchasedEmptyState onBrowseMarketplace={() => router.push('/marketplace')} />
           ) : (
             <div className="text-center py-12 sm:py-16 md:py-20">
               <div className="max-w-md mx-auto px-4">
@@ -209,7 +210,7 @@ export default function PersonalGallery() {
                     </button>
                   ) : (
                     <button
-                      onClick={() => navigate('/avatarforge/create')}
+                      onClick={() => router.push('/avatarforge/create')}
                       className="px-4 py-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-medium text-sm transition-all flex items-center gap-2 mx-auto"
                     >
                       <Sparkles className="w-4 h-4" />
@@ -257,7 +258,7 @@ export default function PersonalGallery() {
                 {filteredSets.length === 0 && (
                   <EmptyState 
                     filter={filter} 
-                    onCreateClick={() => navigate('/designer')}
+                    onCreateClick={() => router.push('/designer')}
                     onViewAllClick={filter !== 'all' ? () => setFilter('all') : undefined}
                   />
                 )}
@@ -279,7 +280,7 @@ export default function PersonalGallery() {
 
                 {/* Show message if no purchased designs */}
                 {filteredPurchasedSets.length === 0 && (
-                  <PurchasedEmptyState onBrowseMarketplace={() => navigate('/marketplace')} />
+                  <PurchasedEmptyState onBrowseMarketplace={() => router.push('/marketplace')} />
                 )}
               </>
             ) : (
@@ -322,7 +323,7 @@ export default function PersonalGallery() {
                           </button>
                         ) : (
                           <button
-                            onClick={() => navigate('/avatarforge/create')}
+                            onClick={() => router.push('/avatarforge/create')}
                             className="px-4 py-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-medium text-sm transition-all flex items-center gap-2 mx-auto"
                           >
                             <Sparkles className="w-4 h-4" />

@@ -7,14 +7,14 @@ import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';
 import { ListingSkeleton } from '../components/common/ListingSkeleton';
 import { RefreshCw, Clock, Zap, TrendingUp, Sparkles, Plus } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 
 type DropTab = 'upcoming' | 'live';
 
 const Drops = () => {
   const { user } = useAuth();
   const { balance: walletBalance, refreshWallet } = useWallet();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<DropTab>('live');
   const [upcomingDrops, setUpcomingDrops] = useState<DropListing[]>([]);
   const [liveDrops, setLiveDrops] = useState<DropListing[]>([]);

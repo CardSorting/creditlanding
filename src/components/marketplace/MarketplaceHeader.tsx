@@ -1,4 +1,6 @@
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useRouter } from 'next/navigation';
 import { Sparkles, ShieldCheck, Coins, History, Zap } from 'lucide-react';
 import { CreditBalance } from '../CreditBalance';
 import { CardMarketplaceWalletSummary } from '../../services/cardMarketplace';
@@ -12,7 +14,7 @@ interface MarketplaceHeaderProps {
 }
 
 export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   return (
@@ -43,7 +45,7 @@ export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderP
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
-                onClick={() => navigate('/drops')}
+                onClick={() => router.push('/drops')}
                 className="flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 px-4 py-2.5 ring-2 ring-amber-400/30 hover:from-amber-500/30 hover:to-fuchsia-500/30 transition-all"
               >
                 <Zap className="h-5 w-5 text-amber-300 flex-shrink-0" />
@@ -81,7 +83,7 @@ export function MarketplaceHeader({ wallet, onClaimCredits }: MarketplaceHeaderP
                 </div>
               </div>
               <button
-                onClick={() => navigate('/credits')}
+                onClick={() => router.push('/credits')}
                 className="w-full rounded-xl bg-white/5 px-4 py-3 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 flex items-center justify-center gap-2"
               >
                 <History className="h-4 w-4" />

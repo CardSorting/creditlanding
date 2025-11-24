@@ -34,7 +34,7 @@ import { WalletError, WalletErrorFactory } from './errors';
  * For client-side: this would be a shared secret with the server
  * For server-side: this would be a secret key stored securely
  */
-const HMAC_SECRET_KEY = import.meta.env.VITE_HMAC_SECRET_KEY || 'default-secret-key-change-in-production';
+const HMAC_SECRET_KEY = process.env.NEXT_PUBLIC_HMAC_SECRET_KEY || 'default-secret-key-change-in-production';
 
 /**
  * Session timeout (30 minutes)

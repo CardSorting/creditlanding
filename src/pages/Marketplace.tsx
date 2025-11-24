@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCardMarketplaceData } from '../hooks/useCardMarketplaceData';
@@ -22,7 +24,8 @@ interface StatusMessage {
 
 const Marketplace = () => {
   const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -69,8 +72,9 @@ const Marketplace = () => {
     if (filters.filters.sortOrder !== 'desc') {
       params.set('sortOrder', filters.filters.sortOrder);
     }
-    setSearchParams(params, { replace: true });
-  }, [filters.filters, setSearchParams]);
+    const queryString = params.toString();
+    router.push(queryString ? `/marketplace?${queryString}` : '/marketplace', { scroll: false });
+  }, [filters.filters, router]);
 
   // Keyboard shortcuts
   useEffect(() => {

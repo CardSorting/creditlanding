@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { ArrowLeft, FileText, Scale, AlertTriangle, CheckCircle } from 'lucide-react';
 import { PageLayout } from '../components/PageLayout';
 
@@ -16,7 +18,7 @@ export default function Terms() {
           {/* Header */}
           <div className="mb-8">
             <Link
-              to="/"
+              href="/"
               className="mb-6 inline-flex items-center gap-2 rounded-lg bg-white/5 px-4 py-2 text-sm text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10"
             >
               <ArrowLeft className="h-4 w-4" />

@@ -3,8 +3,10 @@
  * Overview and quick stats for admin panel
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 import {
   Package,
@@ -21,7 +23,7 @@ import { getOrderStats, OrderStats } from '../services/orders';
 
 export default function AdminDashboard() {
   const { user, isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [stats, setStats] = useState<OrderStats | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -136,7 +138,7 @@ export default function AdminDashboard() {
             {quickActions.map((action) => (
               <button
                 key={action.path}
-                onClick={() => navigate(action.path)}
+                onClick={() => router.push(action.path)}
                 className="w-full px-6 py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors group text-left"
               >
                 <div className="p-2.5 bg-gray-100 rounded-lg group-hover:bg-white group-hover:shadow-sm transition-all">
@@ -172,7 +174,7 @@ export default function AdminDashboard() {
             </p>
           </div>
           <button 
-            onClick={() => navigate('/admin/orders')}
+            onClick={() => router.push('/admin/orders')}
             className="mt-6 py-2 px-4 bg-white text-indigo-900 text-sm font-medium rounded-lg hover:bg-indigo-50 transition-colors w-fit"
           >
             Review Orders

@@ -2,8 +2,10 @@
  * Order Decal Page - Multi-step checkout flow (inspired by Shopify)
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, ShoppingCart, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { createPrintOrder, CreatePrintOrderInput, VariantType } from '../services/orders';
@@ -22,10 +24,15 @@ import {
 } from '../services/checkout';
 import { v4 as uuidv4 } from 'uuid';
 
-function OrderDecal() {
+interface OrderDecalProps {
+  setId?: string;
+}
+
+function OrderDecal({ setId: setIdProp }: OrderDecalProps = {}) {
   const { isAuth } = useAuth();
-  const navigate = useNavigate();
-  const { setId } = useParams<{ setId: string }>();
+  const router = useRouter();
+  // Support both Next.js props and React Router params
+  const setId = setIdProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('setId') : null) || '';
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,12 +58,12 @@ function OrderDecal() {
 
   useEffect(() => {
     if (!isAuth) {
-      navigate('/signin');
+      router.push('/signin');
       return;
     }
 
     if (!setId) {
-      navigate('/gallery');
+      router.push('/gallery');
       return;
     }
 
@@ -250,7 +257,7 @@ function OrderDecal() {
       }
 
       // Navigate to confirmation page
-      navigate(`/orders/${order.id}/confirmation`);
+      router.push(`/orders/${order.id}/confirmation`);
     } catch (err: any) {
       setError(err.message || 'Failed to create order. Please try again.');
     } finally {

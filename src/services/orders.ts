@@ -283,7 +283,8 @@ export const exportOrders = async (
   });
   
   const token = await getAuthToken();
-  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/admin/orders/export?${queryParams.toString()}`, {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const response = await fetch(`${apiUrl}/api/v1/admin/orders/export?${queryParams.toString()}`, {
     method: 'GET',
     headers: {
       ...(token && { 'Authorization': `Bearer ${token}` }),
@@ -423,7 +424,8 @@ export const getOrderInvoicePDF = async (
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const token = await getAuthToken();
-  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/invoice/pdf`, {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/invoice/pdf`, {
     method: 'GET',
     headers: {
       ...(token && { 'Authorization': `Bearer ${token}` }),
@@ -450,7 +452,8 @@ export const getOrderPackingListPDF = async (
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const token = await getAuthToken();
-  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/packing-list/pdf`, {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/packing-list/pdf`, {
     method: 'GET',
     headers: {
       ...(token && { 'Authorization': `Bearer ${token}` }),
@@ -479,7 +482,8 @@ export const getOrderReceiptPDF = async (
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const token = await getAuthToken();
-  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/orders/${orderId}/receipt/pdf`, {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/receipt/pdf`, {
     method: 'GET',
     headers: {
       ...(token && { 'Authorization': `Bearer ${token}` }),

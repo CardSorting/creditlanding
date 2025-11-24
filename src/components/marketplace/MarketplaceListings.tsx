@@ -1,5 +1,7 @@
+'use client';
+
 import { Grid3x3, List, RefreshCw, SlidersHorizontal, Search, Store, X, Zap } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { CardMarketplaceListing } from '../../services/cardMarketplace';
 import { CardListingCard } from './CardListingCard';
 import { ListingSkeleton } from '../common/ListingSkeleton';
@@ -49,7 +51,7 @@ export function MarketplaceListings({
   onClearFilters,
   onCreateListing,
 }: MarketplaceListingsProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const dropsCount = listings.filter(l => l.is_drop && l.dropInfo?.isLive).length;
   
   return (
@@ -60,7 +62,7 @@ export function MarketplaceListings({
           <div className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Marketplace</div>
             {dropsCount > 0 && (
               <button
-                onClick={() => navigate('/drops')}
+                onClick={() => router.push('/drops')}
                 className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-500/30 transition-colors"
               >
                 <Zap className="h-3 w-3" />

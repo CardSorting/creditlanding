@@ -3,18 +3,20 @@
  * Generate and view reports
  */
 
+'use client';
+
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { FileText } from 'lucide-react';
 
 function AdminReports() {
   const { user, isAuth } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   useEffect(() => {
     if (!isAuth || user?.role !== 'admin') {
-      navigate('/');
+      router.push('/');
       return;
     }
   }, [isAuth, user, navigate]);

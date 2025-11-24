@@ -3,7 +3,9 @@
  * Showcases top creators in the avatar marketplace
  */
 
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { 
   User, 
   TrendingUp, 
@@ -52,7 +54,7 @@ export function CreatorHighlight({ creator, rank }: CreatorHighlightProps) {
 
   return (
     <Link
-      to={`/avatarmarketplace?sellerId=${creator.userId}`}
+      href={`/avatarmarketplace?sellerId=${creator.userId}`}
       className="group relative block bg-gradient-to-br from-slate-900/80 to-slate-950/80 backdrop-blur-xl border-2 border-slate-700/50 rounded-xl p-6 hover:border-purple-500/50 transition-all duration-300 hover:scale-[1.02]"
     >
       {getRankBadge()}

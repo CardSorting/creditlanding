@@ -24,33 +24,47 @@ export type { User } from '../../contexts/AuthContext';
 import { getCurrentUser as getCurrentUserUtil, getUserRole as getUserRoleUtil } from '../../utils/auth';
 
 // Auth flow helpers
+// Note: For Next.js, use router.push() in components instead of these redirects
+// These are kept for compatibility but will use window.location as fallback
 export const auth = {
   /**
    * Redirect to sign-in page
+   * In Next.js components, use: router.push('/handler/sign-in')
    */
   signIn: () => {
-    window.location.href = '/handler/sign-in';
+    if (typeof window !== 'undefined') {
+      window.location.href = '/handler/sign-in';
+    }
   },
 
   /**
    * Redirect to sign-up page
+   * In Next.js components, use: router.push('/handler/sign-up')
    */
   signUp: () => {
-    window.location.href = '/handler/sign-up';
+    if (typeof window !== 'undefined') {
+      window.location.href = '/handler/sign-up';
+    }
   },
 
   /**
    * Sign in with OAuth provider
+   * In Next.js components, use: router.push(`/handler/sign-in?provider=${provider}`)
    */
   signInWithOAuth: (provider: 'github' | 'google') => {
-    window.location.href = `/handler/sign-in?provider=${provider}`;
+    if (typeof window !== 'undefined') {
+      window.location.href = `/handler/sign-in?provider=${provider}`;
+    }
   },
 
   /**
    * Sign up with OAuth provider
+   * In Next.js components, use: router.push(`/handler/sign-up?provider=${provider}`)
    */
   signUpWithOAuth: (provider: 'github' | 'google') => {
-    window.location.href = `/handler/sign-up?provider=${provider}`;
+    if (typeof window !== 'undefined') {
+      window.location.href = `/handler/sign-up?provider=${provider}`;
+    }
   },
 
   /**

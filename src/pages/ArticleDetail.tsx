@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import Link from 'next/link';
 import { ArrowLeft, Clock, Eye, Tag, User, BookOpenCheck, Share2, Copy, Check, Printer } from 'lucide-react';
 import { getArticle, getRelatedArticles, KnowledgeBaseArticle } from '../services/knowledgeBase';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
@@ -11,8 +13,13 @@ import { BookmarkButton } from '../components/BookmarkButton';
 import { ArticleStats } from '../components/ArticleStats';
 import { addRecentlyViewed } from '../utils/knowledgeBase';
 
-export default function ArticleDetail() {
-  const { id } = useParams<{ id: string }>();
+interface ArticleDetailProps {
+  id?: string;
+}
+
+export default function ArticleDetail({ id: idProp }: ArticleDetailProps = {}) {
+  // Support both Next.js props and React Router params
+  const id = idProp || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('id') : null) || '';
   const [article, setArticle] = useState<KnowledgeBaseArticle | null>(null);
   const [relatedArticles, setRelatedArticles] = useState<KnowledgeBaseArticle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,7 +144,7 @@ export default function ArticleDetail() {
           <h1 className="text-2xl font-semibold mb-4">Article not found</h1>
           <p className="text-slate-400 mb-6">The article you're looking for doesn't exist or has been removed.</p>
           <Link
-            to="/support"
+            href="/support"
             className="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -180,7 +187,7 @@ export default function ArticleDetail() {
           />
 
           <Link
-            to="/support"
+            href="/support"
             className="inline-flex items-center gap-2 mb-8 rounded-lg bg-white/5 px-4 py-2 text-sm text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10"
             aria-label="Back to support page"
           >
@@ -329,7 +336,7 @@ export default function ArticleDetail() {
                     {relatedArticles.map((related) => (
                       <Link
                         key={related.id}
-                        to={`/support/article/${related.slug}`}
+                        href={`/support/article/${related.slug}`}
                         className="group relative rounded-xl border-2 border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-6 transition-all hover:border-indigo-400/50 hover:bg-gradient-to-br hover:from-indigo-500/10 hover:to-indigo-500/5 hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
                         aria-label={`Read article: ${related.title}`}
                       >
@@ -371,7 +378,7 @@ export default function ArticleDetail() {
                     {relatedArticles.slice(0, 3).map((related) => (
                       <Link
                         key={related.id}
-                        to={`/support/article/${related.slug}`}
+                        href={`/support/article/${related.slug}`}
                         className="block rounded-lg border border-white/10 bg-white/5 p-3 transition-all hover:border-indigo-400/50 hover:bg-indigo-500/10 group"
                       >
                         <h4 className="text-sm font-semibold text-white mb-1 group-hover:text-indigo-200 transition-colors overflow-hidden text-ellipsis" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>

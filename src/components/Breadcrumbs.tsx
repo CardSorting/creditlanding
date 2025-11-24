@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { ChevronRight, Home } from 'lucide-react';
 
 interface BreadcrumbItem {
@@ -23,7 +25,7 @@ export function Breadcrumbs({ items, className = '' }: BreadcrumbsProps) {
       <ol className="flex items-center gap-2 text-sm text-slate-400" itemScope itemType="https://schema.org/BreadcrumbList">
         <li itemProp="itemListElement" itemScope itemType="https://schema.org/ListItem">
           <Link
-            to="/"
+            href="/"
             className="flex items-center gap-1 hover:text-slate-200 transition"
             itemProp="item"
           >
@@ -43,7 +45,7 @@ export function Breadcrumbs({ items, className = '' }: BreadcrumbsProps) {
             <ChevronRight className="h-4 w-4 text-slate-500" />
             {item.href ? (
               <Link
-                to={item.href}
+                href={item.href}
                 className="hover:text-slate-200 transition"
                 itemProp="item"
               >

@@ -1,5 +1,7 @@
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 
 interface ProtectedRouteProps {
@@ -10,6 +12,7 @@ interface ProtectedRouteProps {
 
 /**
  * Protected route wrapper that handles authentication and authorization
+ * Adapted for Next.js App Router
  */
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
@@ -17,10 +20,33 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requireRole,
 }) => {
   const { isAuth, user, loading } = useAuth();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [isChecking, setIsChecking] = useState(true);
+
+  useEffect(() => {
+    if (loading) {
+      setIsChecking(true);
+      return;
+    }
+
+    setIsChecking(false);
+
+    // Redirect to sign in if authentication required but not authenticated
+    if (requireAuth && !isAuth) {
+      router.push(`/signin?redirect=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    // Check role-based access
+    if (requireRole && user?.role !== requireRole) {
+      router.push('/');
+      return;
+    }
+  }, [isAuth, user, loading, requireAuth, requireRole, router, pathname]);
 
   // Show loading state while checking auth
-  if (loading) {
+  if (loading || isChecking) {
     return (
       <div className="auth-loading">
         <div className="auth-loading-spinner">
@@ -31,16 +57,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
-  // Redirect to sign in if authentication required but not authenticated
+  // Don't render children if redirecting
   if (requireAuth && !isAuth) {
-    return <Navigate to="/signin" state={{ from: location }} replace />;
+    return null;
   }
 
-  // Check role-based access
   if (requireRole && user?.role !== requireRole) {
-    return <Navigate to="/" replace />;
+    return null;
   }
 
   return children;
 };
-

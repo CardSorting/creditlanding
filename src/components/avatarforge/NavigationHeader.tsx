@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { Button } from './Button';
 import { ArrowRight, Menu, X, Home, ImageIcon, ShoppingBag } from 'lucide-react';
 
@@ -84,7 +86,7 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
                 return item.type === 'route' ? (
                   <Link
                     key={item.name}
-                    to={item.href}
+                    href={item.href}
                     className="flex items-center text-sm font-medium text-white/70 hover:text-white"
                   >
                     {content}
@@ -156,7 +158,7 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
               return item.type === 'route' ? (
                 <Link
                   key={item.name}
-                  to={item.href}
+                  href={item.href}
                   className="text-base font-medium text-white/70 hover:text-white py-2 border-b border-white/5 hover:border-white/20 block"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >

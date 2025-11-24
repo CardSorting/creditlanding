@@ -1,3 +1,5 @@
+'use client';
+
 import React, { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useUser } from '@stackframe/react';
 import { auth } from '../lib/auth';

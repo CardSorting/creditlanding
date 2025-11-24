@@ -3,8 +3,10 @@
  * Displays market analytics, trends, and trading insights
  */
 
+'use client';
+
 import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, BarChart3, Sparkles } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 
 export interface MarketStats {
   totalListings: number;
@@ -188,7 +190,7 @@ export function MarketInsights({ stats, trending, loading }: MarketInsightsProps
             {trending.slice(0, 5).map((item, index) => (
               <Link
                 key={item.listingId}
-                to={`/gallery/avatar/${item.avatarId}`}
+                href={`/gallery/avatar/${item.avatarId}`}
                 className="flex items-center gap-4 p-4 bg-slate-800/50 hover:bg-slate-800/70 rounded-lg border border-slate-700/50 transition-all group"
               >
                 <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex items-center justify-center">

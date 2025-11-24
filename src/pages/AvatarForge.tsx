@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { AppStep, GeneratedAvatar } from '../types/avatarforge';
 import { ART_STYLES } from '../constants/artStyles';
 import { queueAvatarGeneration, getAvatarJobStatus } from '../services/avatarforge/avatarApiService';
@@ -379,7 +381,7 @@ export default function AvatarForge() {
   // Handler to go back to landing
   const handleBackToLanding = useCallback(() => {
     if (currentStep !== AppStep.PROCESSING) {
-      navigate('/');
+      router.push('/');
     }
   }, [currentStep, navigate]);
 

@@ -3,8 +3,10 @@
  * OpenSea-style card for displaying avatar listings
  */
 
+'use client';
+
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { 
   Sparkles, 
   User, 
@@ -51,7 +53,7 @@ export function AvatarMarketplaceCard({
 
   return (
     <Link
-      to={`/gallery/avatar/${listing.avatar_id}`}
+      href={`/gallery/avatar/${listing.avatar_id}`}
       className="group relative block bg-gradient-to-br from-slate-900/80 to-slate-950/80 backdrop-blur-xl border-2 border-slate-700/50 rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl hover:border-purple-500/50 transition-all duration-300 hover:scale-[1.02]"
     >
       {/* Image Container */}

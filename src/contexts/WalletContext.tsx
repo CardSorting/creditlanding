@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Wallet Context - React Integration Layer
  * 

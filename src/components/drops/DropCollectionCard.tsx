@@ -1,7 +1,9 @@
+'use client';
+
 import { useState } from 'react';
 import { DropOwnershipToken } from '../../services/drops';
 import { Package, Calendar, Coins, Hash, ShoppingBag, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { getPrimaryDropImage } from '../../utils/dropImageUtils';
 
@@ -52,7 +54,7 @@ export function DropCollectionCard({
   onListForSale,
   onViewActivity 
 }: DropCollectionCardProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user } = useAuth();
   const [imageError, setImageError] = useState(false);
   const listing = token.listing;
@@ -67,7 +69,7 @@ export function DropCollectionCard({
 
   const handleClick = () => {
     // Navigate to token detail page
-    navigate(`/drops/collection/${token.id}`);
+    router.push(`/drops/collection/${token.id}`);
   };
 
   const formatDate = (dateString: string) => {

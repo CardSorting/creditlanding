@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { Zap, Share2, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
@@ -66,7 +68,7 @@ export function SellerDropPromo({ sellerId, sellerHandle, dropCount, liveDropCou
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              to={`/drops/seller/${sellerId}`}
+              href={`/drops/seller/${sellerId}`}
               target="_blank"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-500 px-4 py-2 text-sm font-bold text-white hover:from-amber-600 hover:to-fuchsia-600 transition-all shadow-lg shadow-amber-500/30"
             >

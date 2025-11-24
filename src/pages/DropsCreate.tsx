@@ -13,7 +13,7 @@ import { DropCreationSessionData, getDropCreationSession, clearDropCreationSessi
  * SEPARATED FROM MARKETPLACE - Drops are a distinct NFT-style system
  */
 export default function DropsCreate() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user } = useAuth();
   const marketplaceData = useCardMarketplaceData({ search: '', selectedTags: [], minPrice: null, maxPrice: null, sortBy: 'relevance', sortOrder: 'desc' });
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -119,7 +119,7 @@ export default function DropsCreate() {
   );
 
   const handleDropCancel = useCallback(() => {
-    navigate('/drops');
+    router.push('/drops');
   }, [navigate]);
 
   if (marketplaceData.loading) {
