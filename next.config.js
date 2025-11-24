@@ -23,6 +23,9 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
 
+  // Ignore legacy /pages directory entries without `.page.*` suffix
+  pageExtensions: ['page.tsx', 'page.ts', 'page.jsx', 'page.js'],
+
   // TypeScript configuration - skip type checking during build for speed
   // Type checking should be done separately in CI/CD with: tsc --noEmit
   // Enabling this can save 40-50% of build time on large codebases
@@ -293,7 +296,7 @@ const nextConfig = {
       allowedOrigins: process.env.NEXT_PUBLIC_ALLOWED_ORIGINS?.split(',') || [],
     },
     // Modern: CSS optimization
-    optimizeCss: true,
+    optimizeCss: false,
     // Modern: Server component minification
     serverMinification: true,
     // Modern: Server component bundling optimization (HMR cache)
@@ -324,4 +327,3 @@ const nextConfig = {
 };
 
 export default nextConfig;
-

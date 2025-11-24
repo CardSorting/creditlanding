@@ -8,25 +8,39 @@ import logger from '../../shared/utils/logger';
  * Stack Server App instance for server-side authentication
  * This provides proper token verification and user management using Stack Auth
  */
-export const stackServerApp = new StackServerApp({
-  projectId: config.neonAuth.projectId || '',
-  secretServerKey: config.neonAuth.secretServerKey || '',
-  tokenStore: 'cookie',
-  urls: {
-    signIn: '/handler/sign-in',
-    signUp: '/handler/sign-up',
-    signOut: '/handler/sign-out',
-    afterSignIn: '/',
-    afterSignOut: '/',
-    afterSignUp: '/',
-  },
-});
+const hasStackConfig =
+  Boolean(config.neonAuth.projectId) && Boolean(config.neonAuth.secretServerKey);
+
+// Only instantiate when fully configured to avoid build-time failures
+export const stackServerApp = hasStackConfig
+  ? new StackServerApp({
+      projectId: config.neonAuth.projectId!,
+      secretServerKey: config.neonAuth.secretServerKey!,
+      tokenStore: 'cookie',
+      urls: {
+        signIn: '/handler/sign-in',
+        signUp: '/handler/sign-up',
+        signOut: '/handler/sign-out',
+        afterSignIn: '/',
+        afterSignOut: '/',
+        afterSignUp: '/',
+      },
+    })
+  : null;
+
+if (!hasStackConfig) {
+  logger.warn('Stack Auth not configured; StackServerApp not initialized');
+}
 
 /**
  * Verify and get user from Express request using Stack Auth
  * This replaces manual JWT verification with Stack Auth's official SDK
  */
 export async function getUserFromRequest(req: Request): Promise<AuthenticatedUser | null> {
+  if (!stackServerApp) {
+    return null;
+  }
+
   // Skip if Stack Auth is not configured
   if (!config.neonAuth.enabled || !config.neonAuth.secretServerKey) {
     return null;
@@ -95,4 +109,3 @@ function extractTokenFromHeaders(
 
   return headerValue.substring(7).trim(); // Remove 'Bearer ' prefix
 }
-

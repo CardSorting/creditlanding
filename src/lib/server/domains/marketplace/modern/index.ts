@@ -7,6 +7,19 @@
  * Import from here for all modern marketplace features.
  */
 
+import { AdvancedRateLimiter } from '../services/rateLimiter';
+import { FraudDetectionService } from '../services/fraudDetectionService';
+import { CircuitBreakerManager } from '../services/circuitBreaker';
+import { TracingService } from '../services/tracing';
+import { SearchAutocompleteService } from '../services/searchAutocompleteService';
+import { RecommendationEngine } from '../services/recommendationEngine';
+import { MarketplaceMessageQueue } from '../services/messageQueue';
+import { AnalyticsService } from '../services/analyticsService';
+import { ABTestingService } from '../services/abTestingService';
+import { HealthCheckService } from '../services/healthCheckService';
+import { AuditLogger } from '../services/auditLogger';
+import { MarketplaceEventPublisher } from '../events/marketplaceEventPublisher';
+
 // Modern Services - World-Class Implementations
 export {
   // Rate Limiting
@@ -149,4 +162,3 @@ export const ModernMarketplace = {
   // Events
   events: MarketplaceEventPublisher,
 };
-
