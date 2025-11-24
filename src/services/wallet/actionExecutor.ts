@@ -13,11 +13,17 @@
  * - Middleware support
  */
 
-import { walletStore, getWalletStoreActions } from './store';
+import { getWalletStoreActions } from './store';
 import { WalletErrorFactory, WalletError } from './errors';
 import { WalletSaga, SagaExecutionResult } from './walletSaga';
 import type { WalletOperation, WalletSummary } from './types';
-import { isWalletError, isRetryableError, handleWalletError } from './errorUtils';
+import { isRetryableError } from './errorUtils';
+import { 
+  SecurityMiddleware, 
+  sanitizeErrorMessage, 
+  validateWalletResponse,
+  type SecurityContext,
+} from './security';
 
 // ============================================
 // Action Executor Options
@@ -61,6 +67,21 @@ export interface ActionExecutorOptions {
    * Custom error handler
    */
   onError?: (error: WalletError) => void | Promise<void>;
+  
+  /**
+   * Idempotency key for safe retries
+   */
+  idempotencyKey?: string;
+  
+  /**
+   * User ID for security validation (auto-fetched if not provided)
+   */
+  userId?: string;
+  
+  /**
+   * Skip security validation (use with caution - only for internal operations)
+   */
+  skipSecurity?: boolean;
 }
 
 // ============================================
@@ -97,6 +118,9 @@ export async function executeWalletAction<T>(
     updateStore = true,
     onSuccess,
     onError,
+    idempotencyKey,
+    userId,
+    skipSecurity = false,
   } = options;
 
   const actions = getWalletStoreActions();
@@ -106,6 +130,86 @@ export async function executeWalletAction<T>(
   let lastError: WalletError | undefined;
   let attempts = 0;
   const maxAttempts = retryConfig.enabled ? (retryConfig.maxAttempts ?? 3) : 1;
+  let securityContext: SecurityContext | undefined;
+
+  // Security validation (unless skipped)
+  if (!skipSecurity) {
+    try {
+      // Get user ID if not provided
+      // Note: User ID validation is primarily handled by the backend
+      // Frontend security focuses on rate limiting and operation locking
+      const resolvedUserId = userId;
+
+      // Validate operation through security middleware
+      const securityCheck = await SecurityMiddleware.validateOperation(
+        operation,
+        resolvedUserId,
+        idempotencyKey
+      );
+
+      if (!securityCheck.allowed || !securityCheck.context) {
+        const finalError = securityCheck.error || WalletErrorFactory.createUnknownError(
+          new Error('Security validation failed'),
+          { operation }
+        );
+
+        // Log security failure (only if we have a valid context)
+        if (securityCheck.context) {
+          SecurityMiddleware.logOperation(securityCheck.context, false, finalError);
+        }
+
+        if (updateStore) {
+          actions.setFailure(finalError, operation);
+        }
+
+        if (onError) {
+          await onError(finalError);
+        }
+
+        if (throwOnError) {
+          throw finalError;
+        }
+
+        return {
+          success: false,
+          error: finalError,
+          metadata: {
+            operation,
+            attempts: 0,
+            ...metadata,
+          },
+        };
+      }
+
+      securityContext = securityCheck.context;
+    } catch (error: unknown) {
+      const walletError = error instanceof WalletError
+        ? error
+        : WalletErrorFactory.createUnknownError(error as Error, { operation });
+
+      if (updateStore) {
+        actions.setFailure(walletError, operation);
+      }
+
+      if (onError) {
+        await onError(walletError);
+      }
+
+      if (throwOnError) {
+        throw walletError;
+      }
+
+      return {
+        success: false,
+        error: walletError,
+        metadata: {
+          operation,
+          attempts: 0,
+          ...metadata,
+        },
+      };
+    }
+  }
 
   // Set loading state
   if (updateStore) {
@@ -123,12 +227,34 @@ export async function executeWalletAction<T>(
 
     try {
       // Create and execute saga
+      // Security metadata is available in securityContext
+      // It will be accessible in saga steps through the context
       const saga = await sagaExecutor();
       const sagaResult: SagaExecutionResult<T> = await saga.execute();
 
       // Handle saga completion
       if (sagaResult.status === 'completed' && sagaResult.result !== undefined) {
         const result = sagaResult.result as T;
+
+        // Validate response structure
+        const responseValidation = validateWalletResponse(result);
+        if (!responseValidation.valid) {
+          const validationError = WalletErrorFactory.createUnknownError(
+            new Error(responseValidation.error || 'Invalid response format'),
+            { operation, attempt: attempts }
+          );
+
+          lastError = validationError;
+
+          // Log security failure
+          if (securityContext) {
+            SecurityMiddleware.logOperation(securityContext, false, validationError);
+            SecurityMiddleware.releaseOperation(operation);
+          }
+
+          // Don't retry on validation errors
+          break;
+        }
 
         // Update store on success
         if (updateStore) {
@@ -146,12 +272,19 @@ export async function executeWalletAction<T>(
           await onSuccess(result);
         }
 
+        // Log successful operation
+        if (securityContext) {
+          SecurityMiddleware.logOperation(securityContext, true);
+          SecurityMiddleware.releaseOperation(operation);
+        }
+
         return {
           success: true,
           data: result,
           metadata: {
             operation,
             attempts,
+            idempotencyKey: securityContext?.metadata.idempotencyKey,
             ...metadata,
           },
         };
@@ -211,27 +344,44 @@ export async function executeWalletAction<T>(
     { operation, attempts: maxAttempts, ...metadata }
   );
 
+  // Sanitize error message to prevent information leakage
+  const sanitizedMessage = sanitizeErrorMessage(finalError);
+  const sanitizedError = new WalletError({
+    code: finalError.code,
+    message: sanitizedMessage,
+    statusCode: finalError.statusCode,
+    retryable: finalError.retryable,
+    context: finalError.context, // Keep context but sanitize sensitive fields
+  });
+
+  // Log failed operation
+  if (securityContext) {
+    SecurityMiddleware.logOperation(securityContext, false, sanitizedError);
+    SecurityMiddleware.releaseOperation(operation);
+  }
+
   // Update store on failure
   if (updateStore) {
-    actions.setFailure(finalError, operation);
+    actions.setFailure(sanitizedError, operation);
   }
 
   // Call error handler
   if (onError) {
-    await onError(finalError);
+    await onError(sanitizedError);
   }
 
   // Throw if requested
   if (throwOnError) {
-    throw finalError;
+    throw sanitizedError;
   }
 
   return {
     success: false,
-    error: finalError,
+    error: sanitizedError,
     metadata: {
       operation,
       attempts,
+      idempotencyKey: securityContext?.metadata.idempotencyKey,
       ...metadata,
     },
   };

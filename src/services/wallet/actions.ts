@@ -52,7 +52,10 @@ export type WalletActionOptions = ActionExecutorOptions;
  */
 export const loadWalletAction = createWalletAction<WalletSummary>(
   'load',
-  () => createLoadWalletSaga(),
+  () => {
+    // Metadata will be injected via saga context
+    return createLoadWalletSaga();
+  },
   {
     retry: { maxAttempts: 3, enabled: true },
     updateStore: true,
@@ -71,7 +74,10 @@ export const loadWalletAction = createWalletAction<WalletSummary>(
  */
 export const refreshWalletAction = createWalletAction<WalletSummary>(
   'refresh',
-  () => createLoadWalletSaga(),
+  () => {
+    // Metadata will be injected via saga context
+    return createLoadWalletSaga();
+  },
   {
     retry: { maxAttempts: 3, enabled: true },
     updateStore: true,

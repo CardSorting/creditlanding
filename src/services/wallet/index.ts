@@ -184,3 +184,48 @@ export {
   formatTransactionDate,
 } from './utils';
 
+// ============================================
+// Security
+// ============================================
+
+export {
+  rateLimiter,
+  operationLockManager,
+  auditLogger,
+  SecurityMiddleware,
+  InputValidator,
+  generateNonce,
+  generateIdempotencyKey,
+  createSecureRequestMetadata,
+  validateRequestMetadata,
+  validateWalletResponse,
+  sanitizeErrorMessage,
+  DEFAULT_RATE_LIMITS,
+  REQUEST_EXPIRATION_MS,
+  OPERATION_LOCK_TIMEOUT_MS,
+  MAX_REQUEST_SIZE_BYTES,
+  // Advanced Security
+  generateHMACSignature,
+  verifyHMACSignature,
+  generateClientFingerprint,
+  ipRateLimiter,
+  sessionManager,
+  anomalyDetector,
+  eventCorrelator,
+  PermissionChecker,
+  validateSecurityHeaders,
+  type SecurityContext,
+  type SecureRequestMetadata,
+  type RateLimitConfig,
+  type AuditLogEntry,
+  type UserRole,
+  type AnomalyDetectionResult,
+  type SecurityEvent,
+  type SessionInfo,
+  type SecurityHeaders,
+  IP_RATE_LIMIT_CONFIG,
+  SESSION_TIMEOUT_MS,
+  ANOMALY_THRESHOLDS,
+  EVENT_CORRELATION_WINDOW_MS,
+} from './security';
+

@@ -263,6 +263,7 @@ export class WalletSaga {
       previousResults[executedStep.step] = executedStep.result;
     }
 
+    // Include metadata (which may contain security metadata)
     return {
       ...previousResults,
       metadata: this.context.metadata,
