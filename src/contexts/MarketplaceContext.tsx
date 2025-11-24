@@ -267,7 +267,7 @@ export const MarketplaceProvider: React.FC<MarketplaceProviderProps> = ({
       return false;
     }
     // Out of stock
-    if (listing.stock_available !== null && listing.stock_available <= 0) {
+    if (listing.stock_available !== null && listing.stock_available !== undefined && listing.stock_available <= 0) {
       return false;
     }
     // Insufficient balance

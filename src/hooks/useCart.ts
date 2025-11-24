@@ -54,7 +54,7 @@ export function useCart() {
     });
 
     // Load cart on mount
-    loadCartAction({ updateStore: false }).catch(console.error);
+    loadCartAction(undefined, { updateStore: false }).catch(console.error);
 
     return unsubscribe;
   }, []);
@@ -83,13 +83,13 @@ export function useCart() {
   const clearCart = useCallback(async (
     options?: CartActionOptions
   ) => {
-    return await clearCartAction(options);
+    return await clearCartAction(undefined, options);
   }, []);
 
   const syncCart = useCallback(async (
     options?: CartActionOptions
   ) => {
-    return await syncCartAction(options);
+    return await syncCartAction(undefined, options);
   }, []);
 
   // Memoize selector results to prevent unnecessary recalculations

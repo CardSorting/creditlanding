@@ -4,7 +4,6 @@
  * Full cart page view with all items, summary, checkout.
  */
 
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingBag, ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
 import { useCartContext } from '../contexts/CartContext';

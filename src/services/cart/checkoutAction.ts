@@ -20,7 +20,8 @@
 import { executeCheckout } from './checkoutOrchestrator';
 import { CartErrorFactory, CartError } from './errors';
 import { getCartStoreActions } from './store';
-import type { CartCheckoutRequest, CartCheckoutResponse, CartActionResult } from './types';
+import type { CartCheckoutRequest, CartCheckoutResponse } from './types';
+import type { CartActionResult } from './actions';
 
 // ============================================
 // Action Options

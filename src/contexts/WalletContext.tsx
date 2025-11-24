@@ -172,6 +172,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     wallet: storeState.wallet,
     status: storeState.status,
     error: storeState.error,
+    transactionState: storeState.transactionState,
     lastOperation: storeState.lastOperation,
     lastUpdated: storeState.lastUpdated,
     claimEligibility: storeState.claimEligibility,

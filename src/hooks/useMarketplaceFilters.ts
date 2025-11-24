@@ -5,6 +5,8 @@
 
 export {
   useCardMarketplaceFilters as useMarketplaceFilters,
-  type CardMarketplaceFilters as MarketplaceFilters,
   type UseCardMarketplaceFiltersReturn as UseMarketplaceFiltersReturn,
 } from './useCardMarketplaceFilters';
+
+export type { MarketplaceFilters } from '../services/marketplace/types';
+export type { CardMarketplaceFilters } from './useCardMarketplaceFilters';

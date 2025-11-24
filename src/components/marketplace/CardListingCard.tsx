@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2, Zap } from 'lucide-react';
-import { CardMarketplaceListing } from '../services/cardMarketplace';
-import { CreditDisplayInline } from './CreditDisplay';
-import { SearchHighlight } from './SearchHighlight';
-import { trackCardMarketplaceSearchClick } from '../utils/cardMarketplaceSearchAnalytics';
-import { DropCountdown } from './DropCountdown';
+import { CardMarketplaceListing, Tag, ListingDesignPreview } from '../../services/cardMarketplace';
+import { CreditDisplayInline } from '../CreditDisplay';
+import { SearchHighlight } from '../SearchHighlight';
+import { trackCardMarketplaceSearchClick } from '../../utils/cardMarketplaceSearchAnalytics';
+import { DropCountdown } from '../DropCountdown';
 import { AddToCartButton } from '../cart/AddToCartButton';
 import { RecommendationBadge } from './RecommendationBadge';
 
@@ -107,7 +107,7 @@ export function CardListingCard({
                   </button>
                   {/* Image Indicators */}
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
-                    {designs.map((_, index) => (
+                    {designs.map((_: ListingDesignPreview, index: number) => (
                       <button
                         key={index}
                         onClick={(e) => {
@@ -136,7 +136,7 @@ export function CardListingCard({
           {/* Tags Overlay */}
           {listing.tags && listing.tags.length > 0 && (
             <div className="absolute top-2 left-2 flex flex-wrap gap-1 max-w-[60%]">
-              {listing.tags.slice(0, 3).map((tag) => (
+              {listing.tags.slice(0, 3).map((tag: Tag) => (
                 <button
                   key={tag.id}
                   onClick={(e) => {
@@ -265,7 +265,7 @@ export function CardListingCard({
           {/* Tags */}
           {listing.tags && listing.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {listing.tags.map((tag) => (
+              {listing.tags.map((tag: Tag) => (
                 <button
                   key={tag.id}
                   onClick={() => onTagClick?.(tag.name)}
@@ -343,7 +343,7 @@ export function CardListingCard({
                     title: listing.title,
                     priceCredits: listing.price_credits,
                     imageUrl: currentImage?.image_data_url,
-                    sellerHandle: listing.seller_handle,
+                    sellerHandle: listing.seller_handle || undefined,
                     designSetId: listing.design_set_id,
                   },
                 }}
@@ -411,7 +411,7 @@ export function CardListingCard({
                 </div>
                 {hasMultipleImages && (
                   <div className="grid grid-cols-4 gap-2">
-                    {designs.map((design, index) => (
+                    {designs.map((design: ListingDesignPreview, index: number) => (
                       <button
                         key={design.id}
                         onClick={() => setCurrentImageIndex(index)}
@@ -466,7 +466,7 @@ export function CardListingCard({
                   <div>
                     <h4 className="mb-2 text-sm font-semibold text-slate-300">Tags</h4>
                     <div className="flex flex-wrap gap-2">
-                      {listing.tags.map((tag) => (
+                      {listing.tags.map((tag: Tag) => (
                         <button
                           key={tag.id}
                           onClick={() => {

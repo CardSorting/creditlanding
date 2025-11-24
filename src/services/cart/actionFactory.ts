@@ -35,9 +35,11 @@ import type {
   AddToCartRequest,
   UpdateCartItemRequest,
   CartOperation,
+} from './types';
+import type {
   CartActionResult,
   CartActionOptions,
-} from './types';
+} from './actions';
 
 // ============================================
 // Action Factory Configuration
@@ -257,7 +259,10 @@ export function createAddToCartAction() {
     transform: async (request) => {
       return createCartItemFromRequest(request);
     },
-    execute: async (item: CartItem) => {
+    execute: async (input: AddToCartRequest) => {
+      // Transform the request to cart item (transform function handles this, but we need it here for type safety)
+      const item = createCartItemFromRequest(input);
+      
       // Validate using saga
       const validationStep = createCartItemValidationStep('validate_item', item);
       const validationSaga = CartSagaBuilder.create('add_item', { item })
@@ -295,7 +300,7 @@ export function createRemoveFromCartAction() {
       }
       return true;
     },
-    execute: async (itemId: string) => {
+    execute: async (_itemId: string) => {
       // Item existence already validated
       return;
     },
@@ -334,10 +339,15 @@ export function createUpdateCartItemAction() {
     },
     updateStore: async (_, request: UpdateCartItemRequest) => {
       const actions = getCartStoreActions();
-      actions.updateItem(request.itemId, {
-        quantity: request.quantity,
-        metadata: request.metadata,
-      });
+      const updates: Partial<CartItem> = {};
+      if (request.quantity !== undefined) {
+        updates.quantity = request.quantity;
+      }
+      if (request.metadata !== undefined) {
+        // Type assertion needed because Partial<union> doesn't match the union type
+        updates.metadata = request.metadata as CartItem['metadata'];
+      }
+      actions.updateItem(request.itemId, updates);
     },
     syncToBackend: async (request: UpdateCartItemRequest) => {
       const updates: Partial<CartItem> = {};

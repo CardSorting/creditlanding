@@ -18,6 +18,7 @@ import {
   Copy,
   Check,
   Calendar,
+  Send,
   Coins,
   Hash,
   User,
@@ -498,7 +499,7 @@ export default function TokenDetail() {
                       {/* Timeline line */}
                       <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-slate-700" />
                       <div className="space-y-4">
-                        {transfers.map((transfer, index) => (
+                        {transfers.map((transfer) => (
                           <div key={transfer.id} className="relative flex items-start gap-4">
                             <div className="relative z-10 rounded-full bg-slate-800 border-2 border-white/20 p-2">
                               {getTransferIcon(transfer.transferType)}

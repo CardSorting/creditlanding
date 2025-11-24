@@ -5,7 +5,7 @@
  * Provides centralized cart state management with reactive updates.
  */
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import {
   cartStore,
   subscribeToCartStore,
@@ -101,7 +101,7 @@ export function CartProvider({ children, autoLoad = true, autoSync = false }: Ca
 
     // Load cart on mount if autoLoad is enabled
     if (autoLoad) {
-      loadCartAction({ updateStore: false }).catch(console.error);
+      loadCartAction(undefined, { updateStore: false }).catch(console.error);
     }
 
     return unsubscribe;
@@ -109,13 +109,13 @@ export function CartProvider({ children, autoLoad = true, autoSync = false }: Ca
 
   // Improved debounced sync with sync state checking
   const debouncedSync = useMemo(() => {
-    let timeoutId: NodeJS.Timeout | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     
     const sync = async () => {
       const syncState = getCartSyncState();
       if (syncState.pendingSync && state.items.length > 0) {
         try {
-          await syncCartAction({ throwOnError: false });
+          await syncCartAction(undefined, { throwOnError: false });
         } catch (error) {
           console.warn('Auto-sync failed:', error);
         }
@@ -174,13 +174,13 @@ export function CartProvider({ children, autoLoad = true, autoSync = false }: Ca
   const clearCart = useCallback(async (
     options?: CartActionOptions
   ) => {
-    return await clearCartAction(options);
+    return await clearCartAction(undefined, options);
   }, []);
 
   const syncCart = useCallback(async (
     options?: CartActionOptions
   ) => {
-    return await syncCartAction(options);
+    return await syncCartAction(undefined, options);
   }, []);
 
   // Utilities
@@ -189,7 +189,7 @@ export function CartProvider({ children, autoLoad = true, autoSync = false }: Ca
   }, [state]);
 
   const refreshCart = useCallback(async () => {
-    await loadCartAction({ updateStore: true });
+    await loadCartAction(undefined, { updateStore: true });
   }, []);
 
   const value: CartContextValue = {

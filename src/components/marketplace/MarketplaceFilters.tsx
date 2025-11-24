@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Search, X, AlertCircle } from 'lucide-react';
-import { CardMarketplaceFilters as FiltersType } from '../../hooks/useCardMarketplaceData';
+import type { MarketplaceFilters as FiltersType } from '../../services/marketplace/types';
 import { Tag, CardMarketplaceListing } from '../../services/cardMarketplace';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MarketplaceSearchSuggestions } from './MarketplaceSearchSuggestions';
@@ -268,7 +268,7 @@ export function MarketplaceFilters({
                 </button>
               </span>
             )}
-            {filters.selectedTags.map((tag) => (
+            {filters.selectedTags.map((tag: string) => (
               <span
                 key={tag}
                 className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-200 ring-2 ring-indigo-400/50 shadow-lg shadow-indigo-500/20"

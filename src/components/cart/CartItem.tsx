@@ -5,7 +5,6 @@
  * Handles different item types (card, avatar, drop, design set).
  */
 
-import React from 'react';
 import { X, Plus, Minus, Image as ImageIcon } from 'lucide-react';
 import { useCartContext } from '../../contexts/CartContext';
 import type { CartItem as CartItemType } from '../../services/cart';

@@ -210,7 +210,7 @@ export function AvatarMarketplaceCard({
                     title: listing.title,
                     priceCredits: listing.price_credits,
                     imageUrl: listing.avatar.outputImageUrl || undefined,
-                    sellerHandle: listing.seller_handle,
+                    sellerHandle: listing.seller_handle || undefined,
                     avatarId: listing.avatar_id,
                   },
                 }}

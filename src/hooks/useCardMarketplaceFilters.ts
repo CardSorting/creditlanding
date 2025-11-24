@@ -1,14 +1,17 @@
 import { useState, useCallback } from 'react';
-import { CardMarketplaceFilters } from './useCardMarketplaceData';
+import type { MarketplaceFilters } from '../services/marketplace/types';
 
 // Legacy export for backward compatibility
-export type MarketplaceFilters = CardMarketplaceFilters;
+export type CardMarketplaceFilters = MarketplaceFilters;
+
+// Legacy export for backward compatibility
+export type MarketplaceFiltersType = MarketplaceFilters;
 
 export interface UseCardMarketplaceFiltersReturn {
-  filters: CardMarketplaceFilters;
+  filters: MarketplaceFilters;
   showFilters: boolean;
   setShowFilters: (show: boolean) => void;
-  updateFilters: (updates: Partial<CardMarketplaceFilters>) => void;
+  updateFilters: (updates: Partial<MarketplaceFilters>) => void;
   toggleTagFilter: (tagName: string) => void;
   clearFilters: () => void;
   hasActiveFilters: boolean;
@@ -17,7 +20,7 @@ export interface UseCardMarketplaceFiltersReturn {
 // Legacy export for backward compatibility
 export type UseMarketplaceFiltersReturn = UseCardMarketplaceFiltersReturn;
 
-const defaultFilters: CardMarketplaceFilters = {
+const defaultFilters: MarketplaceFilters = {
   search: '',
   selectedTags: [],
   minPrice: null,
@@ -27,18 +30,18 @@ const defaultFilters: CardMarketplaceFilters = {
 };
 
 export function useCardMarketplaceFilters(): UseCardMarketplaceFiltersReturn {
-  const [filters, setFilters] = useState<CardMarketplaceFilters>(defaultFilters);
+  const [filters, setFilters] = useState<MarketplaceFilters>(defaultFilters);
   const [showFilters, setShowFilters] = useState(false);
 
-  const updateFilters = useCallback((updates: Partial<CardMarketplaceFilters>) => {
-    setFilters((prev) => ({ ...prev, ...updates }));
+  const updateFilters = useCallback((updates: Partial<MarketplaceFilters>) => {
+    setFilters((prev: MarketplaceFilters) => ({ ...prev, ...updates }));
   }, []);
 
   const toggleTagFilter = useCallback((tagName: string) => {
-    setFilters((prev) => ({
+    setFilters((prev: MarketplaceFilters) => ({
       ...prev,
       selectedTags: prev.selectedTags.includes(tagName)
-        ? prev.selectedTags.filter((t) => t !== tagName)
+        ? prev.selectedTags.filter((t: string) => t !== tagName)
         : [...prev.selectedTags, tagName],
     }));
   }, []);

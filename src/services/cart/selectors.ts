@@ -11,7 +11,8 @@
  * - Clear selector names
  */
 
-import type { CartStoreState, CartItem, CartItemType, CartSummary } from './types';
+import type { CartItem, CartItemType, CartSummary } from './types';
+import type { CartStoreState } from './store';
 import { getItemPrice, calculateItemTotal } from './utils';
 
 // ============================================
@@ -36,7 +37,7 @@ export const selectCartItemCount = (state: CartStoreState): number => {
  * Select cart total quantity (sum of all item quantities)
  */
 export const selectCartTotalQuantity = (state: CartStoreState): number => {
-  return state.items.reduce((total, item) => total + item.quantity, 0);
+  return state.items.reduce((total: number, item: CartItem) => total + item.quantity, 0);
 };
 
 /**
@@ -101,7 +102,7 @@ export const selectCartItemsByIds = (
  * Uses utility function for safe price calculation
  */
 export const selectCartTotalCredits = (state: CartStoreState): number => {
-  return state.items.reduce((total, item) => {
+  return state.items.reduce((total: number, item: CartItem) => {
     const itemTotal = calculateItemTotal(item);
     return total + itemTotal;
   }, 0);
@@ -116,8 +117,8 @@ export const selectCartTotalCreditsByType = (
   type: CartItemType
 ): number => {
   return state.items
-    .filter(item => item.type === type)
-    .reduce((total, item) => {
+    .filter((item: CartItem) => item.type === type)
+    .reduce((total: number, item: CartItem) => {
       const itemTotal = calculateItemTotal(item);
       return total + itemTotal;
     }, 0);
@@ -141,7 +142,7 @@ export const selectCartSummary = (state: CartStoreState): CartSummary => {
   let totalQuantity = 0;
   let hasDesignSets = false;
   
-  state.items.forEach(item => {
+  state.items.forEach((item: CartItem) => {
     itemsByType[item.type] += item.quantity;
     totalQuantity += item.quantity;
     if (item.type === 'design_set') {
@@ -176,7 +177,7 @@ export const selectCartIsEmpty = (state: CartStoreState): boolean => {
  * Select if cart has design sets (requires shipping)
  */
 export const selectCartHasDesignSets = (state: CartStoreState): boolean => {
-  return state.items.some(item => item.type === 'design_set');
+  return state.items.some((item: CartItem) => item.type === 'design_set');
 };
 
 /**
@@ -184,7 +185,7 @@ export const selectCartHasDesignSets = (state: CartStoreState): boolean => {
  */
 export const selectCartHasDigitalItems = (state: CartStoreState): boolean => {
   return state.items.some(
-    item => item.type === 'card_listing' || 
+    (item: CartItem) => item.type === 'card_listing' || 
             item.type === 'avatar_listing' || 
             item.type === 'drop_listing'
   );
@@ -263,7 +264,7 @@ export const selectItemExistsInCart = (
   itemId: string
 ): boolean => {
   return state.items.some(
-    item => item.type === type && item.itemId === itemId
+    (item: CartItem) => item.type === type && item.itemId === itemId
   );
 };
 
@@ -276,7 +277,7 @@ export const selectItemInCart = (
   itemId: string
 ): CartItem | undefined => {
   return state.items.find(
-    item => item.type === type && item.itemId === itemId
+    (item: CartItem) => item.type === type && item.itemId === itemId
   );
 };
 
@@ -292,7 +293,7 @@ export const selectCartItemsForCheckout = (
     return state.items;
   }
   return state.items.filter(
-    item => item.type !== 'design_set'
+    (item: CartItem) => item.type !== 'design_set'
   );
 };
 
@@ -300,6 +301,6 @@ export const selectCartItemsForCheckout = (
  * Select design set items for separate checkout
  */
 export const selectCartDesignSetItems = (state: CartStoreState): CartItem[] => {
-  return state.items.filter(item => item.type === 'design_set');
+  return state.items.filter((item: CartItem) => item.type === 'design_set');
 };
 

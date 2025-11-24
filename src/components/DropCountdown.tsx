@@ -12,7 +12,7 @@ interface DropCountdownProps {
 
 export function DropCountdown({
   dropStartTime,
-  dropEndTime,
+  dropEndTime: _dropEndTime,
   dropStatus,
   timeUntilStart,
   timeUntilEnd,
@@ -70,7 +70,7 @@ export function DropCountdown({
         <>
           <Zap className="h-4 w-4 text-amber-400 animate-pulse" />
           <span className="text-sm font-bold text-amber-400">LIVE NOW</span>
-          {timeUntilEnd !== null && timeUntilEnd > 0 && (
+          {timeUntilEnd !== null && timeUntilEnd !== undefined && timeUntilEnd > 0 && (
             <span className="text-xs text-slate-400">
               Ends in {formatTime(timeUntilEnd)}
             </span>
@@ -81,7 +81,7 @@ export function DropCountdown({
           <Clock className="h-4 w-4 text-indigo-400" />
           <span className="text-sm font-semibold text-indigo-300">Drops in</span>
           <span className="text-sm font-bold text-indigo-200 font-mono">
-            {formatTime(timeRemaining)}
+            {formatTime(timeRemaining ?? null)}
           </span>
         </>
       ) : null}

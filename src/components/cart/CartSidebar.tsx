@@ -4,7 +4,6 @@
  * Slide-in sidebar with cart items, summary, checkout button.
  */
 
-import React from 'react';
 import { X, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCartContext } from '../../contexts/CartContext';

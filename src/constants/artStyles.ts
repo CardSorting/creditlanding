@@ -1,4 +1,4 @@
-import { ArtStyle } from './types';
+import type { ArtStyle } from '../types/avatarforge';
 
 export const ART_STYLES: ArtStyle[] = [
   {

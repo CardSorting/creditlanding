@@ -27,7 +27,7 @@ import {
   updateFiltersAction,
   type AvatarMarketplaceFilters,
 } from '../services/avatarMarketplace/index';
-import type { AvatarRequest } from '../services/avatarforge/avatarApiService';
+// import type { AvatarRequest } from '../services/avatarforge/avatarApiService';
 import { AvatarMarketplaceCard } from '../components/avatarmarketplace/AvatarMarketplaceCard';
 import { TopCreatorsSection } from '../components/avatarmarketplace/CreatorHighlight';
 import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListingForm';
@@ -91,9 +91,9 @@ export default function AvatarMarketplace() {
     loadingMarketData,
     error,
     refreshListings,
-    refreshCreators,
-    refreshMarketData,
-    refreshWallet: refreshWalletFromHook,
+    // refreshCreators,
+    // refreshMarketData,
+    // refreshWallet: refreshWalletFromHook,
   } = useAvatarMarketplaceData(filters);
 
   // Local UI state
@@ -106,28 +106,10 @@ export default function AvatarMarketplace() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [showMarketInsights, setShowMarketInsights] = useState(true);
-  const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [status, setStatus] = useState<'active' | 'paused' | 'sold' | 'cancelled' | 'all'>(
-    (searchParams.get('status') as any) || 'active'
-  );
-  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilterOptions>({
-    minPrice: searchParams.get('minPrice') ? parseInt(searchParams.get('minPrice')!, 10) : undefined,
-    maxPrice: searchParams.get('maxPrice') ? parseInt(searchParams.get('maxPrice')!, 10) : undefined,
-    sortBy: (searchParams.get('sortBy') as any) || undefined,
-    sortOrder: (searchParams.get('sortOrder') as 'asc' | 'desc') || undefined,
-    attributionType: searchParams.get('attributionType')?.split(',').filter(Boolean),
-    originalCreatorOnly: searchParams.get('originalCreatorOnly') === 'true',
-  });
-  const [sortBy, setSortBy] = useState<'price' | 'created' | 'sales' | 'trending' | 'volume'>(
-    (searchParams.get('sortBy') as any) || 'created'
-  );
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(
-    (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc'
-  );
 
   // Pagination
   const [total] = useState(listings.length); // Will be updated from store
-  const [offset, setOffset] = useState(0);
+  // const [offset, setOffset] = useState(0);
 
   // Update URL params when filters change
   useEffect(() => {
@@ -207,7 +189,7 @@ export default function AvatarMarketplace() {
     setAdvancedFilters({});
     setSortBy('created');
     setSortOrder('desc');
-    setOffset(0);
+    // setOffset(0);
   }, []);
 
   const hasActiveFilters = 
@@ -318,7 +300,7 @@ export default function AvatarMarketplace() {
           <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
             <X className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
             <p className="text-sm text-red-300 flex-1">{error}</p>
-            <button onClick={() => setError(null)} className="text-red-400 hover:text-red-300">
+            <button onClick={() => refreshListings()} className="text-red-400 hover:text-red-300">
               <X className="w-4 h-4" />
             </button>
           </div>
