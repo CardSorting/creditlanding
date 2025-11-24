@@ -103,7 +103,7 @@ Use the provided deployment script which includes checks:
 
 1. **Secrets Storage**: Fly.io stores secrets securely and makes them available as environment variables during the Docker build.
 
-2. **Dockerfile**: The `Dockerfile.frontend` uses `ARG` to accept build arguments and `ENV` to set them as environment variables that Vite can read.
+2. **Dockerfile**: The `deploy/Dockerfile.frontend` uses `ARG` to accept build arguments and `ENV` to set them as environment variables that Next.js can read.
 
 3. **Build Process**: During `npm run build`, Vite reads the `VITE_*` environment variables and embeds them into the JavaScript bundle.
 
@@ -169,7 +169,7 @@ To update environment variables:
 
 ## Related Files
 
-- `Dockerfile.frontend` - Docker build configuration
+- `deploy/Dockerfile.frontend` - Docker build configuration
 - `fly.toml` - Fly.io deployment configuration
 - `scripts/set-frontend-secrets.sh` - Interactive secret setup script
 - `scripts/deploy-frontend.sh` - Deployment helper script

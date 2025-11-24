@@ -6,7 +6,7 @@
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-5.4-purple.svg)](https://vitejs.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-15.1-black.svg)](https://nextjs.org/)
 [![Express](https://img.shields.io/badge/Express-4.18-green.svg)](https://expressjs.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.1-38bdf8.svg)](https://tailwindcss.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
@@ -221,14 +221,19 @@ landingpage/
 │   └── migrations/            # Database migrations
 │
 ├── scripts/                    # 🔨 Utility Scripts
-│   ├── deploy.sh              # Deployment script
-│   └── port-manager.sh         # Port management utility
+│   ├── start.sh                # 🚀 Startup script
+│   ├── stop.sh                 # 🛑 Stop script
+│   ├── cleanup.sh              # 🧹 Cleanup script
+│   └── port-manager.sh         # Port management utility (if present)
 │
-├── start.sh                    # 🚀 Startup script
-├── stop.sh                     # 🛑 Stop script
-├── cleanup.sh                  # 🧹 Cleanup script
+├── deploy/                     # 🚀 Deployment Configuration
+│   ├── Dockerfile.frontend     # Frontend Dockerfile
+│   ├── fly.toml                # Fly.io configuration
+│   ├── fly-backend.toml        # Backend Fly.io config
+│   └── nginx.conf              # Nginx configuration
 │
-├── vite.config.ts              # Vite configuration
+├── docs/                       # 📚 Documentation
+│   └── legacy-vite.config.ts   # Legacy Vite config (archived)
 ├── tailwind.config.js          # Tailwind CSS v4 config
 ├── tsconfig.json               # TypeScript config
 └── package.json                # Dependencies & scripts

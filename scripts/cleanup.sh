@@ -13,12 +13,13 @@ BLUE='\033[0;34m'
 CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-# Script directory
+# Script directory (now scripts are in scripts/ directory)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PORT_MANAGER="$SCRIPT_DIR/scripts/port-manager.sh"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PORT_MANAGER="$SCRIPT_DIR/port-manager.sh"
 
-# PID file location
-PID_DIR=".pids"
+# PID file location (relative to project root)
+PID_DIR="$PROJECT_ROOT/.pids"
 
 # Common developer ports to check (expanded)
 COMMON_PORTS=(3000 3001 3002 3003 3004 3005 5173 5174 5175 8000 8001 8080 8081 5000 5001 4000 4001 9000 9001 4200 4201 8888 8889 7000 7001)

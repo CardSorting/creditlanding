@@ -8,17 +8,17 @@ This project includes scripts for managing the development environment, starting
 # Start both frontend and backend servers
 npm start
 # or
-./start.sh
+./scripts/start.sh
 
 # Stop all services gracefully
 npm stop
 # or
-./stop.sh
+./scripts/stop.sh
 
 # Clean up ports and processes
 npm run cleanup
 # or
-./cleanup.sh
+./scripts/cleanup.sh
 ```
 
 ## Scripts

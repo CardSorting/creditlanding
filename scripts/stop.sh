@@ -13,12 +13,13 @@ BLUE='\033[0;34m'
 CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-# Script directory
+# Script directory (now scripts are in scripts/ directory)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PORT_MANAGER="$SCRIPT_DIR/scripts/port-manager.sh"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PORT_MANAGER="$SCRIPT_DIR/port-manager.sh"
 
-# PID file location
-PID_DIR=".pids"
+# PID file location (relative to project root)
+PID_DIR="$PROJECT_ROOT/.pids"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 BACKEND_PID_FILE="$PID_DIR/backend.pid"
 
