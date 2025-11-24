@@ -19,14 +19,12 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import {
-  getWalletSummary,
-  claimDailyCredits,
-  WalletSummary,
-} from '../services/walletService';
+import { useWallet } from '../contexts/WalletContext';
+import { useWalletOperations } from '../hooks/useWalletOperations';
 import { CreditBalance } from '../components/CreditBalance';
 import { CreditTransactionList } from '../components/CreditTransactionList';
 import { CreditDisplayInline } from '../components/CreditDisplay';
+import { WalletErrorCode } from '../services/wallet/errors';
 
 interface StatusMessage {
   type: 'success' | 'error' | 'info';
@@ -37,78 +35,78 @@ type TransactionFilter = 'all' | 'earned' | 'spent' | 'grants' | 'purchases' | '
 
 export default function Credits() {
   const navigate = useNavigate();
-  const [wallet, setWallet] = useState<WalletSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [claiming, setClaiming] = useState(false);
+  
+  // Use centralized wallet context (single source of truth)
+  const { 
+    wallet, 
+    balance, 
+    stats,
+    isLoading, 
+    isRefreshing,
+    error,
+    refreshWallet,
+    lastUpdated,
+  } = useWallet();
+  
+  // Use wallet operations hook (reduces boilerplate)
+  const { 
+    claimCredits, 
+    isClaiming, 
+    canClaim, 
+    hoursUntilNextClaim,
+    nextClaimTime,
+    claimEligibility,
+  } = useWalletOperations();
+  
+  // Local UI state
   const [status, setStatus] = useState<StatusMessage | null>(null);
-  const [lastClaimTime, setLastClaimTime] = useState<Date | null>(null);
-  const [canClaim, setCanClaim] = useState(true);
   const [transactionFilter, setTransactionFilter] = useState<TransactionFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Sync error state with context
   useEffect(() => {
-    loadWalletData();
-    // Auto-refresh every 30 seconds
-    const interval = setInterval(loadWalletData, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const loadWalletData = async () => {
-    try {
-      setLoading(true);
-      const walletData = await getWalletSummary();
-      setWallet(walletData);
-      
-      // Check last claim time from transactions
-      const lastClaim = walletData.transactions
-        .filter(tx => tx.type === 'credit_grant')
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-      
-      if (lastClaim) {
-        const claimDate = new Date(lastClaim.created_at);
-        setLastClaimTime(claimDate);
-        const hoursSinceClaim = (Date.now() - claimDate.getTime()) / (1000 * 60 * 60);
-        setCanClaim(hoursSinceClaim >= 24);
-      }
-    } catch (error: any) {
-      setStatus({ type: 'error', text: error?.message || 'Failed to load wallet data' });
-    } finally {
-      setLoading(false);
+    if (error) {
+      setStatus({ 
+        type: 'error', 
+        text: error.message || 'An error occurred' 
+      });
     }
-  };
+  }, [error]);
 
+  // Handle claim credits with centralized error handling
   const handleClaimCredits = async () => {
-    try {
-      setClaiming(true);
-      setStatus(null);
-      await claimDailyCredits();
-      await loadWalletData();
+    setStatus(null);
+    const result = await claimCredits();
+    
+    if (result.success) {
       setStatus({ 
         type: 'success', 
         text: 'Daily credits claimed successfully! Come back tomorrow for more.' 
       });
-      setLastClaimTime(new Date());
-      setCanClaim(false);
-    } catch (error: any) {
-      setStatus({ 
-        type: 'error', 
-        text: error?.message || 'Unable to claim credits. Please try again later.' 
-      });
-    } finally {
-      setClaiming(false);
+    } else if (result.error) {
+      // Handle specific error types
+      if (result.error.code === WalletErrorCode.CLAIM_COOLDOWN_ACTIVE) {
+        setStatus({ 
+          type: 'error', 
+          text: result.error.message 
+        });
+      } else {
+        setStatus({ 
+          type: 'error', 
+          text: result.error.message || 'Unable to claim credits. Please try again later.' 
+        });
+      }
     }
   };
 
-  const getTimeUntilNextClaim = () => {
-    if (!lastClaimTime || canClaim) return null;
+  // Calculate time until next claim from eligibility
+  const getTimeUntilNextClaim = useCallback(() => {
+    if (!nextClaimTime || canClaim) return null;
     
     const now = new Date();
-    const nextClaim = new Date(lastClaimTime);
-    nextClaim.setHours(nextClaim.getHours() + 24);
+    const diff = nextClaimTime.getTime() - now.getTime();
     
-    const diff = nextClaim.getTime() - now.getTime();
     if (diff <= 0) {
-      setCanClaim(true);
       return null;
     }
     
@@ -117,60 +115,7 @@ export default function Credits() {
     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
     
     return { hours, minutes, seconds, total: diff };
-  };
-
-  const calculateStats = () => {
-    if (!wallet) return null;
-
-    const totalEarned = wallet.transactions
-      .filter(tx => tx.amount > 0)
-      .reduce((sum, tx) => sum + tx.amount, 0);
-    
-    const totalSpent = Math.abs(wallet.transactions
-      .filter(tx => tx.amount < 0)
-      .reduce((sum, tx) => sum + tx.amount, 0));
-    
-    const salesCount = wallet.transactions.filter(tx => tx.type === 'sale_credit').length;
-    const purchaseCount = wallet.transactions.filter(tx => tx.type === 'purchase_debit').length;
-    const grantCount = wallet.transactions.filter(tx => tx.type === 'credit_grant').length;
-    
-    const salesTotal = wallet.transactions
-      .filter(tx => tx.type === 'sale_credit')
-      .reduce((sum, tx) => sum + tx.amount, 0);
-    
-    const purchasesTotal = Math.abs(wallet.transactions
-      .filter(tx => tx.type === 'purchase_debit')
-      .reduce((sum, tx) => sum + tx.amount, 0));
-
-    const recentTransactions = wallet.transactions.slice(0, 7);
-    const recentEarned = recentTransactions
-      .filter(tx => tx.amount > 0)
-      .reduce((sum, tx) => sum + tx.amount, 0);
-    const recentSpent = Math.abs(recentTransactions
-      .filter(tx => tx.amount < 0)
-      .reduce((sum, tx) => sum + tx.amount, 0));
-
-    // Calculate average transaction
-    const avgTransaction = wallet.transactions.length > 0
-      ? wallet.transactions.reduce((sum, tx) => sum + Math.abs(tx.amount), 0) / wallet.transactions.length
-      : 0;
-
-    return {
-      totalEarned,
-      totalSpent,
-      netBalance: totalEarned - totalSpent,
-      salesCount,
-      purchaseCount,
-      grantCount,
-      listingCount: wallet.myListings.length,
-      recentEarned,
-      recentSpent,
-      salesTotal,
-      purchasesTotal,
-      avgTransaction,
-      totalTransactions: wallet.transactions.length,
-    };
-  };
+  }, [nextClaimTime, canClaim]);
 
   const filteredTransactions = useMemo(() => {
     if (!wallet) return [];
@@ -211,31 +156,22 @@ export default function Credits() {
     return filtered;
   }, [wallet, transactionFilter, searchQuery]);
 
-  const stats = calculateStats();
   const timeUntilClaim = getTimeUntilNextClaim();
 
   // Animated countdown
   const [countdown, setCountdown] = useState(timeUntilClaim);
   useEffect(() => {
-    if (!timeUntilClaim) {
-      setCountdown(null);
-      return;
-    }
-    
     const interval = setInterval(() => {
       const updated = getTimeUntilNextClaim();
-      if (updated) {
-        setCountdown(updated);
-      } else {
-        setCountdown(null);
-        setCanClaim(true);
-      }
+      setCountdown(updated);
     }, 1000);
     
     return () => clearInterval(interval);
-  }, [timeUntilClaim, lastClaimTime]);
+  }, [getTimeUntilNextClaim]);
 
-  if (loading) {
+  const loading = isLoading || isRefreshing;
+
+  if (loading && !wallet) {
     return (
       <div className="min-h-screen bg-slate-950 text-white">
         <div className="mx-auto max-w-7xl px-6 py-16">
@@ -289,12 +225,13 @@ export default function Credits() {
             </div>
             <div className="flex items-center gap-3">
               <button
-                onClick={loadWalletData}
-                className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-sm text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:scale-105"
+                onClick={refreshWallet}
+                disabled={isRefreshing}
+                className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-sm text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label="Refresh wallet data"
               >
-                <RefreshCw className="h-4 w-4" />
-                Refresh
+                <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Refreshing...' : 'Refresh'}
               </button>
             </div>
           </div>
@@ -321,10 +258,10 @@ export default function Credits() {
           <div className="mb-8">
             <div className="max-w-2xl">
               <CreditBalance
-                balance={wallet?.balance ?? 0}
+                balance={balance}
                 showClaimButton={true}
                 onClaim={handleClaimCredits}
-                isClaiming={claiming}
+                isClaiming={isClaiming}
                 size="lg"
                 showLabel={true}
               />
@@ -359,7 +296,7 @@ export default function Credits() {
                 </div>
               </div>
             )}
-            {canClaim && !countdown && lastClaimTime && (
+            {canClaim && !countdown && claimEligibility.lastClaimTime && (
               <div className="mt-4 rounded-xl bg-gradient-to-r from-emerald-500/10 to-green-500/10 px-4 py-3 text-sm text-emerald-200 ring-1 ring-emerald-400/30 backdrop-blur-sm animate-pulse-slow">
                 <div className="flex items-center gap-2">
                   <Zap className="h-4 w-4" />
@@ -412,9 +349,9 @@ export default function Credits() {
                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/0 to-indigo-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
                 <div className="relative flex items-center justify-between">
                   <div className="flex-1">
-                    <div className="text-xs font-medium text-indigo-300/70 uppercase tracking-wide">Active Listings</div>
+                    <div className="text-xs font-medium text-indigo-300/70 uppercase tracking-wide">Total Sales</div>
                     <div className="mt-2 text-3xl font-bold text-white">
-                      {stats.listingCount}
+                      {stats.salesCount}
                     </div>
                     <div className="mt-1 text-xs text-slate-400">
                       {stats.salesTotal > 0 && (
@@ -527,11 +464,11 @@ export default function Credits() {
                 <div className="space-y-3">
                   <button
                     onClick={handleClaimCredits}
-                    disabled={claiming || !canClaim}
+                    disabled={isClaiming || !canClaim}
                     className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:from-indigo-600 hover:to-fuchsia-600 hover:shadow-indigo-500/50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-                    {claiming ? (
+                    {isClaiming ? (
                       <span className="relative flex items-center justify-center gap-2">
                         <RefreshCw className="h-4 w-4 animate-spin" />
                         Claiming...
@@ -560,46 +497,39 @@ export default function Credits() {
                 </div>
               </div>
 
-              {/* Your Listings */}
-              {wallet && wallet.myListings.length > 0 && (
+              {/* Quick Stats */}
+              {stats && stats.salesCount > 0 && (
                 <div className="rounded-2xl bg-slate-900/70 p-6 ring-1 ring-white/10 backdrop-blur-sm">
                   <div className="mb-4 flex items-center gap-3">
                     <div className="rounded-lg bg-indigo-500/20 p-2 ring-1 ring-indigo-400/30">
                       <Store className="h-5 w-5 text-indigo-300" />
                     </div>
                     <div>
-                      <div className="text-sm text-slate-400">Your Listings</div>
-                      <h3 className="text-xl font-semibold">Active Sales</h3>
+                      <div className="text-sm text-slate-400">Sales Summary</div>
+                      <h3 className="text-xl font-semibold">Your Activity</h3>
                     </div>
                   </div>
                   <div className="space-y-3">
-                    {wallet.myListings.slice(0, 3).map((listing) => (
-                      <div
-                        key={listing.id}
-                        className="group rounded-lg bg-white/5 px-3 py-3 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-indigo-400/30"
-                      >
-                        <div className="font-semibold text-white">{listing.title}</div>
-                        <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
-                          <span className="flex items-center gap-1">
-                            <CreditDisplayInline amount={listing.price_credits} showIcon={false} />
-                            <span>per sale</span>
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <ShoppingBag className="h-3 w-3" />
-                            {listing.total_sales} sold
-                          </span>
-                        </div>
+                    <div className="group rounded-lg bg-white/5 px-3 py-3 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-indigo-400/30">
+                      <div className="font-semibold text-white">{stats.salesCount} Total Sales</div>
+                      <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
+                        <span className="flex items-center gap-1">
+                          <CreditDisplayInline amount={stats.salesTotal} showIcon={false} />
+                          <span>earned</span>
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <ShoppingBag className="h-3 w-3" />
+                          {stats.purchaseCount} purchases
+                        </span>
                       </div>
-                    ))}
-                    {wallet.myListings.length > 3 && (
-                      <button
-                        onClick={() => navigate('/marketplace')}
-                        className="w-full rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 flex items-center justify-center gap-1"
-                      >
-                        View all {wallet.myListings.length} listings
-                        <ArrowUpRight className="h-3 w-3" />
-                      </button>
-                    )}
+                    </div>
+                    <button
+                      onClick={() => navigate('/marketplace')}
+                      className="w-full rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 flex items-center justify-center gap-1"
+                    >
+                      View Marketplace
+                      <ArrowUpRight className="h-3 w-3" />
+                    </button>
                   </div>
                 </div>
               )}

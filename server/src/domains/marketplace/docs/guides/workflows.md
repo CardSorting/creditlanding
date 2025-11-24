@@ -52,45 +52,83 @@ const listing = await ListingService.createListing(sellerId, {
 ### Flow Diagram
 
 ```
-1. Validate Listing
-   ├─> Check listing exists
-   ├─> Check listing is active
-   ├─> Check buyer is not seller
-   └─> Check stock availability
+1. Check Idempotency (if key provided)
+   └─> Return existing purchase if found
 
-2. Check Purchase Eligibility
-   ├─> Check buyer hasn't already purchased
-   └─> Check idempotency (if provided)
+2. Validate Purchase Eligibility
+   ├─> Fetch listing with lock (FOR UPDATE)
+   ├─> Load buyer and seller wallets
+   ├─> Run validation rules:
+   │   ├─> Listing status is active
+   │   ├─> Buyer is not seller
+   │   ├─> Stock is available
+   │   ├─> Buyer has sufficient credits
+   │   ├─> Buyer hasn't already purchased
+   │   └─> Drop-specific validation (if applicable)
 
-3. Validate Credits
-   └─> Check buyer has sufficient credits
+3. Build Initial State
+   ├─> Create transaction state builder
+   ├─> Set listing, buyer, seller
+   ├─> Load wallets
+   └─> Set idempotency key
 
-4. Execute Purchase (Atomic Transaction)
-   ├─> Debit buyer credits
-   ├─> Credit seller credits
-   ├─> Record transactions
-   ├─> Create purchase record
-   ├─> Decrement stock (if limited)
-   └─> Update listing status (if out of stock)
+4. Execute Saga (Saga Pattern)
+   ├─> Step 1: Process Credits
+   │   ├─> Debit buyer credits
+   │   ├─> Credit seller credits
+   │   └─> Record credit transactions
+   ├─> Step 2: Record Purchase
+   │   └─> Create purchase record
+   ├─> Step 3: Update Stock
+   │   └─> Decrement stock (if limited)
+   └─> Step 4: Create Ownership Token
+       └─> Create NFT ownership (drops only)
 
-5. Invalidate Caches
-   └─> Clear listing and query caches
+5. Build Final State
+   ├─> Load transaction records
+   ├─> Build complete state
+   └─> Validate state completeness
 
-6. Return Result
-   └─> Return purchase with updated wallets
+6. Extract Result
+   └─> Return purchase with wallets and transactions
+
+Compensation Flow (on failure):
+   └─> Compensate steps in reverse order
+       └─> Database transaction rollback
 ```
 
 ### Code Example
 
 ```typescript
-import { PurchaseService } from '../services/purchaseService';
+import { MarketplaceTransactionCoordinator } from '../services/transactionCoordinator';
 
-const purchase = await PurchaseService.executePurchase(
+// Simple purchase
+const result = await MarketplaceTransactionCoordinator.executePurchase(
   listingId,
   buyerId,
-  idempotencyKey // Optional
+  idempotencyKey // Optional - recommended for safe retries
 );
+
+// Using Transaction Builder (fluent API)
+import { TransactionBuilder } from '../services/transactionBuilder';
+
+const result = await TransactionBuilder
+  .create()
+  .forPurchase(listingId, buyerId)
+  .withIdempotency(idempotencyKey)
+  .execute();
 ```
+
+### Saga Pattern Details
+
+The purchase transaction uses the **Saga pattern** for reliable multi-step operations:
+
+- **State Machine**: Tracks saga status (PENDING → IN_PROGRESS → COMPLETED)
+- **Compensating Transactions**: Automatic rollback on failure
+- **Retry Logic**: Configurable retries with exponential backoff
+- **Step Results**: Stored in state for subsequent steps
+
+See [Transactions Documentation](../TRANSACTIONS.md) for detailed information.
 
 ## Claiming Daily Credits
 

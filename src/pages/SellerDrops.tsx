@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useWallet } from '../contexts/WalletContext';
 import { fetchSellerDrops, DropListing } from '../services/drops';
-import { getWalletSummary } from '../services/walletService';
 import { usePurchaseListing } from '../hooks/usePurchaseListing';
 import { DropHeroCard } from '../components/drops/DropHeroCard';
 import { DropCard } from '../components/drops/DropCard';
@@ -26,14 +26,15 @@ const SellerDrops = () => {
   const { sellerId } = useParams<{ sellerId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { balance: walletBalance, refreshWallet } = useWallet();
   const [drops, setDrops] = useState<DropListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<DropStatusFilter>('all');
   const [copied, setCopied] = useState(false);
-  const [walletBalance, setWalletBalance] = useState(0);
 
   const purchaseListing = usePurchaseListing(async () => {
     await loadDrops();
+    await refreshWallet(); // Refresh wallet after purchase
   });
 
   const loadDrops = useCallback(async () => {
@@ -41,14 +42,10 @@ const SellerDrops = () => {
     
     setLoading(true);
     try {
-      const [dropsData, walletData] = await Promise.all([
-        fetchSellerDrops(sellerId, { status: statusFilter === 'all' ? undefined : statusFilter }),
-        getWalletSummary().catch(() => null),
-      ]);
+      const dropsData = await fetchSellerDrops(sellerId, { 
+        status: statusFilter === 'all' ? undefined : statusFilter 
+      });
       setDrops(dropsData);
-      if (walletData) {
-        setWalletBalance(walletData.balance || 0);
-      }
     } catch (error) {
       console.error('Failed to load seller drops:', error);
     } finally {

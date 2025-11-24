@@ -9,6 +9,7 @@ Welcome to the Marketplace Domain documentation. This directory contains compreh
 - **[Architecture](./architecture.md)** - System architecture and design principles
 
 ### Core Documentation
+- **[Transactions](./TRANSACTIONS.md)** - **Transaction system technical documentation** (Saga pattern, state management, error handling)
 - **[Services](./services.md)** - Detailed service documentation
 - **[API Reference](./api-reference.md)** - Complete API endpoint documentation
 - **[Data Models](./data-models.md)** - TypeScript interfaces and data structures
@@ -39,6 +40,9 @@ Welcome to the Marketplace Domain documentation. This directory contains compreh
 **Understand the architecture**
 → Read [Architecture](./architecture.md)
 
+**Understand transactions (Saga pattern)**
+→ Read [Transactions Documentation](./TRANSACTIONS.md)
+
 **Find which service to use**
 → Check [Service Matrix](./reference/service-matrix.md)
 
@@ -58,6 +62,7 @@ Welcome to the Marketplace Domain documentation. This directory contains compreh
 
 ### Root Level Documentation
 - `README.md` (this file) - Documentation index
+- `TRANSACTIONS.md` - **Transaction system technical documentation** (Saga pattern, state management)
 - `getting-started.md` - Quick start and overview
 - `architecture.md` - Architecture and design
 - `services.md` - Service documentation

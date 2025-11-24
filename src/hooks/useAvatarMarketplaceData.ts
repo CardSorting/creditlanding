@@ -18,8 +18,8 @@ import {
   type MarketInsights,
 } from '../services/avatarMarketplace';
 import { getMyAvatars, type AvatarRequest } from '../services/avatarforge/avatarApiService';
-import { getWalletSummary } from '../services/walletService';
-import type { WalletSummary } from '../services/walletService';
+import { useWallet } from '../contexts/WalletContext';
+import type { WalletSummary } from '../services/wallet/types';
 
 export interface AvatarMarketplaceFilters {
   status?: 'active' | 'paused' | 'sold' | 'cancelled' | 'all';
@@ -57,12 +57,14 @@ export interface UseAvatarMarketplaceDataReturn {
 export function useAvatarMarketplaceData(
   filters: AvatarMarketplaceFilters = {}
 ): UseAvatarMarketplaceDataReturn {
+  // Use centralized wallet context
+  const { wallet, refreshWallet } = useWallet();
+  
   const [listings, setListings] = useState<AvatarListing[]>([]);
   const [topCreators, setTopCreators] = useState<CreatorStats[]>([]);
   const [myAvatars, setMyAvatars] = useState<AvatarRequest[]>([]);
   const [marketStats, setMarketStats] = useState<MarketStats | null>(null);
   const [marketInsights, setMarketInsights] = useState<MarketInsights | null>(null);
-  const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [floorPrice, setFloorPrice] = useState<number | undefined>();
   const [loading, setLoading] = useState(true);
   const [loadingListings, setLoadingListings] = useState(false);
@@ -128,15 +130,6 @@ export function useAvatarMarketplaceData(
     }
   }, []);
 
-  const loadWallet = useCallback(async () => {
-    try {
-      const walletData = await getWalletSummary();
-      setWallet(walletData);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load wallet');
-    }
-  }, []);
-
   const loadMyAvatars = useCallback(async () => {
     try {
       const avatars = await getMyAvatars();
@@ -154,7 +147,6 @@ export function useAvatarMarketplaceData(
         loadListings(),
         loadCreators(),
         loadMarketData(),
-        loadWallet(),
         loadMyAvatars(),
       ]);
     } catch (err: any) {
@@ -162,7 +154,7 @@ export function useAvatarMarketplaceData(
     } finally {
       setLoading(false);
     }
-  }, [loadListings, loadCreators, loadMarketData, loadWallet, loadMyAvatars]);
+  }, [loadListings, loadCreators, loadMarketData, loadMyAvatars]);
 
   useEffect(() => {
     loadInitialData();
@@ -196,7 +188,7 @@ export function useAvatarMarketplaceData(
     refreshListings: loadListings,
     refreshCreators: loadCreators,
     refreshMarketData: loadMarketData,
-    refreshWallet: loadWallet,
+    refreshWallet, // Use centralized wallet refresh
   };
 }
 

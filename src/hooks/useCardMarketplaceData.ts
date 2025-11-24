@@ -63,6 +63,8 @@ export function useCardMarketplaceData(filters: CardMarketplaceFilters): UseCard
   const loadInitialData = async () => {
     try {
       setError(null);
+      // Fetch marketplace-specific data (listings and marketplace wallet summary)
+      // Note: Balance and transactions are available via WalletContext in components
       const [walletData, listingData, myDesigns, popularTagsData] = await Promise.all([
         getCardMarketplaceWalletSummary(),
         fetchMarketplaceListings(),

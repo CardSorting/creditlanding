@@ -19,6 +19,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useWallet } from '../contexts/WalletContext';
 import { 
   getAvatarListings, 
   createAvatarListing, 
@@ -33,7 +34,6 @@ import {
   type MarketInsights
 } from '../services/avatarMarketplace';
 import { getMyAvatars, type AvatarRequest } from '../services/avatarforge/avatarApiService';
-import { getWalletSummary } from '../services/walletService';
 import { AvatarMarketplaceCard } from '../components/avatarmarketplace/AvatarMarketplaceCard';
 import { TopCreatorsSection } from '../components/avatarmarketplace/CreatorHighlight';
 import { AvatarListingForm } from '../components/avatarmarketplace/AvatarListingForm';
@@ -43,6 +43,7 @@ import { ListingSkeleton } from '../components/common/ListingSkeleton';
 
 export default function AvatarMarketplace() {
   const { user } = useAuth();
+  const { balance: walletBalance, refreshWallet } = useWallet();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -60,7 +61,6 @@ export default function AvatarMarketplace() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [walletBalance, setWalletBalance] = useState(0);
   const [floorPrice, setFloorPrice] = useState<number | undefined>();
 
   // Filters
@@ -167,17 +167,6 @@ export default function AvatarMarketplace() {
     }
   }, [user]);
 
-  // Load wallet balance
-  const loadWalletBalance = useCallback(async () => {
-    if (!user) return;
-    try {
-      const walletData = await getWalletSummary();
-      setWalletBalance(walletData.balance || 0);
-    } catch (err) {
-      console.error('Failed to load wallet:', err);
-    }
-  }, [user]);
-
   // Initial load
   useEffect(() => {
     loadListings();
@@ -185,9 +174,8 @@ export default function AvatarMarketplace() {
     loadMarketData();
     if (user) {
       loadMyAvatars();
-      loadWalletBalance();
     }
-  }, [loadListings, loadTopCreators, loadMarketData, loadMyAvatars, loadWalletBalance, user]);
+  }, [loadListings, loadTopCreators, loadMarketData, loadMyAvatars, user]);
 
   // Update URL params when filters change
   useEffect(() => {
@@ -217,14 +205,14 @@ export default function AvatarMarketplace() {
     try {
       await purchaseAvatarListing(listingId);
       setSuccess('Avatar purchased successfully!');
-      await loadListings();
+      await Promise.all([loadListings(), refreshWallet()]); // Refresh wallet after purchase
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: any) {
       setError(err?.message || 'Purchase failed');
     } finally {
       setPurchaseTarget(null);
     }
-  }, [user, loadListings]);
+  }, [user, loadListings, refreshWallet]);
 
   // Handle create listing
   const handleCreateListing = useCallback(async (

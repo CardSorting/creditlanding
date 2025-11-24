@@ -22,7 +22,8 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { CardMarketplaceWalletSummary, CardMarketplaceListing } from '../services/cardMarketplace';
+import { useWallet } from '../contexts/WalletContext';
+import { CardMarketplaceListing, getCardMarketplaceWalletSummary } from '../services/cardMarketplace';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { StatusMessage } from '../components/common/StatusMessage';
 import { SellerDropPromo } from '../components/drops/SellerDropPromo';
@@ -34,8 +35,10 @@ interface StatusMessage {
 
 export default function SellerDashboard() {
   const { user } = useAuth();
+  const { wallet, balance, refreshWallet } = useWallet(); // Use centralized wallet context
   const navigate = useNavigate();
-  const [wallet, setWallet] = useState<CardMarketplaceWalletSummary | null>(null);
+  const [listings, setListings] = useState<CardMarketplaceListing[]>([]);
+  const [purchases, setPurchases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [selectedListing, setSelectedListing] = useState<string | null>(null);
@@ -43,14 +46,19 @@ export default function SellerDashboard() {
   const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
-      const walletData = await getCardMarketplaceWalletSummary();
-      setWallet(walletData);
+      // Fetch only marketplace-specific data (listings and purchases)
+      // Balance and transactions come from WalletContext
+      const marketplaceData = await getCardMarketplaceWalletSummary();
+      setListings(marketplaceData.myListings || []);
+      setPurchases(marketplaceData.purchases || []);
+      // Refresh wallet context to ensure balance is up to date
+      await refreshWallet();
     } catch (error: any) {
       setStatus({ type: 'error', text: error?.message || 'Failed to load dashboard' });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshWallet]);
 
   useEffect(() => {
     loadDashboard();
@@ -85,9 +93,8 @@ export default function SellerDashboard() {
     );
   }
 
-  const listings = wallet?.myListings || [];
+  // Use transactions from WalletContext, listings and purchases from marketplace data
   const transactions = wallet?.transactions || [];
-  const purchases = wallet?.purchases || [];
 
   // Calculate stats
   const totalEarnings = transactions
@@ -178,7 +185,7 @@ export default function SellerDashboard() {
             title="Total Earnings"
             value={totalEarnings}
             icon={<Coins className="h-5 w-5" />}
-            subtitle={`${wallet?.balance || 0} credits available`}
+            subtitle={`${balance} credits available`}
             trend={recentEarnings.length > 0 ? 'up' : undefined}
             trendValue={recentEarnings.length}
             color="indigo"

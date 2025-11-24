@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useWallet } from '../contexts/WalletContext';
 import { useNavigate } from 'react-router-dom';
 import {
   fetchActiveListings,
   purchaseSecondaryListing,
   SecondaryListing,
 } from '../services/drops';
-import { getWalletSummary } from '../services/walletService';
 import { ListingSkeleton } from '../components/common/ListingSkeleton';
 import {
   RefreshCw,
@@ -22,34 +22,29 @@ import { usePurchaseListing } from '../hooks/usePurchaseListing';
 
 const SecondaryMarketplace = () => {
   const { user } = useAuth();
+  const { balance: walletBalance, refreshWallet } = useWallet();
   const navigate = useNavigate();
   const [listings, setListings] = useState<SecondaryListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [walletBalance, setWalletBalance] = useState(0);
   const [total, setTotal] = useState(0);
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
 
   const purchaseListing = usePurchaseListing(async () => {
     await loadListings();
+    await refreshWallet(); // Refresh wallet after purchase
   });
 
   const loadListings = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [listingsData, walletData] = await Promise.all([
-        fetchActiveListings({
-          minPrice: minPrice ? parseInt(minPrice, 10) : undefined,
-          maxPrice: maxPrice ? parseInt(maxPrice, 10) : undefined,
-        }),
-        getWalletSummary().catch(() => null),
-      ]);
+      const listingsData = await fetchActiveListings({
+        minPrice: minPrice ? parseInt(minPrice, 10) : undefined,
+        maxPrice: maxPrice ? parseInt(maxPrice, 10) : undefined,
+      });
       setListings(listingsData.listings);
       setTotal(listingsData.total);
-      if (walletData) {
-        setWalletBalance(walletData.balance || 0);
-      }
     } catch (error) {
       console.error('Failed to load listings:', error);
     } finally {
