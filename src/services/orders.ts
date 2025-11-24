@@ -288,7 +288,7 @@ export const exportOrders = async (
   });
   
   const token = await getAuthToken();
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const response = await fetch(`${apiUrl}/api/v1/admin/orders/export?${queryParams.toString()}`, {
     method: 'GET',
     headers: {
@@ -429,7 +429,7 @@ export const getOrderInvoicePDF = async (
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const token = await getAuthToken();
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/invoice/pdf`, {
     method: 'GET',
     headers: {
@@ -457,7 +457,7 @@ export const getOrderPackingListPDF = async (
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const token = await getAuthToken();
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/packing-list/pdf`, {
     method: 'GET',
     headers: {
@@ -487,7 +487,7 @@ export const getOrderReceiptPDF = async (
   _options?: ApiRequestOptions
 ): Promise<Blob> => {
   const token = await getAuthToken();
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/receipt/pdf`, {
     method: 'GET',
     headers: {

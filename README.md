@@ -48,7 +48,7 @@
 ## ✨ Features
 
 ### Frontend Features
-- ⚡ **Lightning Fast** - Vite-powered development with instant HMR
+- ⚡ **Lightning Fast** - Next.js-powered development with instant HMR
 - 🎨 **Modern UI** - Tailwind CSS v4 with custom animations and transitions
 - 🛡️ **Type Safe** - Full TypeScript coverage for reliability
 - 📱 **Responsive** - Mobile-first design that works on all devices
@@ -121,7 +121,7 @@ The application will be available at:
 ```bash
 npm start              # Start frontend and backend together
 npm stop               # Stop all services gracefully
-npm run dev            # Start frontend only (Vite)
+npm run dev            # Start Next.js development server
 npm run server:dev     # Start backend only (Express with watch)
 ```
 
@@ -243,60 +243,48 @@ landingpage/
 
 ### Environment Variables
 
-Create a `.env` file in the project root:
+**Quick Start:**
+1. Copy `.env.example` to `.env.local` (for local development) or `.env` (for production)
+2. Fill in your actual values (see `.env.example` for complete documentation)
+3. Restart your development server
+
+```bash
+# Copy the example file
+cp .env.example .env.local
+
+# Edit with your values
+# Then restart: npm run dev
+```
+
+**For detailed documentation of all environment variables, see [`.env.example`](./.env.example)**
+
+**Key Environment Variables:**
 
 ```env
-# Server Configuration
-PORT=3000
+# Required for basic functionality
 NODE_ENV=development
-API_VERSION=1.0.0
+DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require
+NEXT_PUBLIC_STACK_PROJECT_ID=your-project-id
+NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY=your-publishable-key
+STACK_SECRET_SERVER_KEY=your-secret-key
 
-# Frontend Configuration
-VITE_PORT=5173
-VITE_API_URL=http://localhost:3000
+# Required for AI features
+GEMINI_API_KEY=your-gemini-api-key
+REPLICATE_API_TOKEN=your-replicate-token
 
-# CORS Configuration
-CORS_ORIGIN=http://localhost:5173
-CORS_CREDENTIALS=true
-
-# Rate Limiting
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX=100
-
-# Database (PostgreSQL/Neon)
-DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require&sslaccept=strict
-
-# Authentication (Stack Auth)
-# Get these from Stack Auth dashboard after provisioning Neon Auth
-# Note: Frontend uses VITE_ prefix (for Vite), backend uses STACK_ prefix
-VITE_STACK_PROJECT_ID=your_project_id
-VITE_STACK_PUBLISHABLE_CLIENT_KEY=your_client_key
-STACK_SECRET_SERVER_KEY=your_secret_key
-
-# OAuth Providers (GitHub, Google)
-# Enable OAuth providers in Stack Auth dashboard:
-# 1. Go to Settings → OAuth Providers
-# 2. Enable GitHub and/or Google
-# 3. Use Shared Keys for development, or configure your own OAuth apps for production
-# See docs/server/STACK_AUTH_OAUTH_QUICK_START.md for details
-
-# AI Integration (Google Gemini)
-GEMINI_API_KEY=your_gemini_api_key
-
-# Avatar Generation (Replicate - Nano Banana Pro)
-REPLICATE_API_TOKEN=your_replicate_api_token
-
-# Storage (Backblaze B2)
-B2_KEY_ID=your_b2_key_id
-B2_APPLICATION_KEY=your_b2_app_key
-B2_BUCKET_ID=your_bucket_id
-B2_BUCKET_NAME=your_bucket_name
+# Required for storage
+B2_KEY_ID=your-b2-key-id
+B2_APPLICATION_KEY=your-b2-app-key
+B2_BUCKET_ID=your-bucket-id
+B2_BUCKET_NAME=your-bucket-name
 B2_DOWNLOAD_URL=https://your-b2-url.com
-
-# Logging
-LOG_LEVEL=debug
-LOG_FORMAT=simple
 ```
+
+**Important Notes:**
+- **NEXT_PUBLIC_*** variables are exposed to the browser (use for public config only)
+- Variables without prefix are **server-only** (secure, never exposed)
+- Next.js automatically loads `.env.local` (highest priority, gitignored)
+- See `.env.example` for complete documentation and all available variables
 
 ### WebSocket Configuration
 
@@ -355,7 +343,7 @@ See the [Documentation Index](./docs/README.md) for a complete list.
 ### Frontend
 - **React 18.3** - UI library
 - **TypeScript 5.6** - Type safety
-- **Vite 5.4** - Build tool and dev server
+- **Next.js 15.1** - React framework with server-side rendering
 - **Tailwind CSS 4.1** - Utility-first CSS framework (latest version)
 - **React Router 6.26** - Client-side routing
 - **Lucide React** - Icon library
@@ -412,7 +400,7 @@ For WebSocket connection problems:
 1. Check [WebSocket Quick Start](./docs/getting-started/QUICK_START_WEBSOCKET.md)
 2. Verify environment variables are set correctly
 3. Check firewall/network settings
-4. Enable debug mode: `VITE_DEBUG=true npm run dev`
+4. Enable debug mode: `NODE_ENV=development npm run dev`
 
 ### Build Issues
 
@@ -523,7 +511,7 @@ We welcome contributions! Here's how you can help:
 
 ## 🙏 Acknowledgments
 
-- [Vite](https://vitejs.dev/) for the amazing build tool
+- [Next.js](https://nextjs.org/) for the React framework
 - [React](https://react.dev/) for the UI framework
 - [Tailwind CSS](https://tailwindcss.com/) for the utility-first CSS
 - [Express](https://expressjs.com/) for the backend framework

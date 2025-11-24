@@ -49,7 +49,7 @@ export async function requireAuth(redirectTo?: string) {
  */
 export async function getUserRole(): Promise<'admin' | 'creator' | 'user' | null> {
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const cookieStore = await cookies();
     
     // Fetch user profile from API (includes role)

@@ -61,7 +61,7 @@ export async function submitContactForm(formData: FormData) {
 
   try {
     // Call your API endpoint
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/contact`, {
       method: 'POST',
       headers: {
@@ -116,7 +116,7 @@ export async function updateUserProfile(formData: FormData) {
 
   try {
     // Call your API endpoint
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/user/profile`, {
       method: 'PATCH',
       headers: {
@@ -159,7 +159,7 @@ export async function claimDailyCredits() {
   await requireAuthForAction();
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/credits/claim`, {
       method: 'POST',
       credentials: 'include',
@@ -205,7 +205,7 @@ export async function createCheckoutSession(formData: FormData) {
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/checkout/sessions`, {
       method: 'POST',
       headers: {
@@ -255,7 +255,7 @@ export async function cancelOrder(orderId: string) {
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/orders/${orderId}/cancel`, {
       method: 'POST',
       credentials: 'include',
@@ -300,7 +300,7 @@ export async function updateListingStatus(formData: FormData) {
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/creators/listings/${listingId}`, {
       method: 'PATCH',
       headers: {
@@ -346,7 +346,7 @@ export async function deleteDesign(designId: string) {
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const response = await fetch(`${apiUrl}/api/v1/designs/my/${designId}`, {
       method: 'DELETE',
       credentials: 'include',

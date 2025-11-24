@@ -29,7 +29,7 @@ const openApiOptions: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        url: process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000',
+        url: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
         description: 'API Server',
       },
       {

@@ -1,14 +1,16 @@
 /** @type {import('next').NextConfig} */
+/**
+ * Next.js Configuration for GALX Application
+ * 
+ * Environment Variables:
+ * - NEXT_PUBLIC_* variables are automatically exposed to the browser
+ * - Server-only variables (no prefix) are never exposed to the client
+ * 
+ * See .env.example for complete list of environment variables
+ */
 const nextConfig = {
   reactStrictMode: true,
   swcMinify: true,
-  
-  // Environment variables
-  env: {
-    VITE_API_URL: process.env.VITE_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
-    VITE_STACK_PROJECT_ID: process.env.VITE_STACK_PROJECT_ID || process.env.NEXT_PUBLIC_STACK_PROJECT_ID,
-    VITE_STACK_PUBLISHABLE_CLIENT_KEY: process.env.VITE_STACK_PUBLISHABLE_CLIENT_KEY || process.env.NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY,
-  },
 
   // Image optimization - optimized for performance
   images: {

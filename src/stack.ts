@@ -2,9 +2,8 @@ import { StackClientApp } from '@stackframe/react';
 import { useRouter } from 'next/navigation';
 
 // Validate environment variables
-// Support both VITE_ and NEXT_PUBLIC_ prefixes for compatibility
-const projectId = (process.env.NEXT_PUBLIC_STACK_PROJECT_ID || process.env.VITE_STACK_PROJECT_ID)?.trim() || '';
-const publishableClientKey = (process.env.NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY || process.env.VITE_STACK_PUBLISHABLE_CLIENT_KEY)?.trim() || '';
+const projectId = process.env.NEXT_PUBLIC_STACK_PROJECT_ID?.trim() || '';
+const publishableClientKey = process.env.NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY?.trim() || '';
 
 // UUID validation regex (basic check)
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,13 +13,13 @@ function validateStackAuthConfig(): { isValid: boolean; errors: string[] } {
   const errors: string[] = [];
   
   if (!projectId) {
-    errors.push('NEXT_PUBLIC_STACK_PROJECT_ID or VITE_STACK_PROJECT_ID is missing');
+    errors.push('NEXT_PUBLIC_STACK_PROJECT_ID is missing');
   } else if (!UUID_REGEX.test(projectId)) {
     errors.push(`STACK_PROJECT_ID has invalid format: "${projectId}". Project IDs must be UUIDs.`);
   }
   
   if (!publishableClientKey) {
-    errors.push('NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY or VITE_STACK_PUBLISHABLE_CLIENT_KEY is missing');
+    errors.push('NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY is missing');
   }
   
   if (errors.length > 0) {

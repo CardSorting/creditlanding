@@ -11,7 +11,7 @@ export function ApiStatusBanner() {
   useEffect(() => {
     const checkApiStatus = async () => {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:3000';
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
         const response = await fetch(`${apiUrl}/api/health`, {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
