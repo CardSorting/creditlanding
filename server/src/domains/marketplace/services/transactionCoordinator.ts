@@ -326,30 +326,27 @@ export class MarketplaceTransactionCoordinator {
     const startTime = Date.now();
     
     // Start tracing
-    const { TracingService } = await import('./tracing');
-    const traceContext = TracingService.startTrace('marketplace.purchase', {
+    const { ModernMarketplace } = await import('../modern');
+    const traceContext = ModernMarketplace.tracing.startTrace('marketplace.purchase', {
       listingId,
       buyerId,
     });
 
     try {
       // Rate limiting check
-      const { AdvancedRateLimiter } = await import('./rateLimiter');
-      const rateLimitResult = AdvancedRateLimiter.checkUserRateLimit(
+      const rateLimitResult = ModernMarketplace.rateLimiter.checkUserRateLimit(
         buyerId,
         'purchase',
         { maxRequests: 50, windowMs: 60000 } // 50 purchases per minute
       );
 
       if (!rateLimitResult.allowed) {
-        const { AuditLogger } = await import('./auditLogger');
-        AuditLogger.logRateLimitHit(buyerId, 'purchase', options?.ipAddress);
+        ModernMarketplace.audit.logRateLimitHit(buyerId, 'purchase', options?.ipAddress);
         throw new BadRequestError(`Rate limit exceeded. Try again in ${Math.ceil((rateLimitResult.resetTime.getTime() - Date.now()) / 1000)} seconds.`);
       }
 
       // Circuit breaker protection
-      const { CircuitBreakerManager } = await import('./circuitBreaker');
-      const purchaseBreaker = CircuitBreakerManager.getBreaker('purchase', {
+      const purchaseBreaker = ModernMarketplace.circuitBreaker.getBreaker('purchase', {
         failureThreshold: 5,
         resetTimeout: 30000,
       });
@@ -363,7 +360,7 @@ export class MarketplaceTransactionCoordinator {
           if (idempotencyKey) {
             const existingResult = await this.checkIdempotency(client, listingId, buyerId, idempotencyKey);
             if (existingResult) {
-              TracingService.endSpan(traceContext, 'ok');
+              ModernMarketplace.tracing.endSpan(traceContext, 'ok');
               return existingResult;
             }
           }
@@ -372,13 +369,12 @@ export class MarketplaceTransactionCoordinator {
           const validation = await this.validatePurchase(client, listingId, buyerId);
           
           if (!validation.isValid) {
-            TracingService.endSpan(traceContext, 'error');
+            ModernMarketplace.tracing.endSpan(traceContext, 'error');
             throw TransactionErrorFactory.createValidationError(validation.errors);
           }
 
           // Fraud detection
-          const { FraudDetectionService } = await import('./fraudDetectionService');
-          const fraudScore = await FraudDetectionService.analyzePurchase(
+          const fraudScore = await ModernMarketplace.fraudDetection.analyzePurchase(
             { purchase: { id: 'temp', credits_spent: validation.listing.price_credits } } as any,
             buyerId,
             {
@@ -387,17 +383,16 @@ export class MarketplaceTransactionCoordinator {
             }
           );
 
-          const { AuditLogger } = await import('./auditLogger');
-          AuditLogger.logFraudDetection(
+          ModernMarketplace.audit.logFraudDetection(
             buyerId,
             listingId,
             fraudScore.score,
             fraudScore.risk,
-            FraudDetectionService.shouldBlockTransaction(fraudScore)
+            ModernMarketplace.fraudDetection.shouldBlockTransaction(fraudScore)
           );
 
-          if (FraudDetectionService.shouldBlockTransaction(fraudScore)) {
-            TracingService.endSpan(traceContext, 'error');
+          if (ModernMarketplace.fraudDetection.shouldBlockTransaction(fraudScore)) {
+            ModernMarketplace.tracing.endSpan(traceContext, 'error');
             throw new BadRequestError('Transaction blocked due to fraud risk. Please contact support.');
           }
 
@@ -419,8 +414,7 @@ export class MarketplaceTransactionCoordinator {
           MarketplaceEventPublisher.publishPurchaseCompleted(result, buyerId);
 
           // Track analytics
-          const { AnalyticsService } = await import('./analyticsService');
-          await AnalyticsService.trackPurchase(
+          await ModernMarketplace.analytics.trackPurchase(
             result.purchase.id,
             listingId,
             buyerId,
@@ -430,7 +424,7 @@ export class MarketplaceTransactionCoordinator {
 
           // Audit log
           const duration = Date.now() - startTime;
-          AuditLogger.logPurchase(
+          ModernMarketplace.audit.logPurchase(
             result.purchase.id,
             buyerId,
             result.sellerWallet.user_id,
@@ -440,16 +434,15 @@ export class MarketplaceTransactionCoordinator {
             { duration, fraudScore: fraudScore.score }
           );
 
-          TracingService.endSpan(traceContext, 'ok');
+          ModernMarketplace.tracing.endSpan(traceContext, 'ok');
           return result;
         });
       });
     }).catch((error: any) => {
-      TracingService.endSpan(traceContext, 'error', error);
+      ModernMarketplace.tracing.endSpan(traceContext, 'error', error);
       
       // Audit log failure
-      const { AuditLogger } = await import('./auditLogger');
-      AuditLogger.logPurchase(
+      ModernMarketplace.audit.logPurchase(
         'failed',
         buyerId,
         '',

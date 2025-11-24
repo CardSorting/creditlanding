@@ -22,7 +22,12 @@ export { handleIdempotency } from './services/idempotencyHandler';
 export { TransactionStateManager, TransactionStateBuilder } from './services/transactionState';
 export type { TransactionState } from './services/transactionState';
 
-// Export world-class services
+// Export modern services (world-class implementations)
+// Use modern namespace to avoid conflicts with legacy code
+export * as ModernMarketplace from './modern';
+
+// Legacy exports - kept for backward compatibility
+// Prefer using ModernMarketplace namespace for new code
 export {
   AdvancedRateLimiter,
   FraudDetectionService,

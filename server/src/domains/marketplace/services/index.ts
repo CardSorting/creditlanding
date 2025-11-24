@@ -2,9 +2,14 @@
  * Marketplace Services Index
  * 
  * Centralized exports for all marketplace services and utilities.
+ * 
+ * NOTE: Modern services (world-class implementations) are exported here
+ * but should be imported via ModernMarketplace namespace to avoid conflicts.
  */
 
-// Core services
+// ============================================
+// Core Domain Services (Legacy-Compatible)
+// ============================================
 export * from './listingService';
 export * from './listingQueryService';
 export * from './purchaseService';
@@ -16,7 +21,11 @@ export * from './resellValidationService';
 export * from './searchQueryTrackingService';
 export * from './transactionCoordinator';
 
-// New world-class services
+// ============================================
+// Modern World-Class Services
+// ============================================
+// These are also available via ModernMarketplace namespace
+// Prefer: import { ModernMarketplace } from '../domains/marketplace'
 export * from './rateLimiter';
 export * from './fraudDetectionService';
 export * from './circuitBreaker';

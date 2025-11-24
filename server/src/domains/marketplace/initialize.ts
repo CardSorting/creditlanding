@@ -3,13 +3,14 @@
  * 
  * Initializes all marketplace services, event consumers, and integrations.
  * Call this during application startup.
+ * 
+ * Note: Database table initialization is handled separately via initializeMarketplaceTables()
+ * in database/initializeTables.ts
  */
 
 import logger from '../../shared/utils/logger';
 import { initializeMarketplaceEventConsumers } from './events/marketplaceEventConsumers';
-import { AdvancedRateLimiter } from './services/rateLimiter';
-import { MarketplaceMessageQueue } from './services/messageQueue';
-import { SearchAutocompleteService } from './services/searchAutocompleteService';
+import { ModernMarketplace } from './modern';
 
 /**
  * Initialize marketplace domain
@@ -22,17 +23,17 @@ export async function initializeMarketplace(): Promise<void> {
     initializeMarketplaceEventConsumers();
     logger.info('✓ Marketplace event consumers initialized');
 
-    // Initialize rate limiter
-    AdvancedRateLimiter.initialize();
+    // Initialize rate limiter (modern service)
+    ModernMarketplace.rateLimiter.initialize();
     logger.info('✓ Advanced rate limiter initialized');
 
-    // Initialize message queue
-    MarketplaceMessageQueue.initialize();
+    // Initialize message queue (modern service)
+    ModernMarketplace.messageQueue.initialize();
     logger.info('✓ Marketplace message queue initialized');
 
     // Initialize search autocomplete (build index from existing listings)
     // Build index asynchronously to avoid blocking startup
-    SearchAutocompleteService.buildIndexFromDatabase().catch((error) => {
+    ModernMarketplace.autocomplete.buildIndexFromDatabase().catch((error) => {
       logger.warn('Failed to build search autocomplete index on startup', {
         error: error instanceof Error ? error.message : String(error),
       });

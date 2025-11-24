@@ -26,7 +26,7 @@ import { ApiResponseHelper } from './shared/utils/response';
 // This ensures logger uses the same settings as config while avoiding circular dependencies
 syncLoggerConfig();
 import { UserDesignService } from './domains/designs/services/userDesignService';
-import { MarketplaceService } from './domains/marketplace/services/marketplaceService';
+import { initializeMarketplaceTables } from './domains/marketplace/database/initializeTables';
 import { OrderService } from './domains/orders/services/orderService';
 import { setupSwagger } from './infrastructure/api-docs/swagger';
 
@@ -125,7 +125,7 @@ app.use(errorHandler);
 UserDesignService.initializeTable().catch((error) => {
   logger.warn('Failed to initialize database tables', { error: error?.message });
 });
-MarketplaceService.initializeTables().catch((error) => {
+initializeMarketplaceTables().catch((error) => {
   logger.warn('Failed to initialize marketplace tables', { error: error?.message });
 });
 OrderService.initializeTable().catch((error) => {
