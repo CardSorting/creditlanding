@@ -86,6 +86,7 @@ export const createPrintOrder = async (
 
 /**
  * Get orders (user's own orders, or all orders for admin)
+ * For admin users, can filter by userId to get orders for a specific user
  */
 export const getOrders = async (
   params?: {
@@ -94,6 +95,7 @@ export const getOrders = async (
     offset?: number;
     sortBy?: 'created_at' | 'updated_at' | 'status';
     sortOrder?: 'asc' | 'desc';
+    userId?: string; // Admin-only: filter orders by specific user ID
   },
   options?: ApiRequestOptions
 ): Promise<OrdersResponse> => {
@@ -112,6 +114,9 @@ export const getOrders = async (
   }
   if (params?.sortOrder) {
     queryParams.append('sortOrder', params.sortOrder);
+  }
+  if (params?.userId) {
+    queryParams.append('userId', params.userId);
   }
 
   const queryString = queryParams.toString();

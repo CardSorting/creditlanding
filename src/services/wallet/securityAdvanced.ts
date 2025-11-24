@@ -130,16 +130,31 @@ export async function verifyHMACSignature(
 // ============================================
 
 /**
- * Get client IP address from various sources
+ * Get client IP address
+ * 
+ * Note: In browser environments, JavaScript cannot directly access the client's IP address
+ * for security reasons. IP addresses should be obtained server-side from headers like:
+ * - X-Forwarded-For
+ * - X-Real-IP
+ * - CF-Connecting-IP (Cloudflare)
+ * 
+ * This function returns a client-side tracking identifier as a fallback.
+ * For proper IP-based rate limiting, the server should extract IP from request headers
+ * and include it in API responses or use server-side rate limiting.
+ * 
+ * For client-side tracking, use generateClientFingerprint() for more reliable identification.
+ * 
+ * @returns Client-side tracking identifier (not actual IP)
  */
 export function getClientIP(): string | null {
   if (typeof window === 'undefined') {
+    // Server-side: IP should be extracted from request headers
     return null;
   }
 
-  // In browser, we can't directly get IP, but we can track via other means
-  // For production, IP should come from server-side headers (X-Forwarded-For, etc.)
-  // This is a placeholder for client-side tracking
+  // Browser security prevents direct IP access
+  // Return a client-side identifier for tracking purposes
+  // Note: This is NOT the actual IP address - use server-side IP extraction for security
   return 'client-side-tracking-id';
 }
 

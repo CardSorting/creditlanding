@@ -806,10 +806,21 @@ export class SecurityService {
 
   /**
    * Get client IP address
+   * 
+   * Note: In browser environments, JavaScript cannot directly access the client's IP address
+   * for security reasons. IP addresses should be obtained server-side from headers like:
+   * - X-Forwarded-For
+   * - X-Real-IP
+   * - CF-Connecting-IP (Cloudflare)
+   * 
+   * This function returns null to indicate IP should be provided by the server.
+   * For client-side tracking, use generateClientFingerprint() instead.
+   * 
+   * @returns null - IP should be provided server-side
    */
   private static getClientIP(): string | null {
-    // In browser, we can't directly get IP
-    // This should be provided by the server in production
+    // Browser security prevents direct IP access
+    // Server should extract IP from request headers and include in API responses
     return null;
   }
 }
