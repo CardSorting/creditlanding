@@ -329,8 +329,8 @@ export function DesignerDemo() {
     >
       {/* Ambient Background */}
       <div className="absolute inset-0 bg-linear-to-b from-transparent via-[rgba(124,231,198,0.02)] to-transparent pointer-events-none" />
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#7ce7c6]/5 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#5ad1f5]/5 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#7ce7c6]/5 rounded-full blur-[100px] pointer-events-none" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }} />
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#5ad1f5]/5 rounded-full blur-[100px] pointer-events-none" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }} />
       
       <div className="max-w-6xl mx-auto relative z-10">
         {/* Enhanced Header */}
@@ -371,7 +371,7 @@ export function DesignerDemo() {
                 {isPaused ? (
                   <button
                     onClick={handlePlay}
-                    className="p-2 rounded-lg bg-[rgba(124,231,198,0.15)] hover:bg-[rgba(124,231,198,0.25)] text-[#7ce7c6] transition-all duration-200 hover:scale-105 active:scale-95"
+                    className="p-2 rounded-lg bg-[rgba(124,231,198,0.15)] hover:bg-[rgba(124,231,198,0.25)] text-[#7ce7c6] transition-[background-color,transform] duration-200 hover:scale-105 active:scale-95"
                     aria-label="Play demo"
                     title="Play"
                   >
@@ -380,7 +380,7 @@ export function DesignerDemo() {
                 ) : (
                   <button
                     onClick={handlePause}
-                    className="p-2 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-all duration-200 hover:scale-105 active:scale-95"
+                    className="p-2 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-[background-color,color,transform] duration-200 hover:scale-105 active:scale-95"
                     aria-label="Pause demo"
                     title="Pause"
                   >
@@ -401,7 +401,7 @@ export function DesignerDemo() {
             {/* Enhanced Progress Bar */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-linear-to-r from-white/5 to-white/10 z-30 overflow-hidden">
               <div 
-                className="h-full bg-linear-to-r from-[#5ad1f5] via-[#7ce7c6] to-[#5ad1f5] shadow-[0_0_20px_rgba(124,231,198,0.5)] transition-all duration-1000 ease-out relative"
+                className="h-full bg-linear-to-r from-[#5ad1f5] via-[#7ce7c6] to-[#5ad1f5] shadow-[0_0_20px_rgba(124,231,198,0.5)] transition-[width] duration-1000 ease-out relative"
                 style={{ width: `${((step - 1) / 2) * 100}%` }}
               >
                 <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
@@ -418,7 +418,7 @@ export function DesignerDemo() {
                 <div 
                   key={s.num} 
                   className={`
-                    flex items-center gap-3 transition-all duration-500 
+                    flex items-center gap-3 transition-[opacity,transform] duration-500 
                     ${step >= s.num ? 'opacity-100 scale-100' : 'opacity-40 scale-95'}
                   `}
                   role="progressbar"
@@ -428,7 +428,7 @@ export function DesignerDemo() {
                   aria-label={`Step ${s.num}: ${s.label}`}
                 >
                   <div className={`
-                    relative w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-500
+                    relative w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold transition-[background-color,transform] duration-500
                     ${step === s.num 
                       ? 'bg-linear-to-br from-[#7ce7c6] to-[#5ad1f5] text-[#030510] shadow-lg shadow-[#7ce7c6]/30 scale-110' 
                       : step > s.num 
@@ -461,7 +461,7 @@ export function DesignerDemo() {
 
               {/* Step 1: Upload State */}
               {step === 1 && (
-                <div className={`absolute inset-x-12 top-32 bottom-12 flex items-center justify-center transition-all duration-700 ease-out ${
+                <div className={`absolute inset-x-12 top-32 bottom-12 flex items-center justify-center transition-[opacity,transform] duration-700 ease-out ${
                   isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
                 }`}>
                 <div className="w-full max-w-3xl mx-auto">
@@ -470,10 +470,10 @@ export function DesignerDemo() {
                       <Sparkles className="w-3.5 h-3.5 animate-pulse" />
                       AI Design Engine Ready
                     </div>
-                    <h3 className="text-4xl font-bold transition-all duration-500 tracking-tight">
+                    <h3 className="text-4xl font-bold transition-[opacity,transform] duration-500 tracking-tight">
                       Upload Your <span className="text-[#7ce7c6]">Design</span>
                     </h3>
-                    <p className="text-lg text-[#9fb3c9] transition-all duration-500">
+                    <p className="text-lg text-[#9fb3c9] transition-[opacity,transform] duration-500">
                       Drop your artwork and watch the magic happen
                     </p>
                   </div>
@@ -481,7 +481,7 @@ export function DesignerDemo() {
                   {/* Enhanced Upload Area */}
                   <div className="relative group">
                     <div className="absolute inset-0 bg-linear-to-r from-[#5ad1f5]/20 to-[#7ce7c6]/20 blur-xl rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    <div className="relative w-full aspect-16/10 bg-linear-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] border-2 border-dashed border-[rgba(124,231,198,0.3)] rounded-2xl flex items-center justify-center overflow-hidden transition-all duration-500 hover:border-[rgba(124,231,198,0.6)] hover:bg-[rgba(255,255,255,0.08)]">
+                    <div className="relative w-full aspect-16/10 bg-linear-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] border-2 border-dashed border-[rgba(124,231,198,0.3)] rounded-2xl flex items-center justify-center overflow-hidden transition-[border-color,background-color] duration-500 hover:border-[rgba(124,231,198,0.6)] hover:bg-[rgba(255,255,255,0.08)]">
                       {/* Animated Background */}
                       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(124,231,198,0.08)_0%,transparent_50%)] opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
                       <div className="absolute inset-0 bg-linear-to-br from-[rgba(90,209,245,0.05)] via-transparent to-[rgba(124,231,198,0.05)] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>

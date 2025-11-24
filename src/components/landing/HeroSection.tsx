@@ -14,18 +14,33 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
     setIsLoaded(true);
   }, []);
 
-  // Interactive mouse tracking for parallax effects
+  // Interactive mouse tracking for parallax effects - throttled for performance
   useEffect(() => {
+    let rafId: number | null = null;
+    let lastUpdate = 0;
+    const throttleMs = 16; // ~60fps
+
     const handleMouseMove = (e: MouseEvent) => {
-      if (!heroRef.current) return;
-      const rect = heroRef.current.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      setMousePosition({ x, y });
+      const now = Date.now();
+      if (now - lastUpdate < throttleMs) return;
+      lastUpdate = now;
+
+      if (rafId) cancelAnimationFrame(rafId);
+      
+      rafId = requestAnimationFrame(() => {
+        if (!heroRef.current) return;
+        const rect = heroRef.current.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        setMousePosition({ x, y });
+      });
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Animated canvas background
@@ -55,22 +70,38 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
       opacity: number;
     }> = [];
 
-    // Initialize particles
-    for (let i = 0; i < 50; i++) {
+    // Initialize particles - reduced count for better performance
+    const particleCount = Math.min(30, Math.floor((canvas.width * canvas.height) / 50000));
+    for (let i = 0; i < particleCount; i++) {
       particles.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        size: Math.random() * 2 + 1,
-        opacity: Math.random() * 0.5 + 0.2,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        size: Math.random() * 1.5 + 0.5,
+        opacity: Math.random() * 0.4 + 0.15,
       });
     }
 
-    const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      time += 0.01;
+    let lastTime = performance.now();
+    const targetFPS = 60;
+    const frameInterval = 1000 / targetFPS;
 
+    const animate = (currentTime: number) => {
+      const deltaTime = currentTime - lastTime;
+      
+      // Skip frame if too soon (throttle to target FPS)
+      if (deltaTime < frameInterval) {
+        animationFrame = requestAnimationFrame(animate);
+        return;
+      }
+      
+      lastTime = currentTime - (deltaTime % frameInterval);
+      
+      // Use clearRect efficiently
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Batch operations for better performance
       particles.forEach((particle) => {
         particle.x += particle.vx;
         particle.y += particle.vy;
@@ -78,31 +109,33 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
         if (particle.x < 0 || particle.x > canvas.width) particle.vx *= -1;
         if (particle.y < 0 || particle.y > canvas.height) particle.vy *= -1;
 
+        // Use simpler rendering for better performance
+        const radius = particle.size * 8;
         const gradient = ctx.createRadialGradient(
           particle.x,
           particle.y,
           0,
           particle.x,
           particle.y,
-          particle.size * 10
+          radius
         );
         gradient.addColorStop(0, `rgba(124, 231, 198, ${particle.opacity})`);
-        gradient.addColorStop(0.5, `rgba(90, 209, 245, ${particle.opacity * 0.5})`);
+        gradient.addColorStop(0.6, `rgba(90, 209, 245, ${particle.opacity * 0.3})`);
         gradient.addColorStop(1, "transparent");
 
         ctx.fillStyle = gradient;
         ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.size * 10, 0, Math.PI * 2);
+        ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
         ctx.fill();
       });
 
       animationFrame = requestAnimationFrame(animate);
     };
 
-    animate();
+    animationFrame = requestAnimationFrame(animate);
 
     return () => {
-      cancelAnimationFrame(animationFrame);
+      if (animationFrame) cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
     };
   }, []);
@@ -116,61 +149,72 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(90,209,245,0.1)_0%,transparent_50%)]"></div>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(124,231,198,0.08)_0%,transparent_50%)]"></div>
       
-      {/* Animated Blob Orbs */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#7ce7c6]/8 rounded-full blur-[140px] animate-blob"></div>
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[#5ad1f5]/6 rounded-full blur-[120px] animate-blob animation-delay-2000"></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#8fa7ff]/5 rounded-full blur-[100px] animate-pulse"></div>
+      {/* Animated Blob Orbs - Optimized blur */}
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#7ce7c6]/8 rounded-full blur-[120px] animate-blob" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }}></div>
+      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[#5ad1f5]/6 rounded-full blur-[100px] animate-blob animation-delay-2000" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }}></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#8fa7ff]/5 rounded-full blur-[80px] animate-pulse" style={{ willChange: "opacity", transform: "translateZ(0)", contain: "layout style paint" }}></div>
 
       {/* Animated Canvas Background */}
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full opacity-30"
-        style={{ mixBlendMode: "screen" }}
+        style={{ 
+          mixBlendMode: "screen",
+          willChange: "contents",
+          transform: "translateZ(0)"
+        }}
       />
 
-      {/* Interactive Gradient Orbs with Parallax */}
+      {/* Interactive Gradient Orbs with Parallax - GPU accelerated */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div
-          className="absolute top-[15%] right-[10%] w-[500px] h-[500px] sm:w-[700px] sm:h-[700px] md:w-[900px] md:h-[900px] rounded-full blur-[120px] opacity-50 transition-transform duration-1000 ease-out"
+          className="absolute top-[15%] right-[10%] w-[500px] h-[500px] sm:w-[700px] sm:h-[700px] md:w-[900px] md:h-[900px] rounded-full blur-[100px] opacity-50"
           style={{
             background: "radial-gradient(circle, rgba(90,209,245,0.4) 0%, transparent 70%)",
-            transform: `translate(${mousePosition.x * 30}px, ${mousePosition.y * 30}px)`,
+            transform: `translate3d(${mousePosition.x * 30}px, ${mousePosition.y * 30}px, 0)`,
+            willChange: "transform",
+            transition: "transform 0.1s ease-out",
+            contain: "layout style paint",
           }}
         />
         <div
-          className="absolute bottom-[15%] left-[10%] w-[500px] h-[500px] sm:w-[700px] sm:h-[700px] md:w-[900px] md:h-[900px] rounded-full blur-[120px] opacity-50 transition-transform duration-1000 ease-out"
+          className="absolute bottom-[15%] left-[10%] w-[500px] h-[500px] sm:w-[700px] sm:h-[700px] md:w-[900px] md:h-[900px] rounded-full blur-[100px] opacity-50"
           style={{
             background: "radial-gradient(circle, rgba(124,231,198,0.4) 0%, transparent 70%)",
-            transform: `translate(${mousePosition.x * -30}px, ${mousePosition.y * -30}px)`,
+            transform: `translate3d(${mousePosition.x * -30}px, ${mousePosition.y * -30}px, 0)`,
+            willChange: "transform",
+            transition: "transform 0.1s ease-out",
+            contain: "layout style paint",
           }}
         />
       </div>
 
-      {/* Orbital Rings - Matching LandingPageMinimal Style */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] sm:w-[800px] sm:h-[800px] md:w-[1000px] md:h-[1000px] pointer-events-none opacity-30">
-        <div className="absolute inset-0 border border-[rgba(124,231,198,0.15)] rounded-full animate-[spin_30s_linear_infinite]">
+      {/* Orbital Rings - Matching LandingPageMinimal Style - GPU accelerated */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] sm:w-[800px] sm:h-[800px] md:w-[1000px] md:h-[1000px] pointer-events-none opacity-30" style={{ willChange: "transform" }}>
+        <div className="absolute inset-0 border border-[rgba(124,231,198,0.15)] rounded-full animate-[spin_30s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}>
           <div className="absolute top-0 left-1/2 w-2 h-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7ce7c6] shadow-[0_0_20px_rgba(124,231,198,0.8)]"></div>
         </div>
-        <div className="absolute inset-[20%] border border-[rgba(90,209,245,0.12)] rounded-full animate-[spin_25s_linear_infinite_reverse]">
+        <div className="absolute inset-[20%] border border-[rgba(90,209,245,0.12)] rounded-full animate-[spin_25s_linear_infinite_reverse]" style={{ willChange: "transform", transform: "translateZ(0)" }}>
           <div className="absolute top-1/2 right-0 w-1.5 h-1.5 translate-x-1/2 -translate-y-1/2 rounded-full bg-[#5ad1f5] shadow-[0_0_15px_rgba(90,209,245,0.8)]"></div>
         </div>
-        <div className="absolute inset-[40%] border border-[rgba(143,167,255,0.08)] rounded-full animate-[spin_35s_linear_infinite]"></div>
+        <div className="absolute inset-[40%] border border-[rgba(143,167,255,0.08)] rounded-full animate-[spin_35s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
       </div>
 
-      {/* Enhanced Grid Pattern */}
+      {/* Enhanced Grid Pattern - GPU accelerated */}
       <div className="absolute inset-0 opacity-[0.04]">
         <div
           className="w-full h-full bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:60px_60px]"
           style={{
-            transform: `translate(${mousePosition.x * 10}px, ${mousePosition.y * 10}px)`,
-            transition: "transform 0.3s ease-out",
+            transform: `translate3d(${mousePosition.x * 10}px, ${mousePosition.y * 10}px, 0)`,
+            willChange: "transform",
+            transition: "transform 0.15s ease-out",
           }}
         />
       </div>
 
-      {/* Floating Geometric Shapes - Enhanced */}
+      {/* Floating Geometric Shapes - Enhanced - GPU accelerated */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(8)].map((_, i) => (
+        {[...Array(6)].map((_, i) => (
           <div
             key={i}
             className="absolute border border-[rgba(124,231,198,0.12)]"
@@ -180,16 +224,17 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               left: `${8 + i * 12}%`,
               top: `${15 + (i % 4) * 25}%`,
               borderRadius: i % 2 === 0 ? "50%" : "20%",
-              transform: `rotate(${i * 45}deg) translate(${mousePosition.x * (8 + i * 1.5)}px, ${mousePosition.y * (8 + i * 1.5)}px)`,
+              transform: `translate3d(${mousePosition.x * (8 + i * 1.5)}px, ${mousePosition.y * (8 + i * 1.5)}px, 0) rotate(${i * 45}deg)`,
+              willChange: "transform",
               animation: `floatShape ${8 + i * 2}s ease-in-out infinite`,
               animationDelay: `${i * 0.4}s`,
-              transition: "transform 0.3s ease-out",
+              transition: "transform 0.15s ease-out",
             }}
           />
         ))}
-        {/* Additional floating shapes with different styles */}
-        <div className="absolute top-20 left-10 w-20 h-20 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-12 animate-[spin_20s_linear_infinite]"></div>
-        <div className="absolute bottom-20 right-20 w-16 h-16 border border-[rgba(90,209,245,0.1)] rounded-full animate-[spin_15s_linear_infinite_reverse]"></div>
+        {/* Additional floating shapes with different styles - GPU accelerated */}
+        <div className="absolute top-20 left-10 w-20 h-20 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-12 animate-[spin_20s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
+        <div className="absolute bottom-20 right-20 w-16 h-16 border border-[rgba(90,209,245,0.1)] rounded-full animate-[spin_15s_linear_infinite_reverse]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
       </div>
 
       {/* Main Content */}
@@ -197,7 +242,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
         <div className="max-w-5xl mx-auto text-center">
           {/* Enhanced Status Badge - Matching LandingPageMinimal Style */}
           <div
-            className={`group inline-flex items-center gap-3 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md shadow-xl shadow-[#7ce7c6]/20 hover:shadow-2xl hover:shadow-[#7ce7c6]/30 transition-all duration-300 mb-8 sm:mb-10 md:mb-12 ${
+            className={`group inline-flex items-center gap-3 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[rgba(124,231,198,0.15)] to-[rgba(90,209,245,0.15)] border border-[rgba(124,231,198,0.3)] backdrop-blur-md shadow-xl shadow-[#7ce7c6]/20 hover:shadow-2xl hover:shadow-[#7ce7c6]/30 transition-[opacity,transform,box-shadow] duration-300 mb-8 sm:mb-10 md:mb-12 ${
               isLoaded ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-10"
             }`}
           >
@@ -219,7 +264,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           <div className="space-y-1 sm:space-y-2 md:space-y-3 mb-10 sm:mb-12 md:mb-16">
             {/* Line 1: "Design studio" */}
             <div 
-              className={`transform transition-all duration-1000 ${
+              className={`transform transition-[opacity,transform] duration-1000 ${
                 isLoaded ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-20"
               }`}
               style={{ transitionDelay: "0.2s" }}
@@ -231,7 +276,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             
             {/* Line 2: "in your browser" */}
             <div 
-              className={`transform transition-all duration-1200 ${
+              className={`transform transition-[opacity,transform] duration-1200 ${
                 isLoaded ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-0 rotate-12"
               }`}
               style={{ transitionDelay: "0.4s" }}
@@ -242,7 +287,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
                     in your browser
                   </span>
                   <div 
-                    className="absolute -bottom-2 sm:-bottom-3 left-0 h-1 sm:h-1.5 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] blur-sm transition-all duration-1000"
+                    className="absolute -bottom-2 sm:-bottom-3 left-0 h-1 sm:h-1.5 bg-gradient-to-r from-[#7ce7c6] to-[#5ad1f5] blur-sm transition-[width] duration-1000"
                     style={{
                       width: isLoaded ? "100%" : "0%",
                       transitionDelay: "1s",
@@ -254,7 +299,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             
             {/* Line 3: "Create premium" */}
             <div 
-              className={`transform transition-all duration-1000 ${
+              className={`transform transition-[opacity,transform] duration-1000 ${
                 isLoaded ? "opacity-100 translate-x-0" : "opacity-0 translate-x-20"
               }`}
               style={{ transitionDelay: "0.6s" }}
@@ -266,7 +311,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             
             {/* Line 4: "Card Designs" - Dramatic */}
             <div 
-              className={`transform transition-all duration-1500 ${
+              className={`transform transition-[opacity,transform] duration-1500 ${
                 isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-0"
               }`}
               style={{ transitionDelay: "0.8s" }}
@@ -278,7 +323,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
                   </span>
                   <div className="absolute inset-0 bg-gradient-to-r from-[#5ad1f5]/30 via-[#8fa7ff]/30 to-[#7ce7c6]/30 blur-3xl -z-10 animate-pulse"></div>
                   <div 
-                    className="absolute -bottom-3 sm:-bottom-4 md:-bottom-5 left-0 h-1.5 sm:h-2 md:h-2.5 bg-gradient-to-r from-[#5ad1f5]/0 via-[#8fa7ff]/80 to-[#7ce7c6]/0 blur-md transition-all duration-1500"
+                    className="absolute -bottom-3 sm:-bottom-4 md:-bottom-5 left-0 h-1.5 sm:h-2 md:h-2.5 bg-gradient-to-r from-[#5ad1f5]/0 via-[#8fa7ff]/80 to-[#7ce7c6]/0 blur-md transition-[width] duration-1500"
                     style={{
                       width: isLoaded ? "100%" : "0%",
                       transitionDelay: "1.2s",
@@ -291,7 +336,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
 
             {/* Enhanced Subheadline */}
             <p
-              className={`text-base sm:text-lg md:text-xl lg:text-2xl text-[#9fb3c9] mb-10 sm:mb-12 md:mb-14 max-w-4xl mx-auto leading-relaxed px-4 font-medium transform transition-all duration-1000 ${
+              className={`text-base sm:text-lg md:text-xl lg:text-2xl text-[#9fb3c9] mb-10 sm:mb-12 md:mb-14 max-w-4xl mx-auto leading-relaxed px-4 font-medium transform transition-[opacity,transform] duration-1000 ${
                 isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
               }`}
               style={{ transitionDelay: "1.2s" }}
@@ -316,14 +361,14 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
 
           {/* CTA Button */}
           <div
-            className={`flex justify-center transition-all duration-1000 ${
+            className={`flex justify-center transition-[opacity,transform] duration-1000 ${
               isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
             }`}
             style={{ transitionDelay: "0.6s" }}
           >
             <button
               onClick={onGetStarted}
-              className="group relative px-12 sm:px-14 md:px-16 py-6 sm:py-7 md:py-8 bg-[linear-gradient(135deg,#5ad1f5_0%,#7ce7c6_50%,#8fa7ff_100%)] text-[#081420] font-black text-lg sm:text-xl md:text-2xl rounded-2xl hover:rounded-3xl transition-all duration-500 hover:scale-110 active:scale-95 shadow-[0_20px_60px_rgba(124,231,198,0.4)] hover:shadow-[0_30px_80px_rgba(124,231,198,0.6)] overflow-hidden min-w-[300px] sm:min-w-[340px] md:min-w-[380px] border-2 border-transparent hover:border-[rgba(124,231,198,0.5)]"
+              className="group relative px-12 sm:px-14 md:px-16 py-6 sm:py-7 md:py-8 bg-[linear-gradient(135deg,#5ad1f5_0%,#7ce7c6_50%,#8fa7ff_100%)] text-[#081420] font-black text-lg sm:text-xl md:text-2xl rounded-2xl hover:rounded-3xl transition-[transform,border-radius,border-color,box-shadow] duration-500 hover:scale-110 active:scale-95 shadow-[0_20px_60px_rgba(124,231,198,0.4)] hover:shadow-[0_30px_80px_rgba(124,231,198,0.6)] overflow-hidden min-w-[300px] sm:min-w-[340px] md:min-w-[380px] border-2 border-transparent hover:border-[rgba(124,231,198,0.5)]"
             >
               {/* Animated background sweep */}
               <div className="absolute inset-0 bg-[linear-gradient(135deg,#7ce7c6_0%,#5ad1f5_50%,#8fa7ff_100%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -337,7 +382,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
                   Launch Designer
                   <div className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#081420] group-hover:w-full transition-all duration-500"></div>
                 </span>
-                <svg width="24" height="24" viewBox="0 0 16 16" fill="none" className="group-hover:translate-x-3 group-hover:scale-110 transition-all duration-300">
+                <svg width="24" height="24" viewBox="0 0 16 16" fill="none" className="group-hover:translate-x-3 group-hover:scale-110 transition-[transform] duration-300">
                   <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </span>
@@ -349,7 +394,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
 
           {/* Trust Indicators */}
           <div
-            className={`mt-12 sm:mt-16 flex flex-wrap items-center justify-center gap-6 sm:gap-8 text-sm text-[#9fb3c9] transition-all duration-1000 ${
+            className={`mt-12 sm:mt-16 flex flex-wrap items-center justify-center gap-6 sm:gap-8 text-sm text-[#9fb3c9] transition-[opacity] duration-1000 ${
               isLoaded ? "opacity-100" : "opacity-0"
             }`}
             style={{ transitionDelay: "0.8s" }}
@@ -408,7 +453,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
 
       {/* Scroll Indicator */}
       <div
-        className={`absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 transition-all duration-1000 ${
+        className={`absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 transition-[opacity] duration-1000 ${
           isLoaded ? "opacity-100" : "opacity-0"
         }`}
         style={{ transitionDelay: "1s" }}
@@ -417,14 +462,14 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
         <div className="w-px h-8 bg-gradient-to-b from-[#7ce7c6] to-transparent animate-pulse" />
       </div>
 
-      {/* Custom Animations */}
+      {/* Custom Animations - Optimized for GPU */}
       <style>{`
         @keyframes floatShape {
           0%, 100% {
-            transform: translateY(0) rotate(0deg);
+            transform: translate3d(0, 0, 0) rotate(0deg);
           }
           50% {
-            transform: translateY(-20px) rotate(180deg);
+            transform: translate3d(0, -20px, 0) rotate(180deg);
           }
         }
         
@@ -442,22 +487,35 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
         
         @keyframes blob {
           0%, 100% {
-            transform: translate(0, 0) scale(1);
+            transform: translate3d(0, 0, 0) scale(1);
           }
           33% {
-            transform: translate(30px, -50px) scale(1.1);
+            transform: translate3d(30px, -50px, 0) scale(1.1);
           }
           66% {
-            transform: translate(-20px, 20px) scale(0.9);
+            transform: translate3d(-20px, 20px, 0) scale(0.9);
           }
         }
         
         .animate-blob {
           animation: blob 7s ease-in-out infinite;
+          will-change: transform;
+          transform: translateZ(0);
         }
         
         .animation-delay-2000 {
           animation-delay: 2s;
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+          .animate-blob,
+          .animate-[spin_30s_linear_infinite],
+          .animate-[spin_25s_linear_infinite_reverse],
+          .animate-[spin_35s_linear_infinite],
+          .animate-[spin_20s_linear_infinite],
+          .animate-[spin_15s_linear_infinite_reverse] {
+            animation: none !important;
+          }
         }
       `}</style>
     </section>

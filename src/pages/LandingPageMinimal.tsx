@@ -80,13 +80,13 @@ export function LandingPageMinimal() {
       <div className="fixed inset-0 bg-aurora opacity-30 -z-10"></div>
       <div className="bg-grain"></div>
       {/* Enhanced Navbar */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-all duration-500 ${
+      <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-[background-color,border-color,box-shadow] duration-500 ${
         scrolled 
           ? 'bg-[#030510]/98 border-[rgba(255,255,255,0.18)] shadow-[0_8px_32px_rgba(0,0,0,0.4)]' 
           : 'bg-[#030510]/85 border-[rgba(255,255,255,0.12)]'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className={`flex items-center justify-between transition-all duration-300 ${
+          <div className={`flex items-center justify-between transition-[height] duration-300 ${
             scrolled ? 'h-16' : 'h-18'
           }`}>
             {/* Logo */}
@@ -95,14 +95,14 @@ export function LandingPageMinimal() {
               className="flex items-center gap-2.5 group relative flex-shrink-0"
             >
               <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-xl blur-md opacity-0 group-hover:opacity-50 transition-opacity duration-500"></div>
-                <div className={`relative rounded-xl bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 transition-all duration-300 shadow-lg ${
+                <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-xl blur-md opacity-0 group-hover:opacity-50 transition-opacity duration-500" style={{ willChange: "opacity" }}></div>
+                <div className={`relative rounded-xl bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 transition-transform duration-300 shadow-lg ${
                   scrolled ? 'w-8 h-8 text-sm' : 'w-9 h-9 text-base'
                 }`}>
                   G
                 </div>
               </div>
-              <span className={`font-bold text-[#f2f5ff] group-hover:text-[#7ce7c6] transition-all duration-300 tracking-tight ${
+              <span className={`font-bold text-[#f2f5ff] group-hover:text-[#7ce7c6] transition-colors duration-300 tracking-tight ${
                 scrolled ? 'text-lg' : 'text-xl'
               }`}>
                 GALX
@@ -113,14 +113,14 @@ export function LandingPageMinimal() {
             <div className="hidden md:flex items-center gap-1.5 absolute left-1/2 transform -translate-x-1/2">
               <Link 
                 to="/marketplace" 
-                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-all duration-300 rounded-lg group whitespace-nowrap"
+                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-colors duration-300 rounded-lg group whitespace-nowrap"
               >
                 <span className="relative z-10">Marketplace</span>
                 <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               </Link>
               <Link 
                 to="/designer" 
-                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-all duration-300 rounded-lg group whitespace-nowrap"
+                className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-colors duration-300 rounded-lg group whitespace-nowrap"
               >
                 <span className="relative z-10">Designer</span>
                 <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -128,7 +128,7 @@ export function LandingPageMinimal() {
               {isAuth && (
                 <Link 
                   to="/gallery" 
-                  className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-all duration-300 rounded-lg group whitespace-nowrap"
+                  className="relative px-4 py-2 text-sm font-medium text-[#9fb3c9] hover:text-[#f2f5ff] transition-colors duration-300 rounded-lg group whitespace-nowrap"
                 >
                   <span className="relative z-10">Gallery</span>
                   <div className="absolute inset-0 bg-[rgba(124,231,198,0.08)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -144,19 +144,19 @@ export function LandingPageMinimal() {
                 <div className="user-menu-container relative">
                   <button
                     onClick={() => setShowUserMenu(!showUserMenu)}
-                    className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[#7ce7c6]/40 transition-all duration-300 group shadow-sm hover:shadow-[0_0_20px_rgba(124,231,198,0.15)]"
+                    className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[#7ce7c6]/40 transition-[background-color,border-color,box-shadow] duration-300 group shadow-sm hover:shadow-[0_0_20px_rgba(124,231,198,0.15)]"
                     aria-label="User menu"
                     aria-expanded={showUserMenu}
                   >
                     <div className="relative flex-shrink-0">
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-full blur-sm opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] rounded-full blur-sm opacity-0 group-hover:opacity-50 transition-opacity duration-300" style={{ willChange: "opacity" }}></div>
                       <div className={`relative rounded-full bg-gradient-to-br from-[#5ad1f5] to-[#7ce7c6] flex items-center justify-center text-[#030510] font-bold group-hover:scale-110 transition-transform duration-300 shadow-md ${
                         scrolled ? 'w-7 h-7 text-xs' : 'w-8 h-8 text-sm'
                       }`}>
                         {user.username?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
                       </div>
                     </div>
-                    <span className="hidden sm:block text-sm font-medium text-[#9fb3c9] group-hover:text-[#7ce7c6] transition-colors duration-300 max-w-[100px] truncate">
+                    <span className="hidden sm:block text-sm font-medium text-[#9fb3c9] group-hover:text-[#7ce7c6] transition-colors duration-300 max-w-[100px] truncate" style={{ willChange: "color" }}>
                       {user.username || user.email.split('@')[0]}
                     </span>
                     <svg 
@@ -164,7 +164,7 @@ export function LandingPageMinimal() {
                       height="14" 
                       viewBox="0 0 16 16" 
                       fill="none"
-                      className={`text-[#9fb3c9] transition-all duration-300 flex-shrink-0 ${showUserMenu ? 'rotate-180 text-[#7ce7c6]' : ''}`}
+                      className={`text-[#9fb3c9] transition-[transform,color] duration-300 flex-shrink-0 ${showUserMenu ? 'rotate-180 text-[#7ce7c6]' : ''}`}
                     >
                       <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                     </svg>
@@ -345,12 +345,12 @@ export function LandingPageMinimal() {
         {/* Enhanced Background Elements with AvatarForge styling */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(90,209,245,0.1)_0%,transparent_50%)]"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(124,231,198,0.08)_0%,transparent_50%)]"></div>
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#7ce7c6]/8 rounded-full blur-[140px] animate-blob"></div>
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#5ad1f5]/6 rounded-full blur-[100px] animate-blob animation-delay-2000"></div>
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#7ce7c6]/8 rounded-full blur-[120px] animate-blob" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }}></div>
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#5ad1f5]/6 rounded-full blur-[90px] animate-blob animation-delay-2000" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }}></div>
         
-        {/* Floating Shapes */}
-        <div className="absolute top-20 left-10 w-20 h-20 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-12 animate-[spin_20s_linear_infinite]"></div>
-        <div className="absolute bottom-20 right-20 w-16 h-16 border border-[rgba(90,209,245,0.1)] rounded-full animate-[spin_15s_linear_infinite_reverse]"></div>
+        {/* Floating Shapes - GPU accelerated */}
+        <div className="absolute top-20 left-10 w-20 h-20 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-12 animate-[spin_20s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
+        <div className="absolute bottom-20 right-20 w-16 h-16 border border-[rgba(90,209,245,0.1)] rounded-full animate-[spin_15s_linear_infinite_reverse]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
         
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="grid lg:grid-cols-2 gap-16 lg:gap-20 items-center">
@@ -374,7 +374,7 @@ export function LandingPageMinimal() {
                   <h2 className="text-5xl md:text-6xl lg:text-7xl font-black leading-[1.1] tracking-tight">
                     <span className="block text-[#f2f5ff]">Design studio</span>
                     <span className="block relative inline-block">
-                      <span className="relative bg-gradient-to-r from-[#7ce7c6] via-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent animate-[gradient_8s_ease_infinite] bg-[length:200%_auto]">
+                      <span className="relative bg-gradient-to-r from-[#7ce7c6] via-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent animate-[gradient_8s_ease_infinite] bg-[length:200%_auto]" style={{ willChange: "background-position" }}>
                         in your browser
                       </span>
                       <div className="absolute -bottom-2 left-0 w-full h-1 bg-gradient-to-r from-[#7ce7c6]/0 via-[#7ce7c6]/50 to-[#7ce7c6]/0"></div>
@@ -452,9 +452,9 @@ export function LandingPageMinimal() {
             {/* Right Visual */}
             <div className="order-1 lg:order-2">
               <div className="relative aspect-square max-w-lg mx-auto">
-                {/* Multi-layer Background Glow */}
-                <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5]/30 to-[#7ce7c6]/30 rounded-[3rem] blur-[80px] animate-pulse"></div>
-                <div className="absolute inset-8 bg-gradient-to-tl from-[#7ce7c6]/20 to-[#5ad1f5]/20 rounded-[2.5rem] blur-[60px]"></div>
+                {/* Multi-layer Background Glow - Optimized blur */}
+                <div className="absolute inset-0 bg-gradient-to-br from-[#5ad1f5]/30 to-[#7ce7c6]/30 rounded-[3rem] blur-[70px] animate-pulse" style={{ willChange: "opacity", transform: "translateZ(0)", contain: "layout style paint" }}></div>
+                <div className="absolute inset-8 bg-gradient-to-tl from-[#7ce7c6]/20 to-[#5ad1f5]/20 rounded-[2.5rem] blur-[50px]" style={{ transform: "translateZ(0)", contain: "layout style paint" }}></div>
                 
                 {/* Main Container */}
                 <div className="relative h-full bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-[rgba(255,255,255,0.03)] backdrop-blur-2xl border-2 border-[rgba(255,255,255,0.15)] rounded-[2.5rem] overflow-hidden shadow-[0_25px_80px_rgba(0,0,0,0.3)]">
@@ -466,21 +466,21 @@ export function LandingPageMinimal() {
                   <div className="relative h-full flex flex-col items-center justify-center p-12">
                     {/* Animated Rings with Enhanced Effects */}
                     <div className="relative">
-                      {/* Outer Ring */}
+                      {/* Outer Ring - GPU accelerated */}
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-72 h-72 rounded-full border-2 border-[rgba(124,231,198,0.25)] animate-[spin_25s_linear_infinite]">
+                        <div className="w-72 h-72 rounded-full border-2 border-[rgba(124,231,198,0.25)] animate-[spin_25s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}>
                           <div className="absolute top-0 left-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7ce7c6] shadow-[0_0_20px_rgba(124,231,198,0.8)]"></div>
                         </div>
                       </div>
-                      {/* Middle Ring */}
+                      {/* Middle Ring - GPU accelerated */}
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-56 h-56 rounded-full border-2 border-[rgba(90,209,245,0.3)] animate-[spin_18s_linear_infinite_reverse]">
+                        <div className="w-56 h-56 rounded-full border-2 border-[rgba(90,209,245,0.3)] animate-[spin_18s_linear_infinite_reverse]" style={{ willChange: "transform", transform: "translateZ(0)" }}>
                           <div className="absolute top-1/2 right-0 w-2 h-2 translate-x-1/2 -translate-y-1/2 rounded-full bg-[#5ad1f5] shadow-[0_0_15px_rgba(90,209,245,0.8)]"></div>
                         </div>
                       </div>
-                      {/* Inner Ring */}
+                      {/* Inner Ring - GPU accelerated */}
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-40 h-40 rounded-full border border-[rgba(124,231,198,0.2)] animate-[spin_12s_linear_infinite]"></div>
+                        <div className="w-40 h-40 rounded-full border border-[rgba(124,231,198,0.2)] animate-[spin_12s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
                       </div>
                       
                       {/* Center Icon Group */}
@@ -529,10 +529,10 @@ export function LandingPageMinimal() {
                     <span className="text-xs font-semibold text-[#9fb3c9]">Powered by STATE OF THE ART AI Engines</span>
                   </div>
                   
-                  {/* Floating Particles */}
-                  <div className="absolute top-1/4 left-1/4 w-2 h-2 rounded-full bg-[#7ce7c6]/40 blur-sm animate-[float_6s_ease-in-out_infinite]"></div>
-                  <div className="absolute top-3/4 right-1/4 w-1.5 h-1.5 rounded-full bg-[#5ad1f5]/40 blur-sm animate-[float_4s_ease-in-out_infinite_reverse]" style={{ animationDelay: '1s' }}></div>
-                  <div className="absolute top-1/2 right-1/3 w-1 h-1 rounded-full bg-[#7ce7c6]/30 blur-sm animate-[float_5s_ease-in-out_infinite]" style={{ animationDelay: '2s' }}></div>
+                  {/* Floating Particles - GPU accelerated */}
+                  <div className="absolute top-1/4 left-1/4 w-2 h-2 rounded-full bg-[#7ce7c6]/40 blur-sm animate-[float_6s_ease-in-out_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
+                  <div className="absolute top-3/4 right-1/4 w-1.5 h-1.5 rounded-full bg-[#5ad1f5]/40 blur-sm animate-[float_4s_ease-in-out_infinite_reverse]" style={{ animationDelay: '1s', willChange: "transform", transform: "translateZ(0)" }}></div>
+                  <div className="absolute top-1/2 right-1/3 w-1 h-1 rounded-full bg-[#7ce7c6]/30 blur-sm animate-[float_5s_ease-in-out_infinite]" style={{ animationDelay: '2s', willChange: "transform", transform: "translateZ(0)" }}></div>
                 </div>
               </div>
             </div>
@@ -545,12 +545,12 @@ export function LandingPageMinimal() {
         {/* Enhanced Background Elements */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,rgba(90,209,245,0.1)_0%,transparent_50%)]"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_70%,rgba(124,231,198,0.08)_0%,transparent_50%)]"></div>
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[#5ad1f5]/8 rounded-full blur-[120px]"></div>
-        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[#7ce7c6]/6 rounded-full blur-[100px] animate-pulse"></div>
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[#5ad1f5]/8 rounded-full blur-[100px]" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }}></div>
+        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[#7ce7c6]/6 rounded-full blur-[80px] animate-pulse" style={{ willChange: "opacity", transform: "translateZ(0)", contain: "layout style paint" }}></div>
         
-        {/* Floating Shapes */}
-        <div className="absolute top-32 right-16 w-24 h-24 border border-[rgba(90,209,245,0.1)] rounded-full animate-[spin_25s_linear_infinite]"></div>
-        <div className="absolute bottom-32 left-16 w-16 h-16 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-45 animate-[spin_20s_linear_infinite_reverse]"></div>
+        {/* Floating Shapes - GPU accelerated */}
+        <div className="absolute top-32 right-16 w-24 h-24 border border-[rgba(90,209,245,0.1)] rounded-full animate-[spin_25s_linear_infinite]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
+        <div className="absolute bottom-32 left-16 w-16 h-16 border border-[rgba(124,231,198,0.1)] rounded-2xl rotate-45 animate-[spin_20s_linear_infinite_reverse]" style={{ willChange: "transform", transform: "translateZ(0)" }}></div>
         
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="grid lg:grid-cols-2 gap-16 lg:gap-20 items-center">
@@ -642,7 +642,7 @@ export function LandingPageMinimal() {
                   <h2 className="text-5xl md:text-6xl lg:text-7xl font-black leading-[1.1] tracking-tight">
                     <span className="block text-[#f2f5ff]">Launch drops,</span>
                     <span className="block relative inline-block">
-                      <span className="relative bg-gradient-to-r from-[#7ce7c6] via-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent animate-[gradient_8s_ease_infinite] bg-[length:200%_auto]">
+                      <span className="relative bg-gradient-to-r from-[#7ce7c6] via-[#5ad1f5] to-[#7ce7c6] bg-clip-text text-transparent animate-[gradient_8s_ease_infinite] bg-[length:200%_auto]" style={{ willChange: "background-position" }}>
                         earn revenue
                       </span>
                       <div className="absolute -bottom-2 left-0 w-full h-1 bg-gradient-to-r from-[#7ce7c6]/0 via-[#7ce7c6]/50 to-[#7ce7c6]/0"></div>

@@ -339,7 +339,7 @@ button[aria-busy="true"]::before {
   }
 }
 
-/* Custom Animations */
+/* Custom Animations - Optimized for GPU */
 @keyframes gradient {
   0%, 100% {
     background-position: 0% 50%;
@@ -351,23 +351,68 @@ button[aria-busy="true"]::before {
 
 @keyframes float {
   0%, 100% {
-    transform: translateY(0px) translateX(0px);
+    transform: translate3d(0px, 0px, 0);
   }
   33% {
-    transform: translateY(-20px) translateX(10px);
+    transform: translate3d(10px, -20px, 0);
   }
   66% {
-    transform: translateY(-10px) translateX(-10px);
+    transform: translate3d(-10px, -10px, 0);
   }
 }
 
 @keyframes scale-in {
   from {
-    transform: scale(0.8);
+    transform: scale3d(0.8, 0.8, 1);
     opacity: 0;
   }
   to {
-    transform: scale(1);
+    transform: scale3d(1, 1, 1);
     opacity: 1;
+  }
+}
+
+/* Performance optimizations for animations */
+.animate-blob,
+.animate-[spin_30s_linear_infinite],
+.animate-[spin_25s_linear_infinite_reverse],
+.animate-[spin_35s_linear_infinite],
+.animate-[spin_20s_linear_infinite],
+.animate-[spin_15s_linear_infinite_reverse],
+.animate-[spin_18s_linear_infinite_reverse],
+.animate-[spin_12s_linear_infinite],
+.animate-[gradient_8s_ease_infinite],
+.animate-[gradient_6s_ease_infinite],
+.animate-[gradient_5s_ease_infinite],
+.animate-[float_6s_ease-in-out_infinite],
+.animate-[float_4s_ease-in-out_infinite_reverse],
+.animate-[float_5s_ease-in-out_infinite] {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Reduce motion support */
+@media (prefers-reduced-motion: reduce) {
+  .animate-blob,
+  .animate-[spin_30s_linear_infinite],
+  .animate-[spin_25s_linear_infinite_reverse],
+  .animate-[spin_35s_linear_infinite],
+  .animate-[spin_20s_linear_infinite],
+  .animate-[spin_15s_linear_infinite_reverse],
+  .animate-[spin_18s_linear_infinite_reverse],
+  .animate-[spin_12s_linear_infinite],
+  .animate-[float_6s_ease-in-out_infinite],
+  .animate-[float_4s_ease-in-out_infinite_reverse],
+  .animate-[float_5s_ease-in-out_infinite] {
+    animation: none !important;
+    transform: none !important;
+  }
+  
+  .animate-[gradient_8s_ease_infinite],
+  .animate-[gradient_6s_ease_infinite],
+  .animate-[gradient_5s_ease_infinite] {
+    animation: none !important;
   }
 }

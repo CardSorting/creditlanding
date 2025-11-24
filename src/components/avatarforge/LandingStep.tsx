@@ -31,12 +31,27 @@ function AmbientBackground() {
   const rotate = useTransform(scrollYProgress, [0, 1], [0, 45]);
 
   useEffect(() => {
+    let rafId: number | null = null;
+    let lastUpdate = 0;
+    const throttleMs = 16; // ~60fps
+
     const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
+      const now = Date.now();
+      if (now - lastUpdate < throttleMs) return;
+      lastUpdate = now;
+
+      if (rafId) cancelAnimationFrame(rafId);
+      
+      rafId = requestAnimationFrame(() => {
+        setMousePosition({ x: e.clientX, y: e.clientY });
+      });
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
@@ -48,9 +63,9 @@ function AmbientBackground() {
           x: mousePosition.x * 0.05,
           y: mousePosition.y * 0.05,
         }}
-        style={{ y: y1, rotate }}
+        style={{ y: y1, rotate, willChange: "transform" }}
         transition={{ type: "spring", damping: 50, stiffness: 50, mass: 2 }}
-        className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[150px] mix-blend-screen"
+        className="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] bg-gradient-to-r from-purple-800/30 to-blue-900/30 rounded-full blur-[120px] mix-blend-screen"
       />
       
       <motion.div
@@ -58,12 +73,12 @@ function AmbientBackground() {
           x: mousePosition.x * -0.08,
           y: mousePosition.y * -0.08,
         }}
-        style={{ y: y2, rotate: useTransform(scrollYProgress, [0, 1], [0, -45]) }}
+        style={{ y: y2, rotate: useTransform(scrollYProgress, [0, 1], [0, -45]), willChange: "transform" }}
         transition={{ type: "spring", damping: 40, stiffness: 40, mass: 1.5 }}
-        className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[180px] mix-blend-screen"
+        className="absolute bottom-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-gradient-to-l from-fuchsia-900/20 to-cyan-900/20 rounded-full blur-[140px] mix-blend-screen"
       />
 
-      {Array.from({ length: 30 }).map((_, i) => (
+      {Array.from({ length: 15 }).map((_, i) => (
         <motion.div
           key={i}
           initial={{
@@ -73,17 +88,18 @@ function AmbientBackground() {
             y: Math.random() * window.innerHeight,
           }}
           animate={{
-            opacity: [0, 0.8, 0],
-            scale: [0, 1.5, 0],
+            opacity: [0, 0.6, 0],
+            scale: [0, 1.2, 0],
             x: Math.random() * window.innerWidth,
             y: Math.random() * window.innerHeight,
           }}
           transition={{
-            duration: 3 + Math.random() * 5,
+            duration: 4 + Math.random() * 4,
             repeat: Infinity,
             ease: "easeInOut",
-            delay: Math.random() * 3,
+            delay: Math.random() * 2,
           }}
+          style={{ willChange: "transform, opacity" }}
           className="absolute w-1 h-1 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.8)]"
         />
       ))}
@@ -222,7 +238,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
           </motion.div>
 
           <motion.div variants={itemVariants} className="mb-8 lg:mb-12 relative">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 blur-[80px] -z-10 rounded-full" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 blur-[70px] -z-10 rounded-full" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }} />
             
             <h1 className="text-6xl md:text-8xl lg:text-[7rem] xl:text-[8rem] font-bold tracking-tighter text-white leading-[0.95] md:leading-[0.9]">
               <span className="block text-white/40 font-serif italic text-4xl md:text-6xl lg:text-7xl mb-2 font-light tracking-normal">Redefine yourself</span>
