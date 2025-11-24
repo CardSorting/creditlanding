@@ -19,11 +19,9 @@ import { WalletSaga, SagaExecutionResult } from './walletSaga';
 import type { WalletOperation, WalletSummary } from './types';
 import { isRetryableError } from './errorUtils';
 import { 
-  SecurityMiddleware, 
-  sanitizeErrorMessage, 
-  validateWalletResponse,
-  type SecurityContext,
-} from './security';
+  SecurityService,
+  type OperationSecurityContext,
+} from './securityService';
 
 // ============================================
 // Action Executor Options
@@ -130,78 +128,38 @@ export async function executeWalletAction<T>(
   let lastError: WalletError | undefined;
   let attempts = 0;
   const maxAttempts = retryConfig.enabled ? (retryConfig.maxAttempts ?? 3) : 1;
-  let securityContext: SecurityContext | undefined;
+  let securityContext: OperationSecurityContext | undefined;
 
   // Security validation (unless skipped)
+  // Use centralized SecurityService for all security operations
   if (!skipSecurity) {
-    try {
-      // Get user ID if not provided
-      // Note: User ID validation is primarily handled by the backend
-      // Frontend security focuses on rate limiting and operation locking
-      const resolvedUserId = userId;
+    const securityValidation = await SecurityService.validateOperation(operation, {
+      userId,
+      idempotencyKey,
+      amount: (metadata?.amount as number) || undefined,
+    });
 
-      // Validate operation through security middleware
-      const securityCheck = await SecurityMiddleware.validateOperation(
-        operation,
-        resolvedUserId,
-        idempotencyKey
+    if (!securityValidation.allowed || !securityValidation.context) {
+      const finalError = securityValidation.error || WalletErrorFactory.createUnknownError(
+        new Error('Security validation failed'),
+        { operation }
       );
 
-      if (!securityCheck.allowed || !securityCheck.context) {
-        const finalError = securityCheck.error || WalletErrorFactory.createUnknownError(
-          new Error('Security validation failed'),
-          { operation }
-        );
-
-        // Log security failure (only if we have a valid context)
-        if (securityCheck.context) {
-          SecurityMiddleware.logOperation(securityCheck.context, false, finalError);
-        }
-
-        if (updateStore) {
-          actions.setFailure(finalError, operation);
-        }
-
-        if (onError) {
-          await onError(finalError);
-        }
-
-        if (throwOnError) {
-          throw finalError;
-        }
-
-        return {
-          success: false,
-          error: finalError,
-          metadata: {
-            operation,
-            attempts: 0,
-            ...metadata,
-          },
-        };
-      }
-
-      securityContext = securityCheck.context;
-    } catch (error: unknown) {
-      const walletError = error instanceof WalletError
-        ? error
-        : WalletErrorFactory.createUnknownError(error as Error, { operation });
-
       if (updateStore) {
-        actions.setFailure(walletError, operation);
+        actions.setFailure(finalError, operation);
       }
 
       if (onError) {
-        await onError(walletError);
+        await onError(finalError);
       }
 
       if (throwOnError) {
-        throw walletError;
+        throw finalError;
       }
 
       return {
         success: false,
-        error: walletError,
+        error: finalError,
         metadata: {
           operation,
           attempts: 0,
@@ -209,6 +167,11 @@ export async function executeWalletAction<T>(
         },
       };
     }
+
+    securityContext = securityValidation.context;
+    
+    // Store security context in options for saga executor access
+    (options as any).__securityContext = securityContext;
   }
 
   // Set loading state
@@ -226,18 +189,23 @@ export async function executeWalletAction<T>(
     attempts++;
 
     try {
-      // Create and execute saga
-      // Security metadata is available in securityContext
-      // It will be accessible in saga steps through the context
+      // Create saga with security metadata in options
+      // The saga will receive security metadata through its context metadata
       const saga = await sagaExecutor();
+      
+      // Security metadata is already available in the saga context through
+      // the metadata parameter passed during saga creation in walletService
+      // The walletService sagas receive input.metadata which includes securityMetadata
+      
+      // Execute saga (security metadata is passed through saga step input)
       const sagaResult: SagaExecutionResult<T> = await saga.execute();
 
       // Handle saga completion
       if (sagaResult.status === 'completed' && sagaResult.result !== undefined) {
         const result = sagaResult.result as T;
 
-        // Validate response structure
-        const responseValidation = validateWalletResponse(result);
+        // Validate response structure using centralized security service
+        const responseValidation = SecurityService.validateResponse(result);
         if (!responseValidation.valid) {
           const validationError = WalletErrorFactory.createUnknownError(
             new Error(responseValidation.error || 'Invalid response format'),
@@ -246,10 +214,10 @@ export async function executeWalletAction<T>(
 
           lastError = validationError;
 
-          // Log security failure
+          // Log security failure using centralized service
           if (securityContext) {
-            SecurityMiddleware.logOperation(securityContext, false, validationError);
-            SecurityMiddleware.releaseOperation(operation);
+            SecurityService.logOperationCompletion(securityContext, false, validationError);
+            SecurityService.releaseOperation(operation);
           }
 
           // Don't retry on validation errors
@@ -272,10 +240,10 @@ export async function executeWalletAction<T>(
           await onSuccess(result);
         }
 
-        // Log successful operation
+        // Log successful operation using centralized service
         if (securityContext) {
-          SecurityMiddleware.logOperation(securityContext, true);
-          SecurityMiddleware.releaseOperation(operation);
+          SecurityService.logOperationCompletion(securityContext, true);
+          SecurityService.releaseOperation(operation);
         }
 
         return {
@@ -344,20 +312,20 @@ export async function executeWalletAction<T>(
     { operation, attempts: maxAttempts, ...metadata }
   );
 
-  // Sanitize error message to prevent information leakage
-  const sanitizedMessage = sanitizeErrorMessage(finalError);
+  // Sanitize error message using centralized security service
+  const sanitizedMessage = SecurityService.sanitizeError(finalError);
   const sanitizedError = new WalletError({
     code: finalError.code,
     message: sanitizedMessage,
     statusCode: finalError.statusCode,
     retryable: finalError.retryable,
-    context: finalError.context, // Keep context but sanitize sensitive fields
+    context: finalError.context,
   });
 
-  // Log failed operation
+  // Log failed operation using centralized service
   if (securityContext) {
-    SecurityMiddleware.logOperation(securityContext, false, sanitizedError);
-    SecurityMiddleware.releaseOperation(operation);
+    SecurityService.logOperationCompletion(securityContext, false, sanitizedError);
+    SecurityService.releaseOperation(operation);
   }
 
   // Update store on failure
@@ -395,15 +363,33 @@ export async function executeWalletAction<T>(
  * Create a wallet action executor function
  * Reduces boilerplate by pre-configuring the executor
  */
+/**
+ * Create a wallet action executor function
+ * Reduces boilerplate by pre-configuring the executor
+ * Now uses centralized SecurityService for all security operations
+ */
 export function createWalletAction<T>(
   operation: WalletOperation,
-  sagaFactory: () => Promise<WalletSaga> | WalletSaga,
+  sagaFactory: (metadata?: Record<string, unknown>) => Promise<WalletSaga> | WalletSaga,
   defaultOptions: ActionExecutorOptions = {}
 ) {
   return async (options: ActionExecutorOptions = {}): Promise<WalletActionResult<T>> => {
     const mergedOptions = { ...defaultOptions, ...options };
+    
+    // Create saga executor that receives security context from executeWalletAction
     const sagaExecutor = async () => {
-      const saga = sagaFactory();
+      // Get security context from options (set by executeWalletAction after validation)
+      const securityContext = (mergedOptions as any).__securityContext as OperationSecurityContext | undefined;
+      
+      // Pass security context directly to saga (simplified - single source of truth)
+      const combinedMetadata = {
+        ...mergedOptions.metadata,
+        ...(securityContext ? {
+          securityContext, // Pass complete context for centralized header generation
+        } : {}),
+      };
+      
+      const saga = sagaFactory(combinedMetadata);
       return saga instanceof Promise ? await saga : saga;
     };
     

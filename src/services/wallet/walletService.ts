@@ -16,7 +16,7 @@ import { WalletErrorFactory, WalletError } from './errors';
 import { WalletSaga, WalletSagaBuilder, SagaStatus } from './walletSaga';
 import type { WalletSummary, WalletOperation, ClaimEligibility, WalletStats } from './types';
 import { WalletOperationEnum } from './types';
-import { createSecureRequestMetadata } from './security';
+import { SecurityService } from './securityService';
 
 /**
  * Get wallet summary (shared between card and avatar marketplaces)
@@ -137,21 +137,12 @@ export const createLoadWalletSaga = (metadata?: Record<string, unknown>): Wallet
     .addStep({
       name: 'fetchWallet',
       execute: async (input: any) => {
-        // Include security metadata in request headers if available
-        const securityMetadata = input?.metadata?.securityMetadata;
-        const headers: Record<string, string> = {};
-        
-        if (securityMetadata) {
-          if (securityMetadata.idempotencyKey) {
-            headers['X-Idempotency-Key'] = securityMetadata.idempotencyKey;
-          }
-          if (securityMetadata.nonce) {
-            headers['X-Nonce'] = securityMetadata.nonce;
-          }
-          if (securityMetadata.timestamp) {
-            headers['X-Timestamp'] = securityMetadata.timestamp.toString();
-          }
-        }
+        // Get security context from metadata (passed from actionExecutor)
+        // Use centralized SecurityService to get all security headers
+        const securityContext = input?.metadata?.securityContext;
+        const headers = securityContext 
+          ? SecurityService.getSecurityHeaders(securityContext)
+          : {};
 
         return await apiGet<WalletSummary>('/api/v1/marketplace/seller/wallet', {
           headers,
@@ -168,27 +159,18 @@ export const createLoadWalletSaga = (metadata?: Record<string, unknown>): Wallet
 /**
  * Create wallet claim saga
  */
-export const createClaimCreditsSaga = (): WalletSaga => {
+export const createClaimCreditsSaga = (metadata?: Record<string, unknown>): WalletSaga => {
   return WalletSagaBuilder
-    .create(WalletOperationEnum.CLAIM)
+    .create(WalletOperationEnum.CLAIM, metadata)
     .addStep({
       name: 'claimCredits',
       execute: async (input: any) => {
-        // Include security metadata in request headers if available
-        const securityMetadata = input?.metadata?.securityMetadata;
-        const headers: Record<string, string> = {};
-        
-        if (securityMetadata) {
-          if (securityMetadata.idempotencyKey) {
-            headers['X-Idempotency-Key'] = securityMetadata.idempotencyKey;
-          }
-          if (securityMetadata.nonce) {
-            headers['X-Nonce'] = securityMetadata.nonce;
-          }
-          if (securityMetadata.timestamp) {
-            headers['X-Timestamp'] = securityMetadata.timestamp.toString();
-          }
-        }
+        // Get security context from metadata (passed from actionExecutor)
+        // Use centralized SecurityService to get all security headers
+        const securityContext = input?.metadata?.securityContext;
+        const headers = securityContext 
+          ? SecurityService.getSecurityHeaders(securityContext)
+          : {};
 
         return await apiPost<WalletSummary>('/api/v1/marketplace/seller/credits/claim', undefined, {
           headers,

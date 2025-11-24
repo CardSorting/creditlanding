@@ -26,6 +26,7 @@ import { CreditTransactionList } from '../components/CreditTransactionList';
 import { CreditDisplayInline } from '../components/CreditDisplay';
 import { WalletErrorCode } from '../services/wallet/errors';
 import { isRateLimitError, shouldShowErrorToUser } from '../services/wallet/errorUtils';
+import { SecurityService } from '../services/wallet/securityService';
 
 interface StatusMessage {
   type: 'success' | 'error' | 'info';
@@ -47,6 +48,7 @@ export default function Credits() {
     error,
     refreshWallet,
     lastUpdated,
+    securityStatus,
   } = useWallet();
   
   // Use wallet operations hook (reduces boilerplate)
@@ -74,9 +76,20 @@ export default function Credits() {
     }
   }, [error]);
 
-  // Handle claim credits with centralized error handling
+  // Handle claim credits with centralized error handling and security awareness
   const handleClaimCredits = async () => {
     setStatus(null);
+    
+    // Check security status before claiming using centralized SecurityService
+    const claimSecurityStatus = SecurityService.getSecurityStatus('claim', wallet?.balance?.toString());
+    if (claimSecurityStatus && !claimSecurityStatus.isSecure) {
+      setStatus({
+        type: 'error',
+        text: `Security check failed: ${claimSecurityStatus.warnings.join(', ')}. Please try again later.`
+      });
+      return;
+    }
+    
     const result = await claimCredits();
     
     if (result.success) {
@@ -88,16 +101,29 @@ export default function Credits() {
       // Use modern error utilities for better error handling
       if (shouldShowErrorToUser(result.error)) {
         if (isRateLimitError(result.error)) {
-          // Show cooldown messages clearly
-          setStatus({ 
-            type: 'error', 
-            text: result.error.message 
-          });
+          // Show cooldown messages clearly with security context
+          const rateLimitStatus = SecurityService.getSecurityStatus('claim', wallet?.balance?.toString())?.rateLimitStatus;
+          if (rateLimitStatus) {
+            const resetTime = new Date(rateLimitStatus.resetAt).toLocaleTimeString();
+            setStatus({ 
+              type: 'error', 
+              text: `${result.error.message} Rate limit resets at ${resetTime}.` 
+            });
+          } else {
+            setStatus({ 
+              type: 'error', 
+              text: result.error.message 
+            });
+          }
         } else {
-          // Show other user-facing errors
+          // Show other user-facing errors with security context if available
+          let errorMessage = result.error.message || 'Unable to claim credits. Please try again later.';
+          if (securityStatus && securityStatus.warnings.length > 0) {
+            errorMessage += ` Security: ${securityStatus.warnings.join(', ')}.`;
+          }
           setStatus({ 
             type: 'error', 
-            text: result.error.message || 'Unable to claim credits. Please try again later.' 
+            text: errorMessage 
           });
         }
       } else {

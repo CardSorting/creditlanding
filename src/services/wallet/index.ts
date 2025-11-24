@@ -185,47 +185,35 @@ export {
 } from './utils';
 
 // ============================================
-// Security
+// Security (Single Source of Truth)
 // ============================================
 
+/**
+ * Centralized Security Service
+ * 
+ * Single source of truth for all wallet security operations.
+ * 
+ * This is the ONLY public API for security. All security features
+ * are accessed through SecurityService methods:
+ * 
+ * - validateOperation() - Validate and prepare security context
+ * - getSecurityHeaders() - Get security headers for API requests
+ * - releaseOperation() - Release operation lock
+ * - logOperationCompletion() - Log operation completion
+ * - getSecurityStatus() - Get security status for monitoring
+ * - validateResponse() - Validate response structure
+ * - sanitizeError() - Sanitize error messages
+ * 
+ * Internal security implementations (security.ts, securityAdvanced.ts)
+ * are private and should not be imported directly.
+ */
 export {
-  rateLimiter,
-  operationLockManager,
-  auditLogger,
-  SecurityMiddleware,
-  InputValidator,
-  generateNonce,
-  generateIdempotencyKey,
-  createSecureRequestMetadata,
-  validateRequestMetadata,
-  validateWalletResponse,
-  sanitizeErrorMessage,
-  DEFAULT_RATE_LIMITS,
-  REQUEST_EXPIRATION_MS,
-  OPERATION_LOCK_TIMEOUT_MS,
-  MAX_REQUEST_SIZE_BYTES,
-  // Advanced Security
-  generateHMACSignature,
-  verifyHMACSignature,
-  generateClientFingerprint,
-  ipRateLimiter,
-  sessionManager,
-  anomalyDetector,
-  eventCorrelator,
-  PermissionChecker,
-  validateSecurityHeaders,
-  type SecurityContext,
-  type SecureRequestMetadata,
-  type RateLimitConfig,
-  type AuditLogEntry,
-  type UserRole,
-  type AnomalyDetectionResult,
-  type SecurityEvent,
-  type SessionInfo,
-  type SecurityHeaders,
-  IP_RATE_LIMIT_CONFIG,
-  SESSION_TIMEOUT_MS,
-  ANOMALY_THRESHOLDS,
-  EVENT_CORRELATION_WINDOW_MS,
-} from './security';
+  SecurityService,
+  type OperationSecurityContext,
+  type SecurityValidationResult,
+  type SecurityStatus,
+} from './securityService';
+
+// Note: Internal security implementations (security.ts, securityAdvanced.ts)
+// are private implementation details. Use SecurityService instead.
 

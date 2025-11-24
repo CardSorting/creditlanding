@@ -22,6 +22,7 @@ import {
   claimCreditsAction,
   resetWalletAction,
 } from '../services/wallet/actions';
+import { SecurityService, type SecurityStatus } from '../services/wallet/securityService';
 
 // ============================================
 // Context Types
@@ -41,6 +42,9 @@ interface WalletContextType extends WalletStoreState {
   isRefreshing: boolean;
   isClaiming: boolean;
   hasError: boolean;
+  
+  // Security status
+  securityStatus?: SecurityStatus;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -153,6 +157,15 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
   const isClaiming = useMemo(() => storeState.status === 'claiming', [storeState.status]);
   const hasError = useMemo(() => storeState.status === 'error', [storeState.status]);
 
+  // Security status - monitor security for current operation using centralized SecurityService
+  const securityStatus = useMemo(() => {
+    if (!storeState.lastOperation) {
+      return undefined;
+    }
+    const userId = user?.id;
+    return SecurityService.getSecurityStatus(storeState.lastOperation, userId);
+  }, [storeState.lastOperation, user?.id]);
+
   // Context value
   const value: WalletContextType = useMemo(() => ({
     // State (from store)
@@ -177,6 +190,9 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     isRefreshing,
     isClaiming,
     hasError,
+    
+    // Security status
+    securityStatus,
   }), [
     storeState,
     balance,
@@ -187,6 +203,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({
     isRefreshing,
     isClaiming,
     hasError,
+    securityStatus,
   ]);
 
   return (

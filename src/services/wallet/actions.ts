@@ -52,9 +52,9 @@ export type WalletActionOptions = ActionExecutorOptions;
  */
 export const loadWalletAction = createWalletAction<WalletSummary>(
   'load',
-  () => {
-    // Metadata will be injected via saga context
-    return createLoadWalletSaga();
+  (metadata?: Record<string, unknown>) => {
+    // Metadata includes security metadata from action executor
+    return createLoadWalletSaga(metadata);
   },
   {
     retry: { maxAttempts: 3, enabled: true },
@@ -74,9 +74,9 @@ export const loadWalletAction = createWalletAction<WalletSummary>(
  */
 export const refreshWalletAction = createWalletAction<WalletSummary>(
   'refresh',
-  () => {
-    // Metadata will be injected via saga context
-    return createLoadWalletSaga();
+  (metadata?: Record<string, unknown>) => {
+    // Metadata includes security metadata from action executor
+    return createLoadWalletSaga(metadata);
   },
   {
     retry: { maxAttempts: 3, enabled: true },
@@ -122,9 +122,28 @@ export async function claimCreditsAction(
     };
   }
   
+  // Use centralized action executor (createWalletAction is now simplified)
+  // Security context is automatically passed through by actionExecutor
   return executeWalletAction<WalletSummary>(
     'claim',
-    () => Promise.resolve(createClaimCreditsSaga()),
+    async () => {
+      // Security context is automatically available from actionExecutor
+      const securityContext = (options as any).__securityContext;
+      const combinedMetadata = {
+        ...options.metadata,
+        ...(securityContext ? {
+          securityMetadata: securityContext.metadata,
+          userId: securityContext.userId,
+          ip: securityContext.ip,
+          fingerprint: securityContext.fingerprint,
+          sessionId: securityContext.sessionId,
+          userRole: securityContext.userRole,
+          hmacSignature: securityContext.metadata.signature,
+          anomalyResult: securityContext.anomalyResult,
+        } : {}),
+      };
+      return createClaimCreditsSaga(combinedMetadata);
+    },
     {
       retry: { maxAttempts: 3, enabled: true },
       updateStore: true,
