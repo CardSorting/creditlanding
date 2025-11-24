@@ -6,7 +6,6 @@ import { NavigationHeader } from './NavigationHeader';
 import { LazyArtImage } from './LazyArtImage';
 
 // Import images
-import heroBg from '../../generated_images/abstract_digital_art_transformation_background.png';
 import cyberpunkImg from '../../generated_images/cyberpunk_style_avatar_portrait.png';
 import oilImg from '../../generated_images/renaissance_oil_painting_style_avatar.png';
 import animeImg from '../../generated_images/anime_style_avatar_portrait.png';
@@ -182,197 +181,88 @@ function SectionDivider({ direction = "down" }: { direction?: "up" | "down" }) {
   );
 }
 
-// Hero Section - Optimized with shared scroll values
-function HeroSection({ onStart, scrollValues }: { onStart: () => void; scrollValues?: { y: any; opacity: any; scale: any } }) {
-  const { scrollY } = useScroll();
-  const y = scrollValues?.y || useTransform(scrollY, [0, 1000], [0, 400]);
-  const opacity = scrollValues?.opacity || useTransform(scrollY, [0, 500], [1, 0]);
-  const scale = scrollValues?.scale || useTransform(scrollY, [0, 1000], [1, 1.2]);
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-        delayChildren: 0.15,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30, filter: "blur(10px)" },
-    visible: {
-      opacity: 1,
-      y: 0,
-      filter: "blur(0px)",
-      transition: {
-        duration: 0.5,
-        ease: [0.4, 0, 0.2, 1] as const,
-      },
-    },
-  };
-
+// Hero Section - Simplified and Optimized (No Transitions)
+const HeroSection = memo(({ onStart }: { onStart: () => void }) => {
   return (
-    <section className="relative min-h-screen w-full overflow-hidden flex items-center justify-center bg-black/0 perspective-[1000px] pt-16 md:pt-20">
-      <motion.div style={{ y, scale }} className="absolute inset-0 z-0">
-        <LazyArtImage
-          src={heroBg}
-          alt="Digital Transformation Background"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/50 to-black" />
-      </motion.div>
+    <section className="relative min-h-screen w-full overflow-hidden flex items-center justify-center bg-black pt-16 md:pt-20">
+      {/* Simplified background - gradient only, no image */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-gradient-to-b from-purple-950/30 via-black to-black" />
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-[80px]" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[80px]" />
+      </div>
 
       <div className="container relative z-10 px-4 md:px-6 flex flex-col items-center text-center">
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          style={{ opacity }}
-          className="w-full max-w-5xl"
-        >
-          <motion.div variants={itemVariants} className="mb-8 flex justify-center">
-            <motion.div
-              whileHover={{ scale: 1.05, boxShadow: "0 0 20px rgba(121, 40, 202, 0.4)" }}
-              whileTap={{ scale: 0.95 }}
-              className="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-xl hover:bg-white/10 hover:border-purple-500/50 transition-all cursor-pointer shadow-[0_8px_32px_rgba(0,0,0,0.2)]"
-            >
+        <div className="w-full max-w-4xl">
+          {/* Badge */}
+          <div className="mb-8 flex justify-center">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-500 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-          </span>
-              <span className="text-sm font-medium text-white/90 tracking-wide">AI-Powered Avatar Generation v2.0</span>
-            </motion.div>
-          </motion.div>
+              </span>
+              <span className="text-sm font-medium text-white/90">AI-Powered Avatar Generation</span>
+            </div>
+          </div>
 
-          <motion.div variants={itemVariants} className="mb-8 lg:mb-12 relative">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 blur-[35px] -z-10 rounded-full" style={{ willChange: "transform", transform: "translateZ(0)", contain: "layout style paint" }} />
-            
-            <h1 className="text-6xl md:text-8xl lg:text-[7rem] xl:text-[8rem] font-bold tracking-tighter text-white leading-[0.95] md:leading-[0.9]">
-              <span className="block text-white/40 font-serif italic text-4xl md:text-6xl lg:text-7xl mb-2 font-light tracking-normal">Redefine yourself</span>
-              <span className="block bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/50">Transform</span>
-              <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
-                 <span>Reality</span>
-                 <motion.span 
-                    className="relative inline-flex items-center justify-center w-[1.5em] h-[0.6em] md:h-[0.8em] rounded-full overflow-hidden border border-white/20 bg-white/5 backdrop-blur-md mx-2"
-                    whileHover={{ width: "2.5em" }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                 >
-                    <motion.span 
-                      className="absolute inset-0 bg-gradient-to-r from-purple-500 via-purple-500 to-pink-500 opacity-80"
-                      animate={{ backgroundPosition: ["0% 50%", "100% 50%"] }}
-                      transition={{ duration: 1.5, repeat: Infinity, repeatType: "mirror" }}
-                    />
-                    <span className="relative text-2xl md:text-4xl font-sans text-white font-bold tracking-widest z-10">AI</span>
-                 </motion.span>
-                 <span className="font-serif italic font-light text-purple-400">Into Art</span>
-              </div>
-        </h1>
-          </motion.div>
+          {/* Main Heading */}
+          <div className="mb-8 lg:mb-10">
+            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-tight mb-4">
+              Transform Your
+              <span className="block bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400">
+                Photo Into Art
+              </span>
+            </h1>
+            <p className="text-lg md:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed">
+              Create studio-quality avatars in seconds. Express your digital identity through AI-powered portraiture.
+            </p>
+          </div>
 
-          <motion.p
-            variants={itemVariants}
-            className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto mb-12 leading-relaxed font-light tracking-wide"
-          >
-            Create studio-quality avatars in seconds. From <span className="text-white font-medium border-b border-purple-500/50">Cyberpunk neon</span> to <span className="text-white font-medium border-b border-pink-500/50">Renaissance elegance</span>, express your digital identity through next-generation AI portraiture.
-          </motion.p>
-
-          <motion.div variants={itemVariants} className="mb-20">
-            {/* Glow effect behind button */}
-            <motion.div
-              animate={{
-                scale: [1, 1.05, 1],
-                opacity: [0.5, 0.8, 0.5],
-              }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute left-1/2 -translate-x-1/2 w-80 h-80 bg-gradient-to-r from-purple-500/30 via-fuchsia-500/30 to-cyan-500/30 rounded-full blur-[50px] pointer-events-none -z-10"
-            />
-            
-            <motion.div
-              whileHover={{ scale: 1.08, boxShadow: "0 25px 80px rgba(168, 85, 247, 0.6)" }}
-              whileTap={{ scale: 0.96 }}
-              animate={{ 
-                y: [0, -5, 0],
-              }}
-              transition={{ 
-                y: { duration: 2, repeat: Infinity, ease: "easeInOut" }
-              }}
-              className="inline-block relative"
+          {/* CTA Button */}
+          <div className="mb-12">
+            <Button 
+              variant="magical" 
+              size="lg"
+              onClick={onStart}
+              icon={<Sparkles className="w-5 h-5" />}
+              className="h-16 px-12 text-lg bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-500 text-white hover:from-purple-600 hover:via-pink-600 hover:to-cyan-600 rounded-full font-bold shadow-lg hover:shadow-xl"
             >
-              {/* Pulsing ring */}
-              <motion.div
-                animate={{
-                  scale: [1, 1.2, 1],
-                  opacity: [0.5, 0, 0.5],
-                }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="absolute inset-0 rounded-full border-4 border-purple-400"
-              />
-              
-              <Button 
-                variant="magical" 
-                size="lg"
-                onClick={onStart}
-                icon={<Sparkles className="w-6 h-6" />}
-                className="h-20 px-14 text-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-cyan-500 text-white hover:from-purple-400 hover:via-fuchsia-400 hover:to-cyan-400 rounded-full font-black shadow-[0_15px_50px_rgba(168,85,247,0.5)] hover:shadow-[0_20px_70px_rgba(168,85,247,0.8)] transition-all duration-300 relative overflow-hidden group border-2 border-white/20"
-              >
-                <span className="relative z-10 flex items-center gap-3">
-                  Create Your Avatar Now
-                </span>
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-r from-white/30 to-transparent"
-                  animate={{ x: [-300, 300] }}
-                  transition={{ duration: 2, repeat: Infinity, repeatDelay: 0.5 }}
-                />
-              </Button>
-            </motion.div>
-            
-            <motion.p
-              variants={itemVariants}
-              className="text-base text-white/50 mt-5 font-medium tracking-wide"
-            >
-              ✨ 100% Free • No Login Required • Ready in 60 Seconds
-            </motion.p>
-          </motion.div>
+              Create Your Avatar Now
+            </Button>
+            <p className="text-sm text-white/50 mt-4">
+              100% Free • No Login Required • Ready in 60 Seconds
+            </p>
+          </div>
 
-          <motion.div
-            variants={itemVariants}
-            className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl mx-auto"
-          >
+          {/* Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-3xl mx-auto">
             {[
               { label: "Avatars Created", value: "10K+" },
               { label: "Generation Time", value: "< 2s" },
               { label: "Art Styles", value: "50+" },
               { label: "Privacy", value: "Secure" },
             ].map((stat, i) => (
-              <motion.div 
+              <div 
                 key={i}
-                whileHover={{ y: -5 }}
-                className="p-4 rounded-2xl text-center flex flex-col items-center justify-center border-t border-l border-white/10 border-b-0 border-r-0 bg-gradient-to-br from-white/5 to-transparent backdrop-blur-md"
+                className="p-4 rounded-xl text-center bg-white/5 border border-white/10 backdrop-blur-sm hover:bg-white/10"
               >
-                <p className="font-bold text-white text-2xl mb-1">{stat.value}</p>
-                <p className="text-xs uppercase tracking-widest text-white/40 font-medium">{stat.label}</p>
-              </motion.div>
+                <p className="font-bold text-white text-xl mb-1">{stat.value}</p>
+                <p className="text-xs uppercase tracking-wider text-white/50">{stat.label}</p>
+              </div>
             ))}
-          </motion.div>
-        </motion.div>
+          </div>
         </div>
+      </div>
 
-      <motion.div
-        style={{ opacity }}
-        animate={{ y: [0, 10, 0] }}
-        transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 cursor-pointer pointer-events-none"
-      >
-        <div className="w-[1px] h-12 bg-gradient-to-b from-transparent via-white/50 to-transparent" />
-        <span className="text-[10px] uppercase tracking-[0.3em] text-white/40 font-medium mt-2">
-          Scroll
-        </span>
-      </motion.div>
-      </section>
+      {/* Simple scroll indicator */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none">
+        <div className="w-[1px] h-8 bg-gradient-to-b from-transparent via-white/40 to-transparent" />
+        <span className="text-[10px] uppercase tracking-wider text-white/40">Scroll</span>
+      </div>
+    </section>
   );
-}
+});
+
+HeroSection.displayName = 'HeroSection';
 
 // Art Style Gallery
 const artStyles = [
@@ -1175,17 +1065,8 @@ const LazyFeatures = lazy(() => Promise.resolve({ default: Features }));
 const LazySocialWall = lazy(() => Promise.resolve({ default: SocialWall }));
 const LazyFinalCTA = lazy(() => Promise.resolve({ default: FinalCTA }));
 
-// Main LandingStep Component - Optimized with code splitting and shared scroll
+// Main LandingStep Component - Optimized with code splitting
 export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
-  // Consolidate scroll listeners - single useScroll at top level
-  const { scrollY, scrollYProgress } = useScroll();
-  
-  // Shared scroll transforms
-  const scrollValues = useMemo(() => ({
-    y: useTransform(scrollY, [0, 1000], [0, 400]),
-    opacity: useTransform(scrollY, [0, 500], [1, 0]),
-    scale: useTransform(scrollY, [0, 1000], [1, 1.2]),
-  }), [scrollY]);
 
   return (
     <div className="min-h-screen bg-black text-white relative selection:bg-purple-500/30 selection:text-white">
@@ -1193,7 +1074,7 @@ export const LandingStep: React.FC<LandingStepProps> = ({ onStart }) => {
       <NavigationHeader onStart={onStart} />
       
       <main className="relative z-20">
-        <HeroSection onStart={onStart} scrollValues={scrollValues} />
+        <HeroSection onStart={onStart} />
         
         <div className="relative z-20 bg-black/50 backdrop-blur-3xl">
           <SectionDivider direction="down" />
