@@ -1,0 +1,16 @@
+import { NextRequest } from 'next/server';
+import { ApiResponseHelper } from '@/lib/api/response';
+import { withErrorHandler } from '@/lib/api/error-handler';
+import { requireAuth } from '@/lib/api/auth';
+import { WalletService } from '../../../../../../../../server/src/domains/marketplace/services/walletService';
+
+/**
+ * GET /api/v1/marketplace/seller/wallet
+ * Get seller wallet information
+ */
+export const GET = withErrorHandler(async (request: NextRequest) => {
+  const user = await requireAuth(request);
+  const wallet = await WalletService.getWallet(user.id);
+  return ApiResponseHelper.success(wallet, 'Wallet retrieved');
+});
+

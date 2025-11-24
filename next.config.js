@@ -91,6 +91,8 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
+    // Enable instrumentation hook for server initialization
+    instrumentationHook: true,
   },
 
   // Performance optimizations
