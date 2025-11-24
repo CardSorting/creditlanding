@@ -296,6 +296,21 @@ export class CartErrorFactory {
   }
 
   /**
+   * Create cart clear failed error
+   */
+  static cartClearFailed(reason: string, context?: Record<string, unknown>): CartError {
+    return new CartError({
+      code: CartErrorCode.CART_CLEAR_FAILED,
+      message: `Failed to clear cart: ${reason}`,
+      retryable: true,
+      context: {
+        reason,
+        ...context,
+      },
+    });
+  }
+
+  /**
    * Create checkout failed error
    */
   static checkoutFailed(reason: string, context?: Record<string, unknown>): CartError {

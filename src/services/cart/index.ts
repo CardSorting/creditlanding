@@ -140,9 +140,14 @@ export {
   addCartItem,
   removeCartItem,
   updateCartItem,
-  clearCart,
-  checkoutCart,
-} from './service';
+  clearCartService as clearCart,
+  getCartSyncState,
+  syncPendingChanges,
+} from './serviceLayer';
+
+export type {
+  ServiceConfig,
+} from './serviceLayer';
 
 // ============================================
 // Saga Steps Exports
@@ -154,6 +159,24 @@ export {
   createStoreUpdateStep,
   createCartItemValidationStep,
 } from './sagaSteps';
+
+// ============================================
+// Action Factory Exports
+// ============================================
+
+export {
+  createCartAction,
+  createAddToCartAction,
+  createRemoveFromCartAction,
+  createUpdateCartItemAction,
+  createClearCartAction,
+  createLoadCartAction,
+  createSyncCartAction,
+} from './actionFactory';
+
+export type {
+  ActionFactoryConfig,
+} from './actionFactory';
 
 // ============================================
 // Checkout Exports
