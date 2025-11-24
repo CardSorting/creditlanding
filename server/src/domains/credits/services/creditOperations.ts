@@ -19,10 +19,13 @@ import { TransactionService } from './transactionService';
 import { OperationPolicies } from './operationPolicies';
 import { OperationHooksService } from './operationHooks';
 import { IdempotencyService } from './idempotencyService';
+import { RateLimiter } from './rateLimiter';
 import { createInsufficientCreditsError } from '../utils/errorContext';
 import { TRANSACTION_TYPE } from '../constants';
 import type { CreditWallet, CreditTransaction } from '../types';
 import { withTransaction } from '../utils/transactionHelpers';
+import { creditLogger } from '../utils/logger';
+import { measureOperation } from '../utils/metrics';
 
 export interface PurchaseOperationOptions {
   buyerId: string;
@@ -106,7 +109,21 @@ export class CreditOperations {
   }> {
     const { buyerId, sellerId, amount, listingId, listingTitle, description } = options;
 
-    return withTransaction(async (client) => {
+    return measureOperation('purchase', async () => {
+      creditLogger.operationStart('purchase', { buyerId, sellerId, amount, listingId });
+
+      return await withTransaction(async (client) => {
+      // Check rate limit
+      const rateLimit = OperationPolicies.getRateLimit('purchase');
+      if (rateLimit) {
+        await RateLimiter.enforceRateLimit(
+          buyerId,
+          TRANSACTION_TYPE.PURCHASE_DEBIT,
+          rateLimit,
+          client
+        );
+      }
+
       // Ensure wallets exist
       await WalletService.ensureWallet(buyerId, client);
       await WalletService.ensureWallet(sellerId, client);
@@ -175,27 +192,44 @@ export class CreditOperations {
         sellerTransactionId,
       };
 
-      // Execute post-operation hooks
-      await OperationHooksService.executePostHooks('purchase', {
-        operation: 'purchase',
-        buyerId,
-        sellerId,
-        amount,
-        listingId,
-      }, result);
+        // Execute post-operation hooks
+        await OperationHooksService.executePostHooks('purchase', {
+          operation: 'purchase',
+          buyerId,
+          sellerId,
+          amount,
+          listingId,
+        }, result);
 
-      return result;
-    }).catch(async (error) => {
-      // Execute error hooks
-      await OperationHooksService.executeErrorHooks('purchase', {
-        operation: 'purchase',
-        buyerId,
-        sellerId,
-        amount,
-        listingId,
-      }, error);
-      throw error;
-    });
+        creditLogger.operationSuccess('purchase', {
+          buyerId,
+          sellerId,
+          amount,
+          buyerTransactionId,
+          sellerTransactionId,
+        });
+
+        return result;
+      }).catch(async (error) => {
+        // Execute error hooks
+        await OperationHooksService.executeErrorHooks('purchase', {
+          operation: 'purchase',
+          buyerId,
+          sellerId,
+          amount,
+          listingId,
+        }, error);
+        
+        creditLogger.operationFailure('purchase', error, {
+          buyerId,
+          sellerId,
+          amount,
+          listingId,
+        });
+        
+        throw error;
+      });
+    }, { userId: buyerId, amount });
   }
 
   /**
@@ -430,23 +464,49 @@ export class CreditOperations {
    * Claim daily credits with automatic transaction management
    * 
    * IMPROVED: Added idempotency support to prevent duplicate claims on retry
+   * IMPROVED: Added rate limiting and logging
    */
   static async claimDailyCredits(userId: string, idempotencyKey?: string): Promise<CreditWallet> {
     // Generate idempotency key if not provided (prevents duplicate claims on retry)
     const key = idempotencyKey || IdempotencyService.generateKey();
     
-    return withTransaction(async (client) => {
-      return IdempotencyService.executeWithIdempotency(
-        key,
-        'claim',
-        userId,
-        async () => {
-          await WalletService.ensureWallet(userId, client);
-          return await CreditService.claimDailyCredits(client, userId);
-        },
-        client
-      );
-    });
+    return measureOperation('claim_daily_credits', async () => {
+      creditLogger.operationStart('claim_daily_credits', { userId });
+
+      return withTransaction(async (client) => {
+        // Check rate limit for claims
+        const rateLimit = OperationPolicies.getRateLimit('claim');
+        if (rateLimit) {
+          await RateLimiter.enforceRateLimit(
+            userId,
+            TRANSACTION_TYPE.CREDIT_GRANT,
+            rateLimit,
+            client
+          );
+        }
+
+        return IdempotencyService.executeWithIdempotency(
+          key,
+          'claim',
+          userId,
+          async () => {
+            await WalletService.ensureWallet(userId, client);
+            const wallet = await CreditService.claimDailyCredits(client, userId);
+            
+            creditLogger.operationSuccess('claim_daily_credits', {
+              userId,
+              balance: wallet.balance,
+            });
+            
+            return wallet;
+          },
+          client
+        );
+      }).catch((error) => {
+        creditLogger.operationFailure('claim_daily_credits', error, { userId });
+        throw error;
+      });
+    }, { userId });
   }
 
   /**

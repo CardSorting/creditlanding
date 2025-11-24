@@ -21,6 +21,7 @@ import { validateCreditAmount, validateUserId } from '../validators';
 import { parseCount, safeParseInt } from '../utils/serviceHelpers';
 import { TransactionService } from './transactionService';
 import { WalletService } from './walletService';
+import { creditLogger } from '../utils/logger';
 
 export class CreditService {
   /**
@@ -75,8 +76,17 @@ export class CreditService {
 
     // Double-check balance is valid (should never be negative due to WHERE clause)
     if (wallet.balance < 0) {
+      creditLogger.error('Balance constraint violation detected', undefined, {
+        userId,
+        delta,
+        balance: wallet.balance,
+      });
       throw new InternalServerError('Balance constraint violation detected');
     }
+
+    creditLogger.balanceAdjustment(userId, delta, wallet.balance, {
+      transactionId: undefined, // Will be set after transaction recording
+    });
 
     return wallet;
   }

@@ -63,6 +63,8 @@ export class IdempotencyService {
 
   /**
    * Store idempotency record
+   * 
+   * IMPROVED: Added TTL cleanup for old idempotency records
    */
   static async storeIdempotency(
     idempotencyKey: string,
@@ -80,6 +82,17 @@ export class IdempotencyService {
       `,
       [idempotencyKey, operationType, userId, JSON.stringify(resultData)]
     );
+
+    // Cleanup old idempotency records (older than 7 days)
+    // This prevents unbounded growth of the idempotency table
+    await client.query(
+      `
+        DELETE FROM idempotency_keys
+        WHERE created_at < (CURRENT_TIMESTAMP - INTERVAL '7 DAYS')
+      `
+    ).catch(() => {
+      // Ignore cleanup errors - not critical
+    });
   }
 
   /**

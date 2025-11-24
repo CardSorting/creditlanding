@@ -7,6 +7,7 @@ import { PoolClient } from 'pg';
 import { InternalServerError } from '../../../shared/errors';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { TRANSACTION } from '../constants';
+import { creditLogger } from './logger';
 
 export interface DatabaseTransactionOptions {
   isolationLevel?: 'SERIALIZABLE' | 'REPEATABLE READ' | 'READ COMMITTED' | 'READ UNCOMMITTED';
@@ -57,17 +58,17 @@ export async function withTransaction<T>(
 
     await client.query('COMMIT');
     return result;
-  } catch (error: any) {
-    try {
-      await client.query('ROLLBACK');
-    } catch (rollbackError) {
-      // Log rollback error but don't mask original error
-      console.error('Failed to rollback transaction:', rollbackError);
+    } catch (error: any) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        // Log rollback error but don't mask original error
+        creditLogger.error('Failed to rollback transaction', rollbackError as Error);
+      }
+      throw error;
+    } finally {
+      client.release();
     }
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 /**
