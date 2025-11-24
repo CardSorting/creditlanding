@@ -26,5 +26,6 @@ export const GET = withErrorHandler(async (
 });
 
 // Route segment config for Next.js optimization
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

@@ -30,12 +30,14 @@ lib/server/
     └── storage/
 ```
 
-## Migration Strategy
+## Integration Status
 
-1. **Symlink/Copy**: Initially, we symlink or copy from `server/src/` to maintain compatibility
-2. **Gradual Migration**: Migrate routes one domain at a time
-3. **Update Imports**: Update imports to use `@/lib/server/` instead of `../../server/src/`
-4. **Remove Old Server**: Once complete, remove the Express server
+✅ **Integration Complete**: Server code is fully integrated into the Next.js project.
+
+- All server code is in `src/lib/server/`
+- Next.js API routes use `@server` imports to access server code
+- Standalone Express server functionality has been removed
+- Server initialization happens automatically via Next.js `instrumentation.ts`
 
 ## Next.js Conventions
 

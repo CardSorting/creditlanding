@@ -4,15 +4,10 @@ import SellerDrops from '../../../../pages/SellerDrops';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
-import { generateMetadata } from './metadata';
-import { generateStaticParams } from './generate-static-params';
 
 interface SellerDropsParams {
   sellerId: string;
 }
-
-// Export metadata generator and static params generator
-export { generateMetadata, generateStaticParams };
 
 // Route segment config - Use 'auto' to allow static generation for params from generateStaticParams
 export const dynamic: RouteSegmentConfig['dynamic'] = 'auto';

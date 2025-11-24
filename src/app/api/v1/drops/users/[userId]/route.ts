@@ -29,5 +29,6 @@ export const GET = withErrorHandler(async (
   return ApiResponseHelper.success(user, 'User found');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

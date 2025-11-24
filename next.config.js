@@ -45,10 +45,10 @@ const nextConfig = {
       };
     }
     
-    // Resolve @server alias to sibling server directory
+    // Resolve @server alias to lib/server directory
     config.resolve.alias = {
       ...config.resolve.alias,
-      '@server': require('path').resolve(__dirname, '../server/src'),
+      '@server': require('path').resolve(__dirname, './src/lib/server'),
     };
     
     return config;
@@ -91,6 +91,9 @@ const nextConfig = {
       },
     ];
   },
+
+  // Server components external packages (for server-only packages)
+  serverExternalPackages: ['replicate', 'pg', 'winston'],
 
   // Experimental features
   experimental: {

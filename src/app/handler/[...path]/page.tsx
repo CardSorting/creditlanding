@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { StackHandler } from '@stackframe/react';
-import { stackClientApp } from '../../stack';
+import { stackClientApp } from '../../../stack';
 
 export default function HandlerPage() {
   const pathname = usePathname();

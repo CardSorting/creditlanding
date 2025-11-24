@@ -5,18 +5,10 @@ import TokenDetail from '../../../../pages/TokenDetail';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
-import { generateMetadata } from './metadata';
-import { generateStaticParams } from './generate-static-params';
 
 interface TokenDetailParams {
   tokenId: string;
 }
-
-// Export metadata generator
-export { generateMetadata };
-
-// Export static params generator (pre-renders popular tokens at build time)
-export { generateStaticParams };
 
 // Route segment config for dynamic route
 // Note: Using 'auto' allows static generation for params from generateStaticParams

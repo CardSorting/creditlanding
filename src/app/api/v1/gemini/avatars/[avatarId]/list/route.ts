@@ -46,5 +46,6 @@ export const POST = withErrorHandler(async (
   return ApiResponseHelper.created(listing, 'Avatar listed successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

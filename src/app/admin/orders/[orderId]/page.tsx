@@ -4,14 +4,10 @@ import AdminOrderDetail from '../../../../pages/AdminOrderDetail';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
-import { generateMetadata } from './metadata';
 
 interface AdminOrderDetailParams extends Record<string, string | string[]> {
   orderId: string;
 }
-
-// Export metadata generator
-export { generateMetadata };
 
 // Route segment config for dynamic route
 export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';

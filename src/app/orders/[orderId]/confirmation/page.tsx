@@ -5,14 +5,10 @@ import OrderConfirmation from '../../../../pages/OrderConfirmation';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
-import { generateMetadata } from './metadata';
 
 interface OrderConfirmationParams {
   orderId: string;
 }
-
-// Export metadata generator
-export { generateMetadata };
 
 // Route segment config for dynamic route
 export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';

@@ -121,8 +121,8 @@ const openApiOptions: swaggerJsdoc.Options = {
   },
   apis: [
     // Scan Express server routes (still contains JSDoc comments)
-    path.join(process.cwd(), 'server/src/**/routes/**/*.ts'),
-    path.join(process.cwd(), 'server/src/**/*.ts'),
+    path.join(process.cwd(), 'src/lib/server/**/routes/**/*.ts'),
+    path.join(process.cwd(), 'src/lib/server/**/*.ts'),
     // Scan Next.js API routes (if they have JSDoc comments)
     path.join(process.cwd(), 'src/app/api/**/route.ts'),
     path.join(process.cwd(), 'src/app/api/**/*.ts'),

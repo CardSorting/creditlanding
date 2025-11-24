@@ -25,5 +25,6 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   return ApiResponseHelper.success(carts, 'Carts for recovery retrieved successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

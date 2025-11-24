@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Graceful termination script for the landing page project
-# Stops both frontend and backend servers gracefully
+# Stops the Next.js development server gracefully
 
 set -e
 
@@ -21,11 +21,9 @@ PORT_MANAGER="$SCRIPT_DIR/port-manager.sh"
 # PID file location (relative to project root)
 PID_DIR="$PROJECT_ROOT/.pids"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
-BACKEND_PID_FILE="$PID_DIR/backend.pid"
 
 # Ports (can be overridden by environment variables)
-FRONTEND_PORT=${VITE_PORT:-5173}
-BACKEND_PORT=${PORT:-3000}
+FRONTEND_PORT=${PORT:-3000}
 
 # Timeout for graceful shutdown (seconds)
 SHUTDOWN_TIMEOUT=10
@@ -128,20 +126,13 @@ stop_by_port() {
     fi
 }
 
-echo -e "${BLUE}Stopping services gracefully...${NC}"
+echo -e "${BLUE}Stopping Next.js server gracefully...${NC}"
 
-# Stop backend first (frontend may depend on it)
-graceful_stop "$BACKEND_PID_FILE" "Backend"
+# Stop Next.js server
+graceful_stop "$FRONTEND_PID_FILE" "Next.js"
 
-# Stop frontend
-graceful_stop "$FRONTEND_PID_FILE" "Frontend"
-
-# Fallback: stop by port if PID files don't exist
-FRONTEND_PORT=${VITE_PORT:-5173}
-BACKEND_PORT=${PORT:-3000}
-
-stop_by_port $BACKEND_PORT "Backend"
-stop_by_port $FRONTEND_PORT "Frontend"
+# Fallback: stop by port if PID file doesn't exist
+stop_by_port $FRONTEND_PORT "Next.js"
 
 # Clean up orphaned port reservations
 if [ -f "$PORT_MANAGER" ]; then

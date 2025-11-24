@@ -32,5 +32,6 @@ export const POST = withErrorHandler(async (
   return ApiResponseHelper.success(metadata, 'Metadata set successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

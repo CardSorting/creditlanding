@@ -23,5 +23,6 @@ export const GET = withErrorHandler(async (
   return ApiResponseHelper.success(history, 'Transfer history retrieved');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

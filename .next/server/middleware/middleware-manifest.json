@@ -3,9 +3,9 @@
   "middleware": {
     "/": {
       "files": [
-        "server/edge/chunks/[root-of-the-server]__2767f109._.js",
-        "server/edge/chunks/[root-of-the-server]__ca3f649e._.js",
-        "server/edge/chunks/turbopack-edge-wrapper_37e3215c.js"
+        "server/edge/chunks/[root-of-the-server]__ed3e6164._.js",
+        "server/edge/chunks/node_modules_f3f818b4._.js",
+        "server/edge/chunks/turbopack-edge-wrapper_6db28112.js"
       ],
       "name": "middleware",
       "page": "/",
@@ -18,7 +18,7 @@
       "wasm": [],
       "assets": [],
       "env": {
-        "__NEXT_BUILD_ID": "wN-VbT3OccmF8s7bSJs0f",
+        "__NEXT_BUILD_ID": "PBOUQOBCmNFUa96cpSIWa",
         "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "GAOtM/NAENPxb0o71pN5U5rfpoifJMHePDOhi/as+oE=",
         "__NEXT_PREVIEW_MODE_ID": "54dce22f5cd0256b13a12d2076fa2bff",
         "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "6bf694d9c903729a2486baa8dc7ada194da8d872c49961fc4d9f976234a3bc31",

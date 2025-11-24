@@ -13,5 +13,6 @@ export const GET = withErrorHandler(async (_request: NextRequest) => {
   return ApiResponseHelper.success(insights, 'Market insights retrieved successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

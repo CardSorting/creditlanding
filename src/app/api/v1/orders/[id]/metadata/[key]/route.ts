@@ -44,5 +44,6 @@ export const DELETE = withErrorHandler(async (
   return ApiResponseHelper.success({ success: true }, 'Metadata deleted successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

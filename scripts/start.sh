@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Startup script for the landing page project
-# Starts both frontend (Next.js) and backend (Express) servers
+# Starts the Next.js development server (includes API routes)
 
 set -e
 
@@ -21,11 +21,9 @@ PORT_MANAGER="$SCRIPT_DIR/port-manager.sh"
 # PID file location (relative to project root)
 PID_DIR="$PROJECT_ROOT/.pids"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
-BACKEND_PID_FILE="$PID_DIR/backend.pid"
 
 # Ports (can be overridden by environment variables)
-FRONTEND_PORT=${PORT:-3001}
-BACKEND_PORT=${SERVER_PORT:-3000}
+FRONTEND_PORT=${PORT:-3000}
 
 # Create PID directory
 mkdir -p "$PID_DIR"
@@ -166,14 +164,13 @@ cleanup() {
     if [ -f "$PORT_MANAGER" ]; then
         source "$PORT_MANAGER"
         release_port "$FRONTEND_PORT" 2>/dev/null || true
-        release_port "$BACKEND_PORT" 2>/dev/null || true
     fi
     
     # Stop frontend
     if [ -f "$FRONTEND_PID_FILE" ]; then
         FRONTEND_PID=$(cat "$FRONTEND_PID_FILE" 2>/dev/null || echo "")
         if [ -n "$FRONTEND_PID" ] && ps -p $FRONTEND_PID > /dev/null 2>&1; then
-            echo -e "${YELLOW}Stopping frontend (PID: $FRONTEND_PID)${NC}"
+            echo -e "${YELLOW}Stopping Next.js server (PID: $FRONTEND_PID)${NC}"
             kill -TERM $FRONTEND_PID 2>/dev/null || true
             sleep 2
             if ps -p $FRONTEND_PID > /dev/null 2>&1; then
@@ -181,20 +178,6 @@ cleanup() {
             fi
         fi
         rm -f "$FRONTEND_PID_FILE"
-    fi
-    
-    # Stop backend
-    if [ -f "$BACKEND_PID_FILE" ]; then
-        BACKEND_PID=$(cat "$BACKEND_PID_FILE" 2>/dev/null || echo "")
-        if [ -n "$BACKEND_PID" ] && ps -p $BACKEND_PID > /dev/null 2>&1; then
-            echo -e "${YELLOW}Stopping backend (PID: $BACKEND_PID)${NC}"
-            kill -TERM $BACKEND_PID 2>/dev/null || true
-            sleep 2
-            if ps -p $BACKEND_PID > /dev/null 2>&1; then
-                kill -9 $BACKEND_PID 2>/dev/null || true
-            fi
-        fi
-        rm -f "$BACKEND_PID_FILE"
     fi
     
     # Clean up orphaned port reservations
@@ -222,71 +205,22 @@ if check_port_in_use "$FRONTEND_PORT"; then
     fi
 fi
 
-# Check backend port
-if check_port_in_use "$BACKEND_PORT"; then
-    result=$(handle_port_conflict "$BACKEND_PORT" "Backend" false)
-    if [ $? -ne 0 ]; then
-        exit 1
-    fi
-    # If result is a number, it's a new port
-    if [[ "$result" =~ ^[0-9]+$ ]] && [ "$result" != "$BACKEND_PORT" ]; then
-        BACKEND_PORT=$result
-        echo -e "${CYAN}Using port $BACKEND_PORT for backend${NC}"
-    fi
-fi
-
-# Verify ports are available
+# Verify port is available
 if check_port_in_use "$FRONTEND_PORT"; then
-    echo -e "${RED}Frontend port $FRONTEND_PORT is still in use${NC}"
-    exit 1
-fi
-
-if check_port_in_use "$BACKEND_PORT"; then
-    echo -e "${RED}Backend port $BACKEND_PORT is still in use${NC}"
+    echo -e "${RED}Port $FRONTEND_PORT is still in use${NC}"
     exit 1
 fi
 
 echo -e "${GREEN}✓ All ports available${NC}"
 
-# Reserve ports (temporary reservation before processes start)
+# Reserve port (temporary reservation before process starts)
 if [ -f "$PORT_MANAGER" ]; then
     source "$PORT_MANAGER"
-    reserve_port "$BACKEND_PORT" "backend" "$$" 2>/dev/null || true
-    reserve_port "$FRONTEND_PORT" "frontend" "$$" 2>/dev/null || true
+    reserve_port "$FRONTEND_PORT" "nextjs" "$$" 2>/dev/null || true
 fi
 
-# Start backend server
-echo -e "${GREEN}Starting backend server on port $BACKEND_PORT...${NC}"
-PORT=$BACKEND_PORT npm run server:dev > "$PID_DIR/backend.log" 2>&1 &
-BACKEND_PID=$!
-echo $BACKEND_PID > "$BACKEND_PID_FILE"
-
-# Wait for backend to bind to port
-backend_ready=false
-for i in {1..10}; do
-    sleep 1
-    if check_port_in_use "$BACKEND_PORT"; then
-        backend_ready=true
-        break
-    fi
-done
-
-if [ "$backend_ready" = true ]; then
-    echo -e "${GREEN}Backend started (PID: $BACKEND_PID) on port $BACKEND_PORT${NC}"
-    if [ -f "$PORT_MANAGER" ]; then
-        source "$PORT_MANAGER"
-        reserve_port "$BACKEND_PORT" "backend" "$BACKEND_PID" 2>/dev/null || true
-    fi
-else
-    echo -e "${RED}Backend failed to start. Check $PID_DIR/backend.log${NC}"
-    if ! ps -p $BACKEND_PID > /dev/null 2>&1; then
-        echo -e "${RED}Backend process died immediately${NC}"
-        exit 1
-    fi
-fi
-
-# Start frontend server (Next.js)
-echo -e "${GREEN}Starting frontend server (Next.js) on port $FRONTEND_PORT...${NC}"
+# Start Next.js development server (includes API routes)
+echo -e "${GREEN}Starting Next.js development server on port $FRONTEND_PORT...${NC}"
 PORT=$FRONTEND_PORT npm run dev > "$PID_DIR/frontend.log" 2>&1 &
 FRONTEND_PID=$!
 echo $FRONTEND_PID > "$FRONTEND_PID_FILE"
@@ -302,15 +236,15 @@ for i in {1..10}; do
 done
 
 if [ "$frontend_ready" = true ]; then
-    echo -e "${GREEN}Frontend started (PID: $FRONTEND_PID) on port $FRONTEND_PORT${NC}"
+    echo -e "${GREEN}Next.js server started (PID: $FRONTEND_PID) on port $FRONTEND_PORT${NC}"
     if [ -f "$PORT_MANAGER" ]; then
         source "$PORT_MANAGER"
-        reserve_port "$FRONTEND_PORT" "frontend" "$FRONTEND_PID" 2>/dev/null || true
+        reserve_port "$FRONTEND_PORT" "nextjs" "$FRONTEND_PID" 2>/dev/null || true
     fi
 else
-    echo -e "${RED}Frontend failed to start. Check $PID_DIR/frontend.log${NC}"
+    echo -e "${RED}Next.js server failed to start. Check $PID_DIR/frontend.log${NC}"
     if ! ps -p $FRONTEND_PID > /dev/null 2>&1; then
-        echo -e "${RED}Frontend process died immediately${NC}"
+        echo -e "${RED}Next.js process died immediately${NC}"
         exit 1
     fi
 fi
@@ -319,31 +253,21 @@ fi
 echo -e "${BLUE}Performing health check...${NC}"
 sleep 2
 
-if ! ps -p $BACKEND_PID > /dev/null 2>&1; then
-    echo -e "${RED}Backend process died. Check $PID_DIR/backend.log${NC}"
-    exit 1
-fi
-
 if ! ps -p $FRONTEND_PID > /dev/null 2>&1; then
-    echo -e "${RED}Frontend process died. Check $PID_DIR/frontend.log${NC}"
+    echo -e "${RED}Next.js process died. Check $PID_DIR/frontend.log${NC}"
     exit 1
 fi
 
-# Verify ports are actually in use
-if ! check_port_in_use "$BACKEND_PORT"; then
-    echo -e "${YELLOW}Warning: Backend port $BACKEND_PORT is not bound${NC}"
-fi
-
+# Verify port is actually in use
 if ! check_port_in_use "$FRONTEND_PORT"; then
-    echo -e "${YELLOW}Warning: Frontend port $FRONTEND_PORT is not bound${NC}"
+    echo -e "${YELLOW}Warning: Port $FRONTEND_PORT is not bound${NC}"
 fi
 
-echo -e "\n${GREEN}✓ All services started successfully!${NC}"
-echo -e "${BLUE}Frontend: http://localhost:$FRONTEND_PORT${NC}"
-echo -e "${BLUE}Backend: http://localhost:$BACKEND_PORT${NC}"
+echo -e "\n${GREEN}✓ Next.js server started successfully!${NC}"
+echo -e "${BLUE}Application: http://localhost:$FRONTEND_PORT${NC}"
+echo -e "${BLUE}API Routes: http://localhost:$FRONTEND_PORT/api${NC}"
 echo -e "\n${YELLOW}Logs:${NC}"
-echo -e "  Frontend: $PID_DIR/frontend.log"
-echo -e "  Backend: $PID_DIR/backend.log"
+echo -e "  Server: $PID_DIR/frontend.log"
 echo -e "\n${YELLOW}Press Ctrl+C to stop all services${NC}"
 
 # Wait for processes

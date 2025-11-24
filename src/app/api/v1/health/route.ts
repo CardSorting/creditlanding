@@ -15,5 +15,6 @@ export const GET = withErrorHandler(async (_request: NextRequest) => {
 });
 
 // Route segment config - health checks should be dynamic
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

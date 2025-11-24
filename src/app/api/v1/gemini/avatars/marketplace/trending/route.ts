@@ -22,5 +22,6 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   return ApiResponseHelper.success(trending, 'Trending avatars retrieved successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

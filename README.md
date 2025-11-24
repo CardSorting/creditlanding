@@ -101,14 +101,14 @@ npm start
 ```
 
 The application will be available at:
-- **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:3000
+- **Application**: http://localhost:3000
+- **API Routes**: http://localhost:3000/api
 
 ### First Steps
 
 1. **Configure Environment** - Set up your `.env` file (see [Configuration](#-configuration))
 2. **Set Up Database** - Run `npm run prisma:generate` to generate Prisma Client
-3. **Start Services** - Run `npm start` to launch both frontend and backend
+3. **Start Development Server** - Run `npm run dev` to launch Next.js (includes API routes)
 4. **Access Landing Page** - Navigate to `/` to see the modern landing page
 5. **Access Designer** - Navigate to `/designer` to start creating designs
 6. **Explore Marketplace** - Check out `/marketplace` to see available designs
@@ -119,10 +119,9 @@ The application will be available at:
 
 #### Development
 ```bash
-npm start              # Start frontend and backend together
-npm stop               # Stop all services gracefully
-npm run dev            # Start Next.js development server
-npm run server:dev     # Start backend only (Express with watch)
+npm run dev            # Start Next.js development server (includes API routes)
+npm start              # Start Next.js production server
+npm stop               # Stop development server gracefully
 ```
 
 #### Port Management
@@ -142,9 +141,8 @@ npm run cleanup:ports  # Clean up all listening ports
 
 #### Build & Deploy
 ```bash
-npm run build          # Build frontend for production
-npm run server:build   # Build backend TypeScript
-npm run server:start   # Start production server
+npm run build          # Build Next.js app for production
+npm start              # Start Next.js production server
 npm run preview        # Preview production build locally
 ```
 
@@ -198,23 +196,25 @@ landingpage/
 │   ├── utils/                 # Utility functions
 │   └── styles-minimal.css     # Global styles
 │
-├── server/                     # 🔧 Backend Express Server
-│   ├── src/
-│   │   ├── api/               # API versioning layer
-│   │   ├── domains/           # Domain-driven design structure
-│   │   │   ├── admin/         # Admin domain
-│   │   │   ├── content/       # Content domain
-│   │   │   ├── creators/      # Creators domain
-│   │   │   ├── designs/       # Designs domain
-│   │   │   ├── gemini/        # Gemini AI integration
-│   │   │   ├── knowledge-base/ # Knowledge base
-│   │   │   └── marketplace/   # Marketplace domain
-│   │   ├── infrastructure/    # Infrastructure layer
-│   │   │   ├── config/        # Configuration
-│   │   │   ├── database/      # Database layer (Prisma)
-│   │   │   └── storage/       # Storage services
-│   │   └── shared/           # Shared utilities
-│   └── dist/                   # Compiled JavaScript
+├── src/
+│   ├── lib/
+│   │   └── server/            # 🔧 Backend Express Server (merged)
+│   │       ├── api/           # API versioning layer
+│   │       ├── domains/        # Domain-driven design structure
+│   │       │   ├── admin/     # Admin domain
+│   │       │   ├── content/   # Content domain
+│   │       │   ├── creators/  # Creators domain
+│   │       │   ├── designs/   # Designs domain
+│   │       │   ├── gemini/    # Gemini AI integration
+│   │       │   ├── knowledge-base/ # Knowledge base
+│   │       │   └── marketplace/   # Marketplace domain
+│   │       ├── infrastructure/ # Infrastructure layer
+│   │       │   ├── config/    # Configuration
+│   │       │   ├── database/  # Database layer (Prisma)
+│   │       │   └── storage/   # Storage services
+│   │       └── shared/        # Shared utilities
+│   └── app/
+│       └── api/               # Next.js API routes
 │
 ├── prisma/                     # 🗄️ Database Schema
 │   ├── schema.prisma          # Prisma schema definition

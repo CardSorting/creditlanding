@@ -1,0 +1,651 @@
+openapi: 3.1.0
+info:
+  title: GALX API
+  version: 1.0.0
+  description: Enterprise-grade REST API for GALX platform
+  contact:
+    name: GALX Support
+    email: support@galx.ai
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://api.galx.ai/api
+    description: Production server
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: Statistics
+    description: Platform statistics
+  - name: Creators
+    description: Creator management
+  - name: Designs
+    description: Design gallery
+  - name: Content
+    description: Static content (testimonials, FAQ, pricing)
+  - name: Contact
+    description: Contact form
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      description: Returns the health status of the API
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                      timestamp:
+                        type: string
+                        format: date-time
+
+  /stats:
+    get:
+      tags: [Statistics]
+      summary: Get platform statistics
+      description: Returns platform-wide statistics
+      responses:
+        '200':
+          description: Platform statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformStats'
+
+  /creators:
+    get:
+      tags: [Creators]
+      summary: Get creators list
+      description: Returns paginated list of creators with filtering and sorting
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: verified
+          in: query
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [earnings, designs, sales, recent]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Creators list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCreators'
+
+  /creators/top:
+    get:
+      tags: [Creators]
+      summary: Get top creators
+      description: Returns top creators by earnings
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 4
+      responses:
+        '200':
+          description: Top creators
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Creator'
+
+  /creators/{username}:
+    get:
+      tags: [Creators]
+      summary: Get creator profile
+      description: Returns creator profile with designs and statistics
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Creator profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Creator'
+                      designs:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Design'
+                      stats:
+                        $ref: '#/components/schemas/CreatorStats'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /designs:
+    get:
+      tags: [Designs]
+      summary: Get designs list
+      description: Returns paginated list of designs with filtering and sorting
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: featured
+          in: query
+          schema:
+            type: boolean
+        - name: trending
+          in: query
+          schema:
+            type: boolean
+        - name: creator
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [popular, sales, price, recent]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Designs list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDesigns'
+
+  /designs/{id}:
+    get:
+      tags: [Designs]
+      summary: Get design details
+      description: Returns design details with related designs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Design details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Design'
+                      related:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Design'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /designs/stats:
+    get:
+      tags: [Designs, Statistics]
+      summary: Get gallery statistics
+      description: Returns gallery-wide statistics
+      responses:
+        '200':
+          description: Gallery statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalleryStats'
+
+  /testimonials:
+    get:
+      tags: [Content]
+      summary: Get testimonials
+      description: Returns testimonials with optional filtering
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: verified
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Testimonials list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Testimonial'
+
+  /faq:
+    get:
+      tags: [Content]
+      summary: Get FAQ items
+      description: Returns frequently asked questions
+      responses:
+        '200':
+          description: FAQ items
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FAQ'
+
+  /pricing:
+    get:
+      tags: [Content]
+      summary: Get pricing plans
+      description: Returns available pricing plans
+      responses:
+        '200':
+          description: Pricing plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      plans:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PricingPlan'
+
+  /contact:
+    post:
+      tags: [Contact]
+      summary: Submit contact form
+      description: Submits a contact form message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactForm'
+      responses:
+        '201':
+          description: Contact form submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                  message:
+                    type: string
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+components:
+  schemas:
+    Creator:
+      type: object
+      properties:
+        username:
+          type: string
+          example: "@lina"
+        fullName:
+          type: string
+          example: "Lina Evans"
+        avatar:
+          type: string
+          example: "LE"
+        bio:
+          type: string
+        totalEarnings:
+          type: number
+        totalDesigns:
+          type: integer
+        totalSales:
+          type: integer
+        joinedDate:
+          type: string
+        specialty:
+          type: string
+        verified:
+          type: boolean
+
+    Design:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        creator:
+          type: string
+        mood:
+          type: string
+        colors:
+          type: array
+          items:
+            type: string
+        likes:
+          type: integer
+        sales:
+          type: integer
+        remixes:
+          type: integer
+        featured:
+          type: boolean
+        trending:
+          type: boolean
+        price:
+          type: number
+        category:
+          type: string
+        description:
+          type: string
+
+    Testimonial:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        company:
+          type: string
+        avatar:
+          type: string
+        earnings:
+          type: string
+        text:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        verified:
+          type: boolean
+
+    FAQ:
+      type: object
+      properties:
+        id:
+          type: string
+        question:
+          type: string
+        answer:
+          type: string
+        category:
+          type: string
+
+    PricingPlan:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+          nullable: true
+        custom:
+          type: boolean
+        features:
+          type: array
+          items:
+            type: string
+        royaltyRate:
+          type: number
+
+    ContactForm:
+      type: object
+      required:
+        - name
+        - email
+        - message
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        subject:
+          type: string
+          maxLength: 200
+        message:
+          type: string
+          minLength: 10
+          maxLength: 5000
+
+    PlatformStats:
+      type: object
+      properties:
+        activeCreators:
+          type: integer
+        totalDesigns:
+          type: integer
+        totalSales:
+          type: integer
+        totalRemixes:
+          type: integer
+        totalEarnings:
+          type: number
+        satisfactionRate:
+          type: integer
+        vinylTypes:
+          type: integer
+
+    GalleryStats:
+      type: object
+      properties:
+        totalDesigns:
+          type: integer
+        totalSales:
+          type: integer
+        totalRemixes:
+          type: integer
+        totalEarnings:
+          type: number
+        vinylTypes:
+          type: integer
+
+    CreatorStats:
+      type: object
+      properties:
+        totalDesigns:
+          type: integer
+        totalSales:
+          type: integer
+        totalEarnings:
+          type: number
+        averagePrice:
+          type: number
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+        hasNext:
+          type: boolean
+        hasPrev:
+          type: boolean
+
+    PaginatedCreators:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Creator'
+            pagination:
+              $ref: '#/components/schemas/PaginationMeta'
+
+    PaginatedDesigns:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Design'
+            pagination:
+              $ref: '#/components/schemas/PaginationMeta'
+            stats:
+              type: object
+              properties:
+                totalDesigns:
+                  type: integer
+                totalSales:
+                  type: integer
+                totalRemixes:
+                  type: integer
+                totalEarnings:
+                  type: number
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "NOT_FOUND"
+              message:
+                type: string
+                example: "Resource not found"
+              timestamp:
+                type: string
+                format: date-time
+
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "VALIDATION_ERROR"
+              message:
+                type: string
+                example: "Validation failed"
+              details:
+                type: object
+

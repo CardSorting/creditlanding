@@ -2,7 +2,7 @@ import { KnowledgeBaseArticle, KnowledgeBaseCategory } from './knowledgeBase';
 
 /**
  * Fallback data when API is unavailable
- * Matches the structure from server/src/services/knowledgeBaseService.ts
+ * Matches the structure from src/lib/server/services/knowledgeBaseService.ts
  */
 export const fallbackArticles: KnowledgeBaseArticle[] = [
   {

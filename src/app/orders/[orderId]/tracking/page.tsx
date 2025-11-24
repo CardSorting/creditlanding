@@ -5,14 +5,10 @@ import OrderTracking from '../../../../pages/OrderTracking';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
-import { generateMetadata } from './metadata';
 
 interface OrderTrackingParams {
   orderId: string;
 }
-
-// Export metadata generator
-export { generateMetadata };
 
 // Route segment config for dynamic route
 export const dynamic: RouteSegmentConfig['dynamic'] = 'force-dynamic';

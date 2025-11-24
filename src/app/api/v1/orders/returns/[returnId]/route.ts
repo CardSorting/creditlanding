@@ -48,5 +48,6 @@ export const PATCH = withErrorHandler(async (
 });
 
 // Route segment config
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

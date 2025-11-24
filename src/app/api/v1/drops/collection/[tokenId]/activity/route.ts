@@ -32,5 +32,6 @@ export const GET = withErrorHandler(async (
   return ApiResponseHelper.success(result, 'Activity feed retrieved');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

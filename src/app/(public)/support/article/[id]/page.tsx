@@ -4,18 +4,10 @@ import ArticleDetail from '../../../../../pages/ArticleDetail';
 import type { PageProps } from '@/types/next';
 import type { RouteSegmentConfig } from '@/types/next';
 import { use } from 'react';
-import { generateMetadata } from './metadata';
-import { generateStaticParams } from './generate-static-params';
 
 interface ArticleDetailParams extends Record<string, string | string[]> {
   id: string;
 }
-
-// Export metadata generator (works even with client components in Next.js 15)
-export { generateMetadata };
-
-// Export static params generator (pre-renders all published articles at build time)
-export { generateStaticParams };
 
 // Route segment config for dynamic route
 // Note: Using 'auto' allows static generation for params from generateStaticParams

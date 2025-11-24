@@ -8,13 +8,8 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "build:quiet": "prisma generate && next build",
-    "start": "next start",
     "lint": "next lint",
     "preview": "next start",
-    "server": "tsx watch server/src/index.ts",
-    "server:dev": "tsx watch server/src/index.ts",
-    "server:build": "tsc --project server/tsconfig.json && node server/scripts/fix-imports.cjs",
-    "server:start": "node server/dist/src/index.js",
     "start": "./scripts/start.sh",
     "stop": "./scripts/stop.sh",
     "cleanup": "./scripts/cleanup.sh",
@@ -31,8 +26,7 @@
     "prisma:studio": "prisma studio",
     "prisma:format": "prisma format",
     "prisma:validate": "prisma validate",
-    "prisma:push": "prisma db push",
-    "check:circular": "node server/scripts/check-circular-deps.js"
+    "prisma:push": "prisma db push"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",

@@ -39,5 +39,6 @@ export const GET = withErrorHandler(async (
   );
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 

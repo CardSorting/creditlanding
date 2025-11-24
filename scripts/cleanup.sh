@@ -96,10 +96,6 @@ cleanup_build() {
         echo -e "${GREEN}Removed dist/ directory${NC}"
     fi
     
-    if [ -d "server/dist" ]; then
-        rm -rf server/dist
-        echo -e "${GREEN}Removed server/dist/ directory${NC}"
-    fi
     
     # Remove node_modules/.vite cache
     if [ -d "node_modules/.vite" ]; then

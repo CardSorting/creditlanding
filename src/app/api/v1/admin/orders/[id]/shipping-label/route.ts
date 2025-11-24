@@ -48,5 +48,6 @@ export const POST = withErrorHandler(async (
   return ApiResponseHelper.created(label, 'Shipping label generated successfully');
 });
 
-export const config = apiRouteConfig.dynamic;
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
