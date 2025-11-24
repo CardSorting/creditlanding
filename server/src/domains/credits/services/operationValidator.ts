@@ -87,7 +87,11 @@ export class OperationValidator {
     // Check buyer balance
     try {
       const balance = await CreditService.getBalance(buyerId, client);
-      if (balance < amount) {
+      
+      // Validate balance is a valid number
+      if (typeof balance !== 'number' || isNaN(balance) || !isFinite(balance)) {
+        errors.push(`Invalid buyer balance: ${balance}`);
+      } else if (balance < amount) {
         errors.push(`Insufficient credits. Balance: ${balance}, Required: ${amount}`);
       } else if (balance < amount * 1.1) {
         warnings.push(`Low balance warning. Balance: ${balance}, Purchase: ${amount}`);
@@ -158,7 +162,11 @@ export class OperationValidator {
     // Check sender balance
     try {
       const balance = await CreditService.getBalance(fromUserId, client);
-      if (balance < amount) {
+      
+      // Validate balance is a valid number
+      if (typeof balance !== 'number' || isNaN(balance) || !isFinite(balance)) {
+        errors.push(`Invalid sender balance: ${balance}`);
+      } else if (balance < amount) {
         errors.push(`Insufficient credits. Balance: ${balance}, Required: ${amount}`);
       } else if (balance < amount * 1.1) {
         warnings.push(`Low balance warning. Balance: ${balance}, Transfer: ${amount}`);

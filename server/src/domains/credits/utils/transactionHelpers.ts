@@ -16,10 +16,12 @@ export interface DatabaseTransactionOptions {
 /**
  * Execute a function within a database transaction
  * Automatically handles BEGIN, COMMIT, ROLLBACK, and connection management
+ * 
+ * IMPROVED: Added timeout support to prevent hanging transactions
  */
 export async function withTransaction<T>(
   operation: (client: PoolClient) => Promise<T>,
-  options: DatabaseTransactionOptions = {}
+  options: DatabaseTransactionOptions & { timeoutMs?: number } = {}
 ): Promise<T> {
   const pool = neonDatabase.getPool();
   if (!pool) {
@@ -29,6 +31,14 @@ export async function withTransaction<T>(
   const client = await pool.connect();
   const isolationLevel = options.isolationLevel || TRANSACTION.ISOLATION_LEVEL;
   const readOnly = options.readOnly || false;
+  const timeoutMs = options.timeoutMs || 30000; // Default 30 seconds
+
+  // Create timeout promise
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    setTimeout(() => {
+      reject(new InternalServerError(`Transaction timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
 
   try {
     await client.query('BEGIN');
@@ -39,12 +49,21 @@ export async function withTransaction<T>(
       await client.query(`SET LOCAL TRANSACTION ISOLATION LEVEL ${isolationLevel}`);
     }
 
-    const result = await operation(client);
+    // Execute operation with timeout
+    const result = await Promise.race([
+      operation(client),
+      timeoutPromise,
+    ]);
 
     await client.query('COMMIT');
     return result;
   } catch (error: any) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackError) {
+      // Log rollback error but don't mask original error
+      console.error('Failed to rollback transaction:', rollbackError);
+    }
     throw error;
   } finally {
     client.release();

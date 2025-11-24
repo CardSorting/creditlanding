@@ -18,6 +18,7 @@ export interface BatchOperation {
   id: string;
   type: 'grant' | 'purchase' | 'transfer' | 'refund';
   options: any;
+  idempotencyKey?: string;
 }
 
 /**
@@ -40,6 +41,8 @@ export class BatchOperations {
     const failed: Array<{ operationId: string; error: string }> = [];
 
     return withTransaction(async (client) => {
+      // FIXED: Fail fast - stop processing on first failure
+      // This prevents wasting resources processing operations that will be rolled back
       for (const operation of operations) {
         try {
           let result: any;
@@ -66,21 +69,32 @@ export class BatchOperations {
             result,
           });
         } catch (error: any) {
+          // Fail fast - stop processing and rollback
+          // Preserve error context for debugging
+          const errorContext = {
+            operationId: operation.id,
+            operationType: operation.type,
+            error: error.message || 'Unknown error',
+            errorStack: error.stack,
+            errorName: error.name,
+          };
+          
           failed.push({
             operationId: operation.id,
             error: error.message || 'Unknown error',
           });
-          // Continue processing other operations
+          
+          // Throw immediately to rollback transaction
+          // Include operation details in error message for better debugging
+          const errorMessage = `Batch operation failed at operation ${operation.id} (${operation.type}): ${error.message || 'Unknown error'}`;
+          const batchError = new BadRequestError(errorMessage);
+          // Attach context to error object for debugging
+          (batchError as any).context = errorContext;
+          throw batchError;
         }
       }
 
-      // If any operation failed, rollback all (atomic)
-      if (failed.length > 0) {
-        throw new BadRequestError(
-          `Batch operation failed: ${failed.length} of ${operations.length} operations failed`
-        );
-      }
-
+      // All operations succeeded
       return {
         successful,
         failed,
@@ -247,4 +261,5 @@ export class BatchOperations {
     return { fromWallet, toWallet };
   }
 }
+
 

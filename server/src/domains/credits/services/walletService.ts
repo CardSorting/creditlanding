@@ -18,6 +18,9 @@ import { validateUserId } from '../validators';
 export class WalletService {
   /**
    * Ensure a wallet exists for a user, creating it if necessary
+   * 
+   * FIXED: Uses INSERT ... RETURNING to avoid race condition
+   * FIXED: Properly handles concurrent wallet creation
    */
   static async ensureWallet(
     userId: string,
@@ -25,6 +28,7 @@ export class WalletService {
   ): Promise<CreditWallet> {
     validateUserId(userId);
 
+    // Lock row to prevent concurrent modifications
     const walletResult = await client.query<CreditWallet>(
       `SELECT * FROM credit_wallets WHERE user_id = $1 FOR UPDATE`,
       [userId]
@@ -34,13 +38,23 @@ export class WalletService {
       return walletResult.rows[0];
     }
 
-    await client.query(
-      `INSERT INTO credit_wallets (user_id, balance) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`,
+    // Use INSERT ... RETURNING to get wallet in single operation
+    // This avoids race condition between INSERT and SELECT
+    const inserted = await client.query<CreditWallet>(
+      `INSERT INTO credit_wallets (user_id, balance) 
+       VALUES ($1, $2) 
+       ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+       RETURNING *`,
       [userId, CREDIT_CLAIM.DEFAULT_STARTING_BALANCE]
     );
+    
+    if (inserted.rows[0]) {
+      return inserted.rows[0];
+    }
 
+    // If INSERT ... RETURNING didn't return (shouldn't happen), try SELECT again
     const created = await client.query<CreditWallet>(
-      `SELECT * FROM credit_wallets WHERE user_id = $1`,
+      `SELECT * FROM credit_wallets WHERE user_id = $1 FOR UPDATE`,
       [userId]
     );
     

@@ -17,6 +17,8 @@ export class TransactionService {
   /**
    * Record a credit transaction (immutable ledger entry)
    * Returns the transaction ID for tracking
+   * 
+   * IMPROVED: Added validation and error handling
    */
   static async recordTransaction(
     client: PoolClient,
@@ -27,6 +29,17 @@ export class TransactionService {
   ): Promise<string> {
     validateUserId(userId);
     validateTransactionAmount(amount);
+
+    // Validate transaction type
+    const validTypes = ['purchase_debit', 'sale_credit', 'credit_grant', 'refund'];
+    if (!validTypes.includes(type)) {
+      throw new BadRequestError(`Invalid transaction type: ${type}`);
+    }
+
+    // Validate amount is within reasonable bounds
+    if (Math.abs(amount) > 1_000_000_000) {
+      throw new BadRequestError('Transaction amount exceeds maximum allowed');
+    }
 
     const result = await client.query<{ id: string }>(
       `
@@ -44,6 +57,10 @@ export class TransactionService {
         options.description || null,
       ]
     );
+
+    if (!result.rows[0] || !result.rows[0].id) {
+      throw new InternalServerError('Failed to record transaction');
+    }
 
     return result.rows[0].id;
   }
@@ -89,6 +106,8 @@ export class TransactionService {
 
   /**
    * Get transactions with filters
+   * 
+   * IMPROVED: Added validation and bounds checking
    */
   static async getTransactionsWithFilters(
     userId: string,
@@ -112,8 +131,24 @@ export class TransactionService {
     }
 
     const shouldRelease = !clientOrPool;
-    const limit = filters.limit || 25;
-    const offset = filters.offset || 0;
+    
+    // Validate and bound limit/offset
+    const maxLimit = 1000; // Maximum limit to prevent excessive queries
+    const limit = Math.min(Math.max(filters.limit || 25, 1), maxLimit);
+    const offset = Math.max(filters.offset || 0, 0);
+
+    // Validate date range
+    if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
+      throw new BadRequestError('Start date must be before end date');
+    }
+
+    // Validate transaction type if provided
+    if (filters.type) {
+      const validTypes = ['purchase_debit', 'sale_credit', 'credit_grant', 'refund'];
+      if (!validTypes.includes(filters.type)) {
+        throw new BadRequestError(`Invalid transaction type: ${filters.type}`);
+      }
+    }
 
     try {
       let query = `

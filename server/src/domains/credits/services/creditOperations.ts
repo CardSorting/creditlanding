@@ -18,6 +18,7 @@ import { WalletService } from './walletService';
 import { TransactionService } from './transactionService';
 import { OperationPolicies } from './operationPolicies';
 import { OperationHooksService } from './operationHooks';
+import { IdempotencyService } from './idempotencyService';
 import { createInsufficientCreditsError } from '../utils/errorContext';
 import { TRANSACTION_TYPE } from '../constants';
 import type { CreditWallet, CreditTransaction } from '../types';
@@ -30,6 +31,7 @@ export interface PurchaseOperationOptions {
   listingId?: string;
   listingTitle?: string;
   description?: string;
+  idempotencyKey?: string;
 }
 
 export interface RefundOperationOptions {
@@ -39,6 +41,7 @@ export interface RefundOperationOptions {
   originalTransactionId?: string;
   listingId?: string;
   description?: string;
+  idempotencyKey?: string;
 }
 
 export interface TransferOperationOptions {
@@ -46,6 +49,7 @@ export interface TransferOperationOptions {
   toUserId: string;
   amount: number;
   description?: string;
+  idempotencyKey?: string;
 }
 
 /**
@@ -56,6 +60,8 @@ export class CreditOperations {
   /**
    * Process a purchase transaction (debit buyer, credit seller)
    * Automatically handles transaction management
+   * 
+   * IMPROVED: Added idempotency support for safe retries
    */
   static async processPurchase(
     options: PurchaseOperationOptions
@@ -65,11 +71,40 @@ export class CreditOperations {
     buyerTransactionId: string;
     sellerTransactionId: string;
   }> {
-    const { buyerId, sellerId, amount, listingId, listingTitle, description } = options;
+    const { buyerId, sellerId, amount, listingId, listingTitle, description, idempotencyKey } = options;
 
     if (amount <= 0) {
       throw new BadRequestError('Purchase amount must be positive');
     }
+
+    // Check idempotency if key provided
+    if (idempotencyKey) {
+      return withTransaction(async (client) => {
+        return IdempotencyService.executeWithIdempotency(
+          idempotencyKey,
+          'purchase',
+          buyerId,
+          () => this.processPurchaseInternal(options),
+          client
+        );
+      });
+    }
+
+    return this.processPurchaseInternal(options);
+  }
+
+  /**
+   * Internal purchase processing (without idempotency check)
+   */
+  private static async processPurchaseInternal(
+    options: PurchaseOperationOptions
+  ): Promise<{
+    buyerWallet: CreditWallet;
+    sellerWallet: CreditWallet;
+    buyerTransactionId: string;
+    sellerTransactionId: string;
+  }> {
+    const { buyerId, sellerId, amount, listingId, listingTitle, description } = options;
 
     return withTransaction(async (client) => {
       // Ensure wallets exist
@@ -96,13 +131,16 @@ export class CreditOperations {
         throw new BadRequestError(userCheck.reason!);
       }
 
-      // Check buyer balance
+      // Check buyer balance (pre-check for early validation)
+      // Note: Final balance check happens atomically in adjustBalance WHERE clause
       const buyerBalance = await CreditService.getBalance(buyerId, client);
       if (buyerBalance < amount) {
         throw createInsufficientCreditsError(buyerId, buyerBalance, amount, 'purchase');
       }
 
       // Debit buyer
+      // The adjustBalance method now includes balance constraint in WHERE clause
+      // This prevents race conditions where balance changes between check and adjustment
       const { wallet: buyerWallet, transactionId: buyerTransactionId } = 
         await CreditService.adjustBalanceWithTransaction(
           client,
@@ -163,6 +201,8 @@ export class CreditOperations {
   /**
    * Process a refund transaction (reverse a purchase)
    * Automatically handles transaction management
+   * 
+   * IMPROVED: Added idempotency support for safe retries
    */
   static async processRefund(
     options: RefundOperationOptions
@@ -172,11 +212,40 @@ export class CreditOperations {
     fromTransactionId: string;
     toTransactionId: string;
   }> {
-    const { fromUserId, toUserId, amount, originalTransactionId, listingId, description } = options;
+    const { fromUserId, toUserId, amount, originalTransactionId, listingId, description, idempotencyKey } = options;
 
     if (amount <= 0) {
       throw new BadRequestError('Refund amount must be positive');
     }
+
+    // Check idempotency if key provided
+    if (idempotencyKey) {
+      return withTransaction(async (client) => {
+        return IdempotencyService.executeWithIdempotency(
+          idempotencyKey,
+          'refund',
+          fromUserId,
+          () => this.processRefundInternal(options),
+          client
+        );
+      });
+    }
+
+    return this.processRefundInternal(options);
+  }
+
+  /**
+   * Internal refund processing (without idempotency check)
+   */
+  private static async processRefundInternal(
+    options: RefundOperationOptions
+  ): Promise<{
+    fromWallet: CreditWallet;
+    toWallet: CreditWallet;
+    fromTransactionId: string;
+    toTransactionId: string;
+  }> {
+    const { fromUserId, toUserId, amount, originalTransactionId, listingId, description } = options;
 
     return withTransaction(async (client) => {
       // Ensure wallets exist
@@ -229,6 +298,8 @@ export class CreditOperations {
   /**
    * Process a credit transfer between users
    * Automatically handles transaction management
+   * 
+   * IMPROVED: Added idempotency support for safe retries
    */
   static async processTransfer(
     options: TransferOperationOptions
@@ -238,7 +309,7 @@ export class CreditOperations {
     fromTransactionId: string;
     toTransactionId: string;
   }> {
-    const { fromUserId, toUserId, amount, description } = options;
+    const { fromUserId, toUserId, amount, description, idempotencyKey } = options;
 
     if (amount <= 0) {
       throw new BadRequestError('Transfer amount must be positive');
@@ -248,18 +319,50 @@ export class CreditOperations {
       throw new BadRequestError('Cannot transfer credits to yourself');
     }
 
+    // Check idempotency if key provided
+    if (idempotencyKey) {
+      return withTransaction(async (client) => {
+        return IdempotencyService.executeWithIdempotency(
+          idempotencyKey,
+          'transfer',
+          fromUserId,
+          () => this.processTransferInternal(options),
+          client
+        );
+      });
+    }
+
+    return this.processTransferInternal(options);
+  }
+
+  /**
+   * Internal transfer processing (without idempotency check)
+   */
+  private static async processTransferInternal(
+    options: TransferOperationOptions
+  ): Promise<{
+    fromWallet: CreditWallet;
+    toWallet: CreditWallet;
+    fromTransactionId: string;
+    toTransactionId: string;
+  }> {
+    const { fromUserId, toUserId, amount, description } = options;
+
     return withTransaction(async (client) => {
       // Ensure wallets exist
       await WalletService.ensureWallet(fromUserId, client);
       await WalletService.ensureWallet(toUserId, client);
 
-      // Check sender balance
+      // Check sender balance (pre-check for early validation)
+      // Note: Final balance check happens atomically in adjustBalance WHERE clause
       const fromBalance = await CreditService.getBalance(fromUserId, client);
       if (fromBalance < amount) {
-        throw new BadRequestError('Insufficient credits for transfer');
+        throw new BadRequestError(`Insufficient credits for transfer. Balance: ${fromBalance}, Required: ${amount}`);
       }
 
       // Debit sender
+      // The adjustBalance method now includes balance constraint in WHERE clause
+      // This prevents race conditions where balance changes between check and adjustment
       const { wallet: fromWallet, transactionId: fromTransactionId } = 
         await CreditService.adjustBalanceWithTransaction(
           client,
@@ -325,11 +428,24 @@ export class CreditOperations {
 
   /**
    * Claim daily credits with automatic transaction management
+   * 
+   * IMPROVED: Added idempotency support to prevent duplicate claims on retry
    */
-  static async claimDailyCredits(userId: string): Promise<CreditWallet> {
+  static async claimDailyCredits(userId: string, idempotencyKey?: string): Promise<CreditWallet> {
+    // Generate idempotency key if not provided (prevents duplicate claims on retry)
+    const key = idempotencyKey || IdempotencyService.generateKey();
+    
     return withTransaction(async (client) => {
-      await WalletService.ensureWallet(userId, client);
-      return await CreditService.claimDailyCredits(client, userId);
+      return IdempotencyService.executeWithIdempotency(
+        key,
+        'claim',
+        userId,
+        async () => {
+          await WalletService.ensureWallet(userId, client);
+          return await CreditService.claimDailyCredits(client, userId);
+        },
+        client
+      );
     });
   }
 
