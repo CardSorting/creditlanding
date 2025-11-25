@@ -1,11 +1,7 @@
 import type { Metadata } from 'next';
-import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
-
-const AdminOrderDetail = dynamicImport(() => import('../../../../pages/AdminOrderDetail'), {
-  ssr: false,
-});
+import AdminOrderDetailWrapper from '@/components/client-page-wrappers/AdminOrderDetailWrapper';
 
 interface AdminOrderDetailParams extends Record<string, string | string[]> {
   orderId: string;
@@ -22,5 +18,5 @@ export const dynamicParams = true;
 export default async function AdminOrderDetailPage({ params }: AsyncPageProps<AdminOrderDetailParams>) {
   const resolvedParams = await params;
   const { orderId } = resolvedParams;
-  return protectComponent(routePath, <AdminOrderDetail orderId={orderId} />);
+  return protectComponent(routePath, <AdminOrderDetailWrapper orderId={orderId} />);
 }

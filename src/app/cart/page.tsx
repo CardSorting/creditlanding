@@ -1,10 +1,6 @@
 import type { Metadata } from 'next';
-import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
-
-const Cart = dynamicImport(() => import('../../pages/Cart'), {
-  ssr: false,
-});
+import CartWrapper from '@/components/client-page-wrappers/CartWrapper';
 
 const routePath = '/cart';
 
@@ -14,5 +10,5 @@ export const metadata: Metadata = getMetadataForRoute(routePath);
 export const dynamic = 'force-dynamic';
 
 export default function CartPage() {
-  return protectComponent(routePath, <Cart />);
+  return protectComponent(routePath, <CartWrapper />);
 }

@@ -1,10 +1,6 @@
 import type { Metadata } from 'next';
-import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
-
-const Checkout = dynamicImport(() => import('../../pages/Checkout'), {
-  ssr: false,
-});
+import CheckoutWrapper from '@/components/client-page-wrappers/CheckoutWrapper';
 
 const routePath = '/checkout';
 
@@ -14,5 +10,5 @@ export const metadata: Metadata = getMetadataForRoute(routePath);
 export const dynamic = 'force-dynamic';
 
 export default function CheckoutPage() {
-  return protectComponent(routePath, <Checkout />);
+  return protectComponent(routePath, <CheckoutWrapper />);
 }

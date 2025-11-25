@@ -1,10 +1,6 @@
 import type { Metadata } from 'next';
-import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
-
-const Credits = dynamicImport(() => import('../../pages/Credits'), {
-  ssr: false,
-});
+import CreditsWrapper from '@/components/client-page-wrappers/CreditsWrapper';
 
 const routePath = '/credits';
 
@@ -14,5 +10,5 @@ export const metadata: Metadata = getMetadataForRoute(routePath);
 export const dynamic = 'force-dynamic';
 
 export default function CreditsPage() {
-  return protectComponent(routePath, <Credits />);
+  return protectComponent(routePath, <CreditsWrapper />);
 }
