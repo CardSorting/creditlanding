@@ -34,20 +34,17 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   }
 
   // Get user ID from auth (optional for this endpoint)
-  const authHeader = request.headers.get('authorization');
   let userId: string | undefined;
   
-  if (authHeader) {
-    try {
-      // Try to extract user ID from token if available
-      // This is a simplified version - you may want to use your auth utility
-      // For now, we'll leave userId undefined if not authenticated
-      // The queue system can handle jobs without userId
-      // TODO: Implement token parsing to extract userId
-      // const token = authHeader.replace('Bearer ', '');
-    } catch (error) {
-      // User not authenticated, continue without userId
+  try {
+    const { getAuthenticatedUser } = await import('@/lib/server/api/auth');
+    const user = await getAuthenticatedUser(request);
+    if (user) {
+      userId = user.id;
     }
+  } catch {
+    // User not authenticated, continue without userId
+    // The queue system can handle jobs without userId
   }
 
   logger.debug('Queueing image generation request', {

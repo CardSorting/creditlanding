@@ -2,28 +2,31 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/server/api/response';
 import { withErrorHandler } from '@/lib/server/api/error-handler';
 import { requireAuth } from '@/lib/server/api/auth';
+import { CartService } from '@/lib/server/domains/cart/services/cartService';
 
 /**
  * GET /api/v1/cart
  * Get user's cart items
- * Note: Cart is primarily stored in localStorage, this endpoint provides backend sync capability
+ * Retrieves cart items from the database
  */
 export const GET = withErrorHandler(async (request: NextRequest) => {
   const user = await requireAuth(request);
   
-  // For now, return empty cart since cart is primarily localStorage-based
-  // In the future, this could sync with a database table
-  return ApiResponseHelper.success([], 'Cart retrieved successfully');
+  const items = await CartService.getCartItems(user.id);
+  
+  return ApiResponseHelper.success(items, 'Cart retrieved successfully');
 });
 
 /**
  * DELETE /api/v1/cart
  * Clear user's cart
+ * Removes all cart items from the database
  */
 export const DELETE = withErrorHandler(async (request: NextRequest) => {
   const user = await requireAuth(request);
   
-  // Cart cleared (primarily handled by localStorage)
+  await CartService.clearCart(user.id);
+  
   return ApiResponseHelper.success(null, 'Cart cleared successfully');
 });
 

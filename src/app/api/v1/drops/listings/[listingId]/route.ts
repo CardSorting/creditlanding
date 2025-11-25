@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/server/api/response';
 import { withErrorHandler } from '@/lib/server/api/error-handler';
 import { requireAuth } from '@/lib/server/api/auth';
+import { SecondaryMarketplaceService } from '@/lib/server/domains/drops/services/secondaryMarketplaceService';
 
 interface RouteParams {
   params: Promise<{ listingId: string }>;
@@ -15,13 +16,12 @@ export const DELETE = withErrorHandler(async (request: NextRequest, { params }: 
   const user = await requireAuth(request);
   const { listingId } = await params;
   
-  // For now, return success
-  // In the future, this should:
-  // 1. Verify the user owns the listing
-  // 2. Cancel the listing
-  // 3. Update the database
+  const listing = await SecondaryMarketplaceService.cancelListing(
+    listingId,
+    user.id
+  );
   
-  return ApiResponseHelper.success(null, `Listing ${listingId} cancelled successfully`);
+  return ApiResponseHelper.success(listing, `Listing ${listingId} cancelled successfully`);
 });
 
 export const dynamic = 'force-dynamic';

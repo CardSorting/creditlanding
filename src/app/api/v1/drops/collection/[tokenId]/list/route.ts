@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { ApiResponseHelper } from '@/lib/server/api/response';
 import { withErrorHandler } from '@/lib/server/api/error-handler';
 import { requireAuth } from '@/lib/server/api/auth';
+import { SecondaryMarketplaceService } from '@/lib/server/domains/drops/services/secondaryMarketplaceService';
 
 interface RouteParams {
   params: Promise<{ tokenId: string }>;
@@ -22,17 +23,13 @@ export const POST = withErrorHandler(async (request: NextRequest, { params }: Ro
     return ApiResponseHelper.badRequest('Valid priceCredits is required');
   }
   
-  // For now, return an error indicating this needs implementation
-  // In the future, this should:
-  // 1. Verify the user owns the token
-  // 2. Create a secondary listing
-  // 3. Return the listing details
-  
-  return ApiResponseHelper.error(
-    `List token endpoint for token ${tokenId} not yet implemented`,
-    'Not Implemented',
-    501
+  const listing = await SecondaryMarketplaceService.createListing(
+    tokenId,
+    user.id,
+    priceCredits
   );
+  
+  return ApiResponseHelper.success(listing, 'Token listed for sale successfully');
 });
 
 export const dynamic = 'force-dynamic';
