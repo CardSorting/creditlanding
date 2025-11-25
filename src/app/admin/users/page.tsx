@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import AdminUsers from '../../../pages/AdminUsers';
+import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const AdminUsers = dynamicImport(() => import('../../../pages/AdminUsers'), {
+  ssr: false,
+});
 
 const routePath = '/admin/users';
 

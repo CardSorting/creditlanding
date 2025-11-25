@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
-import TokenDetail from '../../../../pages/TokenDetail';
+import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
+
+const TokenDetail = dynamicImport(() => import('../../../../pages/TokenDetail'), {
+  ssr: false,
+});
 
 interface TokenDetailParams extends Record<string, string | string[]> {
   tokenId: string;

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import Checkout from '../../pages/Checkout';
+import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const Checkout = dynamicImport(() => import('../../pages/Checkout'), {
+  ssr: false,
+});
 
 const routePath = '/checkout';
 

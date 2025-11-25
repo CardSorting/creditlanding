@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import AdminDashboard from '../../pages/AdminDashboard';
+import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const AdminDashboard = dynamicImport(() => import('../../pages/AdminDashboard'), {
+  ssr: false,
+});
 
 const routePath = '/admin';
 

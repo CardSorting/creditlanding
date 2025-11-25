@@ -218,7 +218,7 @@ export const routes: RouteDefinition[] = [
       description: 'View avatar details.',
     },
     config: {
-      dynamic: 'auto',
+      dynamic: 'force-dynamic',
       revalidate: 60,
       dynamicParams: true,
     },
@@ -285,7 +285,7 @@ export const routes: RouteDefinition[] = [
       description: 'View token details.',
     },
     config: {
-      dynamic: 'auto',
+      dynamic: 'force-dynamic',
       revalidate: 60,
       dynamicParams: true,
     },
@@ -303,7 +303,7 @@ export const routes: RouteDefinition[] = [
       description: 'View seller drops.',
     },
     config: {
-      dynamic: 'auto',
+      dynamic: 'force-dynamic',
       revalidate: 300,
       dynamicParams: true,
     },

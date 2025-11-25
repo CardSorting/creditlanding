@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import AvatarMarketplace from '../../pages/AvatarMarketplace';
+import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const AvatarMarketplace = dynamicImport(() => import('../../pages/AvatarMarketplace'), {
+  ssr: false,
+});
 
 const routePath = '/avatarmarketplace';
 

@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
-import AvatarDetail from '../../../../pages/AvatarDetail';
+import dynamicImport from 'next/dynamic';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
+
+const AvatarDetail = dynamicImport(() => import('../../../../pages/AvatarDetail'), {
+  ssr: false,
+});
 
 interface AvatarDetailParams extends Record<string, string | string[]> {
   id: string;
