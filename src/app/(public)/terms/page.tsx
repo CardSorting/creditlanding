@@ -1,17 +1,1 @@
-import type { Metadata } from 'next';
-import Terms from '../../../pages/Terms';
-import { pageMetadata } from '@/lib/metadata';
-import type { RouteSegmentConfig } from '@/types/next';
-
-export const metadata: Metadata = {
-  ...pageMetadata.terms,
-};
-
-// Route segment config for static page
-export const dynamic: RouteSegmentConfig['dynamic'] = 'force-static';
-export const revalidate: RouteSegmentConfig['revalidate'] = false; // Static page, no revalidation needed
-
-export default function TermsPage() {
-  return <Terms />;
-}
-
+import type { Metadata } from 'next';import Terms from '../../../pages/Terms';import { getMetadataForRoute, getConfigForRoute } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/terms';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export default function TermsPage() {  return <Terms />;}

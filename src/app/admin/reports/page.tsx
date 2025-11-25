@@ -1,6 +1,1 @@
-import AdminReports from '../../../pages/AdminReports';
-
-export default function AdminReportsPage() {
-  return <AdminReports />;
-}
-
+import type { Metadata } from 'next';import AdminReports from '../../../pages/AdminReports';import { getMetadataForRoute, getConfigForRoute, protectComponent } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/admin/reports';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function AdminReportsPage() {  return protectComponent(routePath, <AdminReports />);}

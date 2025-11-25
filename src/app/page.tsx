@@ -1,18 +1,1 @@
-import type { Metadata } from 'next';
-import AvatarForgeLanding from '../pages/AvatarForgeLanding';
-import { pageMetadata } from '../lib/metadata';
-import type { RouteSegmentConfig } from '@/types/next';
-
-export const metadata: Metadata = {
-  ...pageMetadata.home,
-};
-
-// Route segment config for homepage
-export const dynamic: RouteSegmentConfig['dynamic'] = 'auto';
-export const revalidate: RouteSegmentConfig['revalidate'] = 3600; // Revalidate every hour
-export const fetchCache: RouteSegmentConfig['fetchCache'] = 'default-cache';
-
-export default function HomePage() {
-  return <AvatarForgeLanding />;
-}
-
+import type { Metadata } from 'next';import AvatarForgeLanding from '../pages/AvatarForgeLanding';import { getMetadataForRoute, getConfigForRoute } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function HomePage() {  return <AvatarForgeLanding />;}

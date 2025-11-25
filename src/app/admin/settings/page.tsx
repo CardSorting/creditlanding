@@ -1,6 +1,1 @@
-import AdminSettings from '../../../pages/AdminSettings';
-
-export default function AdminSettingsPage() {
-  return <AdminSettings />;
-}
-
+import type { Metadata } from 'next';import AdminSettings from '../../../pages/AdminSettings';import { getMetadataForRoute, getConfigForRoute, protectComponent } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/admin/settings';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function AdminSettingsPage() {  return protectComponent(routePath, <AdminSettings />);}

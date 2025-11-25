@@ -1,12 +1,1 @@
-import type { Metadata } from 'next';
-import SignInPage from '../../../pages/SignInPage';
-import { pageMetadata } from '@/lib/metadata';
-
-export const metadata: Metadata = {
-  ...pageMetadata.signIn,
-};
-
-export default function SignInPageRoute() {
-  return <SignInPage />;
-}
-
+import type { Metadata } from 'next';import SignInPage from '../../../pages/SignInPage';import { getMetadataForRoute } from '@/lib/routing/route-utils';const routePath = '/sign-in';export const metadata: Metadata = getMetadataForRoute(routePath);export default function SignInPageRoute() {  return <SignInPage />;}

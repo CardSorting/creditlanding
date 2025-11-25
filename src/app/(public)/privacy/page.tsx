@@ -1,17 +1,1 @@
-import type { Metadata } from 'next';
-import Privacy from '../../../pages/Privacy';
-import { pageMetadata } from '@/lib/metadata';
-import type { RouteSegmentConfig } from '@/types/next';
-
-export const metadata: Metadata = {
-  ...pageMetadata.privacy,
-};
-
-// Route segment config for static page
-export const dynamic: RouteSegmentConfig['dynamic'] = 'force-static';
-export const revalidate: RouteSegmentConfig['revalidate'] = false; // Static page, no revalidation needed
-
-export default function PrivacyPage() {
-  return <Privacy />;
-}
-
+import type { Metadata } from 'next';import Privacy from '../../../pages/Privacy';import { getMetadataForRoute, getConfigForRoute } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/privacy';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export default function PrivacyPage() {  return <Privacy />;}

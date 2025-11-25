@@ -1,6 +1,1 @@
-import LandingPageMinimal from '../../pages/LandingPageMinimal';
-
-export default function CardLuxe() {
-  return <LandingPageMinimal />;
-}
-
+import type { Metadata } from 'next';import LandingPageMinimal from '../../pages/LandingPageMinimal';import { getMetadataForRoute, getConfigForRoute } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/cardluxe';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function CardLuxe() {  return <LandingPageMinimal />;}
