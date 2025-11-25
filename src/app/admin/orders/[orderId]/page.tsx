@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import AdminOrderDetail from '../../../../pages/AdminOrderDetail';
-import { getConfigForRoute, getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
-import type { RouteSegmentConfig } from '@/types/next';
 
 interface AdminOrderDetailParams extends Record<string, string | string[]> {
   orderId: string;
@@ -12,11 +11,9 @@ const routePath = '/admin/orders/[orderId]';
 
 export const metadata: Metadata = getMetadataForRoute(routePath);
 
-const routeConfig = getConfigForRoute(routePath);
-
-export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;
-export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;
-export const dynamicParams = routeConfig.dynamicParams;
+// Route segment config - force dynamic rendering because page uses useAuth
+export const dynamic = 'force-dynamic';
+export const dynamicParams = true;
 
 export default async function AdminOrderDetailPage({ params }: AsyncPageProps<AdminOrderDetailParams>) {
   const resolvedParams = await params;

@@ -1,1 +1,14 @@
-import type { Metadata } from 'next';import DropsCreate from '../../../pages/DropsCreate';import { getMetadataForRoute, getConfigForRoute, protectComponent } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/drops/create';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function DropsCreatePage() {  return protectComponent(routePath, <DropsCreate />);}
+import type { Metadata } from 'next';
+import DropsCreate from '../../../pages/DropsCreate';
+import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const routePath = '/drops/create';
+
+export const metadata: Metadata = getMetadataForRoute(routePath);
+
+// Route segment config - force dynamic rendering because page uses useAuth
+export const dynamic = 'force-dynamic';
+
+export default function DropsCreatePage() {
+  return protectComponent(routePath, <DropsCreate />);
+}

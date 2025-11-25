@@ -1,1 +1,14 @@
-import type { Metadata } from 'next';import DropCollection from '../../../pages/DropCollection';import { getMetadataForRoute, getConfigForRoute, protectComponent } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/drops/collection';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function DropCollectionPage() {  return protectComponent(routePath, <DropCollection />);}
+import type { Metadata } from 'next';
+import DropCollection from '../../../pages/DropCollection';
+import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const routePath = '/drops/collection';
+
+export const metadata: Metadata = getMetadataForRoute(routePath);
+
+// Route segment config - force dynamic rendering because page uses useAuth
+export const dynamic = 'force-dynamic';
+
+export default function DropCollectionPage() {
+  return protectComponent(routePath, <DropCollection />);
+}

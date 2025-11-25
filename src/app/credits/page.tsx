@@ -1,1 +1,16 @@
-import type { Metadata } from 'next';import Credits from '../../pages/Credits';import { getMetadataForRoute, getConfigForRoute, protectComponent } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/credits';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;export default function CreditsPage() {  return protectComponent(routePath, <Credits />);}
+import type { Metadata } from 'next';
+import Credits from '../../pages/Credits';
+import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const routePath = '/credits';
+
+export const metadata: Metadata = getMetadataForRoute(routePath);
+
+// Route segment config - using defaults that Next.js can statically analyze
+export const dynamic = 'auto';
+export const revalidate = 3600;
+export const fetchCache = 'default-cache';
+
+export default function CreditsPage() {
+  return protectComponent(routePath, <Credits />);
+}

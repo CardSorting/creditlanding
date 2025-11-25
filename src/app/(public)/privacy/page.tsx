@@ -1,1 +1,15 @@
-import type { Metadata } from 'next';import Privacy from '../../../pages/Privacy';import { getMetadataForRoute, getConfigForRoute } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/privacy';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export default function PrivacyPage() {  return <Privacy />;}
+import type { Metadata } from 'next';
+import Privacy from '../../../pages/Privacy';
+import { getMetadataForRoute } from '@/lib/routing/route-utils';
+
+const routePath = '/privacy';
+
+export const metadata: Metadata = getMetadataForRoute(routePath);
+
+// Route segment config - using defaults that Next.js can statically analyze
+export const dynamic = 'auto';
+export const revalidate = 3600;
+
+export default function PrivacyPage() {
+  return <Privacy />;
+}

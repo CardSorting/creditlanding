@@ -1,1 +1,20 @@
-import type { Metadata } from 'next';import { ProtectedRoute } from '../../components/ProtectedRoute';import Marketplace from '../../pages/Marketplace';import { getMetadataForRoute, getConfigForRoute, protectComponent } from '@/lib/routing/route-utils';import type { RouteSegmentConfig } from '@/types/next';const routePath = '/marketplace';export const metadata: Metadata = getMetadataForRoute(routePath);const routeConfig = getConfigForRoute(routePath);export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;/** * Marketplace page - Server Component wrapper * ProtectedRoute is a client component, but the page itself can be a server component * This allows metadata to be exported properly */export default function MarketplacePage() {  return protectComponent(routePath, <Marketplace />);}
+import type { Metadata } from 'next';
+import { ProtectedRoute } from '../../components/ProtectedRoute';
+import Marketplace from '../../pages/Marketplace';
+import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
+
+const routePath = '/marketplace';
+
+export const metadata: Metadata = getMetadataForRoute(routePath);
+
+// Route segment config - force dynamic rendering because page uses useAuth
+export const dynamic = 'force-dynamic';
+
+/**
+ * Marketplace page - Server Component wrapper
+ * ProtectedRoute is a client component, but the page itself can be a server component
+ * This allows metadata to be exported properly
+ */
+export default function MarketplacePage() {
+  return protectComponent(routePath, <Marketplace />);
+}

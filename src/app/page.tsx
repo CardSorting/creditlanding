@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import AvatarForgeLanding from '../pages/AvatarForgeLanding';
-import { getMetadataForRoute, getConfigForRoute } from '@/lib/routing/route-utils';
-import type { RouteSegmentConfig } from '@/types/next';
+import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/';
 
@@ -18,25 +17,13 @@ try {
   };
 }
 
-// Safely get route config with fallback
-let routeConfig: Partial<RouteSegmentConfig>;
-try {
-  routeConfig = getConfigForRoute(routePath);
-} catch (error) {
-  console.error('[HomePage] Failed to get route config:', error);
-  // Fallback config
-  routeConfig = {
-    dynamic: 'auto',
-    revalidate: 3600,
-    fetchCache: 'default-cache',
-  };
-}
-
 export { metadata };
 
-export const dynamic: RouteSegmentConfig['dynamic'] = routeConfig.dynamic;
-export const revalidate: RouteSegmentConfig['revalidate'] = routeConfig.revalidate;
-export const fetchCache: RouteSegmentConfig['fetchCache'] = routeConfig.fetchCache;
+// Route segment config - using defaults that Next.js can statically analyze
+// Runtime config values are not statically analyzable, so we use sensible defaults
+export const dynamic = 'auto';
+export const revalidate = 3600;
+export const fetchCache = 'default-cache';
 
 export default function HomePage() {
   return <AvatarForgeLanding />;
