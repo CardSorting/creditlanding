@@ -2,8 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from './Button';
-import { ArrowRight, Menu, X, Home, ImageIcon, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Menu, X, Home, ImageIcon, ShoppingBag, Wallet } from 'lucide-react';
+import { CartIcon } from '../cart/CartIcon';
+import { CartSidebar } from '../cart/CartSidebar';
+import { useWallet } from '../../contexts/WalletContext';
 
 interface NavigationHeaderProps {
   onStart: () => void;
@@ -19,6 +23,9 @@ interface NavItem {
 export function NavigationHeader({ onStart }: NavigationHeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const router = useRouter();
+  const { balance, isLoading: walletLoading } = useWallet();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -104,8 +111,29 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
               })}
             </nav>
 
-            {/* Desktop CTA */}
-            <div className="hidden md:block md:ml-auto">
+            {/* Desktop Actions - Cart, Wallet, CTA */}
+            <div className="hidden md:flex items-center gap-4 md:ml-auto">
+              {/* Cart Icon */}
+              <div className="flex items-center">
+                <CartIcon 
+                  onClick={() => setIsCartOpen(true)} 
+                  className="hover:opacity-80 transition-opacity"
+                />
+              </div>
+              
+              {/* Wallet Balance */}
+              <button
+                onClick={() => router.push('/credits')}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-all"
+                aria-label="View wallet"
+              >
+                <Wallet className="w-4 h-4 text-white" />
+                <span className="text-sm font-semibold text-white">
+                  {walletLoading ? '...' : balance.toLocaleString()}
+                </span>
+              </button>
+              
+              {/* Get Started Button */}
               <Button
                 variant="magical"
                 size="sm"
@@ -175,6 +203,36 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
                 </a>
               );
             })}
+            {/* Mobile Cart & Wallet */}
+            <div className="pt-4 border-t border-white/10 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-white/70">Cart</span>
+                <CartIcon 
+                  onClick={() => {
+                    setIsCartOpen(true);
+                    setIsMobileMenuOpen(false);
+                  }} 
+                  className="hover:opacity-80 transition-opacity"
+                />
+              </div>
+              <button
+                onClick={() => {
+                  router.push('/credits');
+                  setIsMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-all"
+                aria-label="View wallet"
+              >
+                <div className="flex items-center gap-2">
+                  <Wallet className="w-5 h-5 text-white" />
+                  <span className="text-sm font-medium text-white/70">Wallet</span>
+                </div>
+                <span className="text-sm font-semibold text-white">
+                  {walletLoading ? '...' : balance.toLocaleString()} credits
+                </span>
+              </button>
+            </div>
+            
             <div className="pt-2">
               <Button
                 variant="magical"
@@ -192,6 +250,9 @@ export function NavigationHeader({ onStart }: NavigationHeaderProps) {
           </nav>
         </div>
       )}
+      
+      {/* Cart Sidebar */}
+      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </>
   );
 }

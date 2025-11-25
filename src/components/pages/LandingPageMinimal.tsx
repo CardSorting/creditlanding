@@ -3,7 +3,11 @@
 import { useEffect, useState, lazy, Suspense, memo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Wallet } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useWallet } from "@/contexts/WalletContext";
+import { CartIcon } from "@/components/cart/CartIcon";
+import { CartSidebar } from "@/components/cart/CartSidebar";
 import { PageLayout } from "@/components/PageLayout";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
@@ -18,8 +22,10 @@ export default function LandingPageMinimal() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const router = useRouter();
   const { isAuth, user, signOut: handleSignOut } = useAuth();
+  const { balance, isLoading: walletLoading } = useWallet();
 
   useEffect(() => {
     // Set loading to false immediately - no delay needed
@@ -166,6 +172,26 @@ export default function LandingPageMinimal() {
             <div className="flex items-center gap-2.5 sm:gap-3">
             {isAuth && user ? (
               <>
+                {/* Cart Icon */}
+                <div className="hidden sm:flex items-center">
+                  <CartIcon 
+                    onClick={() => setIsCartOpen(true)} 
+                    className="hover:opacity-80 transition-opacity"
+                  />
+                </div>
+                
+                {/* Wallet Balance */}
+                <button
+                  onClick={() => router.push('/credits')}
+                  className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[#7ce7c6]/40 transition-all"
+                  aria-label="View wallet"
+                >
+                  <Wallet className="w-4 h-4 text-[#7ce7c6]" />
+                  <span className="text-sm font-semibold text-[#f2f5ff]">
+                    {walletLoading ? '...' : balance.toLocaleString()}
+                  </span>
+                </button>
+                
                 {/* User Menu */}
                 <div className="user-menu-container relative">
                   <button
@@ -323,13 +349,43 @@ export default function LandingPageMinimal() {
                   Designer
                 </Link>
                 {isAuth && (
-                  <Link
-                    href="/gallery"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
-                  >
-                    My Gallery
-                  </Link>
+                  <>
+                    <Link
+                      href="/gallery"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="px-4 py-3 text-sm font-medium text-[#9fb3c9] hover:text-[#7ce7c6] hover:bg-[rgba(124,231,198,0.08)] rounded-lg"
+                    >
+                      My Gallery
+                    </Link>
+                    {/* Mobile Cart & Wallet */}
+                    <div className="h-px bg-[rgba(255,255,255,0.12)] my-2"></div>
+                    <div className="flex items-center justify-between px-4 py-3">
+                      <span className="text-sm font-medium text-[#9fb3c9]">Cart</span>
+                      <CartIcon 
+                        onClick={() => {
+                          setIsCartOpen(true);
+                          setMobileMenuOpen(false);
+                        }} 
+                        className="hover:opacity-80 transition-opacity"
+                      />
+                    </div>
+                    <button
+                      onClick={() => {
+                        router.push('/credits');
+                        setMobileMenuOpen(false);
+                      }}
+                      className="flex items-center justify-between px-4 py-3 rounded-lg bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.1)] transition-all"
+                      aria-label="View wallet"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Wallet className="w-5 h-5 text-[#7ce7c6]" />
+                        <span className="text-sm font-medium text-[#9fb3c9]">Wallet</span>
+                      </div>
+                      <span className="text-sm font-semibold text-[#f2f5ff]">
+                        {walletLoading ? '...' : balance.toLocaleString()} credits
+                      </span>
+                    </button>
+                  </>
                 )}
                 {!isAuth && (
                   <>
@@ -1050,6 +1106,9 @@ export default function LandingPageMinimal() {
       </LazySection>
 
       </div>
+      
+      {/* Cart Sidebar */}
+      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </PageLayout>
   );
 }
