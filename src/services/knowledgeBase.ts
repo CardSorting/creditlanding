@@ -60,7 +60,7 @@ export const getArticles = async (category?: string, featured?: boolean): Promis
   if (featured !== undefined) params.append('featured', featured.toString());
   
   const query = params.toString();
-  const endpoint = `/api/knowledge-base/articles${query ? `?${query}` : ''}`;
+  const endpoint = `/api/v1/knowledge-base/articles${query ? `?${query}` : ''}`;
   
   const response = await apiGet<ArticlesResponse>(endpoint, { skipAuth: true });
   return response.data || [];
@@ -71,7 +71,7 @@ export const getArticles = async (category?: string, featured?: boolean): Promis
  */
 export const getArticle = async (idOrSlug: string): Promise<KnowledgeBaseArticle | null> => {
   try {
-    const response = await apiGet<{ data: KnowledgeBaseArticle }>(`/api/knowledge-base/articles/${idOrSlug}`, { skipAuth: true });
+    const response = await apiGet<{ data: KnowledgeBaseArticle }>(`/api/v1/knowledge-base/articles/${idOrSlug}`, { skipAuth: true });
     return response.data || null;
   } catch (error) {
     console.warn('Failed to fetch article from API, trying fallback data:', error);
@@ -89,7 +89,7 @@ export const getArticle = async (idOrSlug: string): Promise<KnowledgeBaseArticle
  */
 export const getRelatedArticles = async (articleId: string, limit: number = 3): Promise<KnowledgeBaseArticle[]> => {
   try {
-    const response = await apiGet<ArticlesResponse>(`/api/knowledge-base/articles/${articleId}/related?limit=${limit}`, { skipAuth: true });
+    const response = await apiGet<ArticlesResponse>(`/api/v1/knowledge-base/articles/${articleId}/related?limit=${limit}`, { skipAuth: true });
     return response.data || [];
   } catch (error) {
     console.warn('Failed to fetch related articles from API, using fallback data:', error);
@@ -121,7 +121,7 @@ export const getRelatedArticles = async (articleId: string, limit: number = 3): 
  */
 export const getCategories = async (): Promise<KnowledgeBaseCategory[]> => {
   try {
-    const response = await apiGet<CategoriesResponse>('/api/knowledge-base/categories', { skipAuth: true });
+    const response = await apiGet<CategoriesResponse>('/api/v1/knowledge-base/categories', { skipAuth: true });
     return response.data || [];
   } catch (error) {
     console.warn('Failed to fetch categories from API, using fallback data:', error);
@@ -138,7 +138,7 @@ export const getCategories = async (): Promise<KnowledgeBaseCategory[]> => {
  */
 export const getCategory = async (id: string): Promise<KnowledgeBaseCategory | null> => {
   try {
-    const response = await apiGet<{ data: KnowledgeBaseCategory }>(`/api/knowledge-base/categories/${id}`, { skipAuth: true });
+    const response = await apiGet<{ data: KnowledgeBaseCategory }>(`/api/v1/knowledge-base/categories/${id}`, { skipAuth: true });
     return response.data || null;
   } catch (error) {
     console.error('Failed to fetch category:', error);
@@ -153,7 +153,7 @@ export const searchArticles = async (query: string, limit: number = 20): Promise
   if (!query.trim()) return [];
   
   try {
-    const response = await apiGet<SearchResponse>(`/api/knowledge-base/search?q=${encodeURIComponent(query)}&limit=${limit}`, { skipAuth: true });
+    const response = await apiGet<SearchResponse>(`/api/v1/knowledge-base/search?q=${encodeURIComponent(query)}&limit=${limit}`, { skipAuth: true });
     return response.data || [];
   } catch (error) {
     console.warn('Failed to search articles from API, using fallback search:', error);
@@ -207,7 +207,7 @@ export const searchArticles = async (query: string, limit: number = 20): Promise
  */
 export const getPopularArticles = async (limit: number = 4): Promise<KnowledgeBaseArticle[]> => {
   try {
-    const response = await apiGet<ArticlesResponse>(`/api/knowledge-base/articles/popular?limit=${limit}`, { skipAuth: true });
+    const response = await apiGet<ArticlesResponse>(`/api/v1/knowledge-base/articles/popular?limit=${limit}`, { skipAuth: true });
     return response.data || [];
   } catch (error) {
     console.warn('Failed to fetch popular articles from API, using fallback data:', error);
