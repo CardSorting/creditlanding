@@ -11,7 +11,8 @@
  * - Clear selector names
  */
 
-import type { MarketplaceStoreState, CardMarketplaceListing, MarketplaceFilters, DesignSet } from './types';
+import type { CardMarketplaceListing, MarketplaceFilters, DesignSet, Tag } from './types';
+import type { MarketplaceStoreState } from './store';
 
 // ============================================
 // Listing Selectors
@@ -42,22 +43,22 @@ export const selectListingById = (state: MarketplaceStoreState, listingId: strin
  * Select user's listings
  */
 export const selectMyListings = (state: MarketplaceStoreState, userId: string): CardMarketplaceListing[] => {
-  return state.listings.filter(listing => listing.seller_id === userId);
+  return state.listings.filter((listing: CardMarketplaceListing) => listing.seller_id === userId);
 };
 
 /**
  * Select purchased listings
  */
 export const selectPurchasedListings = (state: MarketplaceStoreState): CardMarketplaceListing[] => {
-  return state.listings.filter(listing => listing.purchased === true);
+  return state.listings.filter((listing: CardMarketplaceListing) => listing.purchased === true);
 };
 
 /**
  * Select listings by tag
  */
 export const selectListingsByTag = (state: MarketplaceStoreState, tagName: string): CardMarketplaceListing[] => {
-  return state.listings.filter(listing => 
-    listing.tags?.some(tag => tag.name === tagName || tag.id === tagName)
+  return state.listings.filter((listing: CardMarketplaceListing) => 
+    listing.tags?.some((tag: Tag) => tag.name === tagName || tag.id === tagName)
   );
 };
 
@@ -69,7 +70,7 @@ export const selectListingsByPriceRange = (
   minPrice: number | null,
   maxPrice: number | null
 ): CardMarketplaceListing[] => {
-  return state.listings.filter(listing => {
+  return state.listings.filter((listing: CardMarketplaceListing) => {
     if (minPrice !== null && listing.price_credits < minPrice) {
       return false;
     }
@@ -136,10 +137,10 @@ export const selectFilteredListings = (state: MarketplaceStoreState): CardMarket
   // Apply search filter
   if (state.filters.search) {
     const searchLower = state.filters.search.toLowerCase();
-    filtered = filtered.filter(listing =>
+    filtered = filtered.filter((listing: CardMarketplaceListing) =>
       listing.title.toLowerCase().includes(searchLower) ||
       listing.description?.toLowerCase().includes(searchLower) ||
-      listing.tags?.some(tag => 
+      listing.tags?.some((tag: Tag) => 
         tag.name.toLowerCase().includes(searchLower) ||
         tag.displayName.toLowerCase().includes(searchLower)
       )
@@ -148,9 +149,9 @@ export const selectFilteredListings = (state: MarketplaceStoreState): CardMarket
 
   // Apply tag filter
   if (state.filters.selectedTags.length > 0) {
-    filtered = filtered.filter(listing =>
-      state.filters.selectedTags.every(tagId =>
-        listing.tags?.some(tag => tag.id === tagId || tag.name === tagId)
+    filtered = filtered.filter((listing: CardMarketplaceListing) =>
+      state.filters.selectedTags.every((tagId: string) =>
+        listing.tags?.some((tag: Tag) => tag.id === tagId || tag.name === tagId)
       )
     );
   }
@@ -256,7 +257,7 @@ export const selectCanPurchase = (
     return false;
   }
   // Out of stock
-  if (listing.stock_available !== null && listing.stock_available <= 0) {
+  if (listing.stock_available !== null && listing.stock_available !== undefined && listing.stock_available <= 0) {
     return false;
   }
   // Insufficient balance
@@ -274,7 +275,7 @@ export const selectListingsBySeller = (
 ): Record<string, CardMarketplaceListing[]> => {
   const grouped: Record<string, CardMarketplaceListing[]> = {};
   
-  state.listings.forEach(listing => {
+  state.listings.forEach((listing: CardMarketplaceListing) => {
     const sellerId = listing.seller_id;
     if (!grouped[sellerId]) {
       grouped[sellerId] = [];

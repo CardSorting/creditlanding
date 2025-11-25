@@ -88,7 +88,7 @@ async function checkBackendAvailability(): Promise<boolean> {
       consecutiveFailures: 0,
     };
     return true;
-  } catch (error) {
+  } catch (_error) {
     // If health check fails, try cart endpoint as fallback
     try {
       await apiGet('/api/v1/cart', { timeoutMs: 3000 });
@@ -207,21 +207,29 @@ function setSyncState(state: Partial<SyncState>): void {
 }
 
 /**
+ * Type for cart item from storage (with string dates)
+ */
+type CartItemFromStorage = Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string };
+
+/**
  * Validate cart item structure (shared with store.ts logic)
  */
-function validateCartItemFromStorage(item: any): item is Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string } {
+function validateCartItemFromStorage(item: unknown): item is CartItemFromStorage {
   if (!item || typeof item !== 'object') return false;
-  if (!item.id || typeof item.id !== 'string') return false;
-  if (!item.type || !['card_listing', 'avatar_listing', 'drop_listing', 'design_set'].includes(item.type)) return false;
-  if (!item.itemId || typeof item.itemId !== 'string') return false;
-  if (typeof item.quantity !== 'number' || item.quantity < 1) return false;
-  if (!item.metadata || typeof item.metadata !== 'object') return false;
-  if (!item.addedAt || typeof item.addedAt !== 'string') return false;
-  if (!item.updatedAt || typeof item.updatedAt !== 'string') return false;
+  
+  const obj = item as Record<string, unknown>;
+  
+  if (!obj.id || typeof obj.id !== 'string') return false;
+  if (!obj.type || typeof obj.type !== 'string' || !['card_listing', 'avatar_listing', 'drop_listing', 'design_set'].includes(obj.type)) return false;
+  if (!obj.itemId || typeof obj.itemId !== 'string') return false;
+  if (typeof obj.quantity !== 'number' || obj.quantity < 1) return false;
+  if (!obj.metadata || typeof obj.metadata !== 'object') return false;
+  if (!obj.addedAt || typeof obj.addedAt !== 'string') return false;
+  if (!obj.updatedAt || typeof obj.updatedAt !== 'string') return false;
   
   // Validate date strings
-  const addedDate = new Date(item.addedAt);
-  const updatedDate = new Date(item.updatedAt);
+  const addedDate = new Date(obj.addedAt);
+  const updatedDate = new Date(obj.updatedAt);
   if (isNaN(addedDate.getTime()) || isNaN(updatedDate.getTime())) return false;
   
   return true;
@@ -237,7 +245,7 @@ function loadCartFromStorage(): CartItem[] {
     const stored = localStorage.getItem(CART_STORAGE_KEY);
     if (!stored) return [];
     
-    let parsed: any;
+    let parsed: unknown;
     try {
       parsed = JSON.parse(stored);
     } catch (parseError) {
@@ -261,8 +269,8 @@ function loadCartFromStorage(): CartItem[] {
     }
     
     // Validate and filter valid items
-    const validItems: Array<Omit<CartItem, 'addedAt' | 'updatedAt'> & { addedAt: string; updatedAt: string }> = [];
-    const invalidItems: any[] = [];
+    const validItems: CartItemFromStorage[] = [];
+    const invalidItems: unknown[] = [];
     
     for (const item of parsed) {
       if (validateCartItemFromStorage(item)) {
@@ -642,7 +650,7 @@ export async function addCartItem(
       serviceConfig,
       () => Promise.resolve(item)
     );
-  } catch (error) {
+  } catch (_error) {
     setSyncState({ pendingSync: true });
     // Return item from localStorage
     return item;
@@ -680,7 +688,7 @@ export async function removeCartItem(
       () => removeItemFromBackend(itemId, options),
       serviceConfig
     );
-  } catch (error) {
+  } catch (_error) {
     setSyncState({ pendingSync: true });
     // Don't throw - localStorage is updated
   }
@@ -726,7 +734,7 @@ export async function updateCartItem(
       serviceConfig,
       () => Promise.resolve(updatedItem)
     );
-  } catch (error) {
+  } catch (_error) {
     setSyncState({ pendingSync: true });
     return updatedItem;
   }
@@ -760,7 +768,7 @@ export async function clearCartService(
       () => clearBackendCart(options),
       serviceConfig
     );
-  } catch (error) {
+  } catch (_error) {
     setSyncState({ pendingSync: true });
     // Don't throw - localStorage is cleared
   }

@@ -16,10 +16,10 @@
 import { getMarketplaceStoreActions } from './store';
 import { executeMarketplaceAction } from './actionExecutor';
 import type {
-  MarketplaceOperation,
   MarketplaceActionResult,
   ActionExecutorOptions,
 } from './actionExecutor';
+import type { MarketplaceOperation } from './types';
 import type {
   CardMarketplaceListing,
 } from './types';

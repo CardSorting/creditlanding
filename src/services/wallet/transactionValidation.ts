@@ -12,7 +12,6 @@
  */
 
 import { walletStore } from './store';
-import { WalletErrorFactory } from './errors';
 import type { TransactionRequest } from './transactionService';
 
 // ============================================
@@ -154,7 +153,7 @@ export const BUILT_IN_RULES: Record<string, ValidationRule> = {
     name: 'rateLimit',
     description: 'Transaction must not exceed rate limit',
     priority: 15,
-    validate: (request, context) => {
+    validate: (_request, context) => {
       const maxPerHour = (context.metadata?.maxPerHour as number) || Infinity;
       const recentCount = context.recentTransactions;
       

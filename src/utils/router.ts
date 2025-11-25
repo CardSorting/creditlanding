@@ -39,7 +39,7 @@ export function useLocation() {
   
   return {
     pathname,
-    search: searchParams.toString() ? `?${searchParams.toString()}` : '',
+    search: searchParams?.toString() ? `?${searchParams.toString()}` : '',
     hash: '',
     state: null,
   };

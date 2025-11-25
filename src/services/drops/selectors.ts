@@ -411,10 +411,10 @@ export function selectFilteredDrops(state: DropsStoreState): DropListing[] {
 
   // Filter by price range
   if (filters.minPrice !== undefined) {
-    drops = drops.filter(drop => drop.price_credits >= filters.minPrice!);
+    drops = drops.filter((drop: DropListing) => drop.price_credits >= filters.minPrice!);
   }
   if (filters.maxPrice !== undefined) {
-    drops = drops.filter(drop => drop.price_credits <= filters.maxPrice!);
+    drops = drops.filter((drop: DropListing) => drop.price_credits <= filters.maxPrice!);
   }
 
   // Apply pagination

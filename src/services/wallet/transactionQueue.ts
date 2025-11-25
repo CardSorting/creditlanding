@@ -13,10 +13,8 @@
  */
 
 import { walletStore, getWalletStoreActions } from './store';
-import { WalletErrorFactory } from './errors';
 import { transactionManager, type TransactionManagerOptions } from './transactionManager';
 import type { TransactionRequest, TransactionResult } from './transactionService';
-import type { WalletActionResult } from './actions';
 
 // ============================================
 // Queue Types

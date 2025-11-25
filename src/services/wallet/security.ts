@@ -24,7 +24,7 @@
  */
 
 import type { WalletOperation } from './types';
-import { WalletError, WalletErrorCode, WalletErrorFactory } from './errors';
+import { WalletError, WalletErrorFactory } from './errors';
 import {
   generateHMACSignature,
   generateClientFingerprint,
@@ -927,8 +927,9 @@ export class SecurityMiddleware {
           const user = await getCurrentUser();
           if (user) {
             // Create or validate session
-            sessionId = sessionManager.createSession(userId, user.id, ip, fingerprint);
-            const sessionValid = sessionManager.validateSession(sessionId, ip, fingerprint);
+            const createdSessionId = sessionManager.createSession(userId, user.id, ip, fingerprint);
+            sessionId = createdSessionId ?? undefined;
+            const sessionValid = sessionManager.validateSession(sessionId ?? '', ip, fingerprint);
             if (!sessionValid) {
               const error = WalletErrorFactory.createUnknownError(
                 new Error('Session validation failed'),

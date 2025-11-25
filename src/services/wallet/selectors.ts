@@ -12,7 +12,8 @@
  * - Clear selector naming
  */
 
-import type { WalletStoreState, WalletSummary, CreditTransaction } from './types';
+import type { WalletSummary, CreditTransaction } from './types';
+import type { WalletStoreState } from './store';
 import { walletStore } from './store';
 
 // ============================================
@@ -202,7 +203,7 @@ export const selectTransactionsByType = (
   const key = `transactions-by-type-${type}`;
   return getCachedValue(key, () => {
     const transactions = state.wallet?.transactions ?? [];
-    return transactions.filter(tx => tx.type === type);
+    return transactions.filter((tx: CreditTransaction) => tx.type === type);
   });
 };
 

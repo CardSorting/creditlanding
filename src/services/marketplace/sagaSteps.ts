@@ -14,7 +14,6 @@
 
 import { SagaStep } from './saga';
 import { MarketplaceErrorFactory } from './errors';
-import type { MarketplaceOperation } from './types';
 
 // ============================================
 // Step Builders
@@ -91,7 +90,7 @@ export function createCacheSetStep(
 ): SagaStep {
   return {
     name,
-    execute: async (input: any, context: any) => {
+    execute: async (input: any, _context: any) => {
       // Extract the value to cache from previous step results
       const valueToCache = input;
       await cacheSetter(input, valueToCache);
@@ -136,7 +135,7 @@ export function createCombineStep<TResult = any>(
 /**
  * Create a parallel step executor (executes multiple operations in parallel)
  */
-export function createParallelStep<TResults = any>(
+export function createParallelStep<_TResults = any>(
   name: string,
   parallelExecutors: Array<{
     name: string;

@@ -286,8 +286,10 @@ export class SecurityService {
       }
 
       // 5. Get client info
-      const ip = this.getClientIP();
-      const fingerprint = generateClientFingerprint();
+      const ipRaw = this.getClientIP();
+      const ip: string | undefined = ipRaw ?? undefined;
+      const fingerprintRaw = generateClientFingerprint();
+      const fingerprint: string | undefined = fingerprintRaw ?? undefined;
 
       // 6. Check IP rate limit
       if (ip && !ipRateLimiter.checkIPRateLimit(ip)) {
@@ -402,8 +404,9 @@ export class SecurityService {
       let sessionId: string | undefined;
       if (userId) {
         try {
-          sessionId = sessionManager.createSession(userId, userId, ip, fingerprint);
-          const sessionValid = sessionManager.validateSession(sessionId, ip, fingerprint);
+          const createdSessionId = sessionManager.createSession(userId, userId, ip, fingerprint);
+          sessionId = createdSessionId ?? undefined;
+          const sessionValid = sessionManager.validateSession(sessionId ?? '', ip, fingerprint);
           if (!sessionValid) {
             operationLockManager.release(operation);
             return this.createErrorResult(
@@ -671,7 +674,7 @@ export class SecurityService {
           `Rate limit nearly exceeded: ${rateLimitStatus.used}/${rateLimitStatus.limit}`
         );
       }
-    } catch (error) {
+    } catch (_error) {
       // Rate limiter may not be available
     }
 
@@ -796,7 +799,7 @@ export class SecurityService {
       timestamp: Date.now(),
       type: event.type || 'suspicious_activity',
       severity: event.severity || 'medium',
-      operation: event.operation || 'unknown',
+      operation: (event.operation as WalletOperation) || ('unknown' as WalletOperation),
       userId: event.userId,
       metadata: event.metadata,
     };
@@ -829,9 +832,5 @@ export class SecurityService {
 // Type Exports
 // ============================================
 
+// Types are already exported above (OperationSecurityContext, SecurityValidationResult, SecurityStatus)
 // SecurityService is already exported as a class above
-export type {
-  OperationSecurityContext,
-  SecurityValidationResult,
-  SecurityStatus,
-};

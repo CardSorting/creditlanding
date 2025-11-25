@@ -106,7 +106,9 @@ async function fetchCollectionAnalytics(listingId: string): Promise<CollectionAn
   return apiGet<CollectionAnalytics>(`/api/v1/drops/${listingId}/analytics`);
 }
 
-async function fetchTokenRarity(tokenId: string): Promise<RarityScore> {
+// Unused function - kept for future use
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function _fetchTokenRarity(tokenId: string): Promise<RarityScore> {
   return apiGet<RarityScore>(`/api/v1/drops/collection/${tokenId}/rarity`);
 }
 
@@ -130,7 +132,9 @@ async function fetchDropTokenMetadata(
   return apiGet<DropERC721Metadata>(`/api/v1/drops/metadata/${tokenId}${query}`);
 }
 
-async function fetchDropContractMetadata(listingId: string): Promise<{
+// Unused function - kept for future use
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function _fetchDropContractMetadata(listingId: string): Promise<{
   name: string;
   description: string;
   image: string;

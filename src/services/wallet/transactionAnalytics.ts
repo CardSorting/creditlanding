@@ -11,7 +11,8 @@
  */
 
 import { walletStore } from './store';
-import type { CreditTransaction, TransactionOperation } from './transactionService';
+import type { CreditTransaction } from './types';
+import type { TransactionOperation } from './transactionService';
 
 // ============================================
 // Analytics Types
