@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Support from '../../../pages/Support';
+import Support from '@/components/pages/Support';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/support';

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import DropCollection from '../../../pages/DropCollection';
+import DropCollection from '@/components/pages/DropCollection';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/drops/collection';

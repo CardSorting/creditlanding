@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const AdminOrderDetail = dynamic(() => import('../../pages/AdminOrderDetail'), {
+const AdminOrderDetail = dynamic(() => import('@/components/pages/AdminOrderDetail'), {
   ssr: false,
 });
 

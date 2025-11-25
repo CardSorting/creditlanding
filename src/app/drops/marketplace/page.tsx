@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SecondaryMarketplace from '../../../pages/SecondaryMarketplace';
+import SecondaryMarketplace from '@/components/pages/SecondaryMarketplace';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/drops/marketplace';

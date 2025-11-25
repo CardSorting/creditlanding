@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AvatarForge from '../../../pages/AvatarForge';
+import AvatarForge from '@/components/pages/AvatarForge';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/avatarforge/create';

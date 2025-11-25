@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const TokenDetail = dynamic(() => import('../../pages/TokenDetail'), {
+const TokenDetail = dynamic(() => import('@/components/pages/TokenDetail'), {
   ssr: false,
 });
 

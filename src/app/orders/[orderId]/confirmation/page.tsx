@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import OrderConfirmation from '../../../../pages/OrderConfirmation';
+import OrderConfirmation from '@/components/pages/OrderConfirmation';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
 

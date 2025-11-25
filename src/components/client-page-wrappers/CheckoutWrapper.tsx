@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const Checkout = dynamic(() => import('../../pages/Checkout'), {
+const Checkout = dynamic(() => import('@/components/pages/Checkout'), {
   ssr: false,
 });
 

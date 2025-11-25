@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import OrderDecal from '../../../pages/OrderDecal';
+import OrderDecal from '@/components/pages/OrderDecal';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
 

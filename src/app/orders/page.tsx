@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import OrderHistory from '../../pages/OrderHistory';
+import OrderHistory from '@/components/pages/OrderHistory';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/orders';

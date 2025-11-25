@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import CardDesigner from '../../pages/CardDesigner';
+import CardDesigner from '@/components/pages/CardDesigner';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/designer';

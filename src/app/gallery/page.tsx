@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import PersonalGallery from '../../pages/PersonalGallery';
+import PersonalGallery from '@/components/pages/PersonalGallery';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/gallery';

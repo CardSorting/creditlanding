@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SellerDashboard from '../../pages/SellerDashboard';
+import SellerDashboard from '@/components/pages/SellerDashboard';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/seller';

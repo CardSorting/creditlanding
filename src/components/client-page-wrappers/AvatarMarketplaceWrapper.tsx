@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const AvatarMarketplace = dynamic(() => import('../../pages/AvatarMarketplace'), {
+const AvatarMarketplace = dynamic(() => import('@/components/pages/AvatarMarketplace'), {
   ssr: false,
 });
 

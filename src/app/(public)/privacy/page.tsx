@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Privacy from '../../../pages/Privacy';
+import Privacy from '@/components/pages/Privacy';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/privacy';

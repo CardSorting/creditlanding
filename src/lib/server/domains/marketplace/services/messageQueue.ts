@@ -7,7 +7,7 @@
 
 import { QueueManager } from '../../../shared/utils/queue';
 import { BaseJobProcessor, JobExecutionContext } from '../../../shared/utils/queue/jobs/BaseJobProcessor';
-import { Job, JobPriority } from '../../../shared/utils/queue/types';
+import { JobPriority, QueueStats } from '../../../shared/utils/queue/types';
 import logger from '../../../shared/utils/logger';
 
 /**
@@ -22,9 +22,49 @@ export enum MarketplaceMessageType {
 }
 
 /**
+ * Message payload types
+ */
+export interface PurchaseNotificationPayload {
+  purchaseId: string;
+  buyerId: string;
+  sellerId: string;
+  amount: number;
+}
+
+export interface ListingIndexUpdatePayload {
+  listingId: string;
+}
+
+export interface AnalyticsEventPayload {
+  event: string;
+  data: unknown;
+}
+
+export interface CacheInvalidationPayload {
+  pattern: string;
+}
+
+export interface EmailNotificationPayload {
+  to: string;
+  subject: string;
+  template: string;
+  data: unknown;
+}
+
+/**
+ * Message payload union type
+ */
+export type MarketplaceMessagePayload =
+  | PurchaseNotificationPayload
+  | ListingIndexUpdatePayload
+  | AnalyticsEventPayload
+  | CacheInvalidationPayload
+  | EmailNotificationPayload;
+
+/**
  * Message payload
  */
-export interface MarketplaceMessage<T = any> {
+export interface MarketplaceMessage<T extends MarketplaceMessagePayload = MarketplaceMessagePayload> {
   type: MarketplaceMessageType;
   payload: T;
   metadata?: {
@@ -54,8 +94,8 @@ export class MarketplaceMessageQueue {
     // Register processors for each message type using BaseJobProcessor
     this.queue.process('purchase-notification', new (class extends BaseJobProcessor<MarketplaceMessage> {
       protected getJobName(): string { return 'purchase-notification'; }
-      protected getJobMetadata(): Record<string, any> { return {}; }
-      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected getJobMetadata(): Record<string, unknown> { return {}; }
+      protected getResultMetadata(): Record<string, unknown> { return {}; }
       protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
         await MarketplaceMessageQueue.handlePurchaseNotification(context.job.data);
       }
@@ -63,8 +103,8 @@ export class MarketplaceMessageQueue {
 
     this.queue.process('listing-index-update', new (class extends BaseJobProcessor<MarketplaceMessage> {
       protected getJobName(): string { return 'listing-index-update'; }
-      protected getJobMetadata(): Record<string, any> { return {}; }
-      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected getJobMetadata(): Record<string, unknown> { return {}; }
+      protected getResultMetadata(): Record<string, unknown> { return {}; }
       protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
         await MarketplaceMessageQueue.handleListingIndexUpdate(context.job.data);
       }
@@ -72,8 +112,8 @@ export class MarketplaceMessageQueue {
 
     this.queue.process('analytics-event', new (class extends BaseJobProcessor<MarketplaceMessage> {
       protected getJobName(): string { return 'analytics-event'; }
-      protected getJobMetadata(): Record<string, any> { return {}; }
-      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected getJobMetadata(): Record<string, unknown> { return {}; }
+      protected getResultMetadata(): Record<string, unknown> { return {}; }
       protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
         await MarketplaceMessageQueue.handleAnalyticsEvent(context.job.data);
       }
@@ -81,8 +121,8 @@ export class MarketplaceMessageQueue {
 
     this.queue.process('cache-invalidation', new (class extends BaseJobProcessor<MarketplaceMessage> {
       protected getJobName(): string { return 'cache-invalidation'; }
-      protected getJobMetadata(): Record<string, any> { return {}; }
-      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected getJobMetadata(): Record<string, unknown> { return {}; }
+      protected getResultMetadata(): Record<string, unknown> { return {}; }
       protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
         await MarketplaceMessageQueue.handleCacheInvalidation(context.job.data);
       }
@@ -90,8 +130,8 @@ export class MarketplaceMessageQueue {
 
     this.queue.process('email-notification', new (class extends BaseJobProcessor<MarketplaceMessage> {
       protected getJobName(): string { return 'email-notification'; }
-      protected getJobMetadata(): Record<string, any> { return {}; }
-      protected getResultMetadata(): Record<string, any> { return {}; }
+      protected getJobMetadata(): Record<string, unknown> { return {}; }
+      protected getResultMetadata(): Record<string, unknown> { return {}; }
       protected async executeJob(context: JobExecutionContext<MarketplaceMessage>): Promise<void> {
         await MarketplaceMessageQueue.handleEmailNotification(context.job.data);
       }
@@ -151,7 +191,7 @@ export class MarketplaceMessageQueue {
    */
   static async publishAnalyticsEvent(
     event: string,
-    data: any
+    data: unknown
   ): Promise<void> {
     await this.queue.add('analytics-event', {
       type: MarketplaceMessageType.ANALYTICS_EVENT,
@@ -195,7 +235,7 @@ export class MarketplaceMessageQueue {
     to: string,
     subject: string,
     template: string,
-    data: any
+    data: unknown
   ): Promise<void> {
     await this.queue.add('email-notification', {
       type: MarketplaceMessageType.EMAIL_NOTIFICATION,
@@ -220,7 +260,8 @@ export class MarketplaceMessageQueue {
   static async handlePurchaseNotification(
     message: MarketplaceMessage
   ): Promise<void> {
-    const { purchaseId, buyerId, sellerId, amount } = message.payload;
+    const payload = message.payload as PurchaseNotificationPayload;
+    const { purchaseId, buyerId, sellerId, amount } = payload;
     
     logger.info('Processing purchase notification', {
       purchaseId,
@@ -263,7 +304,8 @@ export class MarketplaceMessageQueue {
   static async handleListingIndexUpdate(
     message: MarketplaceMessage
   ): Promise<void> {
-    const { listingId } = message.payload;
+    const payload = message.payload as ListingIndexUpdatePayload;
+    const { listingId } = payload;
     
     logger.info('Processing listing index update', { listingId });
 
@@ -295,7 +337,8 @@ export class MarketplaceMessageQueue {
   static async handleAnalyticsEvent(
     message: MarketplaceMessage
   ): Promise<void> {
-    const { event, data } = message.payload;
+    const payload = message.payload as AnalyticsEventPayload;
+    const { event, data } = payload;
     
     logger.debug('Processing analytics event', { event });
 
@@ -303,7 +346,7 @@ export class MarketplaceMessageQueue {
       const { AnalyticsService } = await import('./analyticsService');
       await AnalyticsService.trackEvent(
         event,
-        data,
+        data as Record<string, unknown> | undefined,
         message.metadata?.userId
       );
     } catch (error) {
@@ -321,7 +364,8 @@ export class MarketplaceMessageQueue {
   static async handleCacheInvalidation(
     message: MarketplaceMessage
   ): Promise<void> {
-    const { pattern } = message.payload;
+    const payload = message.payload as CacheInvalidationPayload;
+    const { pattern } = payload;
     
     logger.debug('Processing cache invalidation', { pattern });
 
@@ -334,7 +378,6 @@ export class MarketplaceMessageQueue {
         const listingId = pattern.replace('listing:', '');
         await ListingCacheManager.invalidateListing(listingId);
       } else if (pattern.startsWith('seller:')) {
-        const sellerId = pattern.replace('seller:', '');
         // Invalidate all queries - seller-specific invalidation would require pattern matching
         await ListingCacheManager.invalidateAllQueries();
       } else {
@@ -356,13 +399,15 @@ export class MarketplaceMessageQueue {
   static async handleEmailNotification(
     message: MarketplaceMessage
   ): Promise<void> {
-    const { to, subject, template, data } = message.payload;
+    const payload = message.payload as EmailNotificationPayload;
+    const { to, subject, template, data } = payload;
     
     logger.info('Processing email notification', { to, subject });
 
     try {
       // Publish event for email service
-      const { emitDomainEvent, DomainEventType } = await import('../../../shared/events/event-emitter');
+      // Note: Event emitter imported but not used yet - will be integrated when email service is implemented
+      await import('../../../shared/events/event-emitter');
       
       // Use a generic notification event (you may need to add this to DomainEventType)
       // For now, log it and let the event system handle it
@@ -388,7 +433,7 @@ export class MarketplaceMessageQueue {
   /**
    * Get queue statistics
    */
-  static getStats(): any {
+  static getStats(): QueueStats {
     return this.queue.getStats();
   }
 }

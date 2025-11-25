@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import OrderTracking from '../../../../pages/OrderTracking';
+import OrderTracking from '@/components/pages/OrderTracking';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
 

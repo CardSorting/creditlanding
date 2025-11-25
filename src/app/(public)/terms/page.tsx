@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Terms from '../../../pages/Terms';
+import Terms from '@/components/pages/Terms';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/terms';

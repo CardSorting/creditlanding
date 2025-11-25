@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const AvatarDetail = dynamic(() => import('../../pages/AvatarDetail'), {
+const AvatarDetail = dynamic(() => import('@/components/pages/AvatarDetail'), {
   ssr: false,
 });
 

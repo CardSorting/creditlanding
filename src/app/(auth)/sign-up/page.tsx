@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SignUpPage from '../../../pages/SignUpPage';
+import SignUpPage from '@/components/pages/SignUpPage';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/sign-up';

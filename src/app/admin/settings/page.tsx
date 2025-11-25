@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AdminSettings from '../../../pages/AdminSettings';
+import AdminSettings from '@/components/pages/AdminSettings';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/admin/settings';

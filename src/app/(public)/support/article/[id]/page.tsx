@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import ArticleDetail from '../../../../../pages/ArticleDetail';
+import ArticleDetail from '@/components/pages/ArticleDetail';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
 

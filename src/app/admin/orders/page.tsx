@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AdminOrders from '../../../pages/AdminOrders';
+import AdminOrders from '@/components/pages/AdminOrders';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/admin/orders';

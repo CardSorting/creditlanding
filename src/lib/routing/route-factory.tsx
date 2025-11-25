@@ -44,7 +44,7 @@ export function createPageFromRoute(routePath: string) {
 
   try {
     // Use dynamic import for better code splitting
-    const componentModule = require(`@/pages/${route.component}`);
+    const componentModule = require(`@/components/pages/${route.component}`);
     Component = componentModule.default || componentModule[route.component];
 
     if (!Component) {

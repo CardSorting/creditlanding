@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AvatarForgeLanding from '../pages/AvatarForgeLanding';
+import AvatarForgeLanding from '@/components/pages/AvatarForgeLanding';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/';

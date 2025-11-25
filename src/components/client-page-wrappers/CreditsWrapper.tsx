@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const Credits = dynamic(() => import('../../pages/Credits'), {
+const Credits = dynamic(() => import('@/components/pages/Credits'), {
   ssr: false,
 });
 

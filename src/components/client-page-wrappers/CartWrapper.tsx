@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const Cart = dynamic(() => import('../../pages/Cart'), {
+const Cart = dynamic(() => import('@/components/pages/Cart'), {
   ssr: false,
 });
 

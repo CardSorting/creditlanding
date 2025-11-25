@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { ProtectedRoute } from '../../components/ProtectedRoute';
-import Marketplace from '../../pages/Marketplace';
+import Marketplace from '@/components/pages/Marketplace';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 
 const routePath = '/marketplace';

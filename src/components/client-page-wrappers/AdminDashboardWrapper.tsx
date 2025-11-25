@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const AdminDashboard = dynamic(() => import('../../pages/AdminDashboard'), {
+const AdminDashboard = dynamic(() => import('@/components/pages/AdminDashboard'), {
   ssr: false,
 });
 

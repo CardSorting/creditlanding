@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SellerDrops from '../../../../pages/SellerDrops';
+import SellerDrops from '@/components/pages/SellerDrops';
 import { getMetadataForRoute, protectComponent } from '@/lib/routing/route-utils';
 import type { AsyncPageProps } from '@/types/next';
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import LandingPageMinimal from '../../pages/LandingPageMinimal';
+import LandingPageMinimal from '@/components/pages/LandingPageMinimal';
 import { getMetadataForRoute } from '@/lib/routing/route-utils';
 
 const routePath = '/cardluxe';
