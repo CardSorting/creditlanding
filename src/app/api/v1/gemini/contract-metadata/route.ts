@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withErrorHandler } from '@/lib/api/error-handler';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
 import { NFTMetadataService } from '@server/domains/gemini/services/nftMetadataService';
 import logger from '@server/shared/utils/logger';
 

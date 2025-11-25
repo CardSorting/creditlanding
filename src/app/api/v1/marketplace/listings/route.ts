@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { getAuthenticatedUser, requireAuth } from '@/lib/api/auth';
-import { parseQueryParams, validateRequest } from '@/lib/api/validator';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { getAuthenticatedUser, requireAuth } from '@/lib/server/api/auth';
+import { parseQueryParams, validateRequest } from '@/lib/server/api/validator';
 import { ListingQueryService } from '@server/domains/marketplace/services/listingQueryService';
 import { ListingService } from '@server/domains/marketplace/services/listingService';
 import { PAGINATION } from '@server/domains/marketplace/constants';

@@ -44,9 +44,9 @@ export class CreditController {
 ```typescript
 // src/app/api/v1/credits/balance/route.ts
 import { NextRequest } from 'next/server';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { requireAuth } from '@/lib/api/auth';
-import { ApiResponseHelper } from '@/lib/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { requireAuth } from '@/lib/server/api/auth';
+import { ApiResponseHelper } from '@/lib/server/api/response';
 import { CreditService } from '@/lib/server/domains/credits/services/creditService';
 
 export const GET = withErrorHandler(async (request: NextRequest) => {
@@ -81,7 +81,7 @@ For each route:
 Add performance optimizations:
 
 ```typescript
-import { apiRouteConfig } from '@/lib/api/route-config';
+import { apiRouteConfig } from '@/lib/server/api/route-config';
 
 export const config = apiRouteConfig.dynamic; // or .static, .edge, etc.
 ```

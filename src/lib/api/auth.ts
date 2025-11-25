@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { AuthenticatedUser } from '@/types/auth';
-import { stackServerApp } from '@/lib/stack-server';
+import { stackServerApp } from '@/lib/server/infrastructure/auth/stack-server';
 
 /**
  * Get authenticated user from Next.js request

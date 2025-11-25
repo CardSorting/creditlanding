@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { requireAuth } from '@/lib/api/auth';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { requireAuth } from '@/lib/server/api/auth';
 import { UserDesignService } from '@server/domains/designs/services/userDesignService';
 
 /**

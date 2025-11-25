@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getOpenApiSpec } from '@/lib/api/openapi/generator';
+import { getOpenApiSpec } from '@/lib/server/api/openapi/generator';
 
 /**
  * GET /api/api-docs.json

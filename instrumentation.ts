@@ -15,7 +15,7 @@ export async function register() {
 
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     // Only run on Node.js runtime (not edge)
-    const { initializeServer } = await import('./src/lib/server-init');
+    const { initializeServer } = await import('./src/lib/server/server-init');
     
     // Initialize server services
     initializeServer().catch((error) => {

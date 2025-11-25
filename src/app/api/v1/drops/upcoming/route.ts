@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { parseQueryParams } from '@/lib/api/validator';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { parseQueryParams } from '@/lib/server/api/validator';
 import { DropQueryService } from '@server/domains/drops/services/dropQueryService';
 import { DropService } from '@server/domains/drops/services/dropService';
 

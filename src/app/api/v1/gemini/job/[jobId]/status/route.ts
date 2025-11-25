@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { NotFoundError } from '@/lib/api/error-handler';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { NotFoundError } from '@/lib/server/api/error-handler';
 import { QueueManager } from '@server/shared/utils/queue';
 import { CardDesignJobData } from '@server/shared/utils/queue/jobs/CardDesignJob';
 

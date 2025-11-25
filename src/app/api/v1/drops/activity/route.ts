@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { parseQueryParams } from '@/lib/api/validator';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { parseQueryParams } from '@/lib/server/api/validator';
 import { DropActivityService } from '@server/domains/drops/services/dropActivityService';
-import { getAuthenticatedUser } from '@/lib/api/auth';
+import { getAuthenticatedUser } from '@/lib/server/api/auth';
 
 /**
  * GET /api/v1/drops/activity

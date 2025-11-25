@@ -7,9 +7,9 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthenticatedUser } from '@/types/auth';
-import { getAuthenticatedUser, requireAuth, requireRole } from '@/lib/api/auth';
-import { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError } from '@/lib/api/error-handler';
-import { ApiResponseHelper } from '@/lib/api/response';
+import { getAuthenticatedUser, requireAuth, requireRole } from '@/lib/server/api/auth';
+import { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError } from '@/lib/server/api/error-handler';
+import { ApiResponseHelper } from '@/lib/server/api/response';
 
 /**
  * Express-like request context for migration compatibility

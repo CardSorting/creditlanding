@@ -12,7 +12,7 @@ import { RouteConfigs } from './route-handler';
  * 
  * Example:
  * ```typescript
- * import { apiRouteConfig } from '@/lib/api/route-config';
+ * import { apiRouteConfig } from '@/lib/server/api/route-config';
  * 
  * export const config = apiRouteConfig.dynamic;
  * ```

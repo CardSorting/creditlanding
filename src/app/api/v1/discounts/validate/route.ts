@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { requireAuth } from '@/lib/api/auth';
-import { validateRequest } from '@/lib/api/validator';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { requireAuth } from '@/lib/server/api/auth';
+import { validateRequest } from '@/lib/server/api/validator';
 import { z } from 'zod';
 import { OrderDiscountService } from '@server/domains/orders/services/orderDiscountService';
 

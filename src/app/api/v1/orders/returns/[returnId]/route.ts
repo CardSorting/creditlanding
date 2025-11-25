@@ -1,11 +1,11 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { BadRequestError } from '@/lib/api/error-handler';
-import { validateRequest } from '@/lib/api/validator';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { BadRequestError } from '@/lib/server/api/error-handler';
+import { validateRequest } from '@/lib/server/api/validator';
 import { z } from 'zod';
 import { OrderReturnService, UpdateReturnInput } from '@server/domains/orders/services/orderReturnService';
-import { requireAdmin } from '@/lib/api/auth';
+import { requireAdmin } from '@/lib/server/api/auth';
 
 const updateReturnSchema = z.object({
   returnStatus: z.enum(['requested', 'approved', 'rejected', 'received', 'refunded', 'cancelled']).optional(),

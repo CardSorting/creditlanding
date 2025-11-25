@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
-import { ApiResponseHelper } from '@/lib/api/response';
-import { withErrorHandler } from '@/lib/api/error-handler';
-import { HealthService } from '@/services/health';
+import { ApiResponseHelper } from '@/lib/server/api/response';
+import { withErrorHandler } from '@/lib/server/api/error-handler';
+import { HealthService } from '@/lib/server/domains/health/services/healthService';
 
 /**
  * GET /api/v1/health
