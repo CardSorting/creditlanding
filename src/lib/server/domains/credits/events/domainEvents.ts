@@ -41,6 +41,7 @@ export class BalanceAdjustedEvent implements DomainEvent {
     transactionId?: string;
     operationType: string;
   };
+  metadata?: DomainEvent['metadata'];
 
   constructor(
     public aggregateId: string,
@@ -81,6 +82,7 @@ export class DailyClaimProcessedEvent implements DomainEvent {
     weeklyTotal: number;
     transactionId: string;
   };
+  metadata?: DomainEvent['metadata'];
 
   constructor(
     public aggregateId: string,
@@ -122,6 +124,7 @@ export class PurchaseProcessedEvent implements DomainEvent {
     buyerNewBalance: number;
     sellerNewBalance: number;
   };
+  metadata?: DomainEvent['metadata'];
 
   constructor(
     public aggregateId: string,
@@ -163,6 +166,7 @@ export class WalletCreatedEvent implements DomainEvent {
     userId: string;
     initialBalance: number;
   };
+  metadata?: DomainEvent['metadata'];
 
   constructor(
     public aggregateId: string,
@@ -194,6 +198,7 @@ export class InsufficientCreditsErrorEvent implements DomainEvent {
     requiredAmount: number;
     operationType: string;
   };
+  metadata?: DomainEvent['metadata'];
 
   constructor(
     public aggregateId: string,
@@ -228,6 +233,7 @@ export class WeeklyCapReachedEvent implements DomainEvent {
     weeklyTotal: number;
     cap: number;
   };
+  metadata?: DomainEvent['metadata'];
 
   constructor(
     public aggregateId: string,

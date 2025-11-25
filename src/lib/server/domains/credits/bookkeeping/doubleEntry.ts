@@ -277,7 +277,7 @@ export class DoubleEntryBookkeeper {
     fromUserId: string,
     toUserId: string,
     amount: number,
-    originalTransactionId?: string,
+    _originalTransactionId?: string,
     listingId?: string,
     description?: string
   ): DoubleEntryTransaction {

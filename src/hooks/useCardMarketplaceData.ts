@@ -46,9 +46,9 @@ export function useCardMarketplaceData(filters: MarketplaceFilters): UseCardMark
   const marketplace = useMarketplace();
   const { refreshWallet: refreshWalletContext } = useWallet();
   
-  // Use optimized selectors from context
-  const getListingById = marketplace.getListingById;
-  const getListingsByIds = marketplace.getListingsByIds;
+  // Use optimized selectors from context (available via marketplace object)
+  // const getListingById = marketplace.getListingById;
+  // const getListingsByIds = marketplace.getListingsByIds;
 
   // Update filters when they change
   useEffect(() => {

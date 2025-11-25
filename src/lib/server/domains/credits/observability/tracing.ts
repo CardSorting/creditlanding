@@ -52,7 +52,26 @@ export class TracingService {
     try {
       // Try to import OpenTelemetry
       const { trace } = await import('@opentelemetry/api');
-      this.tracer = trace.getTracer('credit-service');
+      const otelTracer = trace.getTracer('credit-service');
+      // Wrap OpenTelemetry tracer to match our interface
+      this.tracer = {
+        startSpan: (name: string, options?: { attributes?: Record<string, any> }) => {
+          const span = otelTracer.startSpan(name);
+          if (options?.attributes) {
+            Object.entries(options.attributes).forEach(([key, value]) => {
+              span.setAttribute(key, value);
+            });
+          }
+          return {
+            setAttribute: (key: string, value: string | number | boolean) => span.setAttribute(key, value),
+            setStatus: (status: { code: 'ok' | 'error'; message?: string }) => {
+              span.setStatus({ code: status.code === 'ok' ? 1 : 2, message: status.message });
+            },
+            recordException: (error: Error) => span.recordException(error),
+            end: () => span.end(),
+          };
+        },
+      };
       this.initialized = true;
       creditLogger.info('Distributed tracing initialized with OpenTelemetry');
     } catch (error) {
@@ -126,13 +145,13 @@ export class TracingService {
         creditLogger.debug(`Span started: ${name}`, options?.attributes || {});
         
         return {
-          setAttribute(key: string, value: string | number | boolean): void {
+          setAttribute(_key: string, _value: string | number | boolean): void {
             // No-op
           },
-          setStatus(status: { code: 'ok' | 'error'; message?: string }): void {
+          setStatus(_status: { code: 'ok' | 'error'; message?: string }): void {
             // No-op
           },
-          recordException(error: Error): void {
+          recordException(_error: Error): void {
             // No-op
           },
           end(): void {

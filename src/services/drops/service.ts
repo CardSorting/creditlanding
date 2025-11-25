@@ -107,9 +107,8 @@ async function fetchCollectionAnalytics(listingId: string): Promise<CollectionAn
 }
 
 // Unused function - kept for future use
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function _fetchTokenRarity(tokenId: string): Promise<RarityScore> {
-  return apiGet<RarityScore>(`/api/v1/drops/collection/${tokenId}/rarity`);
+async function _fetchTokenRarity(_tokenId: string): Promise<RarityScore> {
+  return apiGet<RarityScore>(`/api/v1/drops/collection/${_tokenId}/rarity`);
 }
 
 async function fetchRarityRankings(
@@ -133,8 +132,7 @@ async function fetchDropTokenMetadata(
 }
 
 // Unused function - kept for future use
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function _fetchDropContractMetadata(listingId: string): Promise<{
+async function _fetchDropContractMetadata(_listingId: string): Promise<{
   name: string;
   description: string;
   image: string;
@@ -142,7 +140,7 @@ async function _fetchDropContractMetadata(listingId: string): Promise<{
   seller_fee_basis_points?: number;
   fee_recipient?: string;
 }> {
-  return apiGet(`/api/v1/drops/contract-metadata/${listingId}`);
+  return apiGet(`/api/v1/drops/contract-metadata/${_listingId}`);
 }
 
 async function createDrop(payload: CreateDropRequest): Promise<DropListing> {
@@ -177,8 +175,8 @@ async function fetchActiveListings(params?: {
   return apiGet<SecondaryListingsResponse>(`/api/v1/drops/listings${query}`);
 }
 
-async function purchaseSecondaryListing(listingId: string): Promise<{ listing: SecondaryListing; purchase: any }> {
-  return apiPost<{ listing: SecondaryListing; purchase: any }>(`/api/v1/drops/listings/${listingId}/purchase`, {});
+async function purchaseSecondaryListing(listingId: string): Promise<{ listing: SecondaryListing; purchase: Record<string, unknown> }> {
+  return apiPost<{ listing: SecondaryListing; purchase: Record<string, unknown> }>(`/api/v1/drops/listings/${listingId}/purchase`, {});
 }
 
 async function cancelListing(listingId: string): Promise<void> {

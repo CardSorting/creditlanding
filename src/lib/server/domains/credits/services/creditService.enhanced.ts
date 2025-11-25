@@ -34,7 +34,7 @@ import { creditLogger } from '../utils/logger';
 // Import new patterns
 import { CreditWalletAggregate } from '../aggregates/creditWalletAggregate';
 import { CreditEventPublisher } from '../events/eventPublisher';
-import { BalanceAdjustedEvent, DailyClaimProcessedEvent, InsufficientCreditsErrorEvent, WeeklyCapReachedEvent } from '../events/domainEvents';
+import { DailyClaimProcessedEvent, InsufficientCreditsErrorEvent, WeeklyCapReachedEvent } from '../events/domainEvents';
 import { circuitBreakerManager } from '../resilience/circuitBreaker';
 import { RetryPolicies } from '../resilience/retryPolicy';
 import { AuditLogger } from '../audit/auditLogger';

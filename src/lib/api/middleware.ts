@@ -8,7 +8,6 @@ import { z, ZodSchema } from 'zod';
 import { AuthenticatedUser } from '@/types/auth';
 import { getAuthenticatedUser, requireAuth, requireRole } from './auth';
 import { BadRequestError, UnauthorizedError, ForbiddenError } from './error-handler';
-import { ApiResponseHelper } from './response';
 
 /**
  * Request context for Next.js routes
@@ -62,12 +61,9 @@ export function compose(...middlewares: Middleware[]): Middleware {
 /**
  * Extract route parameters from Next.js request
  */
-export function extractParams(request: NextRequest): Record<string, string> {
+export function extractParams(_request: NextRequest): Record<string, string> {
   // In Next.js App Router, params are passed separately in route handlers
   // This is a helper for when we need to extract from URL
-  const pathname = request.nextUrl.pathname;
-  const segments = pathname.split('/').filter(Boolean);
-  
   // This is a simplified version - actual params come from route handler context
   return {};
 }

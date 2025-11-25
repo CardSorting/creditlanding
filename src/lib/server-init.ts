@@ -54,7 +54,8 @@ export async function initializeServer(): Promise<void> {
         await initializeJobProcessors();
         logger.info('Job processors initialized');
       } catch (error) {
-        logger.warn('Failed to initialize job processors', { error: error?.message });
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        logger.warn('Failed to initialize job processors', { error: errorMessage });
         // Don't fail server startup if job processors fail
       }
 
@@ -63,7 +64,8 @@ export async function initializeServer(): Promise<void> {
         DropScheduler.start();
         logger.info('Drop scheduler started');
       } catch (error) {
-        logger.warn('Failed to start drop scheduler', { error: error?.message });
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        logger.warn('Failed to start drop scheduler', { error: errorMessage });
       }
 
       initialized = true;

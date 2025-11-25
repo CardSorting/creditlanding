@@ -34,7 +34,7 @@ import { creditLogger } from '../utils/logger';
 // Import world-class patterns
 import { CreditWalletAggregate } from '../aggregates/creditWalletAggregate';
 import { CreditEventPublisher } from '../events/eventPublisher';
-import { BalanceAdjustedEvent, DailyClaimProcessedEvent, InsufficientCreditsErrorEvent, WeeklyCapReachedEvent } from '../events/domainEvents';
+import { DailyClaimProcessedEvent, InsufficientCreditsErrorEvent, WeeklyCapReachedEvent } from '../events/domainEvents';
 import { circuitBreakerManager } from '../resilience/circuitBreaker';
 import { RetryPolicies } from '../resilience/retryPolicy';
 import { AuditLogger } from '../audit/auditLogger';
@@ -133,7 +133,7 @@ export class CreditService {
 
         // Check if sufficient credits (for debits) - aggregate enforces invariant
         if (delta < 0 && !aggregate.hasSufficientCredits(Math.abs(delta))) {
-          const shortfall = aggregate.getCreditShortfall(Math.abs(delta));
+          aggregate.getCreditShortfall(Math.abs(delta)); // Calculate shortfall for event
           
           // Publish insufficient credits event
           const errorEvent = new InsufficientCreditsErrorEvent(

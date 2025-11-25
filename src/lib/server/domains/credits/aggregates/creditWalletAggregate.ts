@@ -6,8 +6,8 @@
  */
 
 import type { CreditWallet } from '../types';
-import type { DomainEvent, BalanceAdjustedEvent, WalletCreatedEvent } from '../events/domainEvents';
-import { CreditEventPublisher } from '../events/eventPublisher';
+import type { DomainEvent } from '../events/domainEvents';
+import { BalanceAdjustedEvent, WalletCreatedEvent } from '../events/domainEvents';
 import { BadRequestError } from '../../../shared/errors';
 import { CREDIT_CLAIM } from '../constants';
 
@@ -23,7 +23,7 @@ export class CreditWalletAggregate {
 
   constructor(
     private wallet: CreditWallet,
-    private initialVersion: number = 0
+    initialVersion: number = 0
   ) {
     this.version = initialVersion;
   }

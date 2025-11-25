@@ -7,7 +7,6 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  cartStore,
   subscribeToCartStore,
   getCartStoreState,
   getCartStoreActions,

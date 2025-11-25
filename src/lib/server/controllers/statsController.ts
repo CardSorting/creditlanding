@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { creators, gallery } from '../../data/mockData';
+import { creators, gallery } from '../../../data/mockData';
 import { ApiResponseHelper } from '../utils/response';
 import { asyncHandler } from '../middleware/errorHandler';
 
@@ -9,10 +9,10 @@ export class StatsController {
    * Get platform-wide statistics
    */
   static getPlatformStats = asyncHandler(async (_req: Request, res: Response) => {
-    const totalSales = gallery.reduce((sum, item) => sum + (item.sales || 0), 0);
-    const totalRemixes = gallery.reduce((sum, item) => sum + (item.remixes || 0), 0);
+    const totalSales = gallery.reduce((sum: number, item: typeof gallery[0]) => sum + (item.sales || 0), 0);
+    const totalRemixes = gallery.reduce((sum: number, item: typeof gallery[0]) => sum + (item.remixes || 0), 0);
     const totalEarnings = gallery.reduce(
-      (sum, item) => sum + ((item.price || 0) * (item.sales || 0) * 0.7),
+      (sum: number, item: typeof gallery[0]) => sum + ((item.price || 0) * (item.sales || 0) * 0.7),
       0
     );
 

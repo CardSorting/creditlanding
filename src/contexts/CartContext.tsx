@@ -11,7 +11,6 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo, R
 import {
   subscribeToCartStore,
   getCartStoreState,
-  getCartStoreActions,
   addToCartAction,
   removeFromCartAction,
   updateCartItemAction,

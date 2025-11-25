@@ -5,7 +5,6 @@
  */
 
 import { PoolClient } from 'pg';
-import { BadRequestError } from '../../../shared/errors';
 import { neonDatabase } from '../../../infrastructure/database/neonDatabase';
 import { v4 as uuidv4 } from 'uuid';
 

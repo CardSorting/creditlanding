@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { z, ZodSchema } from 'zod';
+import type { ZodSchema } from 'zod';
 import { withErrorHandler } from './error-handler';
 import { getAuthenticatedUser, requireAuth, requireRole, requireAdmin } from './auth';
 import { ApiResponseHelper } from './response';
@@ -101,7 +101,8 @@ export function createTypedRouteHandler<TParams extends Record<string, string> =
         user = await requireAuth(request);
       }
     } else {
-      user = await getAuthenticatedUser(request);
+      const authUser = await getAuthenticatedUser(request);
+      user = authUser ?? undefined;
     }
     
     // Create context
@@ -240,6 +241,6 @@ export function createdResponse<T>(data: T, message?: string): NextResponse {
  * Helper to create error response
  */
 export function errorResponse(error: string, statusCode: number = 400): NextResponse {
-  return ApiResponseHelper.error(error, statusCode);
+  return ApiResponseHelper.error(error, undefined, statusCode);
 }
 

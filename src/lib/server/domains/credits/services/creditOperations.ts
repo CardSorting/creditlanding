@@ -74,7 +74,8 @@ export class CreditOperations {
     buyerTransactionId: string;
     sellerTransactionId: string;
   }> {
-    const { buyerId, sellerId, amount, listingId, listingTitle, description, idempotencyKey } = options;
+    const { buyerId, sellerId, amount, idempotencyKey } = options;
+    // Destructured but unused: listingId, listingTitle, description - kept for future use
 
     if (amount <= 0) {
       throw new BadRequestError('Purchase amount must be positive');
@@ -246,7 +247,8 @@ export class CreditOperations {
     fromTransactionId: string;
     toTransactionId: string;
   }> {
-    const { fromUserId, toUserId, amount, originalTransactionId, listingId, description, idempotencyKey } = options;
+    const { fromUserId, amount, idempotencyKey } = options;
+    // Destructured but unused: toUserId, originalTransactionId, listingId, description - passed to processRefundInternal
 
     if (amount <= 0) {
       throw new BadRequestError('Refund amount must be positive');

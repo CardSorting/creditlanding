@@ -7,7 +7,7 @@
 
 import { PoolClient } from 'pg';
 import { domainEvents, DomainEventType } from '../../../shared/events/event-emitter';
-import type { DomainEvent, CreditDomainEvent } from './domainEvents';
+import type { CreditDomainEvent } from './domainEvents';
 import { creditLogger } from '../utils/logger';
 
 /**

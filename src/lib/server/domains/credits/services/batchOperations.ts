@@ -8,7 +8,6 @@ import { PoolClient } from 'pg';
 import { BadRequestError } from '../../../shared/errors';
 import { CreditService } from './creditService';
 import { WalletService } from './walletService';
-import { TransactionService } from './transactionService';
 import { TRANSACTION_TYPE } from '../constants';
 import type { CreditWallet } from '../types';
 import { withTransaction } from '../utils/transactionHelpers';
