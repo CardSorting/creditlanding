@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Upload, AlertCircle, User, Sun, EyeOff, ShieldCheck, FileUp, Sparkles, ScanLine } from 'lucide-react';
 

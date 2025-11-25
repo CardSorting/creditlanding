@@ -3,6 +3,8 @@
  * Manages custom fields/metadata for orders
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Tag, Plus, Trash2, Edit2, X } from 'lucide-react';
 import {

@@ -24,8 +24,10 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
 
-  // Ignore legacy /pages directory entries without `.page.*` suffix
-  pageExtensions: ['page.tsx', 'page.ts', 'page.jsx', 'page.js'],
+  // App Router uses page.tsx, layout.tsx, etc. by default
+  // pageExtensions specifies which file extensions to recognize
+  // For App Router, use standard extensions: ['tsx', 'ts', 'jsx', 'js']
+  pageExtensions: ['tsx', 'ts', 'jsx', 'js'],
 
   // TypeScript configuration - skip type checking during build for speed
   // Type checking should be done separately in CI/CD with: tsc --noEmit
@@ -83,6 +85,12 @@ const nextConfig = {
       }),
     };
 
+    // Fix module resolution issues
+    config.resolve.extensionAlias = {
+      '.js': ['.js', '.ts', '.tsx'],
+      '.jsx': ['.jsx', '.tsx'],
+    };
+
     // Modern: Production build optimizations using industry best practices
     if (!dev) {
       // Modern: Parallel processing with worker pools (industry standard)
@@ -102,14 +110,23 @@ const nextConfig = {
         compression: 'gzip',
         maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
       };
+    } else {
+      // Development: Use deterministic IDs for better debugging
+      config.optimization = {
+        ...config.optimization,
+        moduleIds: 'named',
+        chunkIds: 'named',
+      };
     }
 
     // Modern: Client-side bundle optimization
     if (!isServer) {
       // Modern: Ignore heavy server-only packages (tree-shaking optimization)
+      // Only ignore if they're being imported directly, not as dependencies
       config.plugins.push(
         new webpack.IgnorePlugin({
-          resourceRegExp: /^(puppeteer|replicate|@google\/genai|pg|winston|sharp|prisma|@prisma\/client|express|helmet|compression|cors|swagger-jsdoc|swagger-ui-express)$/,
+          resourceRegExp: /^(puppeteer|replicate|@google\/genai|pg|winston|sharp|prisma|@prisma\/client|express|helmet|compression|cors|swagger-jsdoc|swagger-ui-express|next-auth)$/,
+          contextRegExp: /node_modules/,
         })
       );
     }

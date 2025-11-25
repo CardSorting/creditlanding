@@ -3,6 +3,8 @@
  * Implements industry-standard lazy loading for performance
  */
 
+'use client';
+
 import { useState, useEffect, useRef, ImgHTMLAttributes } from 'react';
 
 interface LazyImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {

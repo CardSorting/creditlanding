@@ -4,6 +4,8 @@
  * Provides GitHub and Google OAuth sign-in buttons using Stack Auth
  */
 
+'use client';
+
 import { OAuthButtonGroup } from '@stackframe/react';
 
 export function OAuthButtons() {

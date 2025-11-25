@@ -5,6 +5,8 @@
  * Click opens cart sidebar.
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { useCartContext } from '../../contexts/CartContext';

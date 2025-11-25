@@ -3,6 +3,8 @@
  * Displays order details with tabs for Notes, History, Returns, etc.
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { X, FileText, MessageSquare, Clock, RotateCcw, Package, Truck, Tag, Gift, Mail } from 'lucide-react';
 import { PrintOrder, OrderStatus, OrderTracking, getOrderTracking } from '../../services/orders';

@@ -2,6 +2,8 @@
  * Empty state component for gallery when no designs are found
  */
 
+'use client';
+
 import { 
   Filter, 
   Sparkles, 

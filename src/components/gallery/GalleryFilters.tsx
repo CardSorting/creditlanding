@@ -2,6 +2,8 @@
  * Gallery filters component for filtering by variant type or avatar status
  */
 
+'use client';
+
 import { Filter } from 'lucide-react';
 
 type DesignFilter = 'all' | 'alpha' | 'beta';

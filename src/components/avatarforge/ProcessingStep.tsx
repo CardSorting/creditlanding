@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import { ART_STYLES } from '../../constants/artStyles';
 import { Sparkles } from 'lucide-react';

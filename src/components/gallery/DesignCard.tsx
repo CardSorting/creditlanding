@@ -2,6 +2,8 @@
  * Individual design card component with tilt effect
  */
 
+'use client';
+
 import { useState, useRef, MouseEvent } from 'react';
 import { Download, Trash2, RefreshCw, Sparkles } from 'lucide-react';
 import { UserDesign } from '../../services/userDesigns';

@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { addBookmark, removeBookmark, isBookmarked } from '../utils/knowledgeBase';

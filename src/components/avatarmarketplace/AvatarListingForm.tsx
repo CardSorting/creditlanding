@@ -3,6 +3,8 @@
  * Form for creating a new avatar listing
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Sparkles, Loader, AlertCircle, CheckCircle } from 'lucide-react';
 import { AvatarRequest } from '../../services/avatarforge/avatarApiService';

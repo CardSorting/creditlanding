@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { Sparkles, TrendingUp, Users, Package, AlertCircle } from 'lucide-react';
 import { fetchRecommendations, ListingRecommendation } from '../../services/cardMarketplace';

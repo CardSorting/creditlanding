@@ -3,6 +3,8 @@
  * E-commerce and trading-inspired filtering with price sliders, presets, and multi-select
  */
 
+'use client';
+
 import { useState, useCallback, useEffect } from 'react';
 import { X, SlidersHorizontal, RotateCcw } from 'lucide-react';
 

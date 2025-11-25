@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useRef, useEffect } from 'react';
 import { Search, X, AlertCircle } from 'lucide-react';
 import type { MarketplaceFilters as FiltersType } from '../../services/marketplace/types';

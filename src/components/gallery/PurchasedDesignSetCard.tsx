@@ -2,6 +2,8 @@
  * Purchased design set card component - Shows seller information
  */
 
+'use client';
+
 import { ShoppingBag, User } from 'lucide-react';
 import { PurchasedDesignSet } from '../../services/userDesigns';
 import { DesignCard } from './DesignCard';

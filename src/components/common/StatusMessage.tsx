@@ -5,6 +5,8 @@
  * Moved from marketplace-specific folder to shared common folder.
  */
 
+'use client';
+
 interface StatusMessageProps {
   type: 'success' | 'error';
   text: string;

@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useRef, memo, Suspense, lazy } from 'react';
 import { Button } from './Button';
 import { Sparkles, Zap, Palette, Users, Shield, Repeat2, ArrowRightLeft, User } from 'lucide-react';

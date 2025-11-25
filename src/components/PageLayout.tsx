@@ -1,3 +1,5 @@
+'use client';
+
 import { ReactNode, lazy, Suspense } from "react";
 import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
 

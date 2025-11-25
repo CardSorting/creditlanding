@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { Coins, ShoppingBag, X, ChevronLeft, ChevronRight, Eye, Share2, Zap } from 'lucide-react';
 import { CardMarketplaceListing, Tag, ListingDesignPreview } from '../../services/cardMarketplace';

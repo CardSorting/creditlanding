@@ -2,6 +2,8 @@
  * Empty state component for purchased designs tab
  */
 
+'use client';
+
 import { ShoppingBag, ArrowRight } from 'lucide-react';
 
 interface PurchasedEmptyStateProps {

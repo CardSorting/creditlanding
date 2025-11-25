@@ -3,6 +3,8 @@
  * Displays and downloads order receipts with thank you notes
  */
 
+'use client';
+
 import { useState } from 'react';
 import { Receipt, Download, Eye, Printer } from 'lucide-react';
 import { getOrderReceiptHTML, getOrderReceiptPDF } from '../../services/orders';

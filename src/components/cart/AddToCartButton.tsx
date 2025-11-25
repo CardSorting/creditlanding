@@ -5,6 +5,8 @@
  * Handles different item types (card, avatar, drop, design set).
  */
 
+'use client';
+
 import { useState } from 'react';
 import { ShoppingCart, Check, Loader2 } from 'lucide-react';
 import { useCartContext } from '../../contexts/CartContext';

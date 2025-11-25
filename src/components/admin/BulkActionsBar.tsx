@@ -4,6 +4,8 @@
  * Floating sticky bar design
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Trash2, RefreshCw, X } from 'lucide-react';
 import { OrderStatus, BulkOperation, BulkOperationResult } from '../../services/orders';

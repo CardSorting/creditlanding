@@ -3,6 +3,8 @@
  * Manages gift messages for orders
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Gift, Edit2, Trash2, Save, X } from 'lucide-react';
 import {

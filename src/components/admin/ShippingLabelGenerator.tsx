@@ -3,6 +3,8 @@
  * Generates shipping labels for orders
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { Truck, Download, Package, Loader } from 'lucide-react';
 import {

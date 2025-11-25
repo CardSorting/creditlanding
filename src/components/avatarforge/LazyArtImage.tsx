@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect, useRef, memo, ImgHTMLAttributes } from 'react';
 
 interface LazyArtImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {

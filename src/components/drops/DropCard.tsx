@@ -1,3 +1,5 @@
+'use client';
+
 import { DropListing } from '../../services/drops';
 import { DropCountdown } from '../DropCountdown';
 import { Zap, Coins, Users } from 'lucide-react';

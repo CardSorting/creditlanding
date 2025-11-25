@@ -1,3 +1,5 @@
+'use client';
+
 import { Eye, ThumbsUp, ThumbsDown, MessageSquare } from 'lucide-react';
 import { getFeedback, getArticleFeedback } from '../utils/knowledgeBase';
 import { KnowledgeBaseArticle } from '../services/knowledgeBase';

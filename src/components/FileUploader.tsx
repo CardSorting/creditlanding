@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useRef, useState } from 'react';
 import { Upload, Image as ImageIcon, AlertCircle } from 'lucide-react';
 

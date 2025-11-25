@@ -3,6 +3,8 @@
  * Displays and downloads order packing lists for warehouse/shipping
  */
 
+'use client';
+
 import { useState } from 'react';
 import { Package, Download, Eye, Printer } from 'lucide-react';
 import { getOrderPackingListHTML, getOrderPackingListPDF } from '../../services/orders';

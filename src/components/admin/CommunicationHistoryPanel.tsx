@@ -3,6 +3,8 @@
  * Displays order communication history (emails, SMS, phone, chat)
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { MessageSquare, Mail, Phone, MessageCircle, Send, CheckCircle2 } from 'lucide-react';
 import {

@@ -1,3 +1,5 @@
+'use client';
+
 import { Clock, X, TrendingUp, Tag as TagIcon, FileText } from 'lucide-react';
 import { getRecentSearches, getPopularSearches, generateSearchSuggestions } from '../../utils/cardMarketplace';
 import { CardMarketplaceListing, Tag } from '../../services/cardMarketplace';

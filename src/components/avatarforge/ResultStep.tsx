@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { GeneratedAvatar } from '../../types/avatarforge';
 import { ART_STYLES } from '../../constants/artStyles';

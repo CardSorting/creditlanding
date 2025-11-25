@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import { ART_STYLES } from '../../constants/artStyles';
 import { Button } from './Button';

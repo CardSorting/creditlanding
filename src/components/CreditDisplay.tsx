@@ -1,3 +1,5 @@
+'use client';
+
 import { Coins, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-react';
 import { CreditBalance } from './CreditBalance';
 

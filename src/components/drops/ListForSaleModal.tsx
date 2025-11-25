@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { X, ShoppingBag, AlertCircle, Coins } from 'lucide-react';
 import { listTokenForSale } from '../../services/drops';

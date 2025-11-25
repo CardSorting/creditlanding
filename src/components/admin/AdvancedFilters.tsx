@@ -3,6 +3,8 @@
  * Provides advanced filtering options for orders
  */
 
+'use client';
+
 import { useState } from 'react';
 import { X, Filter, Calendar } from 'lucide-react';
 import { SearchFilters, OrderStatus } from '../../services/orders';

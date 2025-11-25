@@ -1,3 +1,5 @@
+'use client';
+
 import { Clock, X } from 'lucide-react';
 import { getRecentSearches, generateSearchSuggestions } from '../utils/knowledgeBase';
 import { KnowledgeBaseArticle } from '../services/knowledgeBase';

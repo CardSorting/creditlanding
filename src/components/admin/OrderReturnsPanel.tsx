@@ -3,6 +3,8 @@
  * Manages order returns and refunds
  */
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { RotateCcw, Plus, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import {

@@ -2,6 +2,8 @@
  * Gallery tabs component for switching between My Designs, Purchased, and Avatars
  */
 
+'use client';
+
 import { Palette, ShoppingBag, UserCircle } from 'lucide-react';
 
 interface GalleryTabsProps {

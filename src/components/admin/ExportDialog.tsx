@@ -3,6 +3,8 @@
  * Allows exporting orders in CSV or JSON format
  */
 
+'use client';
+
 import { useState } from 'react';
 import { X, Download, FileText } from 'lucide-react';
 import { exportOrders, SearchFilters } from '../../services/orders';

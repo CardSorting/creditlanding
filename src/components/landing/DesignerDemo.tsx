@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect, useRef } from "react";
 import { Check, Sparkles, Zap, Layers, Cpu, Play, Pause, RotateCcw, Eye, Download, Upload, Wand2 } from "lucide-react";
 

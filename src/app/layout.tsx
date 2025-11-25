@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Providers } from './providers';
 import { spaceGrotesk, manrope } from '../lib/fonts';
 import { pageMetadata } from '../lib/metadata';
@@ -20,11 +19,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${manrope.variable}`} suppressHydrationWarning>
       <body className={`loaded ${spaceGrotesk.className}`}>
-        <ErrorBoundary>
-          <Providers>
-            {children}
-          </Providers>
-        </ErrorBoundary>
+        <Providers>
+          {children}
+        </Providers>
       </body>
     </html>
   );
